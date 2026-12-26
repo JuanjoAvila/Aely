@@ -6822,18 +6822,28 @@ function adelantoDichos(s){
   return l;
 }
 /* La misma fila: por su id, por la referencia del banco o por el apunte con su cuenta. Aquí el importe no cuenta: que el banco lo
-   corrija, o que él borre la fila, no quita que aquella nómina ya esté en el saldo. */
+   corrija, o que quite la fila, no quita que aquella nómina ya esté en el saldo. */
 function adelantoMisma(a,b){ return a[0]===b[0]||!!a[3]&&a[3]===b[3]&&nominaApunte(a)[0]===nominaApunte(b)[0]||a[1]===b[1]&&dividendoMisma(a,b)===true; }
 // → lo último dicho de esa fila (`r`: «si», «no», «nada» o, si dos móviles dijeron cosas distintas, «conflicto»), o null.
 function adelantoDe(s,q){
   const cab=adelantoDichos(s).filter(function(d){ return adelantoMisma(d.v.e,q); }), v=cab[0]&&cab[0].v;
   return v?{cab:cab,v:v,r:cab.some(function(d){ return d.v.r!==v.r||d.v.r!=="nada"&&(d.v.f!==v.f||d.v.m!==v.m); })?"conflicto":v.r}:null;
 }
+/* ¿La borró ÉL a mano? Un Bizum enlazado por error seguía restando después de borrarlo, y ya no quedaba dónde soltarlo (26/12/2026).
+   Si es el banco quien la quita o la relee no hay rastro de borrado a mano (`bankDeletionLink`) y lo dicho sigue; deshacer el borrado
+   levanta su lápida. Si queda otra igual, lo que borró era la repetida. `a`: banco, día e importe. */
+function adelantoBorrada(s,a){
+  const del=expenseDeletedSet(s), es=function(k){ return k.slice(0,3).join("|")===a.slice(0,3).join("|"); };
+  return !!del&&(s.gemelos||[]).some(function(g){
+    const b=bankDeletionScope(g,true);
+    return g.aviso===""&&del[g.banco]&&(!b||b.indexOf(a[0])>=0)&&es([a[0]].concat(bankDeletionLegacyKey(g).split("|")));
+  })&&!flowFilasDelMes(s,a[1].slice(0,7)).some(function(x){ return flowFilaLibre(x,del)&&es(nominaApunte(nominaFila(x))); });
+}
 // El «sí» que vale para esa entrada ese mes. «No es este», dicho luego en Plan, lo quita.
 function adelantoSi(s,f,y,m){
   const d=adelantoDichos(s).find(function(d){
     const v=d.v;
-    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0]);
+    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&!adelantoBorrada(s,v.a);
   });
   return d?d.v:null;
 }
@@ -6843,14 +6853,14 @@ function adelantoFila(s,v){
 }
 /* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
    importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
-   que ya esté en el saldo. Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
+   que ya esté en el saldo; que la borre él, sí (`adelantoBorrada`). Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
 function adelantoAMano(s,f,y,m){
   const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), want=Number(f.amount), ym=flowYm(y,m);
   if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym||!(Math.abs(l.amount-want)<=want*0.1)) return null;
   if((s.accounts||[]).filter(function(a){ return a.ent===ent&&accFixed(a); }).length>1) return null;
   if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
   const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
-  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob)?l.date:null;
+  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[ent,l.date,-l.amount]))?l.date:null;
 }
 /* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
    nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
