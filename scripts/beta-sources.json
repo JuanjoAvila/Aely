@@ -2698,6 +2698,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subLee"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "unidades": true
@@ -5437,6 +5457,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -8006,6 +8046,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -14357,6 +14417,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -22509,6 +22589,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subLee"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "unidades": true
@@ -27546,6 +27650,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -57235,6 +57359,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -62278,6 +62422,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subSanea"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_NUBE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "native": [
@@ -64766,6 +64930,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subLee"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subMarcas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subBarre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUB_PAREJA"
       }
     ],
     "unidades": true
