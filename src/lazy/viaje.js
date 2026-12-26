@@ -17,7 +17,7 @@ function VjHero(p){
       m&&!DISP.oculto?[m[1],React.createElement("span",{key:"d",className:"vj-dec"}, m[2]+m[3])]:s),
     p.sub&&React.createElement("div",{className:"vj-hero-sub"+(p.subTone?" "+p.subTone:"")}, p.sub));
 }
-function ViajeHoja({state, set, g, onBack, onDelete}){
+function ViajeHoja({state, set, g, onBack, onDelete, showToast}){
   const v=g.viaje, yo=v.yo||g.people[0], cerrado=!!v.cerrado;
   const [tab,setTab]=useState("gastos");
   const [sel,setSel]=useState(null);         // ids propuestos marcados (null = todos)
@@ -44,7 +44,9 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
     })}); });
   };
   const anadirManual=function(){
-    const c=vjCents(String(f.amount).replace(",",".")); if(c<=0) return;
+    const c=vjCents(importeLeido(f.amount));
+    if(importeMalEscrito(f.amount)&&showToast) showToast("⚠ "+t("g_invalid"));
+    if(c<=0) return;
     const ex={id:uid(), desc:(f.desc||"").trim()||t("sh_exp"), amount:+(c/100).toFixed(2), payer:f.payer||yo, parts:g.people.slice(), date:new Date().toISOString()};
     upd(function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
     setF({desc:"",amount:"",payer:yo}); setAdding(false);

@@ -730,7 +730,6 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       );
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
@@ -739,11 +738,10 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         .then(function(entRaw){
           if(entRaw==null) return;
           const ent=banks.some(function(b){ return b.ent===entRaw; }) ? entRaw : banks[0].ent;
-          askText({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
+          askImporte({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
             chips:[{v:50,label:"50 €"},{v:100,label:"100 €"},{v:200,label:"200 €"}] })
-            .then(function(raw){
-              if(raw==null) return;
-              const amt=parseAmt(raw);
+            .then(function(amt){
+              if(amt==null) return;
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
               set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
@@ -751,23 +749,20 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         });
     };
     const doEntradaEfectivo=function(id){
-      askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
+      askImporte({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=parseAmt(raw);
+        .then(function(amt){
+          if(amt==null) return;
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
           set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
     const doAddEfectivo=function(){
-      askText({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=raw===""?0:parseAmt(raw);
-          if(raw!=="" && !(amt>=0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return ensureEfectivoAccount(s, amt); });
+      askImporte({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
+        .then(function(amt){
+          if(amt==null) return;
+          set(function(s){ return ensureEfectivoAccount(s, amt||0); });
           toast(t("ef_create_done"));
         });
     };
@@ -1406,6 +1401,12 @@ function debtBalanceAfter(d, n){
   if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
+/* Mes de la última cuota. null = no se sabe. Sin plazo no se sabe nunca: el ancla guarda el mes en que se apuntó el
+   saldo y no si la cuota de ese mes ya estaba cobrada, así que anunciarla podía sacar un cobro de más (26/12/2026). */
+function debtFin(d){
+  if(!d||!(Number(d.monthly)>0)) return null;
+  return d.months!=null&&d.months>=1?((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1:null;
+}
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,
    que lleva el ajuste. Solo cuando la cuota ES lo que amortiza (financiación al 0 %): si difieren
    (intereses, préstamo familiar que paga 197 y baja 250) lo que el banco cobre el último mes no lo
@@ -1428,9 +1429,7 @@ function debtBalance(d){ if(!d || d.value==null) return 0; return debtBalanceAft
 /* ¿Es (y, m 1-12) el mes de la ÚLTIMA cuota de un plazo? Pagada la última, el saldo es 0 y la deuda
    deja de estar activa; pero el cargo de ese mes sigue siendo su cuota (revisión de dinero 234, H-A2). */
 function debtUltimaCuotaEn(d, y, m){
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
-  return y*12+(m-1)===anchor+d.months-1;
+  return debtFin(d)===y*12+(m-1);
 }
 /* Para el motor que reconoce cuotas en lo que trae el banco: la deuda activa, o una cuya última cuota
    cae este mes o el anterior hace pocos días (el banco a veces apunta el cargo con retraso). Sin esto el
@@ -1439,9 +1438,9 @@ function debtUltimaCuotaEn(d, y, m){
 const DEBT_GRACIA_DIAS=10;
 function debtCuotaReciente(d){
   if(debtActive(d)) return true;
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1), last=((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1;
-  return now===last||(now===last+1&&p.d<=DEBT_GRACIA_DIAS);
+  const f=debtFin(d); if(f==null) return false;
+  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1);
+  return now===f||(now===f+1&&p.d<=DEBT_GRACIA_DIAS);
 }
 // ¿La clave «id|año-mes» de una cuota cae dentro del plazo? (sin plazo, siempre).
 function debtCuotaDelPlazo(d, key){
@@ -1453,13 +1452,13 @@ function debtCuotaDelPlazo(d, key){
 }
 function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance(d); if(d.months!=null){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); return ymNow()>=anchor && (ymNow()-anchor) < d.months && bal>0.005; } return bal>0.005; }
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
-   tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
-   «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
+   (mira hoy), y nunca pasada la última: la vista del mes que viene sacaba otra cuota más. Solo una
+   compra a plazos que aún no ha empezado (ancla futura, «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
    de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
   const ym=y*12+(m-1);
+  if(!d||!d.monthly||d.months==null||anchor<=ymNow()){ if(!debtActive(d)) return false; const f=ym>ymNow()?debtFin(d):null; return f==null||ym<=f; }
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
@@ -1469,6 +1468,9 @@ function debtActiveIn(d, y, m){
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
 function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
+/* ¿Resta la cuota de (y, m) del saldo del banco? La última no: la deuda queda a 0 al llegar su día. Restarla también
+   (prueba del 26/12/2026) descontaba dos veces su cargo enlazado en una cuenta de gasto y recibos a la vez. */
+function debtNetoDelMes(d, y, m){ return debtActive(d)?debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m):0; }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -1481,7 +1483,7 @@ function monthNetForAccount(s, ent, y, m, t){
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(d && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtNetoDelMes(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){

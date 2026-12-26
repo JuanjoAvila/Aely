@@ -192,12 +192,11 @@ function debtEditResult(d,form){
     // por la cuenta de arriba, así que se guardaba sin aviso (revisión d139c: 1.000 € y cuota 0).
     if(quotaChanged&&!(next.monthly>0)&&balance>0.005) return {error:"db_edit_quota_zero"};
     if(termChanged&&months!=null&&balance>0.005&&months<=paid) return {error:"db_err_paid"};
-    if(conInteres){
-      Object.assign(next,debtReancla(next,balance));
+    if(conInteres||amountChanged&&next.months==null){
+      Object.assign(next,debtReancla(next,balance)); if(!conInteres) next.asOf=ymNow();
       // Reabrir una que estaba a cero no la hace pagada en los meses de en medio.
       if(oldBalance<=0.005) delete next.cuotaDesde;
     }
-    else if(amountChanged&&next.months==null){ next.asOf=ymNow(); next.value=+balance.toFixed(2); }
     else if(next.months!=null&&paid>=next.months&&!termChanged){
       /* Plazo ya VENCIDO (dato heredado con pendiente): se corrige lo que se debe y el plazo se queda.
          Alargarlo desde las cuotas sin tope la reactivaba y, con el día de cargo pasado, Recibos daba
@@ -660,7 +659,7 @@ function AmortAdvisor({state, onEdit}){
   const d=debts.find(function(x){ return x.id===selId; })||debts[0];
   const bal=debtBalance(d);
   const apr=d.apr!=null?d.apr:null;
-  const amt=Math.min(Math.max(0,parseFloat(String(amtStr).replace(',','.'))||0), bal);
+  const amt=Math.min(importeLeido(amtStr)||0, bal);
   const rc=amortRecorte(d,amt), leftNow=rc?rc.leftNow:null, leftNew=rc?rc.leftNew:null, cut=rc?rc.cut:null;
   // El mes mostrado parte de Madrid, también cuando el dispositivo aún está en otro mes.
   const inMonths=function(k){ const p=madridYmdParts(Date.now()), m=p.m-1+k; return monthLong(m%12)+" "+(p.y+Math.floor(m/12)); };
@@ -699,6 +698,7 @@ function AmortAdvisor({state, onEdit}){
           React.createElement("span",null,t("da_amount")),
           React.createElement("div",{className:"dbx-amt"},React.createElement("input",{className:"serif num",inputMode:"decimal",value:amtStr,onChange:function(e){ setAmtStr(e.target.value); }}),
             React.createElement("b",{className:"serif"},"€")))),
+      importeMalEscrito(amtStr) && React.createElement("div",{className:"dbx-help",role:"alert"}, t("g_invalid")),
       apr==null && React.createElement("div",{className:"dbx-help"}, t("da_rate_hint")),
       React.createElement("div",{className:"chips dbx-quick"},
         [100,250,500].filter(function(v){ return v<=bal; }).map(function(v){
@@ -866,7 +866,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // `hecho`: lo que sigue a una amortización aplicada (la ficha se cierra); cancelar o un 0 no lo llaman.
   const amortize=(d,hecho)=>{
     const bal=debtBalance(d);
-    askText({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
+    askImporte({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
       ph:NF.format(0)+" €", ok:t("db_amortize"),
       // atajos: los importes redondos que quepan + «todo» para liquidarla de un toque
       chips:[100,250,500].filter(function(v){ return v<bal; }).map(function(v){ return {v:v,label:eur0(v)}; })
@@ -876,14 +876,14 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       // en crudo («2500»); aquí va con formato lo que de verdad se amortiza, ya topado al pendiente
       // (filtro de diseño 242). En euros como el campo, no con eur(), que pasa a la moneda de pantalla.
       live:function(raw){
-        const a=Math.min(parseFloat(String(raw).replace(',','.'))||0, bal);
+        const a=Math.min(importeLeido(raw)||0, bal);
         if(!(a>0)) return null;
         const rc=amortRecorte(d,a), cifra=NF.format(a)+" €";
         return rc&&rc.cut>0?"📆 "+cifra+" · "+tf("db_amortize_cut",{n:rc.cut}):cifra;
       }
-    }).then(function(raw){
-      if(raw==null) return;
-      if(doAmort(d, parseFloat(String(raw).replace(',','.'))||0)&&hecho) hecho();
+    }).then(function(amt){
+      if(amt==null) return;
+      if(doAmort(d, amt)&&hecho) hecho();
     });
   };
   const leftInfo=debtLeftInfo;
@@ -1366,12 +1366,13 @@ function mesesCerradosConDatos(state, nowMs, cuantos){
 }
 // Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
 // sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`), y desde `cuotaDesde` si
-// una edición movió el ancla a hoy (`debtReancla`).
-function grmCuotaEn(d, y, m){
+// una edición movió el ancla a hoy (`debtReancla`). Antes de eso solo cuenta lo que un pago enlazado prueba
+// (`pagado`, céntimos del mes): quien corrigió el saldo sin ese campo no dejó escrito desde cuándo pagaba.
+function grmCuotaEn(d, y, m, pagado){
   if(!d||!(Number(d.monthly)>0)) return 0;
   const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
   const desde=anchor!=null&&d.months==null&&typeof d.cuotaDesde==="number"?Math.min(anchor,d.cuotaDesde):anchor;
-  if(desde!=null&&ym<desde) return 0;
+  if(desde!=null&&ym<desde) return pagado>0&&d.months==null&&debtActive(d)?Math.min(debtCuotaIn(d,y,m),pagado/100):0;
   if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
   return debtActive(d)?debtCuotaIn(d,y,m):0;
 }
@@ -1398,10 +1399,12 @@ function gastoRealMedio(state, nowMs){
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-    const diario=bruto;
+    const diario=bruto, pagado={};
     exps.forEach(function(e,i){
       const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      if(e.debtId!=null&&e.category==="deudas"&&!e.possibleDup&&(!e.status||String(e.status).toUpperCase()==="BOOK")&&!expenseIsTombstoned(e,del))
+        pagado[e.debtId]=(pagado[e.debtId]||0)+Math.round(e.amount*100);
       /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
          cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
          «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
@@ -1417,7 +1420,7 @@ function gastoRealMedio(state, nowMs){
     if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
     let cuotas=0, fin=0;
     debts.forEach(function(d){
-      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      const c=Math.round(grmCuotaEn(d,w.y,w.m,pagado[d.id])*100);
       cuotas+=c; if(d.months!=null) fin+=c;
     });
     filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});

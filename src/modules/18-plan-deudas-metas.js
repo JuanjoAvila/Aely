@@ -292,20 +292,24 @@ function rptPie(principal,onEditar,onEliminar){
 // Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
 // Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
 function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
-// Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
-function debtSaldoLeido(raw){
+// Euros tecleados con el teclado del móvil o copiados del banco (88.339,65). null = vacío o no se sabe leer: no se guarda y se dice.
+function importeLeido(raw){
   const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
   // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
   const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
   if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
   const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
-  return n>0?n:null;
+  return n>=0?n:null;
 }
+function importeMalEscrito(raw){ return importeLeido(raw)==null&&String(raw==null?"":raw).trim()!==""; }
+// Un saldo a 0 no: para eso está liquidarla.
+function debtSaldoLeido(raw){ return importeLeido(raw)||null; }
 // La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
 function debtContestaSaldo(d,saldo){
   if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
   const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
-  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
+  // También si confirma la cifra que ya veía: con el ancla vieja, un móvil sin actualizar que cambiara el tipo o la cuota la movía.
+  return r.error?null:Object.assign({},debtReancla(r.item,saldo),{saldoBanco:true});
 }
 function DebtSaldoBanco({d,h,nombre}){
   const [txt,setTxt]=useState(""),[err,setErr]=useState("");
