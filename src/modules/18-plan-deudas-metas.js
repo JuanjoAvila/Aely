@@ -712,7 +712,7 @@ function MbFicha({g,state,totals,h,onClose}){
   const rem=obj>0?Math.max(0,obj-saved):0;
   // Con cuentas marcadas el colchón es su saldo: aportar a mano sumaría un dinero que ya está en ellas.
   const ef=lib?null:colchonEfectivo(g,state,obj);
-  const pie=rptPie(!lib&&!ef.activo&&!g.done&&rem>0&&React.createElement("button",{key:"a",type:"button",className:"rpt-btn","data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute")),
+  const pie=rptPie(React.createElement(Pliega,{key:"a",hueco:2},!lib&&!ef.activo&&!g.done&&rem>0&&React.createElement("button",{type:"button",className:"rpt-btn",style:{display:"block",width:"100%"},"data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute"))),
     function(){ onClose(); h.editar(g); },function(){ onClose(); h.eliminar(g); });
   const porTipo={};
   if(lib) (state.investments||[]).forEach(function(i){ if(!i||i.fileGone) return; const v=invValueEur(i,state); if(v==null) return; const k=invTipoDe(i); porTipo[k]=(porTipo[k]||0)+v; });

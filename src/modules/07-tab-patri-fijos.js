@@ -186,8 +186,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
             React.createElement("div",{className:"v4-account-sub"}, sub)),
           React.createElement("button",{type:"button",className:"v4-account-rename",onClick:function(){ setRenombrando(function(v){ return !v; }); }}, t("ac_rename"))
         ),
-        renombrando && React.createElement("input",{className:"v4-account-name",value:a.name||"",autoFocus:true,
-          placeholder:t("pt_name_ph"),onChange:function(e){ guardaNombre(e.target.value); }}),
+        React.createElement(Pliega,{open:renombrando},React.createElement("input",{className:"v4-account-name",value:a.name||"",autoFocus:true,
+          placeholder:t("pt_name_ph"),onChange:function(e){ guardaNombre(e.target.value); }})),
         React.createElement("div",{className:"v4-account-balance"},
           React.createElement("div",{className:"v4-micro"}, t("ac_balance_today")),
           React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):sinSaldo?"—":eur(saldoHoy)),

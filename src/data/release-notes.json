@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.391",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Todo se mueve más suave",
+   "en": "Everything moves more smoothly",
+   "ca": "Tot es mou més suau"
+  },
+  "items": {
+   "es": [
+    "Las fichas, las páginas y las filas que arrastras van pegadas al dedo y siguen a su velocidad al soltar.",
+    "Lo que se despliega dentro de una pantalla se abre y se cierra poco a poco, sin saltos.",
+    "Un tirón corto hacia abajo cierra una ficha, salvo que ya hayas tocado o escrito algo en ella.",
+    "Al ordenar cuentas o brókers, las filas van suaves a su sitio. Si el gesto se interrumpe, el orden no cambia."
+   ],
+   "en": [
+    "Sheets, pages and rows you drag stick to your finger and keep its speed when you let go.",
+    "Anything that unfolds inside a screen opens and closes gradually, without jumping.",
+    "A short downward flick closes a sheet, unless you have already tapped or typed something in it.",
+    "When you reorder accounts or brokers, the rows glide into place. If the gesture is interrupted, the order stays the same."
+   ],
+   "ca": [
+    "Les fitxes, les pàgines i les files que arrossegues van enganxades al dit i en segueixen la velocitat en deixar-les anar.",
+    "El que es desplega dins d'una pantalla s'obre i es tanca a poc a poc, sense salts.",
+    "Una estrebada curta cap avall tanca una fitxa, tret que ja hi hagis tocat o escrit alguna cosa.",
+    "En ordenar comptes o brókers, les files van suaus al seu lloc. Si el gest s'interromp, l'ordre no canvia."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre Apuntar y arrastra la ficha hacia abajo despacio, sin soltarla del todo, y deja que vuelva. Escribe un importe y da un tirón corto. BIEN: va pegada al dedo y, con el importe puesto, vuelve a su sitio. MAL: arranca a saltos o se cierra y pierdes lo escrito.",
+    "En Apuntar, toca la fecha y pasa de mes varias veces. BIEN: el calendario se abre suave y los botones de debajo no se mueven al cambiar de mes. MAL: algo salta de golpe.",
+    "En Cartera, mantén pulsada una cuenta y llévala encima de otra. BIEN: al soltar, las dos van suaves a su sitio nuevo. MAL: cambian de golpe."
+   ],
+   "en": [
+    "Open Add and drag the sheet down slowly without going all the way, then let it return. Type an amount and give it a short flick. RIGHT: it sticks to your finger and, with the amount typed, goes back into place. WRONG: it starts with a jump, or closes and you lose what you typed.",
+    "In Add, tap the date and change month several times. RIGHT: the calendar opens smoothly and the buttons below stay still when the month changes. WRONG: something jumps.",
+    "In Portfolio, press and hold an account and drag it over another. RIGHT: when you let go, both glide to their new place. WRONG: they swap suddenly."
+   ],
+   "ca": [
+    "Obre Apuntar i arrossega la fitxa cap avall a poc a poc, sense arribar al final, i deixa que torni. Escriu un import i fes una estrebada curta. BÉ: va enganxada al dit i, amb l'import posat, torna al seu lloc. MALAMENT: arrenca a salts o es tanca i perds el que has escrit.",
+    "A Apuntar, toca la data i canvia de mes diverses vegades. BÉ: el calendari s'obre suau i els botons de sota no es mouen en canviar de mes. MALAMENT: alguna cosa salta de cop.",
+    "A Cartera, mantén premut un compte i porta'l damunt d'un altre. BÉ: en deixar-lo anar, tots dos van suaus al seu lloc nou. MALAMENT: canvien de cop."
+   ]
+  }
+ },
+ {
   "v": "4.26.390",
   "d": "2026-12-26",
   "t": {

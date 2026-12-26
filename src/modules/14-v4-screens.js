@@ -1661,7 +1661,8 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
           React.createElement("div",{className:"pr6-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
             queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":"")},
+          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
+          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
             React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
               React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
           filas.map(function(p){
@@ -1683,8 +1684,9 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
                       "✓ "+via+" · "+t("f_undo"))
                     :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
                       parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              !p.pagado&&React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":"deben-pagado","aria-pressed":"false",
-                onClick:function(){ marcar(p); }}, t(parcial?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado")));
+              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
+              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
+                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
           }))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
@@ -4228,7 +4230,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       ),
       // Una línea por cosa a todo el ancho, con el importe a la derecha (lo pidió el dueño, 25/12/2026):
       // en dos columnas «Bienes» quedaba suelto debajo y las deudas iban en una frase pequeña aparte.
-      !sinNada && React.createElement("div",{className:"v4-legend v4-legend-lineas"},
+      !sinNada && React.createElement(Acomoda,null,React.createElement("div",{className:"v4-legend v4-legend-lineas"},
         parts.map(function(x){
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
@@ -4248,7 +4250,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         React.createElement("b",{style:{background:"var(--coral)"}}),
         React.createElement("span",{className:"v4-legend-nom"}, t("v4_debts_foot_a")+", "+t("v4_debts_foot_b")), " ",
         eur0(-(totals.debtTotal||0)))
-      ),
+      )),
     ),
     React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
@@ -4722,10 +4724,10 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     onPickBank:function(b){ setBank(b); setBankOpen(false); },
     onBank:function(){ setBankOpen(function(v){ return !v; }); setCalOpen(false); setCurOpen(false); }});
   const afterMeta=React.createElement(React.Fragment,null,
-    curOpen && React.createElement("div",{className:"v4-chips wrap","aria-label":t("ap_cur_lbl")},
+    React.createElement(Pliega,{open:curOpen},React.createElement("div",{className:"v4-chips wrap","aria-label":t("ap_cur_lbl")},
       curChips.map(function(c){ return React.createElement("button",{key:c,type:"button",className:"v4-chip"+(entryCur===c?" on":""),
-        onClick:function(){ pickCur(c); setCurOpen(false); }},(CUR_SYM[c]||c)+" "+c); })),
-    calOpen && React.createElement(McCal,{value:date,onPick:function(iso){ setDate(iso); setCalOpen(false); }})
+        onClick:function(){ pickCur(c); setCurOpen(false); }},(CUR_SYM[c]||c)+" "+c); }))),
+    React.createElement(Pliega,{open:calOpen},React.createElement(McCal,{value:date,onPick:function(iso){ setDate(iso); setCalOpen(false); }}))
   );
   const fxHint=entryCur!=="EUR" ? (toEurAmt(amt,entryCur,state)==null?t("fx_no_rate"):tf("f_fx_eq",{
     x:NF.format(toEurAmt(amt,entryCur,state))+" €",date:fmtIsoCorto(state.fxDate||date)

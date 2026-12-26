@@ -249,10 +249,23 @@
         hoja:function(que,alto,escena){ var o=sobre.current={que:que,alto:alto,escena:escena,id:++nid.current}; en[1](o); return {cierra:function(){ if(o.cierra) o.cierra(); }}; }};
       return function(){ if(vista===esta) vista=null; turno.current++; ojo.disconnect(); el.fuera(); ella.current=null; };
     },[]);
-    // Lo último que ha preguntado, arriba; lo que le contesta, debajo.
+    /* El hilo va pegado abajo mientras es corto: al llegar la respuesta, lo que ya estaba subía 466 px de un fotograma a otro
+       (barrido del 26/12/2026). La foto se hace al dibujar, con la página aún como estaba: cada cosa se desliza desde donde se
+       veía, y lo nuevo viaja con lo que tiene encima. Si lo que cambia es el alto del hilo (el teclado), no se toca. */
+    var foto=function(){ var l=log.current; return l&&{alto:l.clientHeight,y:l.scrollTop,l:[].map.call(l.children,function(x){ return [x,x.offsetTop]; })}; }, antes=foto();
+    React.useLayoutEffect(function(){
+      var ya=foto(), d=0;
+      if(!antes||antes.alto!==ya.alto||mcReduced()) return;
+      ya.l.forEach(function(a){
+        var v=antes.l.find(function(b){ return b[0]===a[0]; });
+        if(v) d=v[1]-antes.y-(a[1]-ya.y);
+        if(Math.abs(d)>1&&a[0].animate) a[0].animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.22,.61,.36,1)",composite:"add"});
+      });
+    });
+    // Lo último que ha preguntado, arriba; lo que le contesta, debajo. El final, por las cajas: lo que aún viaja alarga scrollHeight.
     React.useEffect(function(){
-      var l=log.current, yos=l.querySelectorAll(".ch-yo"), u=yos[yos.length-1];
-      if(u) l.scrollTo({top:Math.max(0,u.offsetTop-16),behavior:mcReduced()?"auto":"smooth"});
+      var l=log.current, yos=l.querySelectorAll(".ch-yo"), u=yos[yos.length-1], z=l.lastElementChild;
+      if(u) l.scrollTo({top:Math.max(0,Math.min(u.offsetTop-16,z.offsetTop+z.offsetHeight+20-l.clientHeight)),behavior:mcReduced()?"auto":"smooth"});
     },[hilo,piensa,p.answer]);
     var n=hilo.length, ult=n&&hilo[n-1], pensando=piensa||p.busy&&!p.answer, elige=ult&&ult.r&&ult.r.chips;
     var hola=greet();
