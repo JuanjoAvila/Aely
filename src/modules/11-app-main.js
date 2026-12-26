@@ -668,6 +668,7 @@ function App(){
   const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
+  const sondeoPronto=useRef(null);          // lo pone el sondeo del estado: mirar ya, sin esperar a los 45 s
   /* Los avisos de metas (`goalAvisosPaso`): un choque, una que vuelve o un total que no quedó como se puso. Se apuntan aquí y se enseñan
      en el pintado siguiente, de uno en uno y cuando no hay otro toast. El del choque y el «ha vuelto» eran toasts sueltos que se daban
      por vistos antes de salir: con la app escondida o con otro encima no los leía nadie (24/12/2026). */
@@ -873,6 +874,7 @@ function App(){
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
+      if(sondeoPronto.current) sondeoPronto.current(gastoSinExplicar(backfill.concat(tapados), ver, rows, delSet));
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
         ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
@@ -2154,6 +2156,7 @@ function App(){
   useEffect(function(){
     if(!uid) return;
     let tmr=null,off=false,fallos=0,mirando=false;
+    let pronto=[],preguntados="";
     const visible=function(){ return document.visibilityState==="visible"; };
     const puerta=function(){
       const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
@@ -2164,10 +2167,16 @@ function App(){
         subidaBloqueada:!!obAbsorbedWriteBlocked.current});
     };
     const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const espera=function(ms){ return pronto.length?pronto.shift():ms; };
+    sondeoPronto.current=function(cuales){
+      if(cuales===preguntados) return;
+      preguntados=cuales; pronto=cuales?STATE_PEEK_PRONTO.slice():[];
+      if(cuales&&!mirando) programar(espera(STATE_PEEK_MS));
+    };
     const mirar=function(){
       clearTimeout(tmr); tmr=null;
       if(off||mirando) return;
-      if(!puerta()) return programar(STATE_PEEK_MS);
+      if(!puerta()) return programar(espera(STATE_PEEK_MS));
       mirando=true;
       const conocida=cloudUpdatedAtRef.current;
       cloud.peekStateRevision().then(function(rev){
@@ -2179,7 +2188,7 @@ function App(){
         if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
-        if(!off) programar(estadoSondeoEspera(fallos));
+        if(!off) programar(espera(estadoSondeoEspera(fallos)));
       });
     };
     const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
@@ -2191,7 +2200,7 @@ function App(){
     }
     programar(STATE_PEEK_MS);
     return function(){
-      off=true; clearTimeout(tmr); tmr=null;
+      off=true; clearTimeout(tmr); tmr=null; sondeoPronto.current=null;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
@@ -5541,4 +5550,3 @@ function App(){
     )
   );
 }
-
