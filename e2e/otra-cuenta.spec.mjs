@@ -4,7 +4,7 @@
  * no llegó a subir la espera para cuando vuelva. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { crea, entra, saltaPaseo, saltar, yaTengo } from "./helpers/bienvenida.mjs";
+import { crea, entra, saltar, yaTengo } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000 });
 // En modo parallel (14/12/2026): 23 tests en serie eran 914 s en un solo worker y el trozo 4/6 acababa
@@ -38,7 +38,8 @@ async function alta(page, mail) {
 }
 async function empieza(page) {
   await saltar(page).click();
-  await saltaPaseo(page);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
 async function perfil(page) {
   await cierraAvisos(page); await pestana(page, "inicio");

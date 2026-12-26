@@ -2,7 +2,7 @@
  * (24/12/2026) y sus pruebas dejaron de pasar por aquí; quien dijo «Saltar» o cerró la sesión sigue usando esta. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { espera, saltaPaseo, saltar } from "./helpers/bienvenida.mjs";
+import { espera, saltar } from "./helpers/bienvenida.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "es-ES" });
 
@@ -10,7 +10,8 @@ async function puerta(page, cual) {
   await page.goto("/");
   await espera(page);
   await saltar(page).click();
-  await saltaPaseo(page);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
   await page.locator(".v4-avatar").first().click();
   await page.locator('[data-act="perfil-' + cual + '"]').click();
   await expect(page.getByTestId("auth-title")).toBeVisible();

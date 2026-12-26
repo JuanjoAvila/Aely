@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
-import { espera, principal, saltaPaseo, saltar, yaTengo } from "./helpers/bienvenida.mjs";
+import { espera, principal, saltar, yaTengo } from "./helpers/bienvenida.mjs";
 
 /* Auditoría de diseño del 15/11 (lote de menores, 235):
    - DIS-43: había seis botones atrás distintos. Las subpantallas de Ajustes llevan ya el mismo «‹»
@@ -130,7 +130,7 @@ test("Panel de cuenta en tema Claro: tarjeta con la superficie del tema, no el v
   await page.addInitScript(() => { try { document.documentElement.setAttribute("data-theme", "light"); } catch (e) {} });
   await page.goto("/");
   await espera(page); await saltar(page).click();
-  await saltaPaseo(page);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
   await page.locator(".v4-avatar").first().click(); await page.locator('[data-act="perfil-entrar"]').click();
   const campo = page.locator('input[type="email"], input[autocomplete="email"], input[autocomplete="username"]').first();
@@ -167,19 +167,17 @@ test("si la bienvenida no llega la primera vez, se entra igual y sale al volver 
   await expect(page.locator(".tt-hola")).toHaveCount(0);
   const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).onboarded);
   await expect.poll(guardado).toBe(true);
-  // Sin bienvenida no se suelta el paseo: saldrá detrás de ella.
-  await page.waitForTimeout(2000);
-  await expect(page.locator(".tt")).toHaveCount(0);
-  const visto = () => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).tourSeen);
-  expect(await visto()).toBe(false);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).tourSeen)).toBe(true);
   corta = false;
   await page.reload();
   await expect(page.locator(".tt-hola")).toBeVisible({ timeout: 30_000 });
+  // El tour que ya vio no se repite al salir de ella.
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await page.locator(".tt-hola .h-sal").click();
   await expect(page.locator(".tt-hola")).toHaveCount(0);
-  await saltaPaseo(page);
-  await expect.poll(visto).toBe(true);
+  await page.waitForTimeout(2000);
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
   // Quien ya ha apuntado algo no la vuelve a ver, tampoco con la marca puesta.
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("micartera_v3")); s.onboarded = true;

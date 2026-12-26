@@ -599,6 +599,35 @@
   .helpq:active{color:var(--mint);border-color:var(--mint-dim);}
   .helpover{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:95;display:flex;align-items:center;justify-content:center;padding:24px;}
   .helpcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;max-width:340px;width:100%;box-shadow:var(--shadow);animation:sheetup .22s ease;color:var(--text);}
+  /* Tour guiado (coach-marks) */
+  .tour-wrap{position:fixed;inset:0;z-index:90;}
+  .tour-spot{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 0 3px var(--mint);transition:all .32s cubic-bezier(.22,.61,.36,1);pointer-events:none;}
+  /* Mientras el elemento enfocado se mueve (el carrusel de pestañas anima), el recorte va pegado
+     a él fotograma a fotograma: con la transición puesta llegaría 0,32 s tarde y se le vería
+     cruzar por encima de lo que no toca (rechazo 4/8, «sale movido»). */
+  .tour-spot.pegado{transition:none; animation:none !important;}
+  /* Pulso suave si te quedas leyendo el paso: el anillo respira para que se note que sigue
+     el tutorial (feedback 4/8). Se apaga con reduce-motion y mientras va pegado al target. */
+  @keyframes tourpulse{
+    0%,100%{ box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 0 3px var(--mint); }
+    50%{ box-shadow:0 0 0 9999px rgba(0,0,0,.62), 0 0 0 7px var(--mint), 0 0 22px 2px rgba(95,208,138,.45); }
+  }
+  .tour-spot:not(.tiponly):not(.pegado){animation:tourpulse 1.7s ease-in-out infinite;}
+  /* tipOnly = velo a pantalla entera (mismo tono), sin anillo mint. Antes opacity:0 quitaba
+     el oscurecido y parecía que el tour había acabado. */
+  .tour-spot.tiponly{box-shadow:none !important; background:rgba(0,0,0,.62); border-radius:0 !important; animation:none !important;}
+  /* Sin sheetup: esa animación partía de translateY(100%) y, un instante, la tarjeta cruzaba
+     por encima del foco — en fotos parecía «el tip tapa el patrimonio» aunque el top final
+     estuviera bien. Posición solo por JS (`pintar`), igual que el recorte. */
+  .tour-tip{position:fixed;left:16px;right:16px;max-width:480px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);z-index:91;color:var(--text);}
+  .tour-tip.pegado{transition:none;}
+  .tour-txt{font-size:15px;line-height:1.55;font-weight:600;}
+  .tour-dots{display:flex;gap:5px;margin:12px 0;}
+  .tour-dots .td{width:7px;height:7px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);transition:all .2s;}
+  .tour-dots .td.on{background:var(--mint);border-color:transparent;width:18px;border-radius:5px;}
+  .tour-btns{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .tour-skip{font-size:13px;font-weight:700;color:var(--muted-2);padding:8px;}
+
   .viewport{flex:1 1 auto;overflow:hidden;min-height:0;}
   /* El asentamiento del carrusel ya NO va por transition CSS: en su móvil de 120 Hz esa
      transición producía 14 saltos de 25/8 ms (judder a 60 Hz) justo al soltar el dedo — el

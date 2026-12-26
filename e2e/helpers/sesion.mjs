@@ -1,7 +1,7 @@
 /* Alta, entrada, salida y sesión que se cae desde fuera, con la pantalla y el SDK de verdad (nube-falsa).
  * Lo usan las pruebas de «sin sesión»: la del dinero y la de los avisos. */
 import { expect } from "@playwright/test";
-import { crea, entra, saltaPaseo, saltar, yaTengo } from "./bienvenida.mjs";
+import { crea, entra, saltar, yaTengo } from "./bienvenida.mjs";
 
 export const CLAVE = "una-clave-de-prueba-larga", UNO = "uno@example.invalid", DOS = "dos@example.invalid";
 export const ID2 = "00000000-0000-4000-8000-0000000000e2";
@@ -16,7 +16,8 @@ export async function cierraAvisos(page) {
 }
 export async function empieza(page) {
   await saltar(page).click();
-  await saltaPaseo(page);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
 export async function alta(page, mail) {
   await page.goto("/"); await lista(page);

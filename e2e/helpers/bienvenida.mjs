@@ -30,8 +30,3 @@ export async function entra(page, mail, clave) {
   await page.locator(".tt-hola .c-pa").fill(clave);
   await principal(page).click();
 }
-// Tras la bienvenida, la ardilla ofrece «Conoce Fuvy»: quien no lo quiere dice «Ahora no», y no queda nada encima.
-export async function saltaPaseo(page) {
-  await page.locator(".tt.guia .boc-b button").last().click({ timeout: 20_000 });
-  await expect(page.locator(".tt")).toHaveCount(0, { timeout: 10_000 });
-}
