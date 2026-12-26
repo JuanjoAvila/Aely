@@ -396,7 +396,9 @@ for (const [donde, width, ancho] of [["a lo ancho", 1194, true], ["en columna", 
     fotos.arrastre = await mira();
     await t("touchEnd");
     await expect(page.locator(".settings-push.aj-cajon")).toHaveClass(/open/);
-    await page.waitForTimeout(600);
+    // Hasta que llega, no un tiempo fijo: tras un gesto lo lleva el muelle, y a 600 ms le quedaba un fotograma (26/12/2026).
+    await page.waitForFunction(() => !document.querySelector(".settings-push.aj-cajon").style.transform, null, { timeout: 1500 });
+    await page.waitForTimeout(100);
     fotos.abierto = await mira();
     await page.locator(".settings-push.aj-cajon .settings-push-h .back").click();
     await page.waitForTimeout(90);
