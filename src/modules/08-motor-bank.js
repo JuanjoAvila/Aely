@@ -4512,15 +4512,24 @@ function obReconcilePending(expenses,txs,links){
     }
     if(next!==e){if(out===expenses)out=expenses.slice();out[item.i]=next;}
   });
-  if(removed.size)out=out.filter(function(e){return !removed.has(e);});
-  // Si el banco le da la referencia más tarde, la fila la toma: sin esto ese cargo nacería otra vez a su lado.
+  /* Si el banco le da la referencia más tarde, la fila la toma: sin esto ese cargo nacería otra vez a su lado. Y si en otro
+     móvil ya había nacido con ella, al juntarse son dos filas de una compra: sobra una cuando la respuesta completa trae menos
+     contabilizados que filas. Con tantos como filas son dos compras iguales y no se toca (22/12/2026). */
+  const sobran=function(e){
+    const group=obPendingGroup(e),con=books.get(group);if(!con)return false;
+    const suyos=function(lista,k){return lista.filter(function(x){return mismaCuenta(e,{acc:x[k]});}).length;};
+    return suyos(out.filter(function(x){return x&&!removed.has(x)&&!x.obPending&&esFilaDeBanco(x)&&obPendingGroup(x)===group;}),"obAcc")>suyos(Array.from(con.values()).concat(sinRef.get(group)||[]),"acc");
+  };
   if(books.size)(out||[]).forEach(function(e,i){
-    if(!e||e.obPending||!obRefFabricada(e.extId)||!esFilaDeBanco(e))return;
-    const tx=conRef(e,function(k){return !used.has(k);});if(!tx)return;
-    used.add(obReferenceKey(tx.ent,tx.id,tx.amount));
+    if(!e||!obRefFabricada(e.extId))return;
+    const tx=conRef(e,function(k){return !used.has(k);})||(covered(e)&&sobran(e)?conRef(e,function(k){return unclaimed.has(k);}):null);if(!tx)return;
+    const k=obReferenceKey(tx.ent,tx.id,tx.amount),doble=unclaimed.delete(k)?existing.get(k):null;
+    used.add(k);if(doble)removed.add(doble);
     if(out===expenses)out=expenses.slice();
-    out[i]=Object.assign({},e,{extId:tx.id});
+    // Se queda la ranura más baja de las dos: con la otra, la lápida de este móvil taparía la fila del otro.
+    out[i]=Object.assign({},e,{extId:tx.id},doble&&obOrdinalOf(doble)<obOrdinalOf(e)?{date:doble.date,obOrd:doble.obOrd}:null);
   });
+  if(removed.size)out=out.filter(function(e){return !removed.has(e);});
   return{expenses:out,coveredBooks:coveredBooks};
 }
 /* El BOOK que entró durante un corte también está en la nube. Su lápida protege los pulls
@@ -4531,9 +4540,10 @@ function obPendingAbsorbedState(s,prev){
   const before=new Map((prev.expenses||[]).map(function(e){return[e.id,e];})),ids=new Set(),adopted=new Map();
   (s.expenses||[]).forEach(function(e){
     ids.add(e.id);if(!esFilaDeBanco(e)||!e.extId||!e.obPendingRef||e.obPending)return;
-    const old=before.get(e.id),bank=expenseBankOf(e);
-    if(!old||old.extId!==e.obPendingRef||old.extId===e.extId||obPendingGroup(old)!==obPendingGroup(e))return;
-    const pending=old.obPending||(prev.bankTx||[]).some(function(t){return t.id===old.extId&&t.ent===bank&&obIsPending(t)&&obPendingGroup(t)===obPendingGroup(old);});
+    // Con su `obPendingRef` ya puesto, el banco la contabilizó sin referencia y ahora se la ha dado (22/12/2026).
+    const old=before.get(e.id),bank=expenseBankOf(e),sinRef=!!old&&old.obPendingRef===e.obPendingRef;
+    if(!old||!sinRef&&old.extId!==e.obPendingRef||old.extId===e.extId||obPendingGroup(old)!==obPendingGroup(e))return;
+    const pending=sinRef||old.obPending||(prev.bankTx||[]).some(function(t){return t.id===old.extId&&t.ent===bank&&obIsPending(t)&&obPendingGroup(t)===obPendingGroup(old);});
     if(pending)adopted.set(obReferenceKey(bank,e.extId,e.amount),e);
   });
   if(!adopted.size)return s;

@@ -408,6 +408,41 @@ test("contabilizado sin referencia: la nube, el otro móvil y uno sin actualizar
  for(const [ts,esperado] of [[[sinRef()],"sinref:p<p"],[[pdte("p")],"sinref:p<p"],[[pdte("p"),sinRef()],"sinref:p<p"],[[sinRef(),sinRef()],"-#2 sinref:p<p"],[[sinRef(),pdte("q")],"q*#2 sinref:p<p"]])
   assert.equal(resume(lecturas([ts,ts],cv,viejo,recibida)),esperado,"móvil sin actualizar");
  assert.equal(junta(nube(first.expenses[0],cv),subida,cv),"sinref:p<p 320");
+ // Con la referencia dada más tarde la apunta otra vez a su lado. El que sí está al día lee lo mismo, se queda con una y su lápida
+ // les quita la otra a él y al servidor, que siguen con las dos filas.
+ const doble=lecturas([[coffee("b")]],cv,viejo,recibida),baja={...state(),expenses:c.mergeExpensesFromCloud([fila],doble.expenses.map(e=>nube(e,cv))).list};
+ for(const [s,ctx] of [[doble,cv],[baja,c]])assert.equal(resume(s)+" "+cents(s,ctx),"b#2 sinref:p<p 640");
+ const {deleted,...sana}=committed(baja,links([coffee("b")]));
+ assert.equal(resume(sana)+" "+cents({...sana,deleted}),"b<p 320");assert.equal(cents({...doble,deleted},cv),320);
+ assert.equal(server.filasComoLaApp(doble.expenses.map(wire),deleted).length,1);
+});
+
+/* Un móvil la vio pendiente y la contabilizó sin referencia; el otro la estrenó ya con la del banco. Al juntarse son dos filas,
+   igual que dos compras iguales, hasta que una respuesta completa trae menos contabilizados que filas. */
+const mezcla=(aqui,alli,ctx=c)=>({...state(),expenses:ctx.mergeExpensesFromCloud(aqui.expenses,alli.expenses.map(e=>nube(e,ctx))).list});
+const juntas=(alReves,ctx=c,source=html)=>{
+ const [a,b]=[[[pdte("p")],[sinRef()]],[[coffee("b")]]].map(lista=>lecturas(lista,ctx,source));
+ return alReves?mezcla(b,a,ctx):mezcla(a,b,ctx);
+};
+
+test("contabilizado sin referencia: si en otro móvil nació con la del banco, la siguiente lectura completa las junta",()=>{
+ const b=coffee("b"),n=sinRef();
+ for(const [alReves,antes,tapada] of [[false,"b#2 sinref:p<p","b#2"],[true,"b sinref:p<p#2",""]]){
+  const s=juntas(alReves),suya=s.expenses.find(e=>e.obPendingRef);Object.assign(suya,{category:"ocio",note:"nota puesta a mano",noteEdited:true});
+  assert.equal(resume(s)+" "+cents(s),antes+" 640");
+  const next=committed(s,links([b])),[queda]=next.expenses;
+  assert.equal(resume(next)+" "+cents(next),"b<p 320","no la tapa su propia lápida");assert.equal(resume(s),antes,"el estado anterior no se toca");
+  for(const k of ["id","category","note","noteEdited"])assert.equal(queda[k],suya[k],k+" se conserva");
+  assert.equal(resume({expenses:s.expenses.filter(e=>c.expenseIsTombstoned(e,c.expenseDeletedSet(next)))}),tapada,"la lápida solo alcanza a la repetida");
+  assert.deepEqual(clone(realSync(next,[b]).expenses),clone(next.expenses),"la misma respuesta otra vez no cambia nada");
+  for(const [ts,extra] of [[[b,n]],[[b,coffee("b2")]],[[n]],[[b],{truncated:true}],[[b],{expired:true}],[[b],{ok:false}],[[b],{syncFrom:day(0)}]]){
+   const una=realSync(s,ts,extra),dos=realSync(una,ts,extra);
+   for(const t of [una,dos])assert.equal(t.expenses.length+" "+cents(t),"2 640",JSON.stringify([ts.map(x=>x.entry_reference),extra]));
+  }
+ }
+ // Dos compras de verdad: la otra también estuvo pendiente, o es de otra cuenta.
+ const otra=lecturas([[pdte("p"),pdte("q")],[b,n]]);assert.equal(resume(otra),"b<p sinref:q<q#2");assert.equal(resume(realSync(otra,[b])),"b<p sinref:q<q#2");
+ const suCuenta=cuentas(cuentas(state(),[pdte("p")],[]),[n],[b]);assert.equal(resume(suCuenta),"b sinref:p<p");assert.equal(resume(cuentas(suCuenta,[],[b])),"b sinref:p<p");
 });
 
 test("contabilizado sin referencia: lo borrado no vuelve y Deshacer la devuelve igual",()=>{
@@ -469,6 +504,7 @@ test("contabilizado sin referencia: 2.000 historias al azar cuentan lo mismo que
 test("contabilizado sin referencia: mutaciones",()=>{
  const p=pdte,b=coffee,n=sinRef,lee=(lista,extra={})=>(ctx,source)=>resume(lista.reduce((s,ts,i)=>realSync(s,ts,i?extra:{},ctx,source),state()));
  const una=(ts,ctx,source)=>clone(realSync(state(),ts,{},ctx,source).expenses[0]),con=(expenses,ts,ctx,source)=>resume(realSync({...state(),expenses},ts,{},ctx,source));
+ const otroMovil=(alReves,ts,extra)=>(ctx,source)=>resume(realSync(juntas(alReves,ctx,source),ts,extra,ctx,source));
  const casos=[
   ["nadie mira el apunte sin referencia","}else if(libre>=0){","}else if(false){",lee([[p("p")],[n()]]),"sinref:p<p"],
   ["la fila ya contabilizada no gasta el suyo","if(i>=0)quedan.splice(i,1);","",lee([[p("p1"),p("p2")],[n()],[n()]]),"p2*#2 sinref:p1<p1"],
@@ -483,6 +519,18 @@ test("contabilizado sin referencia: mutaciones",()=>{
   ["la pendiente que llegó por la nube gasta el suyo","if(!e||e.obPending||!esFilaDeBanco(e)","if(!e||!esFilaDeBanco(e)",(ctx,source)=>con([nube(una([p("p")],ctx,source),ctx)],[n()],ctx,source),"sinref:p<p"],
   ["el apunte de otra cuenta","return !e.obAcc||!t.acc||e.obAcc===t.acc;","return true;",(ctx,source)=>resume(cuentas(cuentas(state(),[p("p")],[p("q")],ctx,source),[],[n()],ctx,source)),"p* sinref:q<q"],
   ["la fila sin cuenta gasta después",".sort(function(a,b){return (a.obAcc?0:1)-(b.obAcc?0:1);})","",(ctx,source)=>resume(cuentas({...state(),expenses:[una([b("x")],ctx,source),{...una([b("y")],ctx,source),obAcc:"cuenta-a",obOrd:2},{...una([p("q")],ctx,source),obAcc:"cuenta-b",obOrd:3}]},[n()],[n()],ctx,source)),"q*#3 x y#2"],
+  ["la que otro móvil apuntó con su referencia se queda repetida","(covered(e)&&sobran(e)?conRef(","(false?conRef(",otroMovil(false,[b("b")]),"b<p"],
+  ["dos compras iguales se juntan","(covered(e)&&sobran(e)?conRef(","(covered(e)?conRef(",otroMovil(false,[b("b"),n()]),"b#2 sinref:p<p"],
+  ["una respuesta cortada las junta","(covered(e)&&sobran(e)?conRef(","(sobran(e)?conRef(",otroMovil(false,[b("b")],{truncated:true}),"b#2 sinref:p<p"],
+  ["la que queda se deja la ranura que tapa la lápida","doble&&obOrdinalOf(doble)<obOrdinalOf(e)?","false?",otroMovil(true,[b("b")]),"b<p"],
+  ["la repetida no deja lápida","const pending=sinRef||","const pending=",(ctx,source)=>committed(juntas(false,ctx,source),links([b("b")]),ctx,source).deleted.length,1],
+  ["dos filas toman la misma referencia","used.add(k);if(doble)removed.add(doble);","if(doble)removed.add(doble);",lee([[p("p1"),p("p2")],[n(),n()],[b("b"),n()]]),"b<p1 sinref:p2<p2#2"],
+  ["una repetida se junta con dos filas","doble=unclaimed.delete(k)?","doble=unclaimed.has(k)?",(ctx,source)=>resume(realSync(mezcla(lecturas([[p("p1"),p("p2")],[n(),n()]],ctx,source),lecturas([[b("b")]],ctx,source),ctx),[b("b")],{},ctx,source)),"b<p1 sinref:p2<p2#2"],
+  // Para saber si sobra una fila no se cuentan la que ya se fue con otra, la pendiente, la apuntada a mano ni la de otra cuenta.
+  ["cuenta la fila que ya se fue con otra","x&&!removed.has(x)&&!x.obPending","x&&!x.obPending",(ctx,source)=>resume(realSync(mezcla(lecturas([[p("p"),p("q")],[n(),p("q")]],ctx,source),lecturas([[b("b1"),b("b2")]],ctx,source),ctx),[b("b1"),b("b2"),n()],{},ctx,source)),"b1<q#2 b2#4 sinref:p<p"],
+  ["cuenta la pendiente","&&!x.obPending&&esFilaDeBanco(x)","&&esFilaDeBanco(x)",(ctx,source)=>{const suyo=cuentas(cuentas(state(),[],[p("q")],ctx,source),[b("b")],[p("q")],ctx,source);return resume(cuentas(mezcla(suyo,lecturas([[p("p")],[n()]],ctx,source),ctx),[b("b"),n()],[p("q")],ctx,source));},"b q* sinref:p<p#2"],
+  ["cuenta la apuntada a mano","&&esFilaDeBanco(x)&&obPendingGroup(x)===group","&&obPendingGroup(x)===group",(ctx,source)=>{const s=juntas(false,ctx,source),{extId,obPendingRef,...a}=s.expenses.find(e=>e.obPendingRef);s.expenses.push({...a,id:"a-mano",source:"manual"});return resume(realSync(s,[b("b"),n()],{},ctx,source));},"- b#2 sinref:p<p"],
+  ["cuenta la de otra cuenta","return mismaCuenta(e,{acc:x[k]});","return true;",(ctx,source)=>{const s=juntas(false,ctx,source);s.expenses=s.expenses.map(e=>({...e,obAcc:"cuenta-a"})).concat({...una([b("x")],ctx,source),obAcc:"cuenta-b",obOrd:3});return resume(cuentas(s,[b("b"),n()],[],ctx,source));},"b#2 sinref:p<p x#3"],
   ["la fabricada pesa como la del banco","obRefFabricada(e.extId)?1:2","2",(ctx,source)=>{const first=realSync(state(),[p("p")],{},ctx,source),[x,y]=[n(),b("b")].map(t=>realSync(first,[t],{},ctx,source).expenses[0]);return [[x,y],[y,x]].map(([a,z])=>resume({expenses:ctx.mergeExpensesFromCloud([a],[{...nube(z,ctx),id:"otro-uuid"}]).list})).join(" / ");},"b<p / b<p"],
  ];
  for(const [que,texto,por,caso,esperado] of casos){
