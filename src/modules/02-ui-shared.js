@@ -774,6 +774,7 @@ function useTironSeccion(rootRef, o){
     // 2026-10-13, ver `onMove`). Así que el tirón se reclama solo con preventDefault, y el scroll
     // es del navegador.
     let sx=0, sy=0, t0=0, axis=null, mode=null, dir=0, dyRaw=0, raf=0, pend=null;
+    let previo=0, ancla=0, vuelve=0;   // desde dónde cuenta lo que se pinta, y la vuelta que aún no ha acabado
     let startAtTop=false, pageEl=null;
     const capaDe=function(){ return opts.current.capa(seg); };
     const paint=function(){
@@ -795,7 +796,7 @@ function useTironSeccion(rootRef, o){
       if(ign && e.target && e.target.closest && e.target.closest(ign)){ mode="x"; return; }
       const tt=e.touches[0];
       pageEl=root.closest(".page");
-      sx=tt.clientX; sy=tt.clientY; t0=Date.now();
+      sx=tt.clientX; sy=previo=tt.clientY; t0=Date.now();
       dir=0; dyRaw=0;
       startAtTop=atTopOf(pageEl);
       // Arriba del todo, tirar hacia abajo es cambiar de segmento: el vigía de bordes no debe
@@ -808,10 +809,21 @@ function useTironSeccion(rootRef, o){
       const tt=e.touches[0], ddx=tt.clientX-sx, ddy=tt.clientY-sy;
       if(axis===null){
         const eje=gestureAxis(ddx,ddy);
-        if(!eje) return;
+        if(!eje){ previo=tt.clientY; return; }
         axis=eje;
         if(axis==="x"){ mode="x"; return; }
-        if(ddy>0 && startAtTop && atTopOf(pageEl)){ dir=1; mode="seg"; }
+        if(ddy>0 && startAtTop && atTopOf(pageEl)){
+          dir=1; mode="seg";
+          /* Lo recorrido hasta saber que es un tirón no se pinta: la sección saltaba 7 px al empezar (26/12/2026). Y si aún
+             volvía del anterior, se coge donde se ve. Para cambiar de sección cuenta todo (`dyRaw`). */
+          ancla=previo;
+          const el=vuelve&&capaDe();
+          if(el){
+            clearTimeout(vuelve); vuelve=0;
+            ancla-=160*Math.pow(Math.max(0,Math.min(1,new DOMMatrixReadOnly(getComputedStyle(el).transform).m42/MAX_PULL)),1/0.72);
+            el.style.transition="";
+          }
+        }
         else { mode="scroll"; }
       }
       if(mode==="scroll"){
@@ -833,7 +845,7 @@ function useTironSeccion(rootRef, o){
       if((dir>0&&ddy<0)||(dir<0&&ddy>0)){ dyRaw=0; queue(0); return; }
       dyRaw=Math.abs(ddy);
       if(e.cancelable) e.preventDefault();
-      queue(mcReduced()?0:dir*resist(dyRaw));
+      queue(mcReduced()?0:dir*resist(Math.max(0,dir*(tt.clientY-ancla))));
     };
     const finish=function(allowCommit){
       if(raf){ cancelAnimationFrame(raf); raf=0; }
@@ -858,7 +870,7 @@ function useTironSeccion(rootRef, o){
       } else if(el && !mcReduced()){
         el.style.transition="transform .22s cubic-bezier(.32,.72,0,1)";
         el.style.transform="";
-        setTimeout(function(){ cleanup(el); }, 230);
+        vuelve=setTimeout(function(){ vuelve=0; cleanup(el); }, 230);
       } else cleanup(el);
       axis=null; mode=null; dir=0; dyRaw=0;
     };

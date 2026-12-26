@@ -121,3 +121,14 @@ test("al soltar, la página que se va sigue a la velocidad del dedo (caía a la 
   sinBache(r);
   expect(r.sigue, "la página se va").toBe(false);
 });
+
+test("cambiar de sección tirando arranca pegado al dedo (7 px de golpe), y si aún volvía se coge donde está", async ({ page }) => {
+  await abre(page, PLAN);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  const mira = '.page-live .v4-screen > [data-seg][aria-hidden="false"]', x0 = 206, y0 = 260;
+  await quieta(page, mira);
+  const r = await dedo(page, { x0, y0, eje: "y", mira, ...SUAVE, luego: [{ espera: 3, x0, y0, ...SUAVE }] });
+  pegada(r);
+  pegada(r, { toque: 1, desde: 4 });
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
+});
