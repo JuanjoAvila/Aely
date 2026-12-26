@@ -523,6 +523,12 @@ for (const que of ["a mano", "del banco sin cuenta"])
       w.nube.t += 60 * MIN; await A.vuelve(orden); w.nube.t += 2000; await B.vuelve(orden); await asienta(w, A, B); return deTodos(w, A, B);
     }, [atraso, mas, orden].join(" "));
   });
+await test("la lectura sube una corrección pendiente y la petición se pierde: se comprueba en el acto y llega ya", async () => {
+  for (const orden of ORDENES) for (const pierde of ["antes", "una"]) {
+    const w = mundo(), A = w.movil(0); await asienta(w, A); A.red = false; await A.corrige(15); A.cierra(); w.nube.t += MIN; A.pierde = pierde; await A.vuelve(orden);
+    assert.deepEqual(deTodos(w, A), Array(2).fill("15@12-20 Panaderia"), orden + " " + pierde);
+  }
+});
 await test("y al revés: una corrección antigua, con el reloj atrasado, no pisa la posterior del otro móvil", async () => {
   for (const atraso of [0, 2000, 60000, 300000]) for (const mas of [500, 5000, 60000]) for (const orden of ORDENES) await comoAntes(async (a, b) => {
     const w = mundo(), A = w.movil(-atraso, null, a), B = w.movil(-atraso, null, b); await asienta(w, A, B);

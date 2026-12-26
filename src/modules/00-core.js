@@ -2757,6 +2757,7 @@ const cloud = (function(){
        `pisa` (la cola) escribe aunque otro móvil la haya cambiado, como hacía borrar y dar de alta: manda el último que
        sube. Menos si un UPDATE anterior salió y no se supo si llegó: solo lo repite si la fila sigue con el `created_at` que
        tenía entonces (`pisa.enviada`). Con otro, llegó o la corrigió después otro móvil, aunque fuera para dejarla como estaba.
+       Con `pisa.solo` (la lectura) no pisa nada: solo apunta `enviada`, para poder comprobar una respuesta perdida.
        El nombre es el que tiene el móvil que corrige, como en aquella alta: si otro lo había renombrado y este no lo leyó,
        vuelve el de aquí. Dejar el de la nube hacía casar la fila con una lápida de aquí y el gasto desaparecía.
        → "ok" | "falta" (no está en la nube) | "otra" (otro móvil la cambió) | "borrada" | "choque" (clave
@@ -2775,7 +2776,7 @@ const cloud = (function(){
       const nombre=upd.merchant||"";
       const hecha=function(row){ return cifras(row,upd)&&(row.comercio||"")===nombre; };
       if(!await obConfirmedCanUpload(orig,uid,sb))return null;
-      const manda=!!pisa&&!pisa.enviada;
+      const manda=!!pisa&&!pisa.enviada&&!pisa.solo;
       // Si otro móvil la cambia justo entre la lectura y el UPDATE, se vuelve a leer: hasta tres veces.
       for(let vez=0;vez<3;vez++){
         const rows=await lee();
@@ -2793,7 +2794,7 @@ const cloud = (function(){
         const notaPend=!!upd.notePending&&row.nota!==undefined&&((row.nota||null)!==nota||!row.nota_edit);
         const marcas=marcasDeEdicion(upd,expenseFromRow(row),catPend);
         if(!manda&&hecha(row)&&!catPend&&!ncPend&&!notaPend&&!marcas)return "ok";
-        if(!manda&&!hecha(row)&&(pisa?row.created_at!==pisa.enviada:!cifras(row,orig)))return "otra";
+        if(!manda&&!hecha(row)&&(pisa&&pisa.enviada?row.created_at!==pisa.enviada:!cifras(row,orig)))return "otra";
         if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb))return null;
         if(!await misma())return null;
         // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
@@ -4746,8 +4747,9 @@ function subeEdicionesDeGasto(cola){
     p.pisa=p.pisa||{};
     return escribeEdicionNube(p.orig, upd, p.owner, p.subida, p.pisa).then(function(hecho){
       if(!hecho){
-        // Salió y se perdió la respuesta: se comprueba en el acto, una vez. Parada aquí, la corrección de detrás no subía
-        // y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026).
+        // Salió y se perdió la respuesta con otra corrección detrás: se comprueba en el acto, una vez. Parada aquí, la de detrás
+        // no subía y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026). La que va sola espera al siguiente
+        // intento: si llegaba y luego se borraba sin red, el otro móvil la volvía a dar de alta (26/12/2026).
         if(p.pisa.enviada&&!p.pisa.repasada&&cola.pend[1]){ p.pisa.repasada=true; return paso(); }
         return; // sin red: se queda en la cola, como antes
       }
@@ -4829,10 +4831,12 @@ function aplicaVersiones(s, v, ahora){
 }
 /* La corrección que no llegó a la nube cambia la fila vieja con UN UPDATE por id, condicionado a que siga
    como la leyó esta lectura (`p.vieja`). Antes la borraba y la daba de alta: entre medias no existía.
-   Si falla, lo repite la siguiente lectura. */
+   Si salió y se perdió la respuesta se comprueba una vez en el acto: si no había llegado, sube ya. Si falla, lo repite
+   la siguiente lectura. */
 function subeVersion(p, owner, subida){
   if(!cloud.enabled()) return Promise.resolve();
-  return escribeEdicionNube(p.vieja, p.buena, owner, subida);
+  const pisa={solo:true}, va=function(){ return escribeEdicionNube(p.vieja, p.buena, owner, subida, pisa); };
+  return va().then(function(hecho){ return hecho||!pisa.enviada?hecho:va(); });
 }
 /* Escribe en la nube la corrección de `orig` a `upd`. → true si ya no hay que repetirla.
    · "falta": la fila aún no está en la nube: el alta de siempre. También si aquí ya está borrado (26/12/2026): con la
