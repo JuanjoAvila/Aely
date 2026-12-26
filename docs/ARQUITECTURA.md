@@ -573,9 +573,11 @@ que marcan a personas distintas suman las dos; quitar una marca la quita si el o
 de `debtTipoMes` (07): saldo (`debtBalanceAfter`), cuotas que quedan (`debtCuotasPara`), aviso de
 cuota que no cubre, «¿Cuándo amortizar?» y la gráfica (`netWorthDebtPolicy`, que hacia atrás lo
 deshace); el servidor repite la cuenta en `presupuesto.ts` y `deuda-interes` compara las dos. Vale 0, y
-entonces la cuota baja la deuda entera como siempre, sin interés, con plazo (la cuota, el plazo y el
-pago final se validan entre sí sin intereses), con un `amort` propio distinto de la cuota y con un tipo
-cuyos intereses se comen la cuota. Mover saldo, cuota, día o tipo pasa por `debtReancla`: el
+entonces la cuota baja la deuda entera como siempre, sin interés, con un `amort` propio distinto de la
+cuota y con un tipo cuyos intereses se comen la cuota. Con plazo (`months`) decide `debtPlazo`: cuota,
+plazo, tipo y pago final tienen que cuadrar entre sí; si no, sigue la lineal. Ahí la última cuota es el
+resto del cuadro y, al editar o amortizar, el ancla no se mueve (`debtPlazoDesde` recalcula `value`,
+`months` y el `amort` lineal que lee una versión anterior). Sin plazo, mover saldo, cuota, día o tipo pasa por `debtReancla`: el
 saldo que se veía con `asOf` de hoy, para que el cambio no reescriba los meses pasados. El mes del ancla
 sustituida queda en `cuotaDesde` (el más antiguo): solo lo lee `grmCuotaEn`, para que el gasto medio
 siga contando la cuota de los meses cerrados.
