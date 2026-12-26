@@ -120,9 +120,9 @@ const mutantes = [
   ["traspaso sin foto ya no neutro", "if(c.absorb==null&&c.transit){", "if(false){"],
   ["ventana de diez días", "const WINDOW=10*864e5,", "const WINDOW=100*864e5,"],
   ["intereses fuera", "value=(value+Number(d.monthly))/(1+rate);", "value=value+Number(d.monthly);"],
-  ["tipo anual, no mensual", "const rate=apr/1200,", "const rate=apr/100,"],
-  ["sin cota del tipo", "return today*rate>=Number(d.monthly)?{rate:0,bad:true}:{rate:rate,bad:false};", "return {rate:rate,bad:false};"],
-  ["coma decimal", "Number(String(d.apr).replace(\",\",\".\"))", "Number(d.apr)"],
+  ["tipo anual, no mensual", "debtAprNum(d)/1200;", "debtAprNum(d)/100;"],
+  ["sin cota del tipo", "return r>0&&Number(d.value)*r<Number(d.monthly)?r:0;", "return r;"],
+  ["coma decimal", "NaN:Number(String(d.apr).replace(\",\",\".\"))", "NaN:Number(d.apr)"],
   ["sin aviso de cuotas sin tipo", "noRate:estimated&&rebuilt(d)&&", "noRate:false&&"],
 ];
 for (const [nombre, de, a] of mutantes) {

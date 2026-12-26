@@ -555,7 +555,7 @@ cobra el banco (`bankAmount`), también en los compartidos de antes sin reparto.
 «Lo descuento» (`via:"debt"`, solo en recibos de todos los meses y con la deuda viva) no sale en
 «Te deben»: la cuota de esa deuda en Plan, Inicio y Todos es `monthly` + descuento («pagas 197 € +
 53 € de Pepephone»), mientras que lo que sale del banco, el casado de la cuota y el recorrido
-siguen con `monthly`. Solo se ofrece en deudas sin interés (`deudaDescontable`): en una con TAE
+siguen con `monthly`. Solo se ofrece en deudas sin interés (`deudaDescontable`): en una con interés
 reescribir cuota y amortización apagaría el interés de la reconstrucción del patrimonio. Al poner,
 cambiar o quitar un descuento, `deudasTrasReparto` mueve `monthly` y deja `amort`, pero solo si
 la deuda cuadraba antes del cambio (`amort` = `monthly` + lo que se descontaba). Al borrar,
@@ -568,6 +568,17 @@ también con quién se repartió (`soloMes[ym].reparto`, validado contra `soloMe
 perder su «Te deben» ni su descuento. En la mezcla de tres vías `reparto` va en el grupo
 financiero (con `amount` y `bankAmount`); `repartoCobrado` se une mes a mes e id a id (dos móviles
 que marcan a personas distintas suman las dos; quitar una marca la quita si el otro no la tocó).
+
+**Interés de una deuda.** `apr` es el TIN (el del cuadro del banco): el mes paga `apr/12`. Todo sale
+de `debtTipoMes` (07): saldo (`debtBalanceAfter`), cuotas que quedan (`debtCuotasPara`), aviso de
+cuota que no cubre, «¿Cuándo amortizar?» y la gráfica (`netWorthDebtPolicy`, que hacia atrás lo
+deshace); el servidor repite la cuenta en `presupuesto.ts` y `deuda-interes` compara las dos. Vale 0, y
+entonces la cuota baja la deuda entera como siempre, sin interés, con plazo (la cuota, el plazo y el
+pago final se validan entre sí sin intereses), con un `amort` propio distinto de la cuota y con un tipo
+cuyos intereses se comen la cuota. Mover saldo, cuota, día o tipo pasa por `debtReancla`: el
+saldo que se veía con `asOf` de hoy, para que el cambio no reescriba los meses pasados. El mes del ancla
+sustituida queda en `cuotaDesde` (el más antiguo): solo lo lee `grmCuotaEn`, para que el gasto medio
+siga contando la cuota de los meses cerrados.
 
 Cuando un cambio afecta a varias deudas descuadradas, `descuentoPregunta` las pregunta en
 secuencia. «Dejarla como está» se refiere a esa deuda: conserva las respuestas aceptadas de
@@ -585,15 +596,15 @@ acredita una escritura única en todas las rutas: quitar/añadir recibo y aplica
 siguen siendo llamadas separadas. Deshacer el ajuste aceptado al quitar un recibo requiere
 el cambio separado anotado en el backlog; estas pruebas no lo implementan.
 
-Editar deuda rechaza la transición de TAE desconocida/cero a positiva mientras haya una relación
+Editar deuda rechaza la transición de interés desconocido/cero a positiva mientras haya una relación
 `via:"debt"` con su id en el reparto base, aunque esté pausada o sea futura. La guardia
 `debtEditRateError` también comprueba `soloMes.reparto` futuro o del mes actual pendiente;
 excluye los meses pasados y el actual ya pagado según `fixedPaymentState`, igual que el productor
-del histórico. Así, quitar el descuento permite poner TAE sin borrar repartos de pagos anteriores.
+del histórico. Así, quitar el descuento permite poner interés sin borrar repartos de pagos anteriores.
 Se comprueba antes de guardar y contra el estado fresco del updater, además de `planEditCommit`:
 el rechazo devuelve el mismo estado completo, conserva el borrador y muestra una línea que pide
 quitar primero el descuento del recibo compartido. No ajusta cuota, amortización ni plazo,
-ni repara registros con TAE positiva preexistente. Metas conserva su guardado habitual.
+ni repara registros con interés positivo preexistente. Metas conserva su guardado habitual.
 
 El previsto a fin de mes de `totals` (`pendingByBank`, `projectedByBank`: ficha de cuenta y
 asistente) usa la misma regla que el recorrido (`fixedCargoBanco`). Un cliente viejo ignora los
