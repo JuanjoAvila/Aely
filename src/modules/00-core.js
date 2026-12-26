@@ -5028,12 +5028,42 @@ function removeEfectivoAccount(state, id){
   settings.dailyOnlyBanks=(settings.dailyOnlyBanks||[]).filter(function(e){ return e!=="efectivo"; });
   return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
+/* LA RETIRADA YA ESTÁ TRAÍDA (26/12/2026): con el banco al día, «Saqué del cajero» le restaba los 100 € otra vez hasta la
+   siguiente lectura (9.680 en vez de 9.780). Si está la fila del banco de HOY, solo sube el sobre. Solo la de hoy: una igual
+   de ayer puede ser otra sin apuntar. El sobre recuerda la que gastó (`cajeros`), y un «Cajero» ya apuntado gasta otra: dos
+   retiradas iguales son dos. Ante la duda, null: se apunta como siempre y se corrige con la siguiente lectura. */
+function saqueYaTraido(s, ent, amt){
+  const cuentas=(s.accounts||[]).filter(function(a){ return a.ent===ent&&(a.bankIban||a.bankUid); });
+  if(!cuentas.length) return null;
+  const hoy=diaCivilDe({date:netWorthDay()}), del=expenseDeletedSet(s);
+  const usadas=(s.accounts||[]).reduce(function(l,a){ return l.concat(isEfectivoEnt(a)&&a.cajeros||[]); },[]);
+  let aMano=0;
+  const libres=(s.expenses||[]).filter(function(e){
+    if(!e||e.ent!==ent||Math.round(e.amount*100)!==Math.round(amt*100)||e.possibleDup||expenseIsTombstoned(e,del)) return false;
+    const d=hoy-diaCivilDe(e);
+    if(!esFilaDeBanco(e)){ if(e.category==="traspaso"&&isAtmWithdrawal(e.merchant)&&d<=2*TRASPASO_VENTANA_DIAS) aMano++; return false; }
+    if(d!==0||!(e.withdrawalConfirmedAt||isAtmWithdrawal(e.obName||e.merchant))) return false;
+    // Pendiente: solo el saldo disponible la trae ya restada.
+    if((e.obPending||e.status&&String(e.status).toUpperCase()!=="BOOK")&&!cuentas.every(function(a){ return /^(ITAV|XPCD)/.test(a.balTipo||""); })) return false;
+    const i=usadas.indexOf(expenseDeletionKey(e));
+    if(i>=0) usadas.splice(i,1);
+    return i<0;
+  });
+  return libres.length>aMano ? libres[0] : null;
+}
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
    Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
 function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
+  const ya=saqueYaTraido(state, fromEnt, amt);
+  if(ya){
+    const con=applyEntradaEfectivo(state, amt, id);
+    return Object.assign({}, con, { accounts:con.accounts.map(function(a){
+      return isEfectivoEnt(a)&&(state.accounts||[]).indexOf(a)<0 ? Object.assign({}, a, { cajeros:(a.cajeros||[]).concat(expenseDeletionKey(ya)).slice(-20) }) : a;
+    }) });
+  }
   const st=applyEntradaEfectivo(state, amt, id);
   const accounts=st.accounts.map(function(a){
     // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).

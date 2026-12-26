@@ -492,6 +492,7 @@ const steps = [
   ["v4-cta-halo", ["node", "tests/v4-cta-halo.test.mjs"]],
   ["efectivo", ["node", "tests/efectivo.test.mjs"]],
   ["efectivo-cierre", ["node", "tests/efectivo-cierre.test.mjs"]],
+  ["cajero-ya-traido", ["node", "--test", "--test-concurrency=1", "tests/cajero-ya-traido.test.mjs"]],
   ["atm-dual", ["node", "tests/atm-dual.test.mjs"]],
   ["tr-open-banking", ["node", "tests/tr-open-banking.test.mjs"]],
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
