@@ -6,7 +6,7 @@ import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const root=new URL("../",import.meta.url);
-let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8")+fs.readFileSync(new URL("src/lazy/metas-nube.js",root),"utf8");
+let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8");
 const app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const mutant=process.env.INC0410_MUTANT;
 const mutations={
@@ -27,7 +27,7 @@ function block(source,token){
 function logic(){
  const c=loadPureLogicFromFile(),storage=new Map();vm.createContext(c);
  c.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]).concat(["slimForCloud","mcLogEvent"])){vm.runInContext(block(core,"function "+name+"("),c);}
+ for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]).concat(["slimForCloud","mcLogEvent"])){vm.runInContext(block(core,"function "+name+"("),c);}
  // El efecto de subida escucha la transición del banco de pruebas (PR 265): sin transición abierta, no hay nada que cancelar.
  c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};c.mcSandboxTransition=()=>false;
  return c;

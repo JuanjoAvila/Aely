@@ -1,10 +1,8 @@
-## [4.26.381] — 2026-12-26 · Candidata de beta: metas compartidas con un móvil sin actualizar
+## [4.26.381] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
 
-- **Lo del móvil nuevo va aparte**: un móvil anterior a la 377 guarda la meta entera y pisaba lo que el nuevo acababa de sumar. Ahora eso queda en `apartado`, dentro de la fila, y vuelve a la cifra cuando se sabe que nadie viejo la ha movido. Si la movió un viejo, manda la nube, con aviso y copia de lo apartado.
-- **`metasFirma`**: la fila dice qué móviles entienden lo nuevo y lleva una huella de las metas. Entre dos móviles al día se sigue el camino de la 377.
-- **Pieza aparte**: la unión con la nube vive en `src/lazy/metas-nube.js`, precacheada. Si no carga, la lectura falla y se reintenta: nunca se une por el camino viejo.
-- **Lo que se ve en el viejo**: si cambia solo el objetivo mientras el nuevo suma sin haber leído, el viejo sigue con la cifra anterior hasta que se actualice o el nuevo vuelva a escribir en la meta (100 y 150). Con dos viejos esos 50 se perdían sin aviso (100 y 100).
-- **Lo que queda**: dos móviles escribiendo a la vez sin haberse leído todavía pueden acabar en una cifra distinta de la de dos viejos (historias 25078 y 40110 de 20.000 contra la 343).
+- **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.
+- **Arreglo**: fuera esa función y sus dos usos (`quitarCargoDeRecibo` y `desmarcarCargoEnlazado`). La espera que pone una lectura real del banco sigue igual. Quitar el enlace no mueve el saldo ni cuenta el cargo dos veces; el día del recibo resta el recibo. Cambia lo aceptado en la 4.26.363, que dejaba dos cifras para la misma situación.
+- **Pega conocida**: enlazar, soltar y volver a enlazar con el recibo ya vencido resta el recibo hasta la siguiente lectura del banco (es lo mismo que enlazar vencido por primera vez). Un móvil que guardó la espera antigua (betas 4.26.363 a 4.26.380) la conserva hasta otra lectura o fin de mes.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.380] — 2026-12-26 · Candidata de beta: cambiar la fecha de un gasto mientras se guarda otra acción vuelve a avisar
