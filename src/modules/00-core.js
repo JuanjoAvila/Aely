@@ -7135,8 +7135,10 @@ function goalSyncRecords(list){
     const i=out.findIndex(same);if(i<0) out.push(v);else if(v.notified) out[i].notified=true;
   });
   // Los estados enteros pesan y bastan tres; una copia de dinero que se perdió no la puede sacar otra más nueva.
-  let sobran=out.filter(r=>!r.copia).length-3;
-  return out.filter(r=>r.copia||sobran--<=0);
+  // Las sumas de dos móviles van aparte, la última de cada meta: con cuatro en una misma lectura, la primera se iba sin avisar.
+  const junta=r=>r.code==="goals_junta";
+  let sobran=out.filter(r=>!r.copia&&!junta(r)).length-3;
+  return out.filter((r,i)=>junta(r)?!out.slice(i+1).some(x=>junta(x)&&x.goalId===r.goalId):r.copia||sobran--<=0);
 }
 function goalSyncStore(key,meta){
   const blocked=goalSyncStore.blocked||(goalSyncStore.blocked={});
@@ -7275,6 +7277,7 @@ function goalAvisosPaso(v,prev,s){
     vivos[k]=true;
     if(w.hechas.indexOf(k)>=0) return;
     w.hechas.push(k);
+    if(c.code==="goals_junta"){ encola({tipo:"junta",goalId:c.goalId,id:goalSyncMarcaId(c.local)}); return; }
     if(c.mano){ aMano=true; encola({tipo:"70",goalId:c.goalId||"",id:k}); }
     if(!c.goalId) return;
     tocadas[c.goalId]=true;
@@ -7296,6 +7299,8 @@ function goalAvisosPaso(v,prev,s){
     } else if(nueva){
       // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
       cierra();
+      // Con otro total puesto a mano, «se sumó lo de los dos: hay 300» sería falso.
+      if(m.m==="="&&!m.por) w.cola=w.cola.filter(x=>x.tipo!=="junta"||x.goalId!==g.id||x.id===id);
       if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
       return;
     }
@@ -7314,19 +7319,21 @@ function goalAvisosPaso(v,prev,s){
     // Apartada no se enseña ni se da por sabido: si vuelve, se dice entonces.
     if((s.goals||[]).indexOf(g)<0) return;
     const hay=goalAvisosAsientos(log,g.id);
-    // Mismas reservas y otra cifra: el otro sumó a la vez y se unió a ese total. Se dice lo que hay, que no es lo que se puso (26/12/2026).
-    const junto=goalSyncEqual(hay,ap.sabe);
-    if(junto&&queda===goalSyncNum(ap.dicho)) return;
+    // Mismas reservas y otra cifra: el otro sumó a la vez y se unió a ese total. Hablar aquí de reservas era falso (27/12/2026).
+    if(goalSyncEqual(hay,ap.sabe)){
+      if(queda===goalSyncNum(ap.dicho)) return;
+      encola({tipo:"junta",goalId:g.id,id:id}); w.apuntes[g.id]=Object.assign({},ap,{dicho:queda,avisado:true}); return;
+    }
     const suyos={}; log.forEach(x=>{ if(x&&x.vio&&(x.vio===ap.id||(ap.suyas||[]).indexOf(x.vio)>=0)) suyos[x.id]=true; });
     const nuevos=Object.keys(hay).filter(k=>!ap.sabe[k]&&!suyos[k]), mas=goalSyncNum(nuevos.reduce((n,k)=>n+hay[k][1],0));
     const otro=Object.keys(ap.sabe).some(k=>!goalSyncEqual(hay[k],ap.sabe[k]));
     // Los de quien ya había leído el total no se cuentan, pero mueven la cifra de la que parte el aviso siguiente.
     const desde=goalSyncNum(ap.dicho+Object.keys(hay).filter(k=>!ap.sabe[k]&&suyos[k]).reduce((n,k)=>n+hay[k][1],0));
-    const callado=!junto&&!nuevos.length&&(!otro||tocadas[g.id]||aMano||queda===goalSyncNum(ap.dicho));
+    const callado=!nuevos.length&&(!otro||tocadas[g.id]||aMano||queda===goalSyncNum(ap.dicho));
     if(!callado){
       const i=w.cola.findIndex(x=>x.tipo==="73"&&x.goalId===g.id), a=w.cola[i];
       const y={tipo:"73",goalId:g.id,id:ap.id,desde:a?a.desde:desde,mas:goalSyncNum((a?a.mas:0)+mas),primera:a?a.primera:!ap.avisado&&desde===goalSyncNum(ap.total)};
-      if(junto||otro||a&&(a.solo||desde!==goalSyncNum(ap.dicho))) y.solo=true;
+      if(otro||a&&(a.solo||desde!==goalSyncNum(ap.dicho))) y.solo=true;
       if(a) w.cola[i]=y; else w.cola.push(y);
     }
     w.apuntes[g.id]=Object.assign({},ap,{sabe:hay,dicho:queda},callado?null:{avisado:true});
@@ -7353,7 +7360,7 @@ function goalAvisosTras(prev,s,guarda){
 // El primero que se puede enseñar: antes los que dicen qué ha pasado que los de cifras, y el de una meta apartada espera a que vuelva.
 function goalAvisosSiguiente(s){
   const m=s._goalSync, cola=m?goalAvisosLee(m.owner).cola:[];
-  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
+  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"&&a.tipo!=="junta"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
 }
 // Visto es ESTE contenido: si mientras se enseñaba entró otro asiento, el aviso ya es otro y sale.
 function goalAvisosVisto(owner,a){
@@ -7365,6 +7372,8 @@ function goalAvisoTexto(a,s){
   const g=(s.goals||[]).find(x=>x.id===a.goalId)||{};
   if(a.tipo==="71") return tf("gl_vuelve",{name:g.name||""});
   const hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
+  // Con lo marcado desde Gastos, que es la cifra que enseña la ficha.
+  if(a.tipo==="junta") return tf("gl_junta",{name:g.name||"",z:x(metaAhorrado(g,s))});
   if(a.solo||goalSyncNum(a.desde+a.mas)!==hay) return tf("gl_hay",{name:g.name||"",z:x(hay)});
   return tf(a.primera?"gl_entraron":"gl_entraron_mas",{x:x(a.desde),y:x(a.mas),z:x(hay)});
 }

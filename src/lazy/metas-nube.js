@@ -106,6 +106,8 @@ function mergeGoalsThreeWay(base,local,remote,c){
       const fija=m=>{ const l=m.a||[], i=m.f?l.indexOf(m.f[0]):0; return m.m==="="||!!m.f&&(i<0||i>l.indexOf(idB)); };
       if(c.alDia&&lw&&rw&&idB&&aR.includes(idB)&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
         suyo=goalSyncNum(sl+sr-goalSyncSuyo(old.g,ab)); g.marca=Object.assign({},lm,{s:suyo,de:idR}); delete g.marca.a;
+        // Siempre se dice: puede ser el mismo ingreso apuntado en los dos. Sin copia: lo de aquí ya está dentro, y «Sumar» lo contaría otra vez.
+        conflicts.push({code:"goals_junta",goalId:id,local:goalSyncCopy(left.g),notified:true});
       }
       if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");
       /* Lo escribió un móvil sin marca y los dos enseñan el mismo total con asientos distintos: no se sabe si ya los contaba. Sumarlos
