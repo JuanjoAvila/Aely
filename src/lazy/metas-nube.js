@@ -349,7 +349,7 @@ function goalFirmaPon(data,firma){
 // La fecha no se borra de la nube al caducar: un reloj adelantado se la quitaría a los demás.
 function goalFirmaAlDia(f){ return !!f&&!(f.v&&Date.now()-Date.parse(f.v)<GOAL_VIEJO_MS)&&f.ids.some(id=>id!==goalMovilId()); }
 // Quien aún no consta se presenta una vez: hasta que escribiera algo, el otro no sabría que está al día. Lo que se sabe de los demás también sube.
-function goalFirmaClave(data){ const f=data.metasFirma, hay=id=>!!f&&Array.isArray(f.ids)&&f.ids.indexOf(id)>=0; return Object.assign({},data,{metasFirma:[hay(goalMovilId()),hay("377"),f&&f.v||""]}); }
+function goalFirmaClave(data){ return Object.assign({},data,{metasFirma:null}); const f=data.metasFirma, hay=id=>!!f&&Array.isArray(f.ids)&&f.ids.indexOf(id)>=0; return Object.assign({},data,{metasFirma:[hay(goalMovilId()),hay("377"),f&&f.v||""]}); }
 /* Lo que se sube: los cuatro campos de cada meta y el registro, como están en la nube si aquí no se ha escrito nada nuevo en ellos, y lo
    demás en `apartado`. */
 function goalNubeEscribe(data,meta){
