@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
@@ -94,6 +95,42 @@ test("con «Enviar diagnóstico y uso» apagado, un error no despierta Sentry", 
   await page.evaluate(() => mcCaptureError(new Error("prueba sentry encendida")));
   expect(await page.evaluate(() => _mcSentryQueue.length)).toBe(1);
   expect(await page.evaluate(() => !!document.querySelector("script[data-mc-sentry]"))).toBe(true);
+});
+
+/* EL AVISO DE ERRORES, CON EL FICHERO DE VERDAD (24/12/2026). Se recorta a lo que la app usa, y un recorte de más
+   no da ningún error: dejarían de llegar los avisos y nadie se enteraría. El DSN de mentira apunta a la propia
+   página porque su CSP no deja conectar con otros sitios; el sobre se corta en la ruta y nada sale a la red. */
+test("Sentry recortado: pesa poco y sigue mandando los errores, los capturados y los globales", async ({ page }) => {
+  const kb = fs.statSync(new URL("../public/vendor/sentry.bundle.min.js", import.meta.url)).size / 1024;
+  await arranca(page);
+  const sobres = [];
+  await page.route("**/api/1/envelope/**", (route) => {
+    // Sentry manda además sobres de sesión; aquí solo cuentan los de error.
+    const [, tipo, cuerpo] = route.request().postData().split("\n");
+    if (JSON.parse(tipo).type === "event") sobres.push(JSON.parse(cuerpo));
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  const valores = () => sobres.map((s) => s.exception.values[0].type).sort();
+
+  // El primero espera en la cola y es el que hace bajar el fichero.
+  await page.evaluate(() => { CONFIG.SENTRY_DSN = location.origin.replace("://", "://e2e@") + "/1"; mcCaptureError(new TypeError("en cola")); });
+  await expect.poll(valores).toEqual(["TypeError"]);
+  // Ya cargado: uno a mano, uno suelto y una promesa sin recoger, que Sentry caza por su cuenta.
+  await page.evaluate(() => { mcCaptureError(new RangeError("a mano")); });
+  await expect.poll(valores).toEqual(["RangeError", "TypeError"]);
+  await page.evaluate(() => { setTimeout(() => { throw new ReferenceError("suelto"); }, 0); });
+  await expect.poll(valores).toEqual(["RangeError", "ReferenceError", "TypeError"]);
+  await page.evaluate(() => { Promise.reject(new SyntaxError("promesa")); });
+  await expect.poll(valores).toEqual(["RangeError", "ReferenceError", "SyntaxError", "TypeError"]);
+  for (const s of sobres) expect(s.release).toMatch(/^mi-cartera@/);
+
+  // Con el interruptor apagado, tampoco los que caza Sentry sin pasar por la app.
+  await page.evaluate(() => { localStorage.setItem("aely_telemetria_off", "1"); setTimeout(() => { throw new EvalError("apagado"); }, 0); });
+  await page.waitForTimeout(1500);
+  expect(sobres).toHaveLength(4);
+
+  // Entero eran 343 KB en cada actualización; lo que se usa ronda los 70.
+  expect(kb).toBeLessThan(100);
 });
 
 test("apuntar un comercio desconocido no manda nada a categorize (OpenAI) sin consentimiento", async ({ page }) => {

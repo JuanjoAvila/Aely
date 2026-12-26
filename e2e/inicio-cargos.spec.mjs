@@ -3,7 +3,7 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 // `late`: en Plan › Recibos v6, un recibo vencido sin cargo pasa a «Para revisar» con su motivo.
 // Inicio usa las palabras de Recibos (auditoría 14/11/2026): «Para revisar» y «No ha llegado».
-const labels={es:{overdue:"Para revisar",unknown:"No ha llegado",late:"No ha llegado"},en:{overdue:"To review",unknown:"Hasn't arrived",late:"Hasn't arrived"},ca:{overdue:"Per revisar",unknown:"No ha arribat",late:"No ha arribat"}};
+const labels={es:{overdue:"Por revisar",unknown:"No ha llegado",late:"No ha llegado"},en:{overdue:"To review",unknown:"Hasn't arrived",late:"Hasn't arrived"},ca:{overdue:"Per revisar",unknown:"No ha arribat",late:"No ha arribat"}};
 const fixed={id:"gas",name:"Gas ficticio",amount:42,freq:"mes",day:25,account:"sabadell",wait:2026*12+9};
 const tx={id:"gas-bank",ent:"sabadell",date:"2026-09-25",amount:42,merchant:"Gas ficticio",status:"BOOK"};
 

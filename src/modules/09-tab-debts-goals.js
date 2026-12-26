@@ -231,7 +231,7 @@ function goalEditResult(g,form,state){
   if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
   if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
   if(target!==g.target) next.target=+target.toFixed(2);
-  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if(saved!==(g.saved||0)) Object.assign(next,goalSyncEscribe(state,next,+saved.toFixed(2),"=",uid()));
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(next.target!==g.target||next.saved!==g.saved){ next.done=(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
@@ -243,7 +243,7 @@ function goalKindEditResult(g,form,state){
   let next=Object.assign({},g);
   if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
   if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
-  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if(saved!==(g.saved||0)) Object.assign(next,goalSyncEscribe(state,next,+saved.toFixed(2),"=",uid()));
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(g.kind==="emergencia"&&form.meses!=null&&metaMesesDe({meses:form.meses})!==metaMesesDe(g)) next.meses=metaMesesDe({meses:form.meses});
@@ -583,6 +583,19 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
   if(una&&una.value!==v) return editReservaRule(s,una,{name:una.name||"",kind:"fixed",value:v,goalId:goalId});
   return s;
 }
+/* Una meta nueva y cómo entra en el estado. La usan «Nueva meta» y el chat de la ardilla: las dos tienen que dar la misma. PURAS.
+   Con el mismo `g` dos veces entra una (doble toque), y con `ruleId` su reserva nace en la MISMA escritura: necesita que la meta exista
+   y no esté cumplida. */
+function metaNueva(f){
+  const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
+  const g={id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+  return goalSyncEscribe(null,g,g.saved,"=",uid());
+}
+function metaCrear(s,g,ruleId){
+  if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
+  const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])});
+  return ruleId&&g.monthly>0&&!g.done?metaReservaSync(n,g.id,true,g.monthly,ruleId):n;
+}
 function metaTieneRegla(state,goalId){ return ((state.settings&&state.settings.reservaRules)||[]).some(function(r){ return r&&r.goalId===goalId; }); }
 function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
   const [form,setForm]=useState(function(){ return Object.assign(goalEditDraft(goal),{restarPres:metaTieneRegla(state,goal.id)&&reservaMetaActiva(state,goal.id)}); });
@@ -872,8 +885,27 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
+  const [pagoAviso,setPagoAviso]=useState(null);
+  const pagoAvisoT=useRef(null);
+  const avisarPago=function(u){
+    clearTimeout(pagoAvisoT.current);
+    setPagoAviso({u:u,msg:t("vj_pago_done")});
+    pagoAvisoT.current=setTimeout(function(){ setPagoAviso(null); },6000);
+  };
+  const deshacerPago=function(){
+    const a=pagoAviso; clearTimeout(pagoAvisoT.current); setPagoAviso(null);
+    if(a&&a.u) set(function(s){ return deudaDeshacerPago(s,a.u); });
+  };
   const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
-    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
+    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); },
+    confirmarPago:function(e,debtId){
+      // Deshacer: se guarda dentro del `set` cómo estaba la deuda antes y cómo queda (PR #375).
+      let antes=null, despues=null;
+      set(function(s){ antes=s; despues=deudaAplicarPropuesta(s,e,debtId); return despues; });
+      const u=antes&&despues!==antes?deudaPagoDeshacerDe(antes,despues,debtId,e&&e.id):null;
+      if(u) avisarPago(u);
+    },
+    descartarPago:function(bankId){ set(function(s){ return deudaDescartarPropuesta(s,bankId); }); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
     orphaned.map(function(record){return React.createElement("div",{key:record.id,className:"v4-card","data-plan-orphan":record.id},
@@ -883,6 +915,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"plan-orphan-discard",onClick:function(){
         askConfirm({title:t("plan_discard_draft_q"),sub:t("plan_discard_draft_sub"),ok:t("plan_conflict_discard"),danger:true}).then(function(yes){if(yes)set(function(s){return planSyncDiscard(s,record);});});
       }},t("plan_conflict_discard")));}),
+    React.createElement(PagoDeshacerAviso,{aviso:pagoAviso,onDeshacer:deshacerPago}),
     React.createElement(RptDeudasVista,{state:state,r:rep,visibles:visibleDebts,archivadas:archivedDebts,h:hFicha,total:total,showArchive:showArchive,setShowArchive:setShowArchive,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setForm(Object.assign({},DEBT_BLANK,{account:cuentaHabitual()})); setAdding(true); }}),
     // Asesor y archivadas en UNA tarjeta con dos filas plegables (antes: caja de borde amarillo, botón ghost suelto y
     // otro ghost para añadir; dueño 23/11/2026). `.v4-tip` se queda como nombre: los e2e lo usan de ancla.
@@ -1154,11 +1187,8 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     sentRef.current=true;
     const sv=parseFloat(String(form.saved).replace(',','.'))||0;
     const mo=parseFloat(String(form.monthly).replace(',','.'))||0;
-    const done=sv>=tg;
-    const rid=uid();
-    const g={id:uid(),name:form.name||t("gl_newdefault"),emoji:form.emoji||"🎯",target:tg,saved:sv,deadline:form.deadline||null,monthly:mo>0?mo:null,color:"#5FD08A",createdAt:new Date().toISOString(),done:done,doneAt:done?new Date().toISOString():null};
-    // Con el interruptor puesto, la regla nace en la MISMA escritura que la meta (necesita que exista y no esté cumplida).
-    set(function(s){ const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])}); return form.restarPres===true&&mo>0&&!done?metaReservaSync(n,g.id,true,mo,rid):n; });
+    const g=metaNueva({name:form.name,emoji:form.emoji,target:tg,saved:sv,deadline:form.deadline,monthly:mo}), rid=form.restarPres===true?uid():null;
+    set(function(s){ return metaCrear(s,g,rid); });
     closeAdd();
   };
   // Aportar a una meta: hoja propia con teclado numérico in-app (como el + de gastos) y elección
@@ -1166,13 +1196,14 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   const contribute=function(g){ setContribGoal(g); };
   const addToGoal=function(g,amt,bank){
     if(!amt) return;
+    const wid=uid();
     set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){
       if(x.id!==g.id) return x;
-      const ns=Math.max(0,(x.saved||0)+amt);
-      const becameDone=!x.done && ns>=x.target;
-      if(becameDone){ celebrate(); if(showToast) showToast(tf("gl_celebrate",{name:x.name})); }
+      const y=goalSuma(s,x,amt,wid);
+      if(!x.done&&y.done){ celebrate(); if(showToast) showToast(tf("gl_celebrate",{name:x.name})); }
       // fromBank: recuerda el último banco de origen (para pre-seleccionarlo la próxima vez y mostrarlo).
-      return Object.assign({},x,{saved:ns,fromBank:bank||x.fromBank,done:ns>=x.target,doneAt:(ns>=x.target&&!x.doneAt)?new Date().toISOString():x.doneAt});
+      y.fromBank=bank||x.fromBank;
+      return y;
     })}); });
   };
   // Con gastos marcados como aportación a esta meta no se borra, igual que una deuda con pagos: esos
@@ -1181,7 +1212,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     if(metaTieneAportes(state, g.id)){ if(showToast) showToast(t("gl_delete_linked")); return; }
     askConfirm({title:tf("gl_delete_q",{name:g.name}),sub:t("gl_delete_sub"),ok:t("gl_delete"),danger:true}).then(function(yes){
       if(!yes) return;
-      set(function(s){ if(metaTieneAportes(s, g.id)) return s; return Object.assign({},s,{goals:(s.goals||[]).filter(function(x){return x.id!==g.id;})});}); setEditingGoal(null);
+      set(function(s){ return goalSyncQuita(s,g.id); }); setEditingGoal(null);
     });
   };
 
@@ -1198,11 +1229,13 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   };
   // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
   const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind,sumarCopia:function(id,n){ set(function(s){ return goalCopiaSuma(s,id,n); }); }};
 
   // App vacía (la misma regla que Inicio y Cartera): Metas pinta su tarjeta y aquí no se repite el vacío de abajo.
   const vacia=goals.length===0&&mcSinNada(state)&&!(state.expenses||[]).length;
   return React.createElement("div",null,
+    // Los meses del gasto real, antes que la vista que los suma: así cada uno es un trozo aparte.
+    [0,1,2,3,4,5].map(function(i){ return React.createElement(GrmMes,{key:i,state:state,i:i}); }),
     React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,vacia:vacia,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && !vacia && React.createElement("div",{className:"empty"},
@@ -1300,6 +1333,9 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
+// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
+// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
+let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1346,38 +1382,59 @@ function grmMediana(xs){
   const a=xs.slice().sort(function(p,q){ return p-q; }), h=a.length>>1;
   return a.length%2?a[h]:Math.round((a[h-1]+a[h])/2);
 }
-function gastoRealMedio(state, nowMs){
-  nowMs=nowMs!=null?nowMs:Date.now();
+function grmCuenta(state, nowMs){
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
-  if(hit&&hit.mesKey===mesKey) return hit.val;
-  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
+  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
+  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
+  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
+  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
+  let u=state&&_gastoRealMemo.get(state);
+  if(vale(u)) return u;
+  u=_gastoRealUltimo;
+  if(!state||!vale(u)||!mcMismoEstadoSinSellos(u.s,state))
+    u={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,meses:mesesCerradosConDatos(state, nowMs, GRM_MESES),brutos:[],fuera:{},val:null};
+  if(state) _gastoRealMemo.set(state,_gastoRealUltimo=u);
+  return u;
+}
+// Lo caro de `gastoRealMedio`, mes a mes: lo gastado (en céntimos) y qué bancos se quedan fuera. Cada mes, una vez.
+function grmBruto(u, state, i){
+  const w=u.meses[i];
+  if(!w||u.brutos[i]!=null) return u.brutos[i];
+  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera=u.fuera;
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
+  exps.forEach(function(e,i){
+    const ms=e&&e.date?marcas[i]:NaN;
+    if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+    /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
+       cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
+       «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
+       sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
+       se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
+    const ent=expenseBankOf(e);
+    if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
+      &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
+  });
+  return u.brutos[i]=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+}
+/* No pinta nada: deja hecho un mes de `gastoRealMedio`. Los seis de golpe eran ~70 ms seguidos con la CPU de un móvil
+   (24/12/2026), dentro de una sola tarjeta, y React solo puede soltar el hilo entre un componente y el siguiente. */
+function GrmMes({state,i}){ grmBruto(grmCuenta(state,Date.now()),state,i); return null; }
+function gastoRealMedio(state, nowMs){
+  const u=grmCuenta(state, nowMs!=null?nowMs:Date.now()), meses=u.meses;
+  if(u.val) return u.val;
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
   /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») no cuenta dos veces
      (rev-metas-dinero H2): `closedMonthBudgetStats` ya lo deja fuera del gastado (bug 3, 21/12/2026,
      `repCuotasSinEnlazar`) y la cuota se suma aparte. Restarlo también aquí lo quitaba dos veces
      (740 de día a día en vez de 1.000). */
-  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
-  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
-  meses.forEach(function(w){
-    const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+  meses.forEach(function(w,i){
+    const bruto=grmBruto(u,state,i);
     const diario=bruto;
-    exps.forEach(function(e,i){
-      const ms=e&&e.date?marcas[i]:NaN;
-      if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
-      /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
-         cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
-         «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
-         sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
-         se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
-      const ent=expenseBankOf(e);
-      if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
-        &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
-    });
     /* Un mes sin ningún gasto del día a día es un mes SIN DATOS (banco caído o desconectado), no un
        mes en que no se gastó: con él dentro, 1.000 €/mes salían 833 y el colchón se quedaba corto
        (rev-metas-dinero H3). No cuenta en el divisor y la ficha lo dice. */
@@ -1398,10 +1455,8 @@ function gastoRealMedio(state, nowMs){
   const n=filas.length;
   const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
-  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
-    vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
-  return val;
+  return u.val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
+    vacios:vacios, bancosFuera:Object.keys(u.fuera).sort()};
 }
 
 /* METAS CON TIPO (diseño de Metas, trozo 5): el colchón (`kind:"emergencia"`, `meses` 3|6) y la
@@ -1522,7 +1577,7 @@ function metaAportacionMes(state, nowMs){
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
       const k=recompensaDe(e);
-      if(k&&k!=="roundup") return;
+      if(k&&k!=="roundup"||dividendoReinvertido(e,state)) return;
       const c=Math.round((Number(e.amount)||0)*100);
       if(!c) return;
       // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco
