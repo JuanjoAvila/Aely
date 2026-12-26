@@ -2252,6 +2252,7 @@
      hueco de una pantalla era lo que él veía vacío al final de la lista; el último día llega a la
      cabecera por la raya de `GastosCabecera`. El comentario se queda como ancla del catálogo. */
   .gx-periodo-extra{margin:-4px 0 16px;}
+  .gx-periodo-extra>.v4-cycle-box,.gx-periodo-extra .range{margin-top:0;}
   /* Periodo en Filtros: selector de una sola opción. */
   .gx-periodo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:16px;background:var(--bg);border-radius:16px;}
   .gx-periodo-op{height:40px;border:0;border-radius:12px;background:transparent;color:var(--text);font:600 14px 'Manrope',sans-serif;cursor:pointer;}
@@ -2546,6 +2547,7 @@
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
+  .v4-ficha-plegable .v4-ficha-adjust{margin-top:0;}
   .v4-ficha-adjust{margin:2px 0 10px;padding-top:12px;border-top:1px solid var(--line-soft);}
   .v4-ficha-ajustes{margin-bottom:0;}
   .v4-ficha-ajuste{transition:background-color .2s ease,border-color .2s ease,color .2s ease;}
@@ -2593,7 +2595,11 @@
   @media (prefers-reduced-motion:reduce){ .v4-ficha-teclado,.v4-ficha-teclado .v4-keys{transition:none;} }
   .v4-ficha-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--ease),opacity .2s ease;}
   .v4-ficha-fold.open{grid-template-rows:1fr;opacity:1;}
-  .v4-ficha-fold-in{min-height:0;overflow:hidden;padding:0 2px;margin:0 -2px;}
+  /* `clip` y no solo `hidden`: con un campo dentro que toma el foco, el navegador desplazaba la caja aún cerrada para enseñarlo
+     y el campo entraba torcido y volvía (la Nota de un gasto, 13 px; barrido del 26/12/2026). */
+  .v4-ficha-fold-in{min-height:0;overflow:hidden;overflow:clip;padding:0 2px;margin:0 -2px;}
+  /* `Acomoda` mientras cambia de alto: recorta solo por abajo; lo que sangra a los lados o por arriba sigue entero. */
+  .acomoda{clip-path:inset(-100vh -100vw 0);}
   .v4-ficha-adjust-open{padding:9px 0 3px;}
   .v4-ficha-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;
     padding-top:8px;border-top:1px solid var(--line-soft);position:relative;}
@@ -15840,17 +15846,26 @@ function mcBindEdgeHaptics(root, blocked){
      Plan corta la propagación de su touchmove (para que el swipe de pestañas no se lo quede) y
      el tirón contra el borde nunca llegaba aquí; la llegada sí, porque esa va por `scroll`. Lo
      que vive bajo [data-edge-capture] se mira en la fase de captura, antes de que Plan lo corte. */
-  const moveCapture=function(e){
-    if(!e.target||!e.target.closest||!e.target.closest("[data-edge-capture]")) return;
-    e.mcEdgeSeen=true; move(e);
+  /* Las hojas cortan sus toques igual (que el swipe de pestañas no se los quede): allí el arrastre no se veía y empujar abajo
+     no vibraba nunca; con poco recorrido («Nueva meta», 29 px), ni llegar (barrido del 26/12/2026). */
+  const HOJA=".v4-sheet,.bx-sheet,.mc-panel";
+  const cerca=function(e,sel){ return e.target&&e.target.closest?e.target.closest(sel):null; };
+  const startCapture=function(e){
+    const hoja=cerca(e,HOJA);
+    if(!hoja) return;
+    e.mcEdgeSeen=true; start(e);
+    if(g&&!hoja.contains(g.el)) g=null;                   // cabe entera: lo que se desliza es lo de detrás
+    // Tirar hacia abajo desde arriba del todo es bajar la hoja, no un choque.
+    if(g&&!hoja.matches(".mc-panel")) g.segPull=true;
   };
+  const startBubble=function(e){ if(!e.mcEdgeSeen) start(e); };
+  const moveCapture=function(e){ if(cerca(e,"[data-edge-capture],"+HOJA)){ e.mcEdgeSeen=true; move(e); } };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
-  root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
-  const listeners={touchstart:start,touchmove:moveBubble,touchend:suelta,touchcancel:suelta,visibilitychange:end};
-  Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
-  root.addEventListener("scroll",scroll,{passive:true,capture:true});
-  return function(){ end(); states=new WeakMap(); root.removeEventListener("scroll",scroll,true); root.removeEventListener("touchmove",moveCapture,true); Object.keys(listeners).forEach(function(type){ root.removeEventListener(type,listeners[type]); }); };
+  const captura={touchstart:startCapture,touchmove:moveCapture,touchend:suelta,touchcancel:suelta,scroll:scroll};
+  const burbuja={touchstart:startBubble,touchmove:moveBubble,visibilitychange:end};
+  [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.addEventListener(type,l[0][type],{passive:true,capture:l[1]}); }); });
+  return function(){ end(); states=new WeakMap(); [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.removeEventListener(type,l[0][type],l[1]); }); }); };
 }
 // Un solo objetivo: cambiar esta línea selecciona otra animación sin multiplicar disparos.
 const MC_INICIO_HAPTIC={selector:".v42-cycle-draw",animation:"v42-cycle-draw"};
@@ -17550,7 +17565,8 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
+    // De cuatro a seis semanas: al pasar de mes, la fila que sobra o falta se acomoda.
+    React.createElement(Acomoda,null,React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
@@ -17560,7 +17576,7 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
           onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
-    ),
+    )),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
@@ -18102,6 +18118,50 @@ function useDespliegue(open){
   },[open]);
   return {vivo:vivo, dentro:dentro};
 }
+/* Lo que aparece o se va con la pantalla ya quieta (un calendario, un campo más). A pelo, la hoja entera saltaba su alto de un
+   fotograma a otro (218 px al abrir la fecha de Apuntar; barrido del 26/12/2026): así crece y se encoge, y mientras se va sigue
+   pintando lo último que hubo. Leer el alto fija el punto de partida y arranca en este mismo fotograma: esperando dos, como
+   `useDespliegue`, lo que se cierra a la vez ya se había movido y la hoja bajaba para volver a subir. */
+function Pliega(p){
+  const open=p.open!=null?!!p.open:!!p.children, ref=useRef(null), ultimo=useRef(null);
+  const [vivo,setVivo]=useState(open), [dentro,setDentro]=useState(open);
+  if(p.children) ultimo.current=p.children;
+  useLayoutEffect(function(){
+    if(open){ if(ref.current) void ref.current.offsetHeight; setVivo(true); setDentro(true); return undefined; }
+    setDentro(false);
+    const tm=setTimeout(function(){ setVivo(false); },mcReduced()?0:300);
+    return function(){ clearTimeout(tm); };
+  },[open]);
+  // `hueco`: el `gap` de la lista donde va, que también se pliega.
+  const hueco=p.hueco||0, que=hueco?React.createElement("div",{style:{paddingTop:hueco}},ultimo.current):ultimo.current;
+  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
+    React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
+}
+/* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en
+   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. Una
+   dentro de otra (el calendario del rango, en Filtros): la de fuera sigue a la que ya se mueve, no la persigue. No vale para lo
+   que anima su alto por dentro de otra manera. */
+function Acomoda(p){
+  const ref=useRef(null);
+  useLayoutEffect(function(){
+    const el=ref.current, dentro=el.firstElementChild, alto=function(x){ return parseFloat(getComputedStyle(x).height)||0; };
+    if(!window.ResizeObserver||!el.animate) return undefined;
+    let ultimo=null, anima=null;
+    const ro=new ResizeObserver(function(){
+      const hoy=alto(dentro), antes=anima?alto(el):ultimo;
+      if(hoy===ultimo) return;
+      ultimo=el.getClientRects().length?hoy:null; // escondida no cuenta: al volver a verse no se despliega
+      if(antes===null||ultimo===null||mcReduced()||dentro.querySelector(".acomoda")) return;
+      if(anima) anima.cancel();
+      el.className="acomoda"; // recorta por abajo mientras dura (shell.html)
+      anima=el.animate([{height:antes+"px"},{height:hoy+"px"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
+      anima.onfinish=function(){ anima=null; el.className=""; };
+    });
+    ro.observe(dentro);
+    return function(){ ro.disconnect(); };
+  },[]);
+  return React.createElement("div",{ref:ref},React.createElement("div",{style:{display:"flow-root"}},p.children));
+}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
@@ -18331,7 +18391,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   };
   /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
      que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
-  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
+  const catsBlock=React.createElement(Acomoda,{key:"cats"},(!isIn||catsIngreso) && React.createElement(React.Fragment,null,
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */
@@ -18356,7 +18416,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
             onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
-      })));
+      }))));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,
@@ -21105,7 +21165,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Un mes cerrado: su total con la regla de la cifra y sin margen (no hay límite del pasado).
       const mode=monthSummary.mode, m=cifra.months[catsYm]||{sp:0,inc:0}, v=gastosValor(m,mode), es=gastosEntraSale(m);
       top={n:mode==="net"?Math.abs(v):v, favor:gxCifraOk(v)&&Math.round(v*100)<0, ym:catsYm, pre:tf("gv5_cats_pre",{period:cab.etiquetaMes(catsYm)}),
-        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):null};
+        // Vacía, no quitada, si el mes en curso la lleva: al pasar de uno a otro la fila de meses saltaba 19 px (26/12/2026).
+        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):(cab.pres||cab.top).sub!=null?"":null};
     } else if(seccVista==="cats"){
       const per=preset==="months"?monthLong(mad.m-1):preset==="cycle"&&!cicloPas?t("g_cycle"):monthSummary.periodLabel;
       const r=gxCifraOk(monthSummary.remaining)?monthSummary.remaining:null, x=r==null?null:Math.abs(r)<1?eur(Math.abs(r)):eur0(Math.abs(r));
@@ -22621,7 +22682,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
             return React.createElement("button",{key:p[0],type:"button",role:"radio","aria-checked":on,className:"gx-periodo-op"+(on?" on":""),
               "data-periodo":p[0],onClick:function(){ setPreset(p[0]); }}, t(p[1]));
           })),
-        periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra),
+        React.createElement(Acomoda,null,periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra)),
         /* QUÉ CONTAR: los tres cajones que separan lo que cuenta de lo que no («hay bastante caos
            entre gastos que cuentan, ingresos y movimientos que no cuentan»). Ninguno marcado = todo,
            como antes con el chip «Todo», que el diseño quita porque decía lo mismo que no marcar.
@@ -22928,7 +22989,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     parDerivado&&!nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t(dividendo?"f_dividendo":"f_traspaso_derivado")),
     parDerivado&&noEsTraspaso&&nomEs!=="nq_f_e"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t(dividendo?"f_dividendo_no":"f_traspaso_no")),
     dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion",true); }},t("f_dividendo_si")),
-    calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
+    React.createElement(Pliega,{open:calOpen},React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }})),
     duplicate,paired,reciboAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
     exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),
@@ -25407,7 +25468,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           React.createElement("div",{className:"curtoggle","aria-label":t("iv_currency"),style:{marginTop:12}},
             ["EUR","USD","GBP"].concat(["EUR","USD","GBP"].includes(invCur)?[]:[invCur]).map(function(c){
               return React.createElement("button",{key:c,type:"button",className:"curbtn"+(invCur===c?" on":""),"aria-label":CUR_SYM[c]||c,"aria-pressed":invCur===c,onClick:function(){ setInvCur(c); }},CUR_SYM[c]||c); }))),
-        React.createElement(FxNotice,{missing:missingFx+(displayMissing?1:0)}),
+        React.createElement(Pliega,null,missingFx+(displayMissing?1:0)>0&&React.createElement(FxNotice,{missing:1})),
         stale && React.createElement("div",{className:"chip",style:{display:"inline-flex",marginTop:12}},tf("st_stale",{day:staleDay})),
         React.createElement("div",{className:"v4-stackbar","aria-hidden":"true",style:{marginTop:16}},
           React.createElement("i",{style:{flex:Math.max(.02,heroBase/heroSum*100),background:completeCost?"var(--cream)":"var(--mint)"}}),
@@ -25482,7 +25543,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
               React.createElement("div",{className:"am num"},f0(o.v)),
               brokerCostComplete && React.createElement("div",{style:{fontSize:11,fontWeight:750,color:delta>=0?"var(--mint)":"var(--coral)"}},(delta>=0?"+":"")+f0(delta))),
             React.createElement(I.chev,{className:"chev"+(open?" open":"")})),
-          open && React.createElement("div",{id:panelId,className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
+          React.createElement(Pliega,null,open && React.createElement("div",{id:panelId,className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
             isEditing
               ? React.createElement(InvRows,{items:items,st:state,fmt:f2,editing:true,showCost:true,draft:draft,setF:setF,onSell:onSell,onDelete:onDelete})
               : items.map(function(it){
@@ -25502,7 +25563,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
                     React.createElement("button",{type:"button",className:"btn btn-primary",style:{minHeight:44,flex:1},onClick:saveBrokerEdit},t("inv_save")),
                     React.createElement("button",{type:"button",className:"btn btn-ghost",style:{minHeight:44,flex:1},onClick:cancelBrokerEdit},t("inv_cancel")))
                 : React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-edit",style:{minHeight:44,flex:1},onClick:function(){ beginBrokerEdit(gid); }},t("iv_edit")),
-              !isEditing && React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-add",style:{minHeight:44,flex:1},onClick:function(e){ openManualAdd(gid,e.currentTarget); }},t("iv_add_position")))));
+              !isEditing && React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-add",style:{minHeight:44,flex:1},onClick:function(e){ openManualAdd(gid,e.currentTarget); }},t("iv_add_position"))))));
       }),
 
       state.investments.length>0 && !manualAdd && React.createElement("button",{type:"button",className:"v4-card","data-act":"inv-add","data-inv-add-origin":"global",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800},onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add")),
@@ -25582,11 +25643,11 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             )
           ),
           // .v4-inv-drop: el mismo «rise» suave del resto de la app — antes las posiciones
-          // aparecían de golpe al desplegar el bróker (feedback 2026-07-21).
-          open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
+          // aparecían de golpe al desplegar el bróker (feedback 2026-07-21). Lo de debajo, con el pliegue: saltaba 177 px.
+          React.createElement(Pliega,null,open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
             React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}),
             // Round up y Saveback de este banco, dentro de su ficha (#754-3): antes iba suelta bajo la lista.
-            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]}))
+            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]})))
         );
         })
       ),
@@ -25787,8 +25848,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
             React.createElement("div",{className:"v4-account-sub"}, sub)),
           React.createElement("button",{type:"button",className:"v4-account-rename",onClick:function(){ setRenombrando(function(v){ return !v; }); }}, t("ac_rename"))
         ),
-        renombrando && React.createElement("input",{className:"v4-account-name",value:a.name||"",autoFocus:true,
-          placeholder:t("pt_name_ph"),onChange:function(e){ guardaNombre(e.target.value); }}),
+        React.createElement(Pliega,{open:renombrando},React.createElement("input",{className:"v4-account-name",value:a.name||"",autoFocus:true,
+          placeholder:t("pt_name_ph"),onChange:function(e){ guardaNombre(e.target.value); }})),
         React.createElement("div",{className:"v4-account-balance"},
           React.createElement("div",{className:"v4-micro"}, t("ac_balance_today")),
           React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):sinSaldo?"—":eur(saldoHoy)),
@@ -37052,11 +37113,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
     state&&!metaFormCumplida(form)&&React.createElement(RptRestarHoja,{state:state,on:form.restarPres===true,
       sub:(function(){ const m=planEditNumber(form.monthly,true); return m>0?tf("rpt_resta_s",{x:rptC(Math.round(m*100))}):t("rpt_m_sin_ritmo"); })(),
       onToggle:function(){ set1({restarPres:!(form.restarPres===true)}); }}),
-    emoOpen&&React.createElement("div",{className:"emoji-pick"},emojis.map(function(e){
+    React.createElement(Pliega,{hueco:14},emoOpen&&React.createElement("div",{className:"emoji-pick"},emojis.map(function(e){
       return React.createElement("button",{key:e,type:"button",className:form.emoji===e?"on":"","aria-pressed":form.emoji===e,onClick:function(){ set1({emoji:e}); setEmoOpen(false); }},e);
-    })),
-    dlCal&&React.createElement(McCal,{soloMes:true,value:form.deadline?form.deadline+"-01":"",onPick:function(iso){ set1({deadline:String(iso).slice(0,7)}); setDlCal(false); }}),
-    dlCal&&form.deadline&&React.createElement("button",{type:"button",className:"v4-chip",style:{alignSelf:"flex-start"},onClick:function(){ set1({deadline:""}); setDlCal(false); }},t("gl_deadline_none")));
+    }))),
+    React.createElement(Pliega,{hueco:14},dlCal&&React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:14}},
+      React.createElement(McCal,{soloMes:true,value:form.deadline?form.deadline+"-01":"",onPick:function(iso){ set1({deadline:String(iso).slice(0,7)}); setDlCal(false); }}),
+      form.deadline&&React.createElement("button",{type:"button",className:"v4-chip",style:{alignSelf:"flex-start"},onClick:function(){ set1({deadline:""}); setDlCal(false); }},t("gl_deadline_none")))));
 }
 /* Las reglas de reserva de UNA meta según el interruptor de su hoja (las que ya guardaba la tarjeta «Ahorro mensual»; el motor
    es el de siempre: `addReservaRule`/`editReservaRule`/`removeReservaRule`). Encendido sin reglas = una mensual de importe fijo
@@ -39619,7 +39681,7 @@ function MbFicha({g,state,totals,h,onClose}){
   const rem=obj>0?Math.max(0,obj-saved):0;
   // Con cuentas marcadas el colchón es su saldo: aportar a mano sumaría un dinero que ya está en ellas.
   const ef=lib?null:colchonEfectivo(g,state,obj);
-  const pie=rptPie(!lib&&!ef.activo&&!g.done&&rem>0&&React.createElement("button",{key:"a",type:"button",className:"rpt-btn","data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute")),
+  const pie=rptPie(React.createElement(Pliega,{key:"a",hueco:2},!lib&&!ef.activo&&!g.done&&rem>0&&React.createElement("button",{type:"button",className:"rpt-btn",style:{display:"block",width:"100%"},"data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute"))),
     function(){ onClose(); h.editar(g); },function(){ onClose(); h.eliminar(g); });
   const porTipo={};
   if(lib) (state.investments||[]).forEach(function(i){ if(!i||i.fileGone) return; const v=invValueEur(i,state); if(v==null) return; const k=invTipoDe(i); porTipo[k]=(porTipo[k]||0)+v; });
@@ -42057,7 +42119,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="35f467a371f4b362ef9b6cfba471092f67625d02da22f124a38b87116e7ab140";
+var _rnSha="0a1a65274ce80e6daabbb030cf2b4f80ca1713ad13a83c15b03020d9c98aa0a9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45036,7 +45098,8 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
           React.createElement("div",{className:"pr6-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
             queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":"")},
+          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
+          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
             React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
               React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
           filas.map(function(p){
@@ -45058,8 +45121,9 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
                       "✓ "+via+" · "+t("f_undo"))
                     :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
                       parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              !p.pagado&&React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":"deben-pagado","aria-pressed":"false",
-                onClick:function(){ marcar(p); }}, t(parcial?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado")));
+              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
+              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
+                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
           }))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
@@ -47603,7 +47667,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       ),
       // Una línea por cosa a todo el ancho, con el importe a la derecha (lo pidió el dueño, 25/12/2026):
       // en dos columnas «Bienes» quedaba suelto debajo y las deudas iban en una frase pequeña aparte.
-      !sinNada && React.createElement("div",{className:"v4-legend v4-legend-lineas"},
+      !sinNada && React.createElement(Acomoda,null,React.createElement("div",{className:"v4-legend v4-legend-lineas"},
         parts.map(function(x){
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
@@ -47623,7 +47687,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         React.createElement("b",{style:{background:"var(--coral)"}}),
         React.createElement("span",{className:"v4-legend-nom"}, t("v4_debts_foot_a")+", "+t("v4_debts_foot_b")), " ",
         eur0(-(totals.debtTotal||0)))
-      ),
+      )),
     ),
     React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
@@ -48097,10 +48161,10 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     onPickBank:function(b){ setBank(b); setBankOpen(false); },
     onBank:function(){ setBankOpen(function(v){ return !v; }); setCalOpen(false); setCurOpen(false); }});
   const afterMeta=React.createElement(React.Fragment,null,
-    curOpen && React.createElement("div",{className:"v4-chips wrap","aria-label":t("ap_cur_lbl")},
+    React.createElement(Pliega,{open:curOpen},React.createElement("div",{className:"v4-chips wrap","aria-label":t("ap_cur_lbl")},
       curChips.map(function(c){ return React.createElement("button",{key:c,type:"button",className:"v4-chip"+(entryCur===c?" on":""),
-        onClick:function(){ pickCur(c); setCurOpen(false); }},(CUR_SYM[c]||c)+" "+c); })),
-    calOpen && React.createElement(McCal,{value:date,onPick:function(iso){ setDate(iso); setCalOpen(false); }})
+        onClick:function(){ pickCur(c); setCurOpen(false); }},(CUR_SYM[c]||c)+" "+c); }))),
+    React.createElement(Pliega,{open:calOpen},React.createElement(McCal,{value:date,onPick:function(iso){ setDate(iso); setCalOpen(false); }}))
   );
   const fxHint=entryCur!=="EUR" ? (toEurAmt(amt,entryCur,state)==null?t("fx_no_rate"):tf("f_fx_eq",{
     x:NF.format(toEurAmt(amt,entryCur,state))+" €",date:fmtIsoCorto(state.fxDate||date)

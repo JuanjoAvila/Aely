@@ -1048,14 +1048,8 @@ function calLetras(){
      la suscripción cambia o se va, y la hoja se cierra enseñando la de antes. Lo que lleva «incluida» se elige marcando varias. */
   function Hoja(p){
     var open=!!p.f, swipe=useSheetSwipe(open,p.onClose); useBackClose(open,swipe.close);
-    var tit=React.useRef(null), id=React.useId(), alto=React.useRef(0), f=p.f;
+    var tit=React.useRef(null), id=React.useId(), f=p.f;
     React.useEffect(function(){ if(open&&tit.current) tit.current.focus({preventScroll:true}); },[open,f&&f.modo]);
-    // Al abrirse las opciones la hoja cambia de alto: salta a su sitio y se desliza, solo se mueve.
-    React.useLayoutEffect(function(){
-      var e=open&&swipe.sheetRef.current; if(!e){ alto.current=0; return; }
-      var a=alto.current, n=e.offsetHeight; alto.current=n;
-      if(a&&n!==a&&e.animate&&!mcReduced()) e.animate([{transform:"translateY("+(n-a)+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
-    });
     if(!open) return null;
     var hace=function(fn){ return function(){ if(p.pulsada()) return; if(fn()!==false) swipe.close(); }; };
     var cab=function(x){ return h("h1",{id:id,ref:tit,tabIndex:-1},x); };
@@ -1074,9 +1068,11 @@ function calLetras(){
       var sel=f.sel, propias=f.propias, l=CONOCIDAS.slice(0,f.mas?CONOCIDAS.length:DE_ENTRADA).concat(propias), rx=f.recibo;
       var otraMas=f.mas?t("rp5_otra"):t("cs_mas");
       cuerpo=[cab(rx?tf("cs_inc_q",{x:rx.name}):t("cs_cual")),
-        h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ mcTickHaptic(); p.elige(n); }); }).concat(
-          h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas))),
-        !rx&&sel.length>0&&h("div",{key:"l",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); })),
+        // Al abrirse más opciones crece solo su caja (Acomoda). Deslizar la hoja entera hacía bajar 187 px y volver a lo de
+        // debajo, que no se tenía que mover (26/12/2026).
+        h(Acomoda,{key:"p"},h("div",{className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ mcTickHaptic(); p.elige(n); }); }).concat(
+          h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas)))),
+        h(Pliega,{key:"l",hueco:14},!rx&&sel.length>0&&h("div",{className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); }))),
         // Vibra lo que en Recibos: añadir y «Sí, es este». Abrir, decir que no, dar de baja y Deshacer, tampoco allí.
         rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ mcTickHaptic(); return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
         rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
@@ -1096,10 +1092,10 @@ function calLetras(){
         otra&&h("div",{key:"m",className:"cs-lleva"},h("span",{className:"cs-me"},tf("cs_misma",{x:otraNom})),h("div",{className:"cs-que par"},
           h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ mcTickHaptic(); return act.misma(it,true); })},t("cs_misma_si")),
           h("button",{type:"button","data-sub-accion":"otra",onClick:hace(function(){ return act.misma(it,false); })},t("cs_misma_no")))),
-        !it.ojo&&(f.donde.length>0||rec)&&h("div",{key:"l",className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
+        !it.ojo&&(f.donde.length>0||rec)&&h(Acomoda,{key:"l"},h("div",{className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
           f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
           :h("div",{className:"cs-pills"},rec?pill(rec.key,rec,true,p.abreDonde)
-            :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6)))),
+            :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6))))),
         it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.slice(-3).reverse().map(function(r,i){
           return h("div",{key:i},h("span",null,new Date(r.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),h("b",null,eur(r.amount))); })),
         it.ojo&&h("div",{key:"q",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_que")),h("div",{className:"cs-que"},
