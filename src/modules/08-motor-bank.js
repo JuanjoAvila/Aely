@@ -5711,18 +5711,15 @@ function cuotasDeDeudaPorMarcar(s){
     });
   return out;
 }
-function expenseSourceActionSnapshot(s,id,era){
+function expenseSourceActionSnapshot(s,id){
   const e=(s.expenses||[]).find(function(x){return x.id===id;});
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía en su primera cuenta.
-  // Y que la fecha la cambie él sí invalida el acuse: tiene que cuadrar además lo que había sin el banco. Si el día a la vista
-  // es el mismo que al empezar (`era`), lo segundo no se mira: juntar copias deja un apunte viejo (26/12/2026).
-  const vio=era&&era.expenses.find(function(x){return x.id===id;}),dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });
-  row.date=[dia?dia[2]:e.date].concat(diaSinBanco(vio&&diaMadrid(vio.date)===diaMadrid(e.date)?vio:e));delete row.obDia;
+  // Con la cuenta puede venir otro día: se compara con el que tenía.
+  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }

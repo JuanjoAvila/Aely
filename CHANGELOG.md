@@ -1,9 +1,3 @@
-## [4.26.380] — 2026-12-26 · Candidata de beta: cambiar la fecha de un gasto mientras se guarda otra acción vuelve a avisar
-
-- **La fecha que cambias tú** (`expenseSourceActionSnapshot`, 08): si el banco ya había corregido la cuenta de ese gasto, se comparaba siempre el primer día de `obAccAntes`, y cambiar la fecha durante el guardado pasaba sin avisar. Ahora `obDia` (solo local; `apuntaDia` y `diaSinBanco`, 00) apunta el día que trajo el banco y el que había, y solo se deshace eso: cambiarla durante el guardado invalida el acuse.
-- **La que ya estaba cambiada**: si la fecha se puso a mano antes de empezar la acción, que el banco vuelva a corregir la cuenta no invalida el acuse. Con el mismo día a la vista que al empezar no se mira ese apunte (`era`, el estado de partida que pasa `runSourceAction`, 04): juntar copias lo dejaba viejo y avisaba de más. Nunca se acepta nada que la 4.26.379 rechazara. Lo vigilan `cuenta-corregida` y `source-action-recibo-ack`.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.379] — 2026-12-26 · Candidata de beta: lo que traía la 4.26.343 y faltaba aquí, y las pruebas no salen a la red
 
 - **Actualizar desde la 4.26.330 o la 4.26.343**: tope de 8 s al guardar la versión nueva (`12-boot.js`), porque el almacén del móvil puede no contestar nunca y entonces ni entraba ni salía «Actualizar». Vuelven 68 textos que esas versiones aún piden (`01-i18n.js`, bloque final): si la descarga se corta, su portada lee los textos de esta. Los vigila `textos-version-prod`.
