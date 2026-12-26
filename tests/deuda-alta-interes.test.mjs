@@ -56,5 +56,11 @@ test("con plazo e interés y sin escribir la cuota, sale la del banco y no la de
   // Un mes, y uno de cada plazo y tipo: la cuota calculada siempre cuadra.
   for(const n of [1,2,12,60,360,480]) for(const apr of ["0,01","3","9,5","24"]){ const e=crea({months:String(n),monthly:"",apr}).d; assert.ok(c.debtPlazo(e),n+" "+apr); assert.equal(c.debtLeftInfo(e).tot,n); }
 });
+test("pago final mayor que la deuda o un tipo casi cero: nunca cuota negativa ni infinita",()=>{
+  for(const [value,balloon,apr] of [["1000","2000","3"],["1000","1000,01","15"],["1000","0","0,0000000000000001"],["1000","1000","0,000001"]]){
+    const a=crea({value,months:"12",monthly:"",balloon}).d,b=crea({value,months:"12",monthly:"",balloon,apr}).d; assert.equal(b.monthly,a.monthly,value+"/"+balloon+"/"+apr);
+  }
+  assert.equal(crea({value:"1000",months:"12",monthly:"",balloon:"1000",apr:"12"}).d.monthly,10,"solo intereses");
+});
 console.log("deuda-alta-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);

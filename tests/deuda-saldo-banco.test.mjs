@@ -42,6 +42,7 @@ test("coma, punto y miles; vacío, cero, negativo y texto no",()=>{
 test("solo se pregunta en una deuda viva, sin plazo y con interés",()=>{
   for(const x of [{apr:null},{apr:0},{apr:""},{months:60},{value:0},{value:900},{settledAt:"2026-11-01"},{archivedAt:"2026-11-01"},{amort:320},{apr:105}])
     assert.equal(c.debtPideSaldo(vieja(x)),false,JSON.stringify(x));
+  assert.equal(c.debtPideSaldo(vieja({balloon:5000})),false,"con pago final y sin plazo no se podría guardar");
   assert.equal(c.debtPideSaldo(vieja({apr:"3,25"})),true);
   assert.equal(c.debtPideSaldo(edita(vieja({apr:105}),{apr:"3"})),true,"corregido el tipo, sí");
 });

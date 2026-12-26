@@ -851,7 +851,8 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     const apr=planEditNumber(form.apr,true);
     if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
     // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
-    if(months>0 && m<=0) m=+(apr>0?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
+    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
