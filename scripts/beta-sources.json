@@ -2633,10 +2633,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentUnaVez"
       },
       {
@@ -2805,7 +2801,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -10074,7 +10070,7 @@
         "to": "  // Tour de bienvenida:"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",
         "to": "    natPlugin() && grp(\"updates\",\"⬇️\","
       },
@@ -22368,10 +22364,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDeOtro"
       },
       {
@@ -24868,10 +24860,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -31203,10 +31191,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -39332,10 +39316,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -43023,10 +43003,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -43215,7 +43191,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -45875,10 +45851,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -64585,10 +64557,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentUnaVez"
       },
       {
@@ -76680,10 +76648,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -79308,8 +79272,8 @@
         "function": "loadState"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/14-v4-screens.js",
@@ -85206,10 +85170,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDiaDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -97443,10 +97403,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -111361,10 +111317,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -113852,10 +113804,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -116887,10 +116835,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -123147,10 +123091,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -123275,8 +123215,8 @@
         "data": "MC_CYCLE_EASE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -130602,10 +130542,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -133097,8 +133033,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -140429,10 +140365,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -151655,10 +151587,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -151851,8 +151779,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -155822,10 +155750,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -158056,10 +157980,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -162997,10 +162917,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -171711,10 +171627,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -174962,10 +174874,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -177817,10 +177725,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -180662,10 +180566,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -183536,10 +183436,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -188860,10 +188756,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -194654,10 +194546,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -197623,10 +197511,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -198537,7 +198421,7 @@
         "includeTo": true
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",
         "to": "          }))",
         "includeTo": true
@@ -202957,10 +202841,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -206175,10 +206055,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -208866,10 +208742,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -213822,10 +213694,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -219052,10 +218920,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -221261,10 +221125,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentNoche"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -235028,10 +234888,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -245258,10 +245114,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -247960,10 +247812,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -252743,10 +252591,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -256712,10 +256556,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -259349,10 +259189,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -262146,10 +261982,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedMesCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -270822,10 +270654,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -274420,10 +274248,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -278071,10 +277895,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -281429,10 +281249,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -281641,8 +281457,8 @@
         "function": "AskHost"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -285100,10 +284916,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -285329,8 +285141,8 @@
         "function": "Wealth"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -287892,10 +287704,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -291245,10 +291053,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -297892,8 +297696,8 @@
         "data": "DEBT_ICO"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -304834,8 +304638,8 @@
         "function": "BankPanel"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -309118,8 +308922,8 @@
         "data": "MC_HAPTIC_DEF_USAGE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -312668,10 +312472,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -315460,8 +315260,8 @@
         "function": "sugerenciaApuntar"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -318122,10 +317922,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentUnaVez"
       },
       {
@@ -320738,10 +320534,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSobra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",

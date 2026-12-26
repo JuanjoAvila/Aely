@@ -139,6 +139,10 @@ console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, apart
 const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
 console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* El cajón de Ajustes (26/12/2026): el panel entero. Se pide al premontar Ajustes en reposo; la puerta `SettingsPanel` sigue en 10. */
+const ajustes = fs.readFileSync(path.join(root, "src", "lazy", "ajustes.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ajustes.js"), ajustes);
+console.log(`  · public/ajustes.js (${(ajustes.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Los paneles de bróker de «Mis bancos» (25/12/2026): conectar, leer y revisar. La puerta sigue en 06. */
 const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);

@@ -1,3 +1,10 @@
+## [4.26.381] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
+
+- **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.
+- **Arreglo**: fuera esa función y sus dos usos (`quitarCargoDeRecibo` y `desmarcarCargoEnlazado`). La espera que pone una lectura real del banco sigue igual. Quitar el enlace no mueve el saldo ni cuenta el cargo dos veces; el día del recibo resta el recibo. Cambia lo aceptado en la 4.26.363, que dejaba dos cifras para la misma situación.
+- **Pega conocida**: enlazar, soltar y volver a enlazar con el recibo ya vencido resta el recibo hasta la siguiente lectura del banco (es lo mismo que enlazar vencido por primera vez). Un móvil que guardó la espera antigua (betas 4.26.363 a 4.26.380) la conserva hasta otra lectura o fin de mes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.380] — 2026-12-26 · Candidata de beta: cambiar la fecha de un gasto mientras se guarda otra acción vuelve a avisar
 
 - **La fecha que cambias tú** (`expenseSourceActionSnapshot`, 08): si el banco ya había corregido la cuenta de ese gasto, se comparaba siempre el primer día de `obAccAntes`, y cambiar la fecha durante el guardado pasaba sin avisar. Ahora `obDia` (solo local; `apuntaDia` y `diaSinBanco`, 00) apunta el día que trajo el banco y el que había, y solo se deshace eso: cambiarla durante el guardado invalida el acuse.

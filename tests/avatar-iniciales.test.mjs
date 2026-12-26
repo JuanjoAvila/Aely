@@ -26,7 +26,7 @@ test("sin nada: «F» de Fuvy, nunca «MC»", () => {
 });
 test("Inicio, Perfil y Ajustes usan la función, no reglas propias", () => {
   const leer = (f) => fs.readFileSync(new URL("../src/modules/" + f, import.meta.url), "utf8");
-  const dash = leer("03-tab-dash.js"), ajustes = leer("10-app-components.js"), perfil = leer("14-v4-screens.js");
+  const dash = leer("03-tab-dash.js"), ajustes = leer("../lazy/ajustes.js"), perfil = leer("14-v4-screens.js");
   assert.match(dash, /initials=avatarIniciales\(/);
   assert.match(perfil, /initials=avatarIniciales\(/);
   assert.match(ajustes, /"v4-set-av"\}, avatarIniciales\(/);

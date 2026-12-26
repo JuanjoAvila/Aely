@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.381",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Enlazar y arrepentirse, sin descuadres",
+   "en": "Link and undo, no mix-ups",
+   "ca": "Enllaçar i desdir-se, sense embolics"
+  },
+  "items": {
+   "es": [
+    "Si enlazas un cargo a un recibo y te arrepientes, el disponible vuelve a ser el mismo que si no lo hubieras enlazado."
+   ],
+   "en": [
+    "If you link a charge to a bill and change your mind, your available balance goes back to what it would be without the link."
+   ],
+   "ca": [
+    "Si enllaces un càrrec a un rebut i te'n desdius, el disponible torna a ser el mateix que si no l'haguessis enllaçat."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre un cargo del banco de un recibo al que aún no le haya llegado su día. Apunta el disponible, pulsa «Paga un recibo», elige ese recibo y confirma. Luego vuelve a abrir el cargo y quítalo del recibo. BIEN: el disponible vuelve a la cifra apuntada y el recibo sale por pagar. MAL: queda otra cifra o el recibo sale pagado.",
+    "Cierra la app del todo, vuelve a abrirla y mira ese recibo en Plan. BIEN: sigue por pagar y el disponible no ha cambiado. MAL: aparece pagado o la cifra cambia sin que el banco haya traído nada nuevo."
+   ],
+   "en": [
+    "In Expenses, open a bank charge for a bill whose day hasn't come yet. Note your available balance, tap “Pays a bill”, pick that bill and confirm. Then open the charge again and remove it from the bill. RIGHT: the balance goes back to the figure you noted and the bill shows as due. WRONG: you get a different figure or the bill shows as paid.",
+    "Close the app completely, open it again and check that bill in Plan. RIGHT: it is still due and the balance hasn't changed. WRONG: it shows as paid, or the figure changes without anything new from the bank."
+   ],
+   "ca": [
+    "A Despeses, obre un càrrec del banc d'un rebut al qual encara no li hagi arribat el dia. Apunta el disponible, prem «Paga un rebut», tria aquest rebut i confirma. Després torna a obrir el càrrec i treu-lo del rebut. BÉ: el disponible torna a la xifra apuntada i el rebut surt per pagar. MALAMENT: queda una altra xifra o el rebut surt pagat.",
+    "Tanca l'app del tot, torna-la a obrir i mira aquest rebut al Pla. BÉ: continua per pagar i el disponible no ha canviat. MALAMENT: surt pagat o la xifra canvia sense que el banc hagi portat res de nou."
+   ]
+  }
+ },
+ {
   "v": "4.26.380",
   "d": "2026-12-26",
   "t": {
