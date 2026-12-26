@@ -65,7 +65,12 @@ const MUT = [
   ["{s:suyo,de:idR}); delete g.marca.a;", "{s:suyo}); delete g.marca.a;"],
   ["{s:suyo,de:idR}); delete g.marca.a;", "{s:suyo,de:idR});"],
   ["ru=(eco?", "ru=(false?"],
-  ["const callado=!junto&&", "const callado="],
+  // Lo de dos móviles se dice al juntarlo, con su texto, una vez por meta y sin perder ninguna.
+  ["conflicts.push({code:\"goals_junta\",goalId:id,local:goalSyncCopy(left.g),notified:true});", ""],
+  ["tf(\"gl_junta\",", "tf(\"gl_hay\","],
+  ["r.code===\"goals_junta\"", "false"],
+  ["if(m.m===\"=\"&&!m.por) w.cola=w.cola.filter(x=>x.tipo!==\"junta\"||x.goalId!==g.id||x.id===id);", ""],
+  ["a.tipo!==\"73\"&&a.tipo!==\"junta\"||", "a.tipo!==\"73\"||"],
   // Sin sesión se escribe sobre lo confirmado al salir.
   ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
 ];
@@ -499,15 +504,56 @@ const aLaVez = async (enA, enB) => {
   const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); await va(A); assert.equal(v(sv).saved, 155);
   enB(B); enA(A); await va(B); await asienta(sv, [A, B]); return { sv, A, B };
 };
-test("los dos suman a la vez sobre los 155: están los 7 y los 20, sin aviso ni copia", async () => {
-  const { sv, A, B } = await aLaVez((m) => m.suma("v", 7), (m) => m.suma("v", 20));
-  assert.equal(v(sv).saved, 182); for (const m of [A, B]) { assert.deepEqual(m.mira(), []); assert.deepEqual(m.copias("v"), []); } await quieto(sv, [A, B]);
+// Escrito aquí y no sacado de la app: comparar el texto consigo mismo dio por bueno un aviso falso (27/12/2026).
+const JUNTA = (n, name = "Meta v") => "«" + name + "» se cambió en dos móviles a la vez y se sumó lo de los dos: hay " + n + " €. Revísala.";
+const JUNTAN = [
+  ["uno fija 200 y el otro suma 20", (m) => pon(m, 200), (m) => m.suma("v", 20), 220],
+  ["uno fija 100 y el otro suma 20", (m) => pon(m, 100), (m) => m.suma("v", 20), 120],
+  ["uno suma 7 y el otro fija 200", (m) => m.suma("v", 7), (m) => pon(m, 200), 207],
+  ["los dos suman 50", (m) => m.suma("v", 50), (m) => m.suma("v", 50), 255],
+  ["uno suma 7 y el otro 20", (m) => m.suma("v", 7), (m) => m.suma("v", 20), 182],
+];
+for (const [caso, enA, enB, hay] of JUNTAN) test("a la vez, " + caso + ": quien junta lo dice una vez, con lo que hay y sin copia", async () => {
+  const { sv, B, A: antes } = await aLaVez(enA, enB); let A = antes; assert.equal(v(sv).saved, hay);
+  assert.deepEqual(A.mira(true), [JUNTA(hay)]);
+  // Se cerró mientras salía: sigue pendiente. Dado por visto, ya no vuelve.
+  A = await A.reinicia(); await va(A); assert.deepEqual(A.mira(), [JUNTA(hay)]);
+  A = await A.reinicia(); await va(A); assert.deepEqual(A.mira(), []);
+  assert.deepEqual(B.mira(), []); for (const m of [A, B]) { assert.deepEqual(m.copias("v"), []); assert.equal(de(m), 0); }
+  await quieto(sv, [A, B]);
 });
-test("uno fija 200 y el otro suma a la vez: el total con lo sumado, y a quien lo puso se le dice lo que hay", async () => {
-  const hay = (m) => m.c.goalAvisoTexto({ tipo: "73", goalId: "v", solo: true }, m.estado()).replace(/\u00a0/g, " ");
-  const uno = await aLaVez((m) => pon(m, 200), (m) => m.suma("v", 20)); assert.equal(v(uno.sv).saved, 220);
-  const dicho = uno.A.mira(); assert.deepEqual(dicho, [hay(uno.A)]); assert.match(dicho[0], /220 €/); assert.deepEqual(uno.B.mira(), []); await quieto(uno.sv, [uno.A, uno.B]);
-  const dos = await aLaVez((m) => m.suma("v", 7), (m) => pon(m, 200)); assert.equal(v(dos.sv).saved, 207); assert.deepEqual(dos.A.mira(), []); await quieto(dos.sv, [dos.A, dos.B]);
+test("a la vez y en los tres idiomas", async () => {
+  const { A } = await aLaVez((m) => m.suma("v", 50), (m) => m.suma("v", 50)), dice = (l) => A.c.LANG[l].gl_junta;
+  assert.equal(dice("es"), "«{name}» se cambió en dos móviles a la vez y se sumó lo de los dos: hay {z}. Revísala.");
+  assert.equal(dice("en"), "“{name}” was changed on two phones at once and both changes were added: there's {z}. Check it.");
+  assert.equal(dice("ca"), "«{name}» s'ha canviat en dos mòbils alhora i s'ha sumat el de tots dos: hi ha {z}. Revisa-la.");
+});
+test("lo mismo a la vez sin que falle la red: manda la nube, choque y copia, y nada de sumado", async () => {
+  for (const [caso, enA, enB] of JUNTAN) {
+    const { sv, A, B } = await dosAlDia(); enB(B); enA(A); const suya = B.estado().goals.find((g) => g.id === "v").saved;
+    await va(B); await asienta(sv, [A, B]); assert.equal(v(sv).saved, suya, caso);
+    assert.deepEqual(A.avisos, ["Cambiaste metas o reservas en dos móviles a la vez. Se queda lo del otro: revísalas."], caso);
+    assert.deepEqual([A.mira(), B.mira(), B.copias("v")], [[], [], []], caso); assert.equal(A.copias("v").length, 1, caso); await quieto(sv, [A, B]);
+  }
+});
+test("cinco metas juntadas en la misma lectura: se dicen las cinco", async () => {
+  const ids = ["m1", "m2", "m3", "m4", "m5"], sv = nube(semilla({ goals: ids.map((id) => meta(id, 100)), reservaLog: [], settings: { reservaRules: [] } }), []), [A, B] = await varios(sv, [0, 0]);
+  await asienta(sv, [A, B]); const todas = (m, n) => ids.forEach((id) => m.suma(id, n));
+  todas(B, 5); B.red.pierde = true; await B.sube(); B.red.pierde = false; await va(A); todas(B, 20); todas(A, 7); await va(B); await asienta(sv, [A, B]);
+  assert.deepEqual(A.mira().sort(), ids.map((id) => JUNTA(132, "Meta " + id))); assert.deepEqual(B.mira(), []); await quieto(sv, [A, B]);
+});
+test("juntado y sin haberlo visto: con otro total puesto aquí ya no se dice, y quitada la meta, tampoco", async () => {
+  for (const [toca, hay] of [[(m) => pon(m, 300), 300], [(m) => m.borraEnPlan("v"), null]]) {
+    const { sv, A, B } = await aLaVez((m) => m.suma("v", 7), (m) => m.suma("v", 20)); toca(A); assert.deepEqual(A.mira(), []);
+    await asienta(sv, [A, B]); assert.equal(v(sv) ? v(sv).saved : null, hay); await quieto(sv, [A, B]);
+  }
+});
+test("juntado y luego reservas de verdad: cada aviso con lo suyo", async () => {
+  const { sv, A, B } = await aLaVez((m) => pon(m, 200), (m) => m.suma("v", 20)); assert.deepEqual(A.mira(), [JUNTA(220)]);
+  // B lo repartió sin haber leído los 200: para quien los puso es nuevo.
+  const otro = await aLaVez((m) => pon(m, 200), (m) => { m.suma("v", 20); reserva(m, 25); });
+  assert.equal(v(otro.sv).saved, 245); assert.deepEqual(otro.A.mira().sort(), ["Han cambiado las reservas de «Meta v»: hay 245 €", JUNTA(245)].sort());
+  await quieto(otro.sv, [otro.A, otro.B]); await quieto(sv, [A, B]);
 });
 test("los dos fijan un total a la vez, con o sin aporte encima: manda la nube y el de aquí queda en copia, nunca la suma de los dos", async () => {
   for (const mas of [false, true]) {
