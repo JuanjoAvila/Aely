@@ -116,3 +116,13 @@ test("Filtros: cambiar de periodo", async ({ page }) => {
   await lista(page, hoja);
   for (const [id, que] of [["cycle", "Mi ciclo"], ["custom", "Rango"], ["all", "Todo"]]) suave(await sigue(page, debajo, () => hoja.locator(`[data-periodo="${id}"]`).click(), { respecto: ".v4-gastos-filter-sheet .gx-periodo" }), que);
 });
+
+test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", async ({ page }) => {
+  await abre(page, "gastos");
+  await gastosSeccion(page, "cats");
+  const root = page.locator(".page-scroll-host .gx-root"), meses = root.getByTestId("gastos-meses");
+  await expect(root.getByTestId("gastos-desglose")).toHaveText("Han entrado 120,00 €");
+  await page.waitForTimeout(500);
+  quieto(await sigue(page, meses, () => meses.locator('[data-ym="2026-08"]').click()), "elegir agosto");
+  await expect(root.getByTestId("gastos-desglose")).toHaveText("");
+});
