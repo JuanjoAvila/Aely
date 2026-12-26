@@ -1210,16 +1210,11 @@ function netWorthDebtPolicy(state, today, current){
   // el día de cuota. Así el día de la cuota la gráfica solo baja los intereses y el último punto
   // es el saldo que pinta la app, también si el cargo de este mes aún no ha pasado.
   const rebuilt=function(d){ return d.months==null&&debtAmort(d)>0&&Number(d.value)>0.005&&!d.settledAt; };
-  // El tipo se teclea a mano: «1,05» vale como 1,05 y un tipo cuyos intereses de un mes igualan o
-  // superan la cuota (un 105 por 1,05) no se aplica: la deuda crecería hacia delante y la gráfica
-  // inventaría 13.000 € de caída en un mes (revisión 14/10). La «i» lo dice.
-  const aprOf=function(d){ const v=d.apr==null||d.apr===""?NaN:Number(String(d.apr).replace(",",".")); return Number.isFinite(v)?v:null; };
-  const rateOf=function(d){
-    const apr=aprOf(d);
-    if(d.months!=null||d.amort!=null||!(apr>0)) return {rate:0,bad:false};
-    const rate=apr/1200,today=Number(d.value)-debtAmort(d)*Math.max(0,month-(typeof d.asOf==="number"?d.asOf:month));
-    return today*rate>=Number(d.monthly)?{rate:0,bad:true}:{rate:rate,bad:false};
-  };
+  // El tipo se teclea a mano: «2,5» vale como 2.5 y un tipo cuyos intereses de un mes igualan o
+  // superan la cuota (la coma olvidada) no se aplica: la deuda crecería hacia delante y la gráfica
+  // inventaría una caída enorme en un mes (revisión 14/10). La «i» lo dice. El tipo sale de `debtTipoMes`,
+  // el mismo con el que `debtBalance` baja el saldo.
+  const rateOf=function(d){ const rate=debtTipoMes(d); return {rate:rate,bad:!rate&&debtInteres(d)>0}; };
   const at=function(d,day,startDay){
     // Una fecha de referencia explícita no pone la deuda a cero antes: con una hipoteca sellada
     // al darla de alta inflaría el patrimonio anterior en todo su principal (revisión 13/10).
@@ -1243,14 +1238,16 @@ function netWorthDebtPolicy(state, today, current){
     if(d.months!=null||!rebuilt(d)) n=Math.max(0,n);
     let value=Number(d.value)-debtAmort(d)*n;
     // Con tipo de interés, no toda la cuota es capital: cada mes hacia atrás se deshace
-    // «saldo × (1 + tipo/12) − cuota», así la gráfica resta los intereses (la hipoteca al 1 %
-    // contaba sus 660,85 € enteros como capital, ~148 € de más al mes; revisión 14/10). Sólo
+    // «saldo × (1 + tipo/12) − cuota», así la gráfica resta los intereses (antes contaba
+    // la cuota entera como capital y la deuda bajaba de más cada mes; revisión 14/10). Sólo
     // hipotecas y préstamos sin plazo, que son los que se reconstruyen hacia atrás; sin tipo
     // se queda la cuota entera y la «i» lo dice. Con un `amort` propio manda ese capital.
+    // Desde el ancla, el cuadro de `debtBalance`; antes de ella, se deshace partiendo de su saldo.
     const rate=rateOf(d).rate;
-    if(rate&&n<paidToday){
-      value=Number(d.value)-debtAmort(d)*paidToday;
-      for(let k=n;k<paidToday;k++) value=(value+Number(d.monthly))/(1+rate);
+    if(rate){
+      const desdeAncla=Math.max(0,paidToday)-between;
+      value=desdeAncla>=0||!rebuilt(d)?debtBalanceAfter(d,Math.max(0,desdeAncla)):Number(d.value);
+      if(rebuilt(d)) for(let k=desdeAncla;k<0;k++) value=(value+Number(d.monthly))/(1+rate);
     }
     // Con plazo, el mismo cuadro que `debtBalance`: tope de n cuotas y la última con el redondeo
     // (sin él, 600,03 en 12 se quedaba en 0,03 y pasado el plazo seguía bajando; revisión 15/11/2026).
@@ -1263,7 +1260,7 @@ function netWorthDebtPolicy(state, today, current){
     // antes de esta versión no dice cuándo nació: antes recortaba la serie a hoy y dejaba Inicio
     // sin gráfica (13/10). Se reconstruye por cuotas y se declara en la «i».
     const estimated=debtAmort(d)>0&&Number(d.value)>0.005&&!d.settledAt;
-    notes.push({kind:"debt",name:d.name,estimated:estimated,constant:!estimated,noRate:estimated&&rebuilt(d)&&d.amort==null&&aprOf(d)==null,badRate:estimated&&rebuilt(d)&&rateOf(d).bad});
+    notes.push({kind:"debt",name:d.name,estimated:estimated,constant:!estimated,noRate:estimated&&rebuilt(d)&&d.amort==null&&debtAprNum(d)==null,badRate:estimated&&rebuilt(d)&&rateOf(d).bad});
   });
   const sum=function(day){ return debts.reduce(function(n,d,i){ return n+at(d,day,startDays[i]); },0); };
   const value=current!=null?current:sum(today);

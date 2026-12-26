@@ -1383,13 +1383,47 @@ const oneoffOccurs=(o,y,m)=> o && o.year===y && o.month===m;
 /* --- Deuda dinámica: saldo proyectado que baja solo cada mes ---
    No mutamos el dato guardado (para no descuadrar la sync). `value` es el saldo
    ANCLA y `asOf` el mes (entero absoluto año*12+mes) en que era cierto. El saldo
-   de hoy = value − amortización/mes × meses transcurridos, con suelo en 0.
+   de hoy = value − amortización/mes × meses transcurridos, con suelo en 0; con interés, el cuadro
+   de `debtTipoMes`.
    `amort` es lo que reduce el principal (por defecto la cuota); puede diferir de la
    cuota en efectivo (p.ej. préstamo familiar: paga 197 € pero amortiza 250 €/mes). */
 const ymAbs=(y,m0)=> y*12+m0;                         // m0 = mes 0-indexado
 // Las anclas de deuda comparten el calendario de Inicio: en UTC aún puede ser el mes anterior.
 const ymNow=()=>{ const p=madridYmdParts(Date.now()); return ymAbs(p.y, p.m-1); };
 const debtAmort=(d)=> d && d.amort!=null ? d.amort : ((d&&d.monthly)||0);
+/* CON INTERÉS, LA CUOTA NO BAJA ENTERA (26/12/2026). Se restaba la cuota completa cada mes y una hipoteca
+   con su tipo puesto enseñaba menos deuda y más patrimonio del real, cada mes un poco más. Cada cuota baja
+   ahora solo su capital: saldo − (cuota − saldo × tipo/12), el cuadro francés que lleva el banco.
+   El tipo es el nominal (TIN), sale de aquí para todos y el servidor lo repite en `presupuesto.ts`. */
+// El interés tecleado, con punto o coma. null = no lo sabemos; 0 = sin intereses.
+function debtAprNum(d){ const v=!d||d.apr==null||d.apr===""?NaN:Number(String(d.apr).replace(",",".")); return Number.isFinite(v)?v:null; }
+function debtTieneInteres(d){ return debtAprNum(d)>0; }
+/* Tipo de un mes de una deuda que se calcula con intereses, cuadre o no con la cuota. 0 con plazo (cuota, plazo y
+   pago final se validan entre sí sin intereses) y con un `amort` propio, que ya dice cuánto baja. */
+function debtInteres(d){
+  if(!d||d.months!=null||!(Number(d.monthly)>0)||!debtTieneInteres(d)) return 0;
+  return d.amort!=null&&Math.abs(d.amort-d.monthly)>0.005?0:debtAprNum(d)/1200;
+}
+/* El que se aplica. Si los intereses de un mes igualan o superan la cuota (la coma olvidada) la deuda crecería sin
+   fin: no se aplica y la «i» de Inicio lo dice. Se mira sobre el ancla, que no cambia con los meses: sobre el
+   saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda. */
+function debtTipoMes(d){ const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
+// Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
+function debtCuadro(bal, q, r){
+  let b=Number(bal)||0, n=0, i=0;
+  while(b>0.005){ const it=b*r; if(it>=q||n>=12000) return null; i+=it; b=b+it-q; n++; }
+  return {n:n, i:i};
+}
+/* Mover saldo, cuota, día o tipo de una deuda con interés la cuenta desde HOY con el saldo que se veía. Con el
+   ancla vieja, el cambio se aplicaría también a los meses pasados y el pendiente saltaría al guardar; y un móvil
+   sin actualizar parte así del mismo saldo. Un ancla de un mes que aún no ha llegado no se adelanta.
+   `cuotaDesde` guarda el mes del ancla más antigua que se ha sustituido: la cuota se pagaba desde entonces, y sin
+   él amortizar la borraba de los meses cerrados y el gasto medio (la meta del colchón) bajaba solo. */
+function debtReancla(d, saldo){
+  const hoy=ymNow(), n=Object.assign({},d,{value:+saldo.toFixed(2),asOf:typeof d.asOf==="number"&&d.asOf>hoy?d.asOf:hoy});
+  if(typeof d.asOf==="number"&&d.asOf<hoy&&!(typeof d.cuotaDesde==="number"&&d.cuotaDesde<=d.asOf)) n.cuotaDesde=d.asOf;
+  return n;
+}
 // nº de pagos ya hechos. Una financiación (con `months`) cuenta TAMBIÉN el pago de ESTE mes si ya pasó
 // su día (ej. financias el 599/4 con día 26 y hoy es 28 → el 1er pago del 26 ya cuenta).
 // Un ancla en un mes que aún no ha llegado es una compra a plazos cuya 1.ª cuota cae ese mes («¿Y si gasto…?»
@@ -1425,6 +1459,8 @@ function debtUltimaAjuste(d){
 // Saldo tras `n` cuotas pagadas. Con el ajuste de la última, acabado el plazo no queda nada.
 function debtBalanceAfter(d, n){
   if(d.months!=null){ n=Math.min(n,d.months); if(n>=d.months&&debtUltimaAjuste(d)!=null) return 0; }
+  const r=debtTipoMes(d);
+  if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,

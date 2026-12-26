@@ -554,6 +554,16 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   const cts = (x: unknown) => Math.round((Number(x) || 0) * 100);
   // deno-lint-ignore no-explicit-any
   const amort = (d: any) => d.amort != null ? d.amort : (d.monthly || 0);
+  // Espejo de `debtAprNum`, `debtInteres` y `debtTipoMes` (07): con interés y sin plazo, cada cuota baja solo su capital.
+  // deno-lint-ignore no-explicit-any
+  const apr = (d: any): number => { const v = d.apr == null || d.apr === "" ? NaN : Number(String(d.apr).replace(",", ".")); return Number.isFinite(v) ? v : 0; };
+  // deno-lint-ignore no-explicit-any
+  const tipoMes = (d: any): number => {
+    if (d.months != null || !(Number(d.monthly) > 0) || !(apr(d) > 0)) return 0;
+    if (d.amort != null && Math.abs(d.amort - d.monthly) > 0.005) return 0;
+    const r = apr(d) / 1200;
+    return Number(d.value) * r < Number(d.monthly) ? r : 0;
+  };
   // deno-lint-ignore no-explicit-any
   const chargeDay = (d: any, y: number, m: number) => {
     const dd = cleanDayTs(d.day), n = dd != null && dd > 0 ? dd : 1;
@@ -584,6 +594,8 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     if (d.value == null) return 0;
     let n = pagadas(d);
     if (d.months != null) { n = Math.min(n, d.months); if (n >= d.months && ultimaAjuste(d) != null) return 0; }
+    const r = tipoMes(d);
+    if (r > 0) { let s = Number(d.value); for (let i = 0; i < n && s > 0; i++) s = s + s * r - Number(d.monthly); return Math.max(0, s); }
     let b = d.value - amort(d) * n;
     if (d.balloon > 0 && d.months != null && n >= d.months) b -= d.balloon;
     return Math.max(0, b);
@@ -612,7 +624,7 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   // Lo que se descuenta de recibos compartidos ese mes (`deudaDescuentoMes`), solo deudas sin interés.
   // deno-lint-ignore no-explicit-any
   const descuentoEn = (d: any, y: number, m: number): number => {
-    if (!activa(d) || Number(d.apr) > 0) return 0;
+    if (!activa(d) || apr(d) > 0) return 0;
     let c = 0;
     // deno-lint-ignore no-explicit-any
     (data?.fixed || []).forEach((e: any) => {

@@ -376,6 +376,8 @@ function pagoDecNuevaEntre(antes,despues,bankId){
    fecha en que se liquidó. El pago final que borró una liquidación entera no se puede deducir: no se inventa. */
 function deudaDevuelve(x,cent){
   if(!(cent>0)) return x;
+  // Con interés, lo devuelto se suma al pendiente de hoy: en el ancla vieja volvería con los intereses de esos meses.
+  if(debtInteres(x)>0){ const n=debtReancla(x,debtBalance(x)+cent/100); if(n.settledAt) delete n.settledAt; return n; }
   const nd=Object.assign({},x,{value:+((Number(x.value)||0)+cent/100).toFixed(2)}), am=debtAmort(nd);
   if(nd.settledAt&&debtBalance(nd)+cent/100>0.005) delete nd.settledAt;
   const fin=x.settledAt?madridYmdParts(Date.parse(x.settledAt)):null;
@@ -444,7 +446,14 @@ function deudaDeshacerPago(state, u){
       const n=deudaPagadoPorId(state)[u.debtId]||0;
       devuelto=Math.max(0,n-(deudaPagadoPorId(sin)[u.debtId]||0)-deudaSobra(d,n))/100;
     }
-    if(JSON.stringify(d)===JSON.stringify(u.despues)&&vjCents(devuelto)===vjCents(u.antes.value)-vjCents(u.despues.value)) nd=pagoCopia(u.antes);
+    // Con interés el pago re-ancló la deuda: lo que bajó se mide en saldo, no en `value`.
+    const conInteres=debtInteres(u.antes)>0&&debtInteres(d)>0;
+    if(conInteres) devuelto=+(debtBalance(u.antes)-debtBalance(u.despues)).toFixed(2);
+    const intacta=JSON.stringify(d)===JSON.stringify(u.despues);
+    if(conInteres&&!intacta){
+      nd=debtReancla(d,debtBalance(d)+Math.max(0,devuelto));
+      if(nd.settledAt&&!u.antes.settledAt&&nd.value>0.005) delete nd.settledAt;
+    }else if(intacta&&(conInteres||vjCents(devuelto)===vjCents(u.antes.value)-vjCents(u.despues.value))) nd=pagoCopia(u.antes);
     else{
       nd=Object.assign({},d,{value:+((Number(d.value)||0)+(devuelto>0?devuelto:0)).toFixed(2)});
       if(nd.settledAt&&!u.antes.settledAt&&debtBalance(nd)>0.005){
