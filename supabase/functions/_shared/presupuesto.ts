@@ -559,6 +559,7 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   const apr = (d: any): number => { const v = d.apr == null || d.apr === "" ? NaN : Number(String(d.apr).replace(",", ".")); return Number.isFinite(v) ? v : 0; };
   // deno-lint-ignore no-explicit-any
   const tipoMes = (d: any): number => {
+    if (d.settledAt || d.archivedAt) return 0;
     if (d.months != null || !(Number(d.monthly) > 0) || !(apr(d) > 0)) return 0;
     if (d.amort != null && Math.abs(d.amort - d.monthly) > 0.005) return 0;
     const r = apr(d) / 1200;

@@ -156,6 +156,25 @@ test("el neto resta la deuda del cuadro",()=>{
   const p=c.netWorthDebtPolicy(st,HOY,st.debts.reduce((a,d)=>a+c.debtBalance(d),0));
   assert.equal(cts(1000-p.current),cts(1000-frances(B0,Q,3,6)));
 });
+// Verificador, 26/12/2026: con el ancla vieja, la que la versión anterior dio por acabada volvía a deberse y a cobrar.
+const CERRADA="2026-11-01T10:00:00.000Z";
+const cerradas=[["liquidada",{value:6000,apr:3,asOf:NOV-12,settledAt:CERRADA}],["archivada",{value:30000,apr:6,asOf:NOV-60,settledAt:CERRADA,archivedAt:CERRADA}],
+  ["solo archivada",{value:30000,apr:6,asOf:NOV-60,archivedAt:CERRADA}],...[6,30,60].map(k=>["amortizada del todo, "+k+" meses",{value:k*Q,apr:3,asOf:NOV-k,settledAt:CERRADA}])];
+test("una deuda cerrada en la versión anterior sigue cerrada",()=>{
+  for(const [nombre,x] of cerradas){
+    const d=prestamo(x),st={debts:[d],accounts:[{id:"a",ent:"sabadell",value:1000,role:"fijos"}],investments:[],assets:[],expenses:[],fixed:[],oneoffs:[],settings:{}};
+    assert.equal(c.debtBalance(d),0,nombre); assert.equal(c.debtActive(d),false,nombre); assert.equal(c.debtCuentaEnMes(d,2026,11),false,nombre);
+    assert.equal(c.netWorthDebtPolicy(st,HOY).current,0,nombre); assert.equal(c.monthNetForAccount(st,"sabadell",2026,11,null),0,nombre);
+    assert.notEqual(c.debtBalance({...d,settledAt:null,archivedAt:null}),0,nombre+": sin cerrar sí se debe");
+  }
+});
+test("reabrir una deuda cerrada la deja debiendo lo que se escribe, y tocar solo el nombre o el interés no",()=>{
+  for(const [nombre,x] of cerradas){
+    const d=prestamo(x),r=edita(d,{balance:"2500"});
+    assert.equal(cts(c.debtBalance(r)),250000,nombre); assert.equal(c.debtActive(r),true,nombre); assert.ok(!r.settledAt&&!r.archivedAt,nombre);
+    for(const cambio of [{name:"Otro nombre"},{apr:"4"},{apr:"0"}]) assert.equal(c.debtBalance(edita(d,cambio)),0,nombre+JSON.stringify(cambio));
+  }
+});
 test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros enteros",()=>{
   const d=prestamo(),s=c.debtBalance(d),rc=c.amortRecorte(d,5000);
   const cuadro=b=>{ let i=0,n=0;while(b>0.005){ const it=b*0.0025;i+=it;b=Math.max(0,b+it-Q);n++; }return {i,n}; };
@@ -176,6 +195,7 @@ test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros
       assert.equal(sv,viva?260:0,JSON.stringify([apr,amort,n])); viva?vivas++:muertas++;
     }
     assert.ok(vivas&&muertas);
+    for(const [nombre,x] of cerradas) assert.equal(mod.reservadoDeudas({debts:[prestamo({...x,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),0,nombre);
     assert.equal(mod.reservadoDeudas({debts:[prestamo({value:5300,monthly:260,apr:12,asOf:NOV-21,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),260,"la lineal ya la daba por pagada");
   });
 }

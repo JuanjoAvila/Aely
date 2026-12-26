@@ -1406,8 +1406,10 @@ function debtInteres(d){
 }
 /* El que se aplica. Si los intereses de un mes igualan o superan la cuota (la coma olvidada) la deuda crecería sin
    fin: no se aplica y la «i» de Inicio lo dice. Se mira sobre el ancla, que no cambia con los meses: sobre el
-   saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda. */
-function debtTipoMes(d){ const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
+   saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda.
+   Una liquidada o archivada se cerró con la cuenta de entonces: recalcularla con intereses desde su ancla vieja la
+   revivía (30.000 al 6 % pasaba de 0 a 5.580 y volvía a cobrar la cuota; verificador, 26/12/2026). */
+function debtTipoMes(d){ if(d&&(d.settledAt||d.archivedAt)) return 0; const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
 // Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
 function debtCuadro(bal, q, r){
   let b=Number(bal)||0, n=0, i=0;
