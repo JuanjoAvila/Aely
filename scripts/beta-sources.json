@@ -2470,6 +2470,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "unidades": true
@@ -4953,6 +4985,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -7266,6 +7330,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -10580,6 +10676,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -12893,6 +13021,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -15842,6 +16002,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "unidades": true
@@ -20058,6 +20250,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -24535,6 +24747,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -50104,6 +50348,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -54635,6 +54911,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "native": [
@@ -56895,6 +57203,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fromEurAmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxRateOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fxTableOf"
       }
     ],
     "unidades": true
