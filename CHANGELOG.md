@@ -1,3 +1,13 @@
+## [4.26.392] — 2026-12-26 · Candidata de beta: al soltar, la página y Ajustes frenan solos desde el primer momento
+
+- **La cinta** (11): la 390 no dejaba que el muelle fuese más deprisa que el dedo, y eso dejaba la página a velocidad fija unos 20 fotogramas (154 ms) y luego un frenazo. `muelleDesde` es ahora una frenada: sale a la velocidad que llevaba lo pintado y afloja desde el primer fotograma. A la misma velocidad seguida, de 21 a 6 fotogramas como mucho. Vale para el carrusel y para Ajustes.
+- **A cambio**: el 99 % del camino se cubre en 483 ms de mediana, antes 408.
+- **Carga** (shell): al cambiar de tema, la ardilla podía quedarse un fotograma sin cuerpo.
+- **No cambia**: abrir con botón, «‹» o Atrás, los toques en la barra, las hojas, el perfil y el muelle propio de iOS.
+- **Límite conocido**: medido en navegador con reloj a 120 Hz; sin probar en un móvil real.
+- **Pruebas**: `gestos-sin-temblor` mide también el tramo a velocidad fija; `conexiones-origen` usa un banco sin hoja de pasos.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.391] — 2026-12-26 · Candidata de beta: hojas, filas y desplegables siguen al dedo y se abren sin saltos
 
 Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo que se abre, se cierra o cambia de alto solo.
