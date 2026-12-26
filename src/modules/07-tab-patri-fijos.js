@@ -1376,11 +1376,14 @@ function debtPlazo(d){
   const v=Number(d.value)||0, q=Number(d.monthly), r=debtAprNum(d)/1200, es=function(x){ return x!=null&&Math.round(x*100)===Math.round(v*100); };
   /* `value` tiene que ser lo que se pidió o el origen que dejó un cuadro (`cuadro`). La versión anterior guardaba al corregir
      el saldo «saldo + bajada × pagadas»: tomado por el origen, 20.000 escritos a mano pasaban solos a 20.491 al actualizar. */
-  if(es(d.restoDe)||!es(d.cuadro)&&!es(d.original)) return null;
+  if(es(d.restoDe)||d.cuadro!==debtCuadroDe(d)&&!es(d.original)) return null;
   if(!(v>0.005)||v*r>=q) return null;
   const u=debtFrances(v,q,r,d.months-1)*(1+r)-(Number(d.balloon)||0);
   return u>0.005&&debtCuotaVale(v,q,r,d.months,Number(d.balloon)||0)?{r:r,ultima:Math.round(u*100)/100}:null;
 }
+/* La marca guarda todos los datos del cuadro: con `value` solo, un móvil sin actualizar que cambiara el tipo la dejaba
+   valiendo y aquí salía una tercera cifra, ni la de antes ni la suya (Grok, 26/12/2026). */
+function debtCuadroDe(d){ const e=function(x){ return Math.round((Number(x)||0)*100); }; return [e(d.value),e(d.monthly),debtAprNum(d),d.months,e(d.balloon)].join("|"); }
 // ¿Salda `q` (o pasa de) v en n meses? El banco redondea la cuota al céntimo, como mucho uno por debajo de la exacta;
 // el otro medio céntimo es el de `v`, que al editar sale de un pendiente redondeado.
 function debtCuotaVale(v, q, r, n, fin){ return Math.round(q*100)>=debtCuotaExacta(v-0.005,r,n,fin)*100-1.001; }
@@ -1400,7 +1403,7 @@ function debtPlazoDesde(x, saldo, meses){
   const g=Math.pow(1+r,k), v=+((saldo+q*(g-1)/r)/g).toFixed(4), n=Object.assign({},x,{months:k+quedan,value:v});
   if(c&&quedan>1&&Math.abs(v-(Number(x.original)||0))<=0.01&&debtCuotaVale(v,q,r,n.months-1,fin)&&
     Math.round(q*100)>Math.ceil(debtCuotaExacta(v,r,n.months,fin)*100)) n.months--;
-  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=v; delete n.restoDe; delete n.settledAt; delete n.archivedAt;
+  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=debtCuadroDe(n); delete n.restoDe; delete n.settledAt; delete n.archivedAt;
   return debtPlazo(n)?n:null;
 }
 /* Lo mismo sin rendirse: si con ese saldo ya no hay cuadro (la cuota no cubre los intereses, o se debe menos que el

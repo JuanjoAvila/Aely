@@ -245,6 +245,22 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     for(const [patch,mira] of [[{day:9},x=>x.value===d.value&&x.asOf===d.asOf&&x.day===9],[{monthly:100},x=>linea(x)===antes]]){ let st={debts:[d]};c.patchDebtFields(f=>{st=f(st);},"p",patch);assert.ok(mira(st.debts[0]),JSON.stringify(patch));assert.equal(c.debtBalance(st.debts[0]),0); }
     const viva=edita(d,{balance:"2500",monthly:"150"});assert.equal(cts(c.debtBalance(viva)),250000);assert.ok(c.debtTipoMes(viva)>0);
   });
+  test("si la versión anterior cambia tipo, cuota, plazo o pago final de una deuda con cuadro, se ve lo que ella enseña",()=>{
+    const lineal=d=>Math.max(0,cts(d.value-d.amort*c.debtPaidCount(d)));
+    let a=99;const azar=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+    let n=0;for(let i=0;i<600;i++){
+      const v=Math.round(5000+azar()*150000),m=12+Math.floor(azar()*200),tin=Math.round((2+azar()*7)*100)/100,k=2+Math.floor(azar()*(m-6)),d=plazo(v,tin,m,k),s=c.debtBalance(d);
+      const x=i%2?c.deudaAmortizada(d,s,Math.round(s*azar()*0.5)+1):edita(d,{balance:String(Math.round(s*0.9))});if(!c.debtPlazo(x)||c.debtLeft(x)<3) continue;n++;
+      assert.equal(cts(reserva({...x,day:20})),cts(c.debtCuotaIn({...x,day:20},2026,11)),"el servidor lee la misma marca");
+      for(const cambio of [{apr:tin+1.5},{apr:Math.max(0.1,tin-1.5)},{apr:tin+0.01},{monthly:x.monthly+0.01},{months:x.months+1},{balloon:0.5}]){
+        const y={...x,...cambio},j=c.mergePlanThreeWay([x],[{...x,name:"Otro"}],[y],"debts",[]);
+        assert.equal(c.debtPlazo(y),null,JSON.stringify([v,m,tin,k,cambio]));assert.equal(cts(c.debtBalance(y)),lineal(y));
+        assert.equal(j.conflicts.length,0);assert.equal(cts(c.debtBalance(j.rows[0])),lineal(y));
+      }
+      for(const cambio of [{name:"Otro"},{note:"x"},{apr:String(tin).replace(".",",")}]) assert.equal(cts(c.debtBalance({...x,...cambio})),cts(c.debtBalance(x)),"lo que no es del cuadro no lo cambia");
+    }
+    assert.ok(n>400,"casos "+n);
+  });
   test("un saldo escrito o amortizado con la versión anterior no se mueve solo al actualizar",()=>{
     // Aquella guardaba value = saldo + bajada × pagadas: con saldos redondos parecía un préstamo recién pedido.
     for(const [v,tin,n,k,s] of [[24000,5,96,13,20000],[12000,3,48,13,8500],[150000,3,300,26,130000]]){
