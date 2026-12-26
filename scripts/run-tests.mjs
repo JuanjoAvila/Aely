@@ -428,6 +428,7 @@ const steps = [
   ["saldo-por-banco", ["node", "tests/saldo-por-banco.test.mjs"]],
   ["traspaso-abona-destino", ["node", "tests/traspaso-abona-destino.test.mjs"]],
   ["ingresos-como-recibos", ["node", "tests/ingresos-como-recibos.test.mjs"]],
+  ["ingreso-adelantado-325", ["node", "tests/ingreso-adelantado-325.test.mjs"]],
   ["traspasos-tedeben-230", ["node", "tests/traspasos-tedeben-230.test.mjs"]],
   ["traspaso-nombre-234", ["node", "tests/traspaso-nombre-234.test.mjs"]],
   ["enlace-otro-banco-231", ["node", "tests/enlace-otro-banco-231.test.mjs"]],
