@@ -24976,6 +24976,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -28657,6 +28665,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ]
   },
@@ -31295,6 +31311,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -32980,6 +33004,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -34669,6 +34701,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -36327,6 +36367,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -39441,6 +39489,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -43112,6 +43168,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -45967,6 +46031,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -47269,6 +47341,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ]
   },
@@ -49104,6 +49184,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -51193,6 +51281,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -54550,6 +54646,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -59608,6 +59712,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -67136,6 +67248,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -70594,6 +70714,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -72785,6 +72913,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -76873,6 +77009,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -79289,6 +79433,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -81607,6 +81759,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -85370,6 +85530,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -87295,6 +87463,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -91694,6 +91870,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -94654,6 +94838,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -97579,6 +97771,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -98484,6 +98684,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -100341,6 +100549,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -102239,6 +102455,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -104097,6 +104321,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -106068,6 +106300,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -108052,6 +108292,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -109538,6 +109786,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -111434,6 +111690,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -113912,6 +114176,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -117019,6 +117291,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -118833,6 +119113,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -120811,6 +121099,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -123216,6 +123512,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -125276,6 +125580,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "native": [
@@ -127561,6 +127873,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -130723,6 +131043,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -133034,6 +133362,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -135098,6 +135434,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "native": [
@@ -137347,6 +137691,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -138476,6 +138828,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -140489,6 +140849,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -144624,6 +144992,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -148962,6 +149338,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -151788,6 +152172,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -153860,6 +154252,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "native": [
@@ -155879,6 +156279,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -158116,6 +158524,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -160014,6 +160430,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -163137,6 +163561,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -165006,6 +165438,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -166916,6 +167356,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -168914,6 +169362,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -171844,6 +172300,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -175083,6 +175547,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -177950,6 +178422,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -180798,6 +181278,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -183672,6 +184160,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -186145,6 +186641,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -189024,6 +189528,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -191906,6 +192418,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -194787,6 +195307,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -197756,6 +198284,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -198487,6 +199023,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -199840,6 +200384,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -203082,6 +203634,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -206300,6 +206860,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -208990,6 +209558,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -211323,6 +211899,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -213946,6 +214530,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -216282,6 +216874,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "edge": [
@@ -219161,6 +219761,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -221361,6 +221969,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -223204,6 +223820,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "native": [
@@ -224497,6 +225121,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -226917,6 +227549,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -228766,6 +229406,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -229799,6 +230447,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -232327,6 +232983,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -235113,6 +235777,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -237653,6 +238325,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -238626,6 +239306,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "native": [
@@ -240981,6 +241669,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -242662,6 +243358,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -245355,6 +246059,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -248080,6 +248792,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -250122,6 +250842,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -252840,6 +253568,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -254634,6 +255370,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -256809,6 +257553,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -259465,6 +260217,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -262246,6 +263006,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -264792,6 +265560,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -267350,6 +268126,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -270927,6 +271711,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -274528,6 +275320,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -278184,6 +278984,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -281546,6 +282354,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -285249,6 +286065,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -287956,6 +288780,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -291365,6 +292197,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -293514,6 +294354,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -295913,6 +296761,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -297869,6 +298725,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -300331,6 +301195,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -302277,6 +303149,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -304769,6 +305649,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -307026,6 +307914,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -309055,6 +309951,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -312821,6 +313725,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -315373,6 +316285,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -318263,6 +319183,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -320810,6 +321738,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -323302,6 +324238,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -325917,6 +326861,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -328472,6 +329424,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -331326,6 +332286,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true
@@ -333165,6 +334133,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obRefFabricada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_SIN_REF"
       }
     ],
     "unidades": true

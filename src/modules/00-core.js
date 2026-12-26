@@ -3527,13 +3527,18 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
   const identity=identityScope||expenseIdentityScopes(list),scope=function(e){return expenseReferenceScope(e,identity);};
   const groups=new Map(); let out=list;
   // Un pull anterior al asiento puede traer el mismo UUID aún pendiente: no puede restaurar
-  // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó.
-  const versions=new Map(),previousRefs=new Map();
-  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
+  // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó. Y si otro
+  // móvil la vio ya con la del banco, la fabricada cede: es la misma compra (22/12/2026).
+  const versions=new Map(),previousRefs=new Map(),fabricadas=new Set(),firmeza=function(e){return !e?-1:e.obPending?0:obRefFabricada(e.extId)?1:2;};
+  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id;if(firmeza(e)>firmeza(versions.get(k)))versions.set(k,e);if(e.obPendingRef&&!e.obPending){const p=obReferenceKey(scope(e),e.obPendingRef,e.amount);if(firmeza(e)>=firmeza(previousRefs.get(p)))previousRefs.set(p,e);if(obRefFabricada(e.extId))fabricadas.add(p);}});
+  // Otro móvil pudo dejarla contabilizada con la referencia que tenía de pendiente: también es ella y toma la fabricada, que
+  // es la que sabe recibir después la del banco (26/12/2026).
+  const blanda=function(e){return fabricadas.size>0&&firmeza(e)===2&&!e.obPendingRef&&!!e.extId&&fabricadas.has(obReferenceKey(scope(e),e.extId,e.amount));};
   yield* tramos(list,function(e,i){
-    if(!e||!e.obPending||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
-    if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
+    if(!e||!esFilaDeBanco(e))return;
+    const suelta=blanda(e),f=suelta?0:firmeza(e);if(f===2)return;
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.obPending||suelta?e.extId:e.obPendingRef,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    if(v!==e&&firmeza(v)>f){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
   yield* tramos(out,function(e,i){
@@ -3679,6 +3684,11 @@ function expenseUnknownDeletionMatches(e,delSet){
 // sin partir el mismo cargo cuando cambia de importe o fecha al contabilizarse.
 function obPolarity(amount){ return Number(amount)>0?1:Number(amount)<0?-1:0; }
 function obReferenceKey(bank,ref,amount){ return amount===0 ? "" : (bank||"")+"|"+ref+"|"+obPolarity(amount); }
+/* Algunos bancos contabilizan el cargo sin darle referencia (22/12/2026). La fila que estaba pendiente guarda entonces
+   una fabricada con la que tenía: dos móviles llegan a la misma, ocupa su ranura y uno sin actualizar no la vuelve
+   pendiente. No es del banco: donde se compara con las suyas vale como no tener ninguna. */
+const OB_SIN_REF="sinref:";
+function obRefFabricada(ref){ return String(ref||"").indexOf(OB_SIN_REF)===0; }
 function bankDeletionLegacyKey(g){
   const key=String(g.banco||"");
   return key.indexOf("expense-account|")===0?key.split("|").slice(2).join("|"):key;
@@ -3690,7 +3700,7 @@ function bankDeletionScope(g,scoped){
 }
 function bankDeletionLink(e){
   const g={aviso:"",banco:expenseDeletionKey(e)};
-  if(e.extId){g.bankRef=String(e.extId);g.ent=expenseBankOf(e)||"";g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);}
+  if(e.extId&&!obRefFabricada(e.extId)){g.bankRef=String(e.extId);g.ent=expenseBankOf(e)||"";g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);}
   return g;
 }
 // El mapa de lápidas se cachea por la referencia de deleted. Su índice también: recorrer
@@ -4650,7 +4660,7 @@ function versionesDeGasto(s, faltan, rows){
     if(keyOfExpense(vieja)===keyOfExpense(e)) return;
     // Banco, cuenta o referencia conocidos y distintos: es otro cargo, aunque comparta id. No se borra.
     if(esFilaDeBanco(e)&&esFilaDeBanco(vieja)&&["ent","obAcc","extId"].some(function(k){
-      return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
+      return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&(String(vieja[k])===String(e.obPendingRef)||obRefFabricada(vieja[k]))); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
       if(claves.some(function(k){ return at[k]>nacio; })&&!ocupada(e,fila)) out.cambia.push(par);
@@ -6632,7 +6642,7 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
   const ocupa=function(k){ const id=sitios.get(k); return id!==undefined&&id!==this.id; };
   const esElla=function(e,n){
     return deBanco(e)&&isExpenseUuid(e.id)&&casa(e,n)&&obOrdinalOf(e)===obOrdinalOf(n)
-      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef);
+      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef&&!obRefFabricada(e.extId)&&!obRefFabricada(n.extId));
   };
   (rows||[]).forEach(function(e){
     const n=e&&nube.get(e.id);

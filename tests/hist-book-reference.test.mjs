@@ -266,6 +266,15 @@ test("r2-devolucion-book-no-prueba-la-compra",async()=>{
  assert.equal(c.histDistinctBookRef(solo,e),false,"una devolución BOOK R1 no prueba la compra R1");
  assert.equal(c.histDistinctBookRef(con,e),true,"la propia compra BOOK R1 sí");
 });
+test("contabilizada-sin-referencia-no-es-otra-compra",()=>{
+ // 22/12/2026: la pendiente P que el banco contabilizó sin referencia lleva una fabricada (`sinref:P`). Si el histórico la
+ // comparase como si fuera del banco, la misma compra releída con su referencia B entraría otra vez como compra distinta.
+ const e={id:"e",extId:"sinref:P",obPendingRef:"P",ent:"caixabank",amount:12.5,date:D17+"T12:00:00Z",source:"ob",merchant:"Tienda sintética H"};
+ const lee=(fila,rows)=>{const s=state([fila]);return Array.from(c.histClassifyCandidates(flat(payload(rows),s),s).rows,r=>r.status).sort();};
+ assert.deepEqual(lee(e,[tx("B")]),["dup"],"la misma compra, ya con la referencia del banco, no entra otra vez");
+ assert.deepEqual(lee(e,[tx("B"),tx("C")]),["dup","new"],"una segunda compra igual sí es otra");
+ assert.deepEqual(lee({...e,extId:"R"},[tx("B")]),["new"],"con dos referencias del banco distintas son dos compras");
+});
 const only=process.env.HIST_CASE;let failed=0,passed=0;
 for(const {name,fn} of tests){if(only&&!new RegExp(only).test(name))continue;try{await fn();passed++;console.log("PASS "+name);}catch(e){failed++;console.error("FAIL "+name+"\n"+e.stack);}}
 assert.ok(passed+failed>0,"HIST_CASE debe ejecutar al menos una prueba");

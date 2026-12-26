@@ -18,6 +18,24 @@ const meta=extra=>Object.assign({id:"g1",name:"Viaje",target:3000,saved:100,mont
 const rr=s=>Object.assign({},s,{settings:Object.assign({},s.settings,{reservaRules:(s.goals||[]).filter(g=>g.monthly>0).map(g=>({id:"rr"+g.id,name:"",kind:"fixed",value:g.monthly,goalId:g.id,mensual:true}))})});
 const suma=r=>r.trozos.reduce((a,x)=>a+x.c,0);
 const cargoCuota=mov("c1",5,260,{category:"otros",source:"ob:sabadell",merchant:"Cargo cuota"});
+/* Un recibo cobrado en otro mes con «Mi ciclo» (22/12/2026). Nómina el 28/11: el ciclo va del 28/11 al 27/12, y el agua de
+   diciembre (día 5, 96,40 €) la cobran por 88,15 €. `planVisto` mira el Plan otro día sin volver a cargar el motor. */
+const delBanco=(id,fecha,amount,nombre,extra)=>Object.assign({id,extId:"x-"+id,date:fecha,merchant:nombre,obName:nombre,amount,
+  ent:"sabadell",category:amount<0?"ingreso":"agua",source:"ob",status:"BOOK"},extra||{});
+const nomina=fecha=>delBanco("n"+fecha,fecha,-1500,"NOMINA SINTETICA");
+const agua=(fecha,extra)=>delBanco("ag1",fecha,88.15,"AGUAS SINTETICAS SA",extra);
+const extracto=e=>({id:"t-"+e.id,extId:e.extId,ent:e.ent,date:e.date,amount:e.amount,merchant:e.merchant,status:"BOOK"});
+const AGUA={id:"ag",name:"AGUAS SINTETICAS",amount:96.40,freq:"bimestral",months:[2,4,6,8,10,12],day:5,account:"sabadell",category:"agua"};
+// Las dos cuentas llevan recibos: con una solo «diario» el motor no mira su extracto y el caso no probaba nada.
+const enCiclo=(expenses,over)=>base(Object.assign({budget:800,settings:{expenseBanks:["sabadell"],budgetCycle:true},fixed:[AGUA],expenses,
+  accounts:[{ent:"sabadell",role:"ambos",spendFrom:true,value:3000},{ent:"bbva",role:"fijos",value:900}],
+  flows:[{id:"n",kind:"income",name:"NOMINA SINTETICA",amount:1500,day:28,to:"sabadell",freq:"mes"}]},over||{}));
+const planVisto=(c,s,fecha)=>{
+  const D=c.Date,T=Date.parse(fecha+"T12:00:00+01:00");
+  c.Date=class extends D{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}};
+  try{ return c.planReparto(s,{}); }finally{ c.Date=D; }
+};
+const cifras=(c,s,fecha)=>{ const r=planVisto(c,s,fecha); return [r.rec,r.gastado,r.libre,r.nRec]; };
 
 const SUITE=[
 ["Entra y Libre: nómina + ingreso real, sin traspasos, duplicados ni devoluciones",c=>{
@@ -438,6 +456,102 @@ const SUITE=[
   const con=c.planReparto(base({aportaciones:[{id:"a1",name:"Plan",amount:100}],expenses:s.expenses}),{});
   assert.equal(con.sinAportacion,false);
 }],
+["«Añadir 100 €»: lo invertido pasa a plan y el Plan no cambia de total (21/12/2026)",c=>{
+  const inv=(id,d,a,x)=>mov(id,d,a,Object.assign({category:"inversion",merchant:"Bróker sintético",ent:"trade_republic"},x||{}));
+  const con=(mas,over)=>base(Object.assign({expenses:base().expenses.concat(mas)},over||{}));
+  const propone=s=>{ const p=c.aportacionDetectada(s,c.planReparto(s,{})); return p&&Object.assign({},p); };
+  const cifras=s=>{ const r=c.planReparto(s,{}); return {ahorro:r.aho,metas:r.met,total:r.total,libre:r.libre,pendiente:r.qAho,sin:r.sinAportacion}; };
+  // Con y sin banco, y con una meta de inversión que ya aparta lo suyo: la aportación no se cuenta también en Metas.
+  const libertad={goals:[{id:"lib",kind:"libertad",name:"Libertad",target:50000,saved:0}],
+    settings:{expenseBanks:["sabadell"],reservaRules:[{id:"rr1",name:"",kind:"fixed",value:30,goalId:"lib",mensual:true}]}};
+  [[{},"trade_republic",0],[{},"sabadell",0],[libertad,"trade_republic",3000]].forEach(([over,ent,metas])=>{
+    const s=con([inv("v1",2,60,{ent}),inv("v2",16,40,{ent})],over), antes=cifras(s);
+    assert.deepEqual([antes.ahorro,antes.metas,antes.pendiente,antes.sin],[10000,metas,0,true]);
+    const despues=cifras(Object.assign({},s,{aportaciones:[Object.assign({id:"a1",name:"Inversión"},propone(s))]}));
+    assert.deepEqual(despues,Object.assign({},antes,{sin:false}),"100 → 100, y nada pendiente de ahorro");
+  });
+  // El banco, solo si todo salió del mismo bróker. Lo que no suma en «Invertido» no opina.
+  const TR="trade_republic", p=(amount,ent)=>({bolsa:"inversion",amount,ent});
+  assert.deepEqual(propone(con([inv("v1",2,50),inv("v2",16,3.36),inv("v3",16,50,{ent:"myinvestor",possibleDup:true})])),p(53.36,TR));
+  assert.deepEqual(propone(con([inv("v1",2,60),inv("v2",16,40,{ent:"myinvestor"})])),p(100,""),"dos brókers: sin banco");
+  assert.deepEqual(propone(con([inv("v1",2,100,{ent:"sabadell"})])),p(100,""),"sale del banco del día a día: sin banco");
+  assert.deepEqual(propone(con([inv("v1",2,100,{ent:undefined})])),p(100,""),"apuntado a mano sin banco");
+  // Nada que proponer: sin inversión, o con una aportación ya puesta (la de 0 € no cuenta).
+  assert.equal(propone(base()),null);
+  assert.equal(propone(con([inv("v1",2,100)],{aportaciones:[{id:"a1",name:"Plan",amount:20}]})),null);
+  assert.deepEqual(propone(con([inv("v1",2,100)],{aportaciones:[{id:"a1",name:"Plan",amount:0}]})),p(100,TR));
+}],
+["Mi ciclo: el recibo cobrado en el mes de antes cuenta el día que salió (22/12/2026)",c=>{
+  const n=nomina("2026-11-28");
+  assert.deepEqual(cifras(c,enCiclo([n,agua("2026-11-30")]),"2026-12-08"),[8815,0,141185,1],"cobrado el 30/11: es de este ciclo");
+  assert.deepEqual(cifras(c,enCiclo([n,agua("2026-12-05")]),"2026-12-08"),[8815,0,141185,1],"cobrado en su día, igual");
+  assert.deepEqual(cifras(c,enCiclo([n]),"2026-12-04"),[9640,0,140360,1],"sin cobrar, lo previsto y en su día");
+  assert.deepEqual(cifras(c,enCiclo([n,agua("2026-11-30"),nomina("2026-12-28")]),"2026-12-29"),[0,0,150000,0],"en el ciclo siguiente ya no está");
+}],
+["Mes natural: el recibo cobrado en el mes de antes sigue en el mes de su recibo",c=>{
+  const s=enCiclo([nomina("2026-11-28"),agua("2026-11-30")],{settings:{expenseBanks:["sabadell"]}});
+  assert.deepEqual(cifras(c,s,"2026-12-08"),[8815,0,null,1]);
+}],
+["Mi ciclo con la nómina retrasada: el recibo de enero cobrado el 30/12 sale de la nómina de noviembre, una vez",c=>{
+  // El ciclo acababa el 27/12 y el 2/01 sigue abierto: lo cobrado hasta hoy es de esta nómina (23/12/2026), también lo adelantado.
+  const s=enCiclo([nomina("2026-11-28"),agua("2026-12-30")],{fixed:[Object.assign({},AGUA,{months:[1,3,5,7,9,11]})]});
+  assert.deepEqual(cifras(c,s,"2026-12-31"),[0,8815,141185,0],"antes de enero, en Gastos");
+  assert.deepEqual(cifras(c,s,"2027-01-02"),[8815,0,141185,1],"ya en enero, en Recibos");
+}],
+["Mi ciclo: hasta que empieza el mes del recibo el cargo va en Gastos, y solo ahí",c=>{
+  assert.deepEqual(cifras(c,enCiclo([nomina("2026-11-28"),agua("2026-11-30")]),"2026-11-30"),[0,8815,141185,0]);
+}],
+["Mi ciclo: el recibo de enero cobrado el 30/12 es del año de antes",c=>{
+  const s=enCiclo([nomina("2026-12-28"),agua("2026-12-30")],{fixed:[Object.assign({},AGUA,{months:[1,3,5,7,9,11]})]});
+  assert.deepEqual(cifras(c,s,"2027-01-08"),[8815,0,141185,1]);
+}],
+["Mi ciclo: cobrado antes de que acabe el ciclo anterior a su mes, en un banco que no es de gasto diario",c=>{
+  // Ciclo del 28/10 al 27/11 y el agua del 5/12 cobrada el 22/11: Gastos no la cuenta, así que sin Recibos no contaba en ningún sitio.
+  const s=enCiclo([nomina("2026-10-28"),agua("2026-11-22",{ent:"bbva"})],{fixed:[Object.assign({},AGUA,{account:"bbva"})]});
+  assert.deepEqual(cifras(c,s,"2026-11-26"),[8815,0,141185,1]);
+}],
+["Mi ciclo: un cargo que da por pagados dos meses cuenta una vez",c=>{
+  // La luz del día 1 cobrada el 30/11 paga noviembre (por el extracto o por su nombre) y diciembre (adelantado).
+  const luz=delBanco("lz1","2026-11-30",50,"LUZ SINTETICA",{category:"luz"});
+  const s=bankTx=>enCiclo([nomina("2026-11-28"),luz],{bankTx,fixed:[{id:"lz",name:"LUZ SINTETICA",amount:50,freq:"mes",day:1,account:"sabadell",category:"luz"}]});
+  assert.deepEqual(cifras(c,s([]),"2026-12-08"),[5000,0,145000,1],"por su nombre");
+  assert.deepEqual(cifras(c,s([extracto(luz)]),"2026-12-08"),[5000,0,145000,1],"por el extracto");
+}],
+["Mi ciclo: cada recibo pagado cuenta en un solo ciclo, el del día que salió, en 200 estados",c=>{
+  // Con enteros de 32 bits: el generador del caso de los 400 estados pierde precisión y acaba repitiendo los mismos.
+  let semilla=2212;const rnd=()=>{ semilla=semilla+0x6D2B79F5|0; let x=Math.imul(semilla^semilla>>>15,1|semilla); x=x+Math.imul(x^x>>>7,61|x)^x; return ((x^x>>>14)>>>0)/4294967296; };
+  const hasta=n=>Math.floor(rnd()*n), utc=(t,d)=>Date.UTC(Math.floor(t/12),t%12,d), ymd=ms=>new Date(ms).toISOString().slice(0,10);
+  const TIPOS=[["AGUAS SINTETICAS","agua"],["LUZ SINTETICA","luz"],["GIMNASIO SINTETICO","deporte"]], DIA=864e5;
+  let otroMes=0, conRecibos=0;
+  for(let i=0;i<200;i++){
+    const cobro=1+hasta(28), fixed=[], cargos=[], noms=[];
+    TIPOS.forEach(([name,category],k)=>{
+      if(rnd()<.35) return;
+      // Agua y luz, hasta 13 días antes; el gimnasio, lo suyo. Cada recibo cobra con un adelanto parecido y siempre lo previsto o
+      // siempre otra cifra: mezclado, un mensual se queda con el cargo del mes vecino (eso es del emparejado, no del ciclo).
+      const adelanto=k<2?hasta(17)-13:hasta(3), par=hasta(3), day=1+hasta(rnd()<.5?8:28), account=rnd()<.5?"sabadell":"bbva", amount=40+30*k, clavado=k>1||rnd()<.5;
+      fixed.push({id:"r"+k,name,amount,day,account,category,freq:par===2?"mes":"bimestral",months:par===2?undefined:[1,2,3,4,5,6,7,8,9,10,11,12].filter(m=>m%2===par)});
+      for(let t=NOV-2;t<NOV+5;t++){
+        if(par!==2&&(t%12+1)%2!==par) continue;
+        const ms=utc(t,day)+Math.min(adelanto+hasta(3),new Date(utc(t+1,0)).getUTCDate()-day)*DIA; // tarde, pero en su mes
+        if(new Date(ms).getUTCMonth()!==t%12) otroMes++;
+        cargos.push(delBanco("c"+k+"_"+t,ymd(ms),clavado?amount:amount+(t%12+1)/100,name+" SA",{ent:account,category}));
+      }
+    });
+    for(let t=NOV-3;t<NOV+4;t++) noms.push(nomina(ymd(utc(t,cobro))));
+    const conExtracto=rnd()<.5;
+    for(let t=NOV-1;t<NOV+3;t++){
+      // Cada ciclo, visto su último día o uno cualquiera: solo existe lo cobrado hasta entonces.
+      const ini=utc(t,cobro), dias=Math.round((utc(t+1,cobro)-ini)/DIA), hoy=ymd(ini+(rnd()<.5?dias-1:hasta(dias))*DIA);
+      const van=cargos.filter(e=>e.date<=hoy);
+      const r=planVisto(c,enCiclo(noms.filter(e=>e.date<=hoy).concat(van),{fixed,bankTx:conExtracto?van.map(extracto):[]}),hoy);
+      const salio=van.filter(e=>e.date>=ymd(ini)).reduce((a,e)=>a+Math.round(e.amount*100),0);
+      assert.equal(r.recPagado+r.gastado,salio,"estado "+i+", ciclo del "+ymd(ini)+" visto el "+hoy+": lo que salió del banco, una vez");
+      if(r.recPagado>0) conRecibos++;
+    }
+  }
+  assert.ok(otroMes>150&&conRecibos>400,"el banco de estados ejerce el caso ("+otroMes+" cobrados en otro mes, "+conRecibos+" vistas con recibos)");
+}],
 ];
 
 let fallos=0;
@@ -455,6 +569,10 @@ if(fallos){ console.log("FALLOS: "+fallos); process.exit(1); }
 
 /* MUTANTES. Cada uno estropea UNA regla; la suite tiene que caer en al menos un caso. */
 const MUTANTES=[
+  ["«Añadir X €» se propone con una aportación ya puesta","if(!r||!r.sinAportacion||!(r.inversion>0)) return null;","if(!r||!(r.inversion>0)) return null;"],
+  ["«Añadir X €» guarda céntimos como si fueran euros","amount:r.inversion/100,","amount:r.inversion,"],
+  ["«Añadir X €» pone el banco del primer movimiento aunque haya dos","bancos.every(function(b){ return b===bancos[0]; })?bancos[0]:\"\"","bancos[0]"],
+  ["«Añadir X €» da por bróker el banco del día a día","ent:bolsaEnBroker({ent:ent})?ent:\"\"","ent:ent||\"\""],
   ["Gastos resta el presupuesto entero en vez de lo gastado (26/11)","const gasC=gastado;","const gasC=lim==null?gastado:Math.max(lim,gastado);"],
   ["Gastos ignora lo gastado por encima del presupuesto","const gasC=gastado;","const gasC=lim==null?gastado:lim;"],
   ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-contra);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-contra);"],
@@ -480,6 +598,12 @@ const MUTANTES=[
   ["Otro banco cuenta como gasto del Plan","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"otrobanco\"){"],
   ["El importe suelto de la meta cuenta como apartado","const ritmo=repCts(metaRitmoReglas(state,g))","const ritmo=repCts(metaRitmoMensual(state,g))"],
   ["Los porcentajes no reparten los restos",".slice(0,Math.max(0,resto))",".slice(0,0)"],
+  ["El recibo pagado en otro mes se queda en el día de su mes","P.cycle&&x.dayMes||mm.m","mm.m"],
+  ["Enero cobrado en diciembre se busca en el diciembre siguiente","m-mm.m>6?-1:","m-mm.m>6?0:"],
+  ["El mes natural también va por el día del cargo","P.cycle&&x.dayMes||","x.dayMes||"],
+  ["No se mira el mes que sigue al ciclo","P.cycle&&!unMes?[{y:ultimo","false?[{y:ultimo"],
+  ["El cargo que ya va en Gastos se repite en Recibos","contados.add(e.id);",""],
+  ["Un cargo que paga dos meses cuenta dos veces","contados.has(suDia)||",""],
 ];
 let sobreviven=0;
 for(const [nombre,de,a] of MUTANTES){

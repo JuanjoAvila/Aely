@@ -103,11 +103,11 @@ function extracto({rol,bancos,nombres,importes,semilla}){
   return {estado:{accounts,settings,fixed,debts:[],oneoffs:[],flows:[],expenses:[],bankTx:[],deleted:[],budget:800,investments:[],assets:[],aportaciones:[],trAnchor:"2026-10"},txs,saldos};
 }
 // Con la hora de la lectura, del enlace y de cada cuenta, como la manda `bank-sync` cuando lee todos los saldos.
-const enlaces=(txs,saldos,at)=>Object.keys(saldos).map(ent=>({aspsp:ASPSP[ent],ok:true,balanceAt:at,
+const enlaces=(txs,saldos,at,desde)=>Object.keys(saldos).map(ent=>({aspsp:ASPSP[ent],ok:true,balanceAt:at,syncFrom:desde,
   accounts:[{uid:ent,ok:true,balanceAt:at,balances:[{type:"ITAV",amount:saldos[ent],currency:"EUR"}],transactions:txs.filter(t=>t.ent===ent)}]}));
 // Lo mismo que hace `runBankSync` con la respuesta: importar, guardar extracto y pruebas, anclar.
-function sincroniza(c,s,txs,saldos){
-  const links=enlaces(txs,saldos,new c.Date().toISOString()),flat=c.flattenBankTx(links),entran=c.importObExpenses(s,flat,links)||[];
+function sincroniza(c,s,txs,saldos,desde){
+  const links=enlaces(txs,saldos,new c.Date().toISOString(),desde),flat=c.flattenBankTx(links),entran=c.importObExpenses(s,flat,links)||[];
   /* LA CIFRA DE REFERENCIA ES LA CONVERGIDA (13/10/2026). El código de antes metía dos filas con
      la MISMA clave cuando el banco mandaba un apunte con id y otro idéntico sin él: contaban
      doble hasta el primer pull, que las funde en una (`mergeExpenses`, una fila por clave). Hoy
@@ -207,11 +207,11 @@ const claveFila=e=>[String(e.date).slice(0,10),e.amount,e.obName!=null?e.obName:
    - o es un suministro con marca (Endesa, Naturgy), a quince días de su día y a un 25 % de su importe. «Luz», «Gas», «Agua»
      y «Canal Isabel II» no los reconoce la app por el nombre: el Plan los sigue esperando y su cargo cuenta;
    - y es el ÚNICO así: dos que encajan no pagan ninguno, y cuentan los dos.
-   FALLO CONOCIDO, de antes de la 311 y apuntado para la 312 (`tapa`). El banco manda el mismo cargo pendiente con id y ya
-   contabilizado sin id: entra una fila y se queda pendiente, porque `obReconcilePending` solo da por llegado un contabilizado
-   con id. El Plan no la ve. Si era el único (gas, 51,75) lo sigue esperando; si había otro igual cuatro días después (luz,
-   71,76 el 5 y el 9) paga ese, cuando son dos y no debería pagar ninguno. La 4.26.310 (1589ef4df) dice lo mismo con los mismos
-   extractos: la 311 solo deja fuera de Gastos lo que el Plan ya daba por pagado. Son tres lecturas, al final con nombre.
+   SE APARTA UNA COSA (`tapa`). Si el banco manda a la vez el cargo pendiente con id y ya contabilizado sin id, entra una fila y
+   sigue pendiente mientras la pendiente venga, igual que cuando los dos traen id (22/12/2026). El Plan todavía no la ve. Si era
+   el único (gas, 51,75) lo sigue esperando; si había otro igual cuatro días después (luz, 71,76 el 5 y el 9) paga ese, cuando
+   son dos y no debería pagar ninguno. Son tres lecturas, al final con nombre. En cuanto la pendiente deja de venir no queda nada
+   que apartar: «cuando la pendiente deja de venir» lo comprueba con estos mismos extractos.
    Tiene que salir exactamente lo que la app deja fuera, cada fila con el `paidAmount` de su recibo en ese mes; y al
    decir «No es este recibo» vuelven a contar todas, con el presupuesto de la referencia sin tocar. */
 const llanoDe=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
@@ -292,12 +292,13 @@ function pasoSinRecibos(paso,g,mes,dia){
   const presupuesto=cifras(base.c,g.estado,2026,mes,dia).presupuesto; base.reloj.t=t0;
   return Object.assign({},paso,{presupuesto});
 }
-const ROLES=["recibos","todo","diario"], SEMILLAS=12;
+const ROLES=["recibos","todo","diario"], SEMILLAS=12, IMPORTES=["exactos","variables","distintos"];
+const familia1=(rol,bancos,nombres,importes,k)=>extracto({rol,bancos,nombres,importes,semilla:1000*bancos+97*k+ROLES.indexOf(rol)*7+(nombres==="banco"?3:0)+(importes.length)});
 let extractos=0;
 for(const rol of ROLES) for(const bancos of [1,2]) for(const nombres of ["plan","banco"]){
   test("mismas cifras que cuando el cargo se tiraba · rol "+rol+" · "+bancos+" banco(s) · nombres de "+nombres, ()=>{
-    for(const importes of ["exactos","variables","distintos"]) for(let k=0;k<SEMILLAS;k++){
-      const ex=extracto({rol,bancos,nombres,importes,semilla:1000*bancos+97*k+ROLES.indexOf(rol)*7+(nombres==="banco"?3:0)+(importes.length)});
+    for(const importes of IMPORTES) for(let k=0;k<SEMILLAS;k++){
+      const ex=familia1(rol,bancos,nombres,importes,k);
       const a=recorre(base,ex), b=recorre(cand,ex);
       const debe=esperado(a), etiqueta="rol "+rol+", "+bancos+" banco(s), nombres de "+nombres+", "+importes+" #"+k;
       debe.sync=pasoSinRecibos(debe.sync,sinRecibosPagados(ex,a.trasSync,b.trasSync,10,28,{extracto:true,contabilizados:false},"familia 1",etiqueta+", sync"),10,28);
@@ -310,6 +311,24 @@ for(const rol of ROLES) for(const bancos of [1,2]) for(const nombres of ["plan",
     }
   });
 }
+
+test("cuando la pendiente deja de venir, su fila paga el recibo: fuera de Gastos queda justo lo que dice el extracto", ()=>{
+  let filas=0, pagadas=0;
+  for(const rol of ROLES) for(const bancos of [1,2]) for(const nombres of ["plan","banco"]) for(const importes of IMPORTES) for(let k=0;k<SEMILLAS;k++){
+    const ex=familia1(rol,bancos,nombres,importes,k), suelto=t=>ex.txs.some(o=>!o.ext_id&&claveFila(o)===claveFila(t)), relevada=t=>t.status==="PDNG"&&suelto(t);
+    const claves=ex.txs.filter(relevada).map(claveFila); if(!claves.length) continue;
+    const ahora=Object.assign({},ex,{txs:ex.txs.filter(t=>!relevada(t))}), etiqueta="rol "+rol+", "+bancos+" banco(s), nombres de "+nombres+", "+importes+" #"+k+", la pendiente ya no viene";
+    const lee=function({c,reloj}){ reloj.t=OCT28; const antes=sincroniza(c,clon(ex.estado),ex.txs,ex.saldos); return {antes,luego:sincroniza(c,antes,ahora.txs,ex.saldos,"2026-07-01")}; };
+    const a=lee(base), b=lee(cand), suyas=s=>[...s.expenses].filter(e=>claves.includes(claveFila(e)));
+    assert.equal(suyas(b.antes).filter(e=>e.obPending).length,claves.length,etiqueta+": venía a la vez y estaba pendiente");
+    assert.equal(suyas(b.luego).filter(e=>e.obPending).length,0,etiqueta+": ya no lo está");
+    assert.deepEqual([...b.luego.expenses].map(e=>e.id).sort(),[...b.antes.expenses].map(e=>e.id).sort(),etiqueta+": son las mismas filas");
+    // Sin pendiente que lo tape, `pagadosSegunExtracto` da lo mismo con `tapa` que sin ella.
+    const tapados=novena.tapados.length; pagadas+=sinRecibosPagados(ahora,a.luego,b.luego,10,28,{extracto:true,contabilizados:false},"relevo",etiqueta).n;
+    assert.equal(novena.tapados.length,tapados,etiqueta); filas+=claves.length;
+  }
+  assert.ok(filas>=30&&pagadas>=10,"hay casos de sobra: "+filas+" filas, "+pagadas+" fuera de Gastos");
+});
 
 test("los ocho recibos de la revisión, banco para todo: el mismo gastado antes y ahora", ()=>{
   const fixed=RECIBOS.map(([id,plan,importe,dia])=>({id,name:plan,amount:importe,freq:"mes",day:dia,account:"caixabank"}));
@@ -814,7 +833,7 @@ test("el generador ha recorrido los extractos previstos", ()=>{
   console.log("novena excepción: "+JSON.stringify(novena));
   assert.ok(novena.filas>=100&&novena.presupuestos>=90&&novena.sueltos>=90,"novena excepción: cargos fuera de Gastos, presupuestos que mueve y vueltas atrás completas");
   assert.ok(novena.porCaso["familia 1"]>=90&&novena.porCaso["histórico"]>=5&&novena.porCaso["familia 2, noviembre"]>=4,"y en los tres casos: "+JSON.stringify(novena.porCaso));
-  // El fallo conocido del contabilizado sin id: estas tres lecturas y ninguna más. Cuando se arregle, fuera `tapa` y esta lista.
+  // El contabilizado sin id que viene a la vez que su pendiente (`tapa`): estas tres lecturas y ninguna más.
   assert.deepEqual(novena.tapados,[
     "rol todo, 1 banco(s), nombres de banco, distintos #0, sync: debería ser 2026-10-10|51.75|NATURGY|caixabank paga gas",
     "rol todo, 1 banco(s), nombres de banco, distintos #8, sync: debería ser 2026-10-10|51.75|NATURGY|caixabank paga gas",

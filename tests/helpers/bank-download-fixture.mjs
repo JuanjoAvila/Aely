@@ -26,9 +26,14 @@ export async function sync(reply,{acks=true,balanceError=null,ageDays=5,rows=nul
   return {data:await response.json(),row,before,events,calls};
 }
 export const old={ent:"caixabank",id:"old",date:day(-2),amount:7,merchant:"Antes",status:"BOOK",extra:"conservar"};
+// Un azar lee el banco miles de veces con la misma app: el trozo se busca una vez, que en cada lectura era casi todo su tiempo.
+let recorte={};
 export function updater(source,links,overrides={},logic=ctx,commit=false){
-  const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),viejo=source.indexOf("      // sube las importadas",start),end=viejo>=0?viejo:source.indexOf("      // INC-2909-03:",start);
-  assert.ok(start>=0&&end>start);
+  if(recorte.source!==source){
+    const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),viejo=source.indexOf("      // sube las importadas",start),end=viejo>=0?viejo:source.indexOf("      // INC-2909-03:",start);
+    assert.ok(start>=0&&end>start);
+    recorte={source,texto:source.slice(start,end)};
+  }
   const names=["flattenBankTx","separaConElBanco","importObExpenses","trMonthlyImportPlan","applyInvestBuy","apuntaCompra","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","madridYmdParts","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
   const proof=[];
   let state={accounts:[{id:"cx",ent:"caixabank",value:100,role:"diario"}],investments:[],fixed:[],oneoffs:[],flows:[],debts:[],goals:[],assets:[],obAccounts:[],settings:{expenseBanks:["caixabank"]},bankTx:[old],deleted:["lapida-sintetica"],gemelos:[{id:"gemelo-previo",status:"kept"}],expenses:[{id:"guardado",extId:"old",source:"ob",ent:"caixabank",date:day(-2),amount:7,merchant:"Antes",category:"otros",reciboId:"marca-previa"}]};
@@ -44,7 +49,7 @@ export function updater(source,links,overrides={},logic=ctx,commit=false){
   }
   const args=names.map(name=>name==="reconcileFixedPaymentProofs"?(s,...a)=>{proof.push(s.bankTx);return logic[name](s,...a);}:logic[name]);
   // `solo` es null: el arnés reproduce la lectura de TODOS los bancos (la de uno solo, 278, tiene su test).
-  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[],obMarcados=[],obRecat=[];const pend={altas:{},recibos:{},recat:{}};"+source.slice(start,end))(
+  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[],obMarcados=[],obRecat=[];const pend={altas:{},recibos:{},recat:{}};"+recorte.texto)(
     set,links,[{aspsp_name:"CaixaBank",status:"active"}],vm.runInContext("DEUDA_CAT",logic),FakeDate,FakeDate.now(),null,...args
   );
   return {state,proof};

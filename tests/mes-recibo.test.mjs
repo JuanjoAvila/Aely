@@ -247,6 +247,23 @@ if(!otra) for(const [n,cambios] of Object.entries({
   "el de la noche no vuelve a su mes":[["  if(cede.mano){","  if(false){"]],
   "se queda la marca del que sobra":[["suelto=otra===con&&desmarcarCargoEnlazado(","suelto=false&&desmarcarCargoEnlazado("]],
 })) test("mutante: "+n,()=>{ assert.ok(cedeMal(carga(cambios)).length>0,"sobrevive"); });
+/* EL CONTABILIZADO SIN REFERENCIA (26/12/2026). La fila que estaba pendiente lleva una fabricada (`sinref:`): vale como no llevar
+   ninguna. Si contara como del banco, su propio apunte parecería OTRO cobro del recibo y el de la noche del 1 pagaba dos meses. */
+const sinRefMal=c=>{
+  const mal=[];
+  for(const k of REJILLA) if(["extracto","sin nombre","luz"].includes(k.modo)){
+    const [Y,M]=mesDe(k.Y*12+k.M); ahora(Y,M,fin(Y,M));
+    const [con,sin]=[true,false].map(fabricada=>{
+      const {s,B}=monta(k); s.bankTx.forEach(t=>{ delete t.id; });
+      s.expenses.forEach(e=>{ if(fabricada) Object.assign(e,{obPendingRef:e.extId,extId:"sinref:"+e.extId}); else delete e.extId; });
+      return [B-1,B].map(t=>{ const [y,m]=mesDe(t), e=c.fixedEstadoMes(s,s.fixed[0],y,m,fin(y,m)); return e.paid?(e.expense||{}).id||"extracto":"-"; }).join("/");
+    });
+    if(con!==sin) mal.push(nombre(k)+": "+con+" y sin referencia "+sin);
+  }
+  return mal;
+};
+test("la referencia fabricada de un contabilizado sin ella paga los mismos meses que no llevar ninguna",()=>{ assert.deepEqual(sinRefMal(c),[]); });
+if(!otra) test("mutante: la fabricada cuenta como del banco",()=>{ assert.ok(sinRefMal(carga([["(!x.extId||obRefFabricada(x.extId))&&expenseBankOf(x)===bank","!x.extId&&expenseBankOf(x)===bank"]])).length>0,"sobrevive"); });
 // Cada mutante tiene que tumbar algo: si no, la rejilla no vigila esa regla.
 if(!otra) for(const [n,cambios] of Object.entries({
   "todo en el día de Madrid, como el primer arreglo":[["  if(!e||!fixedPaymentNoche(x.date)) return ds;","  return ds;"]],

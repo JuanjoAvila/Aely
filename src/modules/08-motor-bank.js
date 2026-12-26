@@ -1150,7 +1150,7 @@ function fixedPaymentPropio(s,e,Y,M,x){
     if(!tx||tx.ent!==bank||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK"||String(tx.date||"").slice(0,7)!==mes||!(Number(tx.amount)>0)) return false;
     var rec=fixedPaymentBookRecord(tx),fila=fixedPaymentFilaDe(s,tx);
     // El suyo: por su referencia o, en un aviso que aún no la tiene, por importe y días.
-    if(fixedPaymentBookSameRef(s,rec,x)||!x.extId&&expenseBankOf(x)===bank&&Math.round(Number(tx.amount)*100)===cents&&Math.abs(Date.parse(rec.date.slice(0,10)+"T00:00:00Z")-dia)<=DUP_DIAS_MS) return false;
+    if(fixedPaymentBookSameRef(s,rec,x)||(!x.extId||obRefFabricada(x.extId))&&expenseBankOf(x)===bank&&Math.round(Number(tx.amount)*100)===cents&&Math.abs(Date.parse(rec.date.slice(0,10)+"T00:00:00Z")-dia)<=DUP_DIAS_MS) return false;
     if(adelanto&&fila===adelanto) return false;
     // Por importe, solo si no lleva el nombre de otro: con dos recibos iguales, el cobro del vecino no es el suyo.
     return (recNameMatch(e.name,tx.merchant)&&recAmtClose(target,Number(tx.amount))||fixedPaymentPorImporte(s,self,tx)&&!fixedPaymentDelNombre(s,e,fila)&&!fixedPaymentContenders(s,Y,M).some(function(o){
@@ -1823,8 +1823,9 @@ function paymentEvidenceUI(s,y,m,today){
     var x=rows[0];
     if(!fixedExpenseEligible(s,x,f,y,m,today)) return;
     if(p&&p.kind==="expense"&&p.expenseId&&p.expenseId!==x.id) return;
-    // La prueba BOOK conserva la referencia original incluso sin feed o tras renombrar.
-    if(p&&p.kind==="book"&&x.extId&&p.key!==p.bank+"|"+x.extId) return;
+    // La prueba BOOK conserva la referencia original incluso sin feed o tras renombrar. La de un contabilizado
+    // sin referencia no tiene con qué comparar, aunque el banco se la dé después al cargo (22/12/2026).
+    if(p&&p.kind==="book"&&x.extId&&p.key!==p.bank+"|"+x.extId&&p.key!==[p.bank,p.date,p.amount,p.merchant].join("|")) return;
     if(p&&p.kind==="book"&&x.obAcc){
       var account=(s.accounts||[]).find(function(a){return a.ent===p.bank&&accFixed(a);});
       var known=account?[account.bankIban,account.bankUid].filter(Boolean).map(String):[];
@@ -1949,7 +1950,7 @@ function planChargesMonth(s,m,y,today){
     var rep=repartoDelMes(s,e,y,m,today), deben=rep?rep.filter(function(x){ return !repartoDescuentaDe(s,x,e); }):[];
     // Quien ya pagó, a mano o con un ingreso suyo: lo mismo que dice la hoja «Te deben».
     if(deben.length&&!debenMes) debenMes=teDebenMes(s,y,m,today);
-    r.push(conMes({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
+    r.push(conMes({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,pagadoConId:status.expense?status.expense.id:null,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
       // Lo que cobra el banco (entero en un compartido): con eso se mira si llega (SPEC §6).
       bankAmt:fixedCargoBanco(e,m,y),
       teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null},mesDelDia(status,m)));
@@ -4414,7 +4415,9 @@ function gemelosCambiosNube(s,incoming){
    `gemelosDeImportacion` y los guarda en `state.gemelos` (12/10/2026). */
 /* La referencia cambia al contabilizar en algunos bancos. La ausencia solo vale en una
    respuesta completa que cubra aquel día; un tramo cortado no demuestra que el pendiente
-   desapareciera. Se conserva su fila e identidad local, sin mutar el estado del updater. */
+   desapareciera. Se conserva su fila e identidad local, sin mutar el estado del updater.
+   Otros la pierden: ese contabilizado sin referencia también vale, uno por fila. Antes la fila
+   se quedaba pendiente para siempre y su recibo no se pagaba nunca con ella (22/12/2026). */
 function obPendingGroup(e){ return (expenseBankOf(e)||e.ent||"")+"|"+String(e.date).slice(0,10)+"|"+Math.round(Number(e.amount)*100)+"|"+(e.obName!=null?e.obName:e.merchant||""); }
 function obIsPending(tx){ return String(tx.status||"").trim().toUpperCase()==="PDNG"; }
 function obIsBooked(tx){ return String(tx.status||"").trim().toUpperCase()==="BOOK"; }
@@ -4437,11 +4440,15 @@ function obCoveredPending(txs){
 function obReconcilePending(expenses,txs,links){
   const response=obPendingResponses.get(txs)||{};
   links=links||response.links||[];
-  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
+  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), sinRef=new Map(), used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
   (response.previous||[]).forEach(function(tx){if(tx.id&&obIsPending(tx))prior.set(obReferenceKey(tx.ent,tx.id,tx.amount),tx);});
   (expenses||[]).forEach(function(e){if(e&&esFilaDeBanco(e)&&e.extId){const k=obReferenceKey(expenseBankOf(e),e.extId,e.amount);used.add(k);existing.set(k,e);if(!e.obPending&&!e.obPendingRef&&!prior.has(k)&&(!response.expenseIds||response.expenseIds.has(e.id)))unclaimed.add(k);}});
   (txs||[]).forEach(function(tx){
-    if(!tx.id||!(tx.amount>0))return;
+    if(!(tx.amount>0))return;
+    if(!tx.id){
+      if(obIsBooked(tx)){const group=obPendingGroup(tx);if(!sinRef.has(group))sinRef.set(group,[]);sinRef.get(group).push(tx);}
+      return;
+    }
     const k=obReferenceKey(tx.ent,tx.id,tx.amount), old=refs.get(k);if(!old||obIsBooked(tx))refs.set(k,tx);
     if(obIsBooked(tx)){
       const group=obPendingGroup(tx);if(!books.has(group))books.set(group,new Map());books.get(group).set(String(tx.id),tx);
@@ -4455,8 +4462,32 @@ function obReconcilePending(expenses,txs,links){
   const covered=function(e){const bank=expenseBankOf(e),day=String(e.date).slice(0,10);return links.some(function(l){
     return l&&entFromAspsp(l.aspsp)===bank&&l.syncFrom&&l.syncFrom<=day&&!l.expired&&l.ok!==false&&!l.truncated&&!l.readReason&&!(l.accounts||[]).some(function(a){return !a||a.ok===false||a.truncated||a.transactionError||a.readReason;});
   });};
+  const mismaCuenta=function(e,t){return !e.obAcc||!t.acc||e.obAcc===t.acc;};
+  const conRef=function(e,vale){
+    const group=books.get(obPendingGroup(e));
+    return group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){return vale(obReferenceKey(t.ent,t.id,t.amount))&&mismaCuenta(e,t);});
+  };
+  /* Los contabilizados sin referencia que no son de ninguna fila. Cada fila ya contabilizada gasta el suyo, salvo que su
+     referencia venga en la respuesta: entonces su apunte es ese. */
+  const libres=new Map(), libresDe=function(group){
+    if(!libres.has(group)){
+      const quedan=(sinRef.get(group)||[]).slice();
+      if(quedan.length)(expenses||[]).filter(function(e){
+        if(!e||e.obPending||!esFilaDeBanco(e)||!(e.amount>0)||obPendingGroup(e)!==group)return false;
+        const k=e.extId?obReferenceKey(expenseBankOf(e),e.extId,e.amount):"";
+        return !prior.has(k)&&!refs.has(k);
+      }).sort(function(a,b){return (a.obAcc?0:1)-(b.obAcc?0:1);}).forEach(function(e){
+        const i=quedan.findIndex(function(t){return mismaCuenta(e,t);});
+        if(i>=0)quedan.splice(i,1);
+      });
+      libres.set(group,quedan);
+    }
+    return libres.get(group);
+  };
+  // Los apuntes sin referencia van antes a las filas que ya no vienen. A la que sigue viniendo solo le cubren la compra: no la contabilizan.
+  const sigue=function(e){return sinRef.has(obPendingGroup(e))&&fresh.has(obReferenceKey(expenseBankOf(e),e.extId,e.amount))?1:0;};
   let out=expenses;
-  (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
+  (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return sigue(a.e)-sigue(b.e)||String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
     const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key);
     const previous=prior.get(key),wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e));
@@ -4464,17 +4495,40 @@ function obReconcilePending(expenses,txs,links){
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
     else if(same&&obIsPending(same)&&fresh.has(key)&&!e.obPending)next=Object.assign({},e,{obPending:true});
     if(wasPending&&!(same&&obIsBooked(same))){
-      const group=books.get(obPendingGroup(e)), present=fresh.has(key);
-      const tx=group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});
-      if(tx&&(present||(!same&&covered(e)))){
+      const present=fresh.has(key), falta=!present&&(!same&&covered(e));
+      const sueltos=present||falta?libresDe(obPendingGroup(e)):[], libre=sueltos.findIndex(function(t){return mismaCuenta(e,t);});
+      // Con un apunte libre no se le quita el suyo a la fila que ya lo tenía: son dos compras iguales y borraría una.
+      const tx=conRef(e,function(k){return !used.has(k)||(libre<0&&unclaimed.has(k));});
+      if(tx&&(present||falta)){
         used.add(obReferenceKey(tx.ent,tx.id,tx.amount));
         unclaimed.delete(obReferenceKey(tx.ent,tx.id,tx.amount));
         if(existing.has(obReferenceKey(tx.ent,tx.id,tx.amount)))removed.add(existing.get(obReferenceKey(tx.ent,tx.id,tx.amount)));
         if(present)coveredBooks.add(obReferenceKey(tx.ent,tx.id,tx.amount));
         else{next=Object.assign({},e,{extId:tx.id});next.obPendingRef=e.extId;delete next.obPending;}
+      }else if(libre>=0){
+        sueltos.splice(libre,1);
+        if(falta){next=Object.assign({},e,{extId:OB_SIN_REF+e.extId,obPendingRef:e.extId});delete next.obPending;}
       }
     }
     if(next!==e){if(out===expenses)out=expenses.slice();out[item.i]=next;}
+  });
+  /* Si el banco le da la referencia más tarde, la fila la toma: sin esto ese cargo nacería otra vez a su lado. Y si en otro
+     móvil ya había nacido con ella, al juntarse son dos filas de una compra: sobra una cuando la respuesta completa trae menos
+     contabilizados que filas. Con tantos como filas son dos compras iguales y no se toca (22/12/2026). */
+  const sobran=function(e){
+    const group=obPendingGroup(e),con=books.get(group);if(!con)return false;
+    const suyos=function(lista,k){return lista.filter(function(x){return mismaCuenta(e,{acc:x[k]});}).length;};
+    return suyos(out.filter(function(x){return x&&!removed.has(x)&&!x.obPending&&esFilaDeBanco(x)&&obPendingGroup(x)===group;}),"obAcc")>suyos(Array.from(con.values()).concat(sinRef.get(group)||[]),"acc");
+  };
+  // Por orden de referencia y no de lista: con dos iguales, cada móvil se la daba a una distinta y al juntarse se perdía una (26/12/2026).
+  if(books.size)(out||[]).map(function(e,i){return{e:e,i:i};}).filter(function(x){return x.e&&obRefFabricada(x.e.extId);}).sort(function(a,b){return String(a.e.extId).localeCompare(String(b.e.extId));}).forEach(function(x){
+    const e=x.e,i=x.i;
+    const tx=conRef(e,function(k){return !used.has(k);})||(covered(e)&&sobran(e)?conRef(e,function(k){return unclaimed.has(k);}):null);if(!tx)return;
+    const k=obReferenceKey(tx.ent,tx.id,tx.amount),doble=unclaimed.delete(k)?existing.get(k):null;
+    used.add(k);if(doble)removed.add(doble);
+    if(out===expenses)out=expenses.slice();
+    // Se queda la ranura más baja de las dos: con la otra, la lápida de este móvil taparía la fila del otro.
+    out[i]=Object.assign({},e,{extId:tx.id},doble&&obOrdinalOf(doble)<obOrdinalOf(e)?{date:doble.date,obOrd:doble.obOrd}:null);
   });
   if(removed.size)out=out.filter(function(e){return !removed.has(e);});
   return{expenses:out,coveredBooks:coveredBooks};
@@ -4487,9 +4541,10 @@ function obPendingAbsorbedState(s,prev){
   const before=new Map((prev.expenses||[]).map(function(e){return[e.id,e];})),ids=new Set(),adopted=new Map();
   (s.expenses||[]).forEach(function(e){
     ids.add(e.id);if(!esFilaDeBanco(e)||!e.extId||!e.obPendingRef||e.obPending)return;
-    const old=before.get(e.id),bank=expenseBankOf(e);
-    if(!old||old.extId!==e.obPendingRef||old.extId===e.extId||obPendingGroup(old)!==obPendingGroup(e))return;
-    const pending=old.obPending||(prev.bankTx||[]).some(function(t){return t.id===old.extId&&t.ent===bank&&obIsPending(t)&&obPendingGroup(t)===obPendingGroup(old);});
+    // Con su `obPendingRef` ya puesto, el banco la contabilizó sin referencia y ahora se la ha dado (22/12/2026).
+    const old=before.get(e.id),bank=expenseBankOf(e),sinRef=!!old&&old.obPendingRef===e.obPendingRef;
+    if(!old||!sinRef&&old.extId!==e.obPendingRef||old.extId===e.extId||obPendingGroup(old)!==obPendingGroup(e))return;
+    const pending=sinRef||old.obPending||(prev.bankTx||[]).some(function(t){return t.id===old.extId&&t.ent===bank&&obIsPending(t)&&obPendingGroup(t)===obPendingGroup(old);});
     if(pending)adopted.set(obReferenceKey(bank,e.extId,e.amount),e);
   });
   if(!adopted.size)return s;

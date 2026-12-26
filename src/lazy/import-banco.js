@@ -73,7 +73,7 @@ function histCandDupKey(dt, amountSigned, merchant){
 // La prueba BOOK pertenece a esta respuesta, incluso si su fila ya guardada se filtra.
 const histBookResponses=new WeakMap();
 function histDifferentBankRef(x,e){
-  return !!(x.bookRef && x.id && e.extId && esFilaDeBanco(e) &&
+  return !!(x.bookRef && x.id && e.extId && !obRefFabricada(e.extId) && esFilaDeBanco(e) &&
     expenseBankOf(e)===x.ent && String(x.id)!==String(e.extId));
 }
 function histDistinctBookRef(x,e){
