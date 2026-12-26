@@ -117,6 +117,7 @@ const steps = [
   ["deuda-ultima-cuota", ["node", "tests/deuda-ultima-cuota.test.mjs"]],
   ["deuda-ultima-cuota-sin-cargo", ["node", "tests/deuda-ultima-cuota-sin-cargo.test.mjs"]],
   ["cobros-parciales", ["node", "tests/cobros-parciales.test.mjs"]],
+  ["deuda-trozo-nombre", ["node", "tests/deuda-trozo-nombre.test.mjs"]],
   ["recibos-centimos", ["node", "tests/recibos-centimos.test.mjs"]],
   ["amortizar-centimos", ["node", "tests/amortizar-centimos.test.mjs"]],
   ["viaje", ["node", "tests/viaje.test.mjs"]],

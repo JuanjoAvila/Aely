@@ -5255,6 +5255,35 @@ function cuotaEsTrozo(importe, amount){ return amount>0 && Math.round(amount*100
 function cuotaNumeros(e){
   return String([e&&e.obName, e&&e.merchant, e&&e.concept, e&&e.note].filter(Boolean).join(" ")).match(/\d{5,}/g)||[];
 }
+/* UNA PALABRA EN COMÚN NO BASTA (26/12/2026). Con «Préstamo Roble» de 210 €, un café de 40,11 en «CAFE
+   ROBLE» se tomaba por un trozo de la cuota y desaparecía de lo gastado. Las palabras de una deuda que no
+   dicen quién cobra son de dos clases: las del TRÁMITE, que acompañan al nombre en un cargo de verdad
+   («PAGO ROBLE»), y las de LO financiado, que si no están también en la deuda son un comercio («CASA ROBLE»). */
+const listaDePalabras=function(x){ return new Set(x.split(" ")); };
+const DEUDA_TRAMITE=listaDePalabras("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
+  "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion banco cuenta transferencia");
+const DEUDA_FINANCIADO=listaDePalabras("sintetico sintetica otro otra otros otras compra coche moto casa piso hipoteca vivienda muebles reforma estudios");
+// Lo que cuelga del nombre de una empresa sin cambiar quién es: forma jurídica («S.A.U.» llega como «s a u»), país, número.
+const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|[aceflnsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
+// Solo prestan: su nombre ya dice que el cargo es una financiación. Ni bancos (también son una ciudad o un seguro) ni PayPal (cobra por otros).
+const DEUDA_FINANCIERA_RE=/^(cetelem|cofidis|wizink|sequra|klarna|oney)$/;
+const DEUDA_LO_DICE_RE=/\b(prest(amo|ec)|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
+/* ¿Qué más dice, aparte del nombre, que `e` es de la deuda `d`? `clave`: las palabras de quién cobra, que ya
+   están todas en el cargo. Vale una de estas: comparten dos palabras; quien cobra es una financiera; el cargo dice
+   préstamo, cuota, recibo… (o es una transferencia o un bizum: no es un comercio); el cargo se llama
+   SOLO así, sin otra palabra que apunte a otro sitio ni categoría de compra; o ese mismo comercio ya cobró
+   una cuota entera. Un trozo anterior no vale: un café mal atado arrastraría a los siguientes. */
+function cuotaNombreSeguro(d, e, clave, merchant, importe, suyas){
+  const n=recNorm(merchant), del=n.split(" "), suyo=recNorm(d.name).split(" ");
+  let texto=recNorm([n, e.merchant, e.concept, e.note].join(" "));
+  const compra=e.card || /\b(compra|tarj|targeta|tpv)/.test(texto), dePago={otros:1,deudas:1,recibos:1};
+  if(compra) texto=texto.replace(/\bcredit(o?s?)\b/g,""); // «compra tarjeta crédito» es cómo se paga, no un préstamo
+  return clave.length>1 || DEUDA_FINANCIERA_RE.test(clave[0]) || DEUDA_LO_DICE_RE.test(texto) || RECIBO_ADEUDO_RE.test(texto) ||
+    suyo.some(function(w){ return w!==clave[0] && w!=="compra" && DEUDA_FINANCIADO.has(w) && del.indexOf(w)>=0; }) ||
+    !compra && dePago[e.category||"otros"] && dePago[autoCategoryKw(n)] &&
+      del.every(function(w){ return suyo.indexOf(w)>=0 || DEUDA_TRAMITE.has(w) || DEUDA_COLETILLA_RE.test(w); }) ||
+    suyas.some(function(x){ return (x.debtManual || !cuotaEsTrozo(importe, Number(x.amount))) && recNorm(x.obName!=null?x.obName:x.merchant)===n; });
+}
 /* ¿Este cargo suelto es un trozo de la cuota de `d`? Lo identifica el nombre de la deuda, el comercio
    aprendido para ella (`cuotaAlias`) o el número de préstamo de un cargo que ya era suyo. Y entre todos
    los trozos de ese mes no pueden pasar de la cuota: lo que sobre es otra cosa (una amortización, un
@@ -5265,9 +5294,13 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
   if(!c || !debtCuotaDelPlazo(d, d.id+"|"+c.key) || !cuotaEsTrozo(c.importe, e.amount)) return null;
   const merchant=e.obName!=null?e.obName:(e.merchant||"");
   const ak=cuotaAliasKey(e), alias=(s&&s.cuotaAlias)||{};
+  const clave=recTokens(d.name||"").filter(function(w){ return !/\d/.test(w) && !DEUDA_TRAMITE.has(w) && !DEUDA_FINANCIADO.has(w); }), tm=recTokens(merchant);
+  const aprendido=!!(ak && alias[ak]===d.id), nums=cuotaNumeros(e);
+  const nombrada=clave.length>0 && clave.every(function(w){ return tm.indexOf(w)>=0; });
+  // Casi ningún cargo del mes nombra la deuda ni trae un número: fuera antes de recorrer los gastos por él.
+  if(!aprendido && !nums.length && !nombrada) return null;
   const suyas=((s&&s.expenses)||[]).filter(function(x){ return x && x!==e && x.debtId===d.id; });
-  const nums=cuotaNumeros(e);
-  const fuerte=!!(ak && alias[ak]===d.id) ||
+  const fuerte=aprendido ||
     nums.length>0 && suyas.some(function(x){ return cuotaNumeros(x).some(function(n){ return nums.indexOf(n)>=0; }); });
   /* Por el nombre solo: TODAS las palabras de la deuda que dicen QUIÉN cobra, y que el cargo no se llame
      también como un recibo del Plan. Fuera las del trámite (préstamo, cuota, adeudo…) y las de LO
@@ -5278,15 +5311,12 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
      identifica; una deuda sin palabras así solo se ata por número de préstamo o alias aprendido.
      Y un mínimo frente a la cuota, 5 % o 10 € (lo que sea menos): el banco parte la cuota cuando no llega
      el saldo, en trozos de peso (195 de 660, un 30 %); 1 € contra una cuota de 210 es una comisión o un
-     redondeo, no un trozo. El «o 10 €» deja pasar trozos normales de cuotas grandes. */
-  const vacias=("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
-    "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion sintetico sintetica "+
-    "otro otra otros otras banco cuenta transferencia compra coche moto casa piso hipoteca vivienda muebles reforma "+
-    "estudios").split(" ");
-  const clave=recTokens(d.name||"").filter(function(w){ return !/\d/.test(w) && vacias.indexOf(w)<0; }), tm=recTokens(merchant);
-  const porNombre=!fuerte && clave.length>0 && clave.every(function(w){ return tm.indexOf(w)>=0; }) &&
+     redondeo, no un trozo. El «o 10 €» deja pasar trozos normales de cuotas grandes.
+     Y algo más que esa palabra en común (`cuotaNombreSeguro`): «CAFE ROBLE» no es «Préstamo Roble». */
+  const porNombre=!fuerte && nombrada &&
     e.amount>=Math.min(10, 0.05*c.importe) &&
-    !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); });
+    !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); }) &&
+    cuotaNombreSeguro(d, e, clave, merchant, c.importe, suyas);
   if(!fuerte && !porNombre) return null;
   // Con la cuota ya cobrada entera ese mes, otro cargo menor no es un trozo suyo.
   if(suyas.some(function(x){ const xm=dateMs(x.date); return isFinite(xm) && (x.debtManual || !cuotaEsTrozo(c.importe, Number(x.amount))) && cuotaCargoCercano(d, xm).key===c.key; })) return null;
