@@ -2808,7 +2808,8 @@
   .mc-cal-day.on{background:rgba(95,208,138,.16);color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-deep);}
   /* #754 edición moderna: el calendario se desliza de mes, marca el tramo (Viaje) y apaga lo que no vale. */
   .mc-cal{touch-action:pan-y;}
-  .mc-cal-days{touch-action:pan-y;}
+  /* Sitio para seis semanas siempre: al pasar de un mes de cinco a uno de seis, todo lo de debajo saltaba 46 px (26/12/2026). */
+  .mc-cal-days{touch-action:pan-y;min-height:274px;align-content:start;}
   .mc-cal-in-r{animation:mccalr .26s var(--ease);}
   .mc-cal-in-l{animation:mccall .26s var(--ease);}
   @keyframes mccalr{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}
@@ -2999,7 +3000,7 @@
        exactamente lo mismo (el panel llega a pantalla completa y ahí es donde el radio importa).
        La misma lección que ya estaba escrita para el ARRASTRE en 11-app-main.js — al abrir por
        toque no se le había aplicado. */
-    transition:transform .48s cubic-bezier(.32,.72,0,1),opacity .26s ease,border-radius 0s linear .48s,visibility 0s linear .48s;
+    transition:transform .48s var(--pp-c,cubic-bezier(.32,.72,0,1)),opacity .26s ease,border-radius 0s linear .48s,visibility 0s linear .48s;
     will-change:transform,opacity;
     border-radius:24px;
     box-shadow:0 24px 64px rgba(0,0,0,.45);}
@@ -3007,7 +3008,7 @@
      mientras crece); al CERRAR vuelve cuando la miniatura ha llegado (regla de arriba). Los dos
      sentidos cambian el radio de golpe, nunca frame a frame. */
   .profile-pull.open{transform:scale(1);border-radius:0;opacity:1;visibility:visible;pointer-events:auto;
-    transition:transform .48s cubic-bezier(.32,.72,0,1),opacity .16s ease,border-radius 0s linear;}
+    transition:transform .48s var(--pp-c,cubic-bezier(.32,.72,0,1)),opacity .16s ease,border-radius 0s linear;}
   .profile-pull.dragging{transition:none !important;visibility:visible;pointer-events:auto;}
   /* Velo verdoso barato (Resumen SE VE detrás). Sin blur en el drag; .blurred solo al soltar. */
   /* Cerrado = `visibility:hidden` al acabar el fundido, no solo opacidad 0: en la app nativa de iOS
