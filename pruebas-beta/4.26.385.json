@@ -1,0 +1,24 @@
+{
+  "que": "Una comisión o un recibo devueltos ya no suben «Te queda» en Mi ciclo",
+  "e2e": [
+    "comision-devuelta",
+    "gastos-cabecera-bancos",
+    "gastos-cajones",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "devolucion-de-cargo-que-no-cuenta",
+    "month-budget-stats",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}
