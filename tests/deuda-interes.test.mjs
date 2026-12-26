@@ -37,7 +37,7 @@ test("sin interés, a 0 %, con capital propio o con un tipo que no cuadra: la cu
   assert.equal(c.debtBalance(prestamo({amort:320})),B0-6*320);
   assert.equal(c.debtBalance(prestamo({apr:Q*1200/B0})),B0-6*Q,"intereses iguales a la cuota: no se amortizaría nunca");
 });
-test("con plazo sigue el cuadro de siempre",()=>assert.equal(c.debtBalance(prestamo({value:12000,months:24,monthly:500,day:20,asOf:NOV-6})),9000));
+test("con plazo y un interés que no cuadra con la cuota, la lineal de siempre",()=>assert.equal(c.debtBalance(prestamo({value:12000,months:24,monthly:500,day:20,asOf:NOV-6})),9000));
 test("cuotas que quedan y su total, con el tipo",()=>{
   const d=prestamo(),li=c.debtLeftInfo(d);
   assert.equal(li.n,cuotas(frances(B0,Q,3,6),Q,3));assert.equal(li.tot,cuotas(100000,Q,3));
@@ -159,6 +159,119 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     }
     assert.ok(vivas&&muertas);
     assert.equal(mod.reservadoDeudas({debts:[prestamo({value:5300,monthly:260,apr:12,asOf:NOV-21,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),260,"la lineal ya la daba por pagada");
+  });
+  /* CON PLAZO E INTERÉS (26/12/2026): la lineal (lo prestado entre los meses) iba por delante del banco casi todo el
+     préstamo. El banco, en céntimos: interés del mes redondeado y la última cuota paga lo que quede menos el pago final. */
+  const banco=(v,q,tin,n,globo=0)=>{ let b=cts(v);const s=[b],m=cts(q);let ultima=0;
+    for(let k=1;k<=n;k++){ const it=Math.round(b*tin/1200);if(k===n){ ultima=b+it-cts(globo);b=0; }else b+=it-m;s.push(b); }return {s,ultima}; };
+  const cuota=(v,tin,n,globo=0)=>{ const r=tin/1200,z=(1+r)**-n;return Math.round((v-globo*z)*r/(1-z)*100)/100; };
+  // k cuotas ya pagadas: el día 1 ya ha pasado y la de noviembre cuenta. Como la guarda el alta, con `amort` lineal.
+  const plazo=(v,tin,n,k,globo=0,x={})=>prestamo({value:v,original:v,monthly:cuota(v,tin,n,globo),apr:tin,months:n,amort:+((v-globo)/n).toFixed(2),asOf:NOV-k+1,restarPres:true,...(globo?{balloon:globo}:{}),...x});
+  const enMes=(f,d,t)=>cts(f(d,Math.floor(t/12),t%12+1));
+  const reserva=d=>mod.reservadoDeudas({debts:[d],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA);
+  test("con plazo e interés, el banco de principio a fin: 400 préstamos, con y sin pago final",()=>{
+    let z=777;const azar=()=>{z=(z*1103515245+12345)%2147483648;return z/2147483648;};
+    for(let i=0;i<400;i++){
+      const v=Math.round(2000+azar()*150000),n=6+Math.floor(azar()*295),tin=Math.round((0.5+azar()*9.5)*100)/100,globo=i%3===0?Math.round(v*0.3):0;
+      const b=banco(v,cuota(v,tin,n,globo),tin,n,globo),r=tin/1200,tope=k=>1+0.5*((1+r)**k-1)/r;
+      for(const k of new Set([1,n>>2,n>>1,n-1,n])){ const d=plazo(v,tin,n,k,globo),que=JSON.stringify([v,tin,n,k,globo]),s=cts(c.debtBalance(d));
+        assert.ok(Math.abs(s-b.s[k])<=tope(k),"saldo "+que+": "+s+" frente a "+b.s[k]);
+        assert.equal(cts(c.netWorthDebtPolicy({debts:[d]},HOY,undefined).at(HOY)),s,"gráfica "+que);
+        if(k>3){ const m=NOV-3,dia=Math.floor(m/12)+"-"+String(m%12+1).padStart(2,"0")+"-20",g=cts(c.netWorthDebtPolicy({debts:[d]},HOY,undefined).at(dia));
+          assert.ok(Math.abs(g-b.s[k-3])<=tope(k),"gráfica de hace tres meses "+que+": "+g+" frente a "+b.s[k-3]); }
+        assert.equal(c.debtLeftInfo(d).n,n-k,"cuotas "+que);assert.equal(c.debtActive(d),k<n,"viva "+que);
+        const fin=d.asOf+n-1;if(k<n) assert.equal(c.debtUltimoMes(d),fin,"fin "+que);
+        assert.ok(Math.abs(enMes(c.debtCuotaIn,d,fin)-b.ultima)<=tope(n),"última "+que);
+        assert.equal(enMes(c.debtCuotaIn,d,fin-1),cts(d.monthly));assert.equal(enMes(c.debtBalloonIn,d,fin),cts(globo)); }
+      // El servidor aparta la última, no la de siempre: vence el 20 y hoy es 15.
+      const u=plazo(v,tin,n,n,globo,{day:20});assert.equal(cts(reserva(u)),cts(c.debtCuotaIn(u,2026,11)),"servidor");
+      assert.equal(reserva({...u,day:1}),c.debtActive({...u,day:1})?u.monthly:0);
+    }
+  });
+  /* LA ÚLTIMA CUOTA SE LLEVA EL RESTO DEL REDONDEO: ni se borra ni abre un mes más. Los tres primeros son de la revisión
+     externa del 26/12/2026: plazos largos en que el resto pasa de media cuota y un margen a ojo se comía la última. */
+  test("el resto del redondeo se paga en la última cuota, nunca se borra",()=>{
+    for(const [v,tin,n,q] of [[2769,8.38,348,21.23],[2198,6.82,336,14.67],[1239,9.41,396,10.17]]) for(const k of [1,n>>1,n-1]){
+      const d=plazo(v,tin,n,k,0,{monthly:q}),b=banco(v,q,tin,n),que=[v,k].join("/"),tope=1+0.5*((1+tin/1200)**n-1)/(tin/1200);
+      assert.equal(c.debtLeftInfo(d).n,n-k,que);assert.ok(c.debtBalance(d)>0,que);
+      const u=enMes(c.debtCuotaIn,d,d.asOf+n-1);assert.ok(u>0&&Math.abs(u-b.ultima)<=tope,que+": "+u+" frente a "+b.ultima);
+      // Lo que se cobra de aquí al final, traído a hoy, es lo que se debe.
+      const r=tin/1200,m=n-k,hoy=d.monthly*(1-(1+r)**-(m-1))/r+u/100*(1+r)**-m;assert.ok(Math.abs(hoy-c.debtBalance(d))<0.02,que);
+    }
+    // Lo que se pidió, si está mal apuntado, no cambia la cuenta.
+    const d=plazo(3000,3,300,40),m={...d,original:119999};
+    for(const f of [c.debtBalance,x=>c.debtLeftInfo(x).n,x=>c.debtCuotaIn(x,2026,11),x=>c.debtBalance(c.deudaAmortizada(x,c.debtBalance(x),500))]) assert.equal(f(m),f(d));
+  });
+  test("cuota redondeada arriba, abajo o cerca, y cierres anticipados: no se borra nada que el banco cobre",()=>{
+    let z=4242;const azar=()=>{z=(z*1103515245+12345)%2147483648;return z/2147483648;};
+    for(let i=0;i<600;i++){
+      const v=Math.round(1000+azar()*150000),n=12+Math.floor(azar()*468),tin=Math.round((0.5+azar()*9.5)*100)/100,r=tin/1200;
+      const q=[Math.ceil,Math.floor,Math.round][i%3](v*r/(1-(1+r)**-n)*100)/100,k=1+Math.floor(azar()*(n-1)),d=plazo(v,tin,n,k,0,{monthly:q}),que=JSON.stringify([v,tin,n,q,k]);
+      // Una cuota pequeña redondeada arriba puede acabar antes: entonces los datos no cuadran y sigue la lineal.
+      if(!c.debtPlazo(d)){ assert.equal(i%3===1,false,que);assert.ok(frances(v,q,tin,n-1)<=0.006,que);assert.equal(cts(c.debtBalance(d)),Math.max(0,cts(v-d.amort*k)),que);continue; }
+      const s=c.debtBalance(d);assert.equal(cts(s),cts(frances(v,q,tin,k)),que);assert.equal(c.debtLeftInfo(d).n,n-k,que);
+      const dia=edita(d,{day:"9"});assert.equal(cts(c.debtBalance(dia)),cts(s),"día "+que);assert.equal(c.debtLeftInfo(dia).n,n-k,"el día no cambia las cuotas "+que);
+      const a=+(s*azar()*0.9).toFixed(2);if(!(a>0.01)||!(s-a>1)) continue;
+      const m=c.deudaAmortizada(d,s,a),queda=c.debtLeftInfo(m).n;assert.equal(cts(c.debtBalance(m)),cts(s-a),"amortiza "+que);
+      assert.equal(c.amortRecorte(d,a).leftNew,queda,"asesor "+que);
+      // El banco sigue con la misma cuota: antes de la última de aquí aún debe, y esa última lo cubre todo.
+      const resto=frances(cts(s-a)/100,q,tin,queda-1);assert.ok(resto>0,"se acaba después que el banco "+que);
+      assert.ok(Math.abs(enMes(c.debtCuotaIn,m,m.asOf+m.months-1)-cts(resto*(1+r)))<=2,"última "+que);
+    }
+  });
+  test("a mitad de un préstamo la lineal se comía cientos de euros",()=>{
+    const d=plazo(15000,7,60,31);
+    assert.equal(cts(c.debtBalance(d)),cts(frances(15000,d.monthly,7,31)));
+    assert.ok(c.debtBalance(d)-(15000-31*250)>650);
+  });
+  test("con plazo al 0 % o sin interés, todo igual",()=>{
+    for(const apr of [0,null,""]){ const d=prestamo({value:1000,original:1000,monthly:142.86,months:7,amort:142.86,apr,asOf:NOV-2});
+      assert.equal(cts(c.debtBalance(d)),57142);assert.equal(c.debtLeftInfo(d).n,4);assert.equal(enMes(c.debtCuotaIn,d,NOV+4),14284); }
+  });
+  test("la bajada que escribió la persona manda, y lo que no cuadra se queda como estaba",()=>{
+    const propia=prestamo({value:12000,original:12000,monthly:197,amort:250,months:48,apr:3,asOf:NOV-9});
+    assert.equal(c.debtBalance(propia),9500);assert.equal(enMes(c.debtCuotaIn,propia,NOV+38),19700);
+    const d=plazo(15000,7,60,31);
+    for(const x of [{monthly:200},{monthly:400},{apr:900},{months:80,amort:187.5}]) assert.equal(cts(c.debtBalance({...d,...x})),cts(15000-31*(x.amort||250)),JSON.stringify(x));
+  });
+  test("amortizar con plazo e interés: baja lo justo y el plazo sale del cuadro",()=>{
+    const dic=carga(Date.parse("2026-12-15T11:00:00Z"));
+    for(const globo of [0,5000]){ const d=plazo(18000,6,48,8,globo),s=c.debtBalance(d),n=c.deudaAmortizada(d,s,2000);
+      assert.equal(cts(c.debtBalance(n)),cts(s-2000));assert.equal(n.asOf,d.asOf,"el ancla no se mueve");assert.ok(n.months<48);
+      assert.ok(Math.abs(cts(dic.debtBalance(n))-cts(frances(s-2000,d.monthly,6,1)))<=1);
+      const u=enMes(c.debtCuotaIn,n,n.asOf+n.months-1);assert.ok(u>0&&u<=cts(d.monthly)+1,"última "+u);
+      assert.equal(c.amortRecorte(d,2000).leftNew,c.debtLeftInfo(n).n,"lo que promete el asesor es lo que queda");
+      const todo=c.deudaAmortizada(d,s,s);assert.equal(c.debtBalance(todo),0);assert.ok(todo.settledAt); }
+    // Por debajo del pago final ya no hay cuotas que contar, pero lo que se debe se sigue debiendo.
+    const g=plazo(18000,6,48,40,5000),sg=c.debtBalance(g),m=c.deudaAmortizada(g,sg,+(sg-3000).toFixed(2));assert.equal(cts(c.debtBalance(m)),300000);assert.equal(c.debtLeftInfo(m).n,1);
+  });
+  test("editar día, cuota, tipo o saldo de un plazo con interés no mueve lo que se debe",()=>{
+    const d=plazo(15000,7,60,20),s=cts(c.debtBalance(d));
+    assert.equal(edita(d,{}),d);assert.equal(edita(d,{name:"Otro"}).value,d.value);
+    for(const x of [{day:"9"},{day:"28"},{apr:"6,5"},{apr:""},{apr:"0"}]) assert.equal(cts(c.debtBalance(edita(d,x))),s,JSON.stringify(x));
+    const mano=edita(d,{balance:"9000"});assert.equal(cts(c.debtBalance(mano)),900000);assert.ok(c.debtPlazo(mano));
+    // Cambiar la cuota pide un plazo que la acompañe; el margen que se propone tiene que valer.
+    const r=c.debtEditResult(d,{...plain(c.debtEditDraft(d)),monthly:"350"});assert.equal(r.error,"db_err_term_quota");
+    for(const q of [r.range.min,r.range.max]) assert.equal(cts(c.debtBalance(edita(d,{monthly:String(q)}))),s);
+    const lento=edita(d,{monthly:String(cuota(s/100,7,60)),months:"80"});assert.equal(cts(c.debtBalance(lento)),s);assert.equal(c.debtLeftInfo(lento).n,60);
+    let st={debts:[d]};c.patchDebtFields(f=>{st=f(st);},"p",{monthly:350});
+    assert.equal(cts(c.debtBalance(st.debts[0])),s);assert.equal(c.debtLeftInfo(st.debts[0]).n,cuotas(s/100,350,7));
+  });
+  test("poner el interés después a un plazo que cuadra desde el principio enseña lo que dice el banco",()=>{
+    const d=plazo(15000,7,60,20,0,{apr:null}),n=edita(d,{apr:"7"});
+    assert.equal(c.debtBalance(d),10000);assert.equal(cts(c.debtBalance(n)),cts(frances(15000,d.monthly,7,20)));assert.equal(c.debtLeftInfo(n).n,40);
+    // Con un tipo que no es el de esa cuota, nada se mueve.
+    assert.equal(c.debtBalance(edita(d,{apr:"3"})),10000);
+  });
+  test("plazo con interés entre dos móviles: se junta sin choque y lo que toque la versión anterior se ve como en ella",()=>{
+    const d=plazo(15000,7,60,20),yo=c.deudaAmortizada(d,c.debtBalance(d),1000);
+    for(const [l,r] of [[[yo],[{...d,name:"Otro"}]],[[{...d,name:"Otro"}],[yo]]]){ const m=c.mergePlanThreeWay([d],l,r,"debts",[]);
+      assert.equal(m.conflicts.length,0);assert.equal(cts(c.debtBalance(m.rows[0])),cts(c.debtBalance(yo)));assert.equal(m.rows[0].name,"Otro"); }
+    // Aquella amortiza 500 quitándolos del origen: aquí se ven los 500 y los intereses que habrían dado desde entonces.
+    const viejo={...d,value:14500,months:58},m=c.mergePlanThreeWay([d],[d],[viejo],"debts",[]),baja=c.debtBalance(d)-c.debtBalance(m.rows[0]);
+    assert.equal(m.conflicts.length,0);assert.equal(cts(baja),cts(500*(1+7/1200)**20));
+    // Y al revés: aquella lee `value`, `amort` y `months`, así que lo que guarda esta tiene que valerle en lineal.
+    assert.equal(cts(yo.amort),cts(yo.value/yo.months));
   });
 }
 console.log("deuda-interes: "+total+" bien, "+fallos+" mal");

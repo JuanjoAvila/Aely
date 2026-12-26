@@ -29,6 +29,8 @@ const PERMITIDAS={
   // (`fixedPausa`, `reponerBases`). La lista justificaba la de Plan › Recibos con «la marca vuelve a valer
   // sola», y no era verdad: el saldo bajaba de 1.000 a 970 (revisión de 240-dinero, segunda vuelta).
   "07-tab-patri-fijos.js|AssetSheet":[1,"un bien (piso, coche), no una cuenta"],
+  "07-tab-patri-fijos.js|debtPlazoDesde":[1,"una deuda, no una cuenta"],
+  "07-tab-patri-fijos.js|debtPlazoCambia":[1,"una deuda, no una cuenta"],
   "08-motor-bank.js|patchDebtFields":[1,"una deuda, no una cuenta"],
   "09-tab-debts-goals.js|deudaAmortizada":[1,"una deuda, no una cuenta"],
 };
