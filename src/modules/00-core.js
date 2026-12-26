@@ -6602,7 +6602,7 @@ function separaIguales(rows,incoming,delSet,leidas){
     // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
     const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
     e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
+      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes; delete x.obDia;
       if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
       (i<e.obAccAntes.length?out:alFinal).push(x);
     });
@@ -6654,6 +6654,8 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
     const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
     const nuevas=ellas.map(function(x){
       const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
+      // El día que trajo el banco y el que había, para no confundirlo con que lo cambie él (`expenseSourceActionSnapshot`). Solo local.
+      if(y.date!==x.date) y.obDia=[y.date,x.obDia&&x.date===x.obDia[0]?x.obDia[1]:x.date];
       if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
       return y;
     });

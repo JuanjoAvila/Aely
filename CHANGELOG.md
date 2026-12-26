@@ -3,6 +3,7 @@
 - **«Conoce Fuvy»** es una guía más de `tutoriales.js`, con su hoja. El recorrido viejo sale de la app y del SHELL de `sw.js`: había dos distintos. `public/tour.js` se sigue publicando, fuera del SHELL: la 4.26.343 lo pide aparte, y le sirve a una página suya sin service worker al mando (con él, rechaza las piezas de otra versión). Las claves `tour_*` se quedan por lo mismo.
 - **Gestos**: la hoja de cada tutorial se quita tirando hacia abajo y la página Tutoriales deslizando a la derecha, con los gestos que la app ya tenía.
 - **«Pregúntale»**: la respuesta del chat vuelve a verse entera; al bajar las hojas cortas se bajaba también la suya.
+- **Cambiar la fecha mientras se guarda otra acción** (`expenseSourceActionSnapshot`, 08): si el banco ya había corregido la cuenta de ese gasto, se comparaba siempre el primer día de `obAccAntes` y el cambio pasaba sin avisar. Ahora `cuentasDeLaNube` apunta el día que trajo el banco y el que había (`obDia`, solo local), y solo ese cambio se ignora.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.376] — 2026-12-26 · Candidata de beta: tutoriales de inversiones, preguntas, viajes y «Conoce Fuvy»
