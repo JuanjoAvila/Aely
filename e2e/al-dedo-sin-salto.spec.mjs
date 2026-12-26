@@ -132,3 +132,31 @@ test("cambiar de sección tirando arranca pegado al dedo (7 px de golpe), y si a
   pegada(r, { toque: 1, desde: 4 });
   expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
 });
+
+const GENTE = ["Yo", "Ana", "Marta", "Leo"];
+const VIAJE = { shared: [{ id: "vj1", name: "Londres", emoji: "✈️", people: GENTE, viaje: { desde: "2026-09-14", hasta: "2026-09-17", yo: "Yo", pagos: [], descartados: [], cerrado: null },
+  expenses: [{ id: "x1", desc: "Vuelos", amount: 412, payer: "Yo", parts: GENTE, date: "2026-09-14T08:00:00" }, { id: "x2", desc: "Apartamento", amount: 480, payer: "Ana", parts: GENTE, date: "2026-09-14T15:00:00" }] }] };
+const izquierda = (g) => ({ ...g, pasos: g.pasos.map((v) => -v), resto: -g.resto });
+async function abreViaje(page) {
+  await abre(page, VIAJE);
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await page.locator(".sh-card").filter({ hasText: "Londres" }).click();
+  await page.getByTestId("viaje").waitFor();
+}
+/** La primera fila de una lista, puesta a media pantalla. Se marca lo que se mueve: la lista puede cambiar al soltar. */
+async function filaDe(page, lista, x0) {
+  const l = page.locator(`[data-testid="${lista}"] .vj-row`).first();
+  await l.waitFor(); await page.waitForTimeout(500);
+  await l.evaluate((e) => { e.scrollIntoView({ block: "center" }); (e.closest(".ae-sw-fg") || e).setAttribute("data-mide", "1"); });
+  await page.waitForTimeout(350);
+  return { x0, y0: (await l.boundingBox()).y + 26, eje: "x", puntero: true, mira: "[data-mide]" };
+}
+test("una fila que se desliza va pegada al dedo (10 px de golpe) y al soltar no se para", async ({ page }) => {
+  await abreViaje(page);
+  const en = await filaDe(page, "viaje-gastos", 330), g = izquierda(SUAVE);
+  const r = await dedo(page, { ...en, ...g, luego: [{ espera: 3, x0: en.x0, y0: en.y0, ...g }] });
+  pegada(r, { sentido: -1 });
+  pegada(r, { toque: 1, desde: 3, sentido: -1 });
+  await page.waitForTimeout(400);
+  sinBache(await dedo(page, { ...en, ...izquierda(RAPIDO) }));
+});

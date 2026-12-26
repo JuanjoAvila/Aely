@@ -2863,7 +2863,9 @@ function AeSwipe(p){
   const root=useRef(null), fg=useRef(null), g=useRef(null), ult=useRef(0);
   const pinta=function(x, anim){
     const el=fg.current, r=root.current; if(!el||!r) return;
-    el.style.transition=anim?"transform .26s var(--ease)":"none";
+    // Al soltar: primero lo último que movió el dedo, y sin el fotograma parado con que empieza toda transición (26/12/2026).
+    if(anim) void el.offsetWidth;
+    el.style.transition=anim?"transform .26s var(--ease) -8ms":"none";
     el.style.transform=x?"translate3d("+x+"px,0,0)":"";
     r.setAttribute("data-lado", x<0?"izq":x>0?"der":"");
     const bi=r.querySelector(".ae-sw-bg.izq"), bd=r.querySelector(".ae-sw-bg.der");
@@ -2875,20 +2877,22 @@ function AeSwipe(p){
     onPointerDown:function(e){
       if(p.off||(e.button!=null&&e.button!==0)) return;
       if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
-      g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
+      g.current={x:e.clientX,a:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
     },
     onPointerMove:function(e){
       const s=g.current; if(!s||s.id!==e.pointerId) return;
       const mx=e.clientX-s.x, my=e.clientY-s.y;
       if(!s.h){
-        if(Math.abs(mx)<8&&Math.abs(my)<8) return;
+        if(Math.abs(mx)<8&&Math.abs(my)<8){ s.a=e.clientX; return; }
         if(Math.abs(mx)>Math.abs(my)*1.2){ s.h=true; try{ fg.current.setPointerCapture(e.pointerId); }catch(_){} }
         else { g.current=null; return; }
+        /* `a`: desde donde cuenta lo que se pinta. Los 8 px que hacen falta para saber que va de lado salían de golpe; y si la
+           fila aún volvía, se coge donde se ve. Para la acción sigue contando todo el recorrido (`dx`). */
+        const ya=new DOMMatrixReadOnly(getComputedStyle(fg.current).transform).m41;
+        s.a-=(ya<0&&!p.izq)||(ya>0&&!p.der)?ya*5:ya;
       }
-      let x=mx;
-      if((x<0&&!p.izq)||(x>0&&!p.der)) x=x/5;
-      x=Math.max(-s.w,Math.min(s.w,x));
-      s.dx=x; pinta(x,false);
+      const tope=function(x){ return Math.max(-s.w,Math.min(s.w,(x<0&&!p.izq)||(x>0&&!p.der)?x/5:x)); };
+      s.dx=tope(mx); pinta(tope(e.clientX-s.a),false);
     },
     onPointerUp:function(){
       const s=fin(); if(!s||!s.h) return;
