@@ -24,9 +24,12 @@ for(const day of [1,5,28]) test("lo escrito es el saldo de hoy y después baja s
   assert.equal(cts(ene.debtBalance(n)),8806050); assert.equal(cts(feb.debtBalance(n)),8778065);
   for(const k of ["name","monthly","day","apr","account","original"]) assert.equal(n[k],d[k],k);
 });
-test("escribir el mismo saldo cuenta como contestado y no mueve nada",()=>{
+test("confirmar el mismo saldo no mueve nada y lo cuenta desde hoy",()=>{
   const d=vieja(),n=c.debtContestaSaldo(d,c.debtSaldoLeido("87439,30"));
-  assert.deepEqual(plain(n),{...d,saldoBanco:true});
+  assert.deepEqual(plain(n),{...d,value:87439.3,asOf:DIC,cuotaDesde:d.asOf,saldoBanco:true});
+  for(const m of [c,ene,feb]) assert.ok(Math.abs(cts(m.debtBalance(n))-cts(m.debtBalance(d)))<=1);
+  // Lo que guarda un móvil sin actualizar al cambiar el tipo o la cuota: solo ese campo.
+  for(const campo of [{apr:2.1},{monthly:550}]) assert.equal(cts(c.debtBalance({...n,...campo})),8743930,JSON.stringify(campo));
 });
 test("«Ahora no» no cambia ninguna cifra ni vuelve a preguntar",()=>{
   const d=vieja(),n=c.debtContestaSaldo(d,null);
