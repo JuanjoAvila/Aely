@@ -449,6 +449,28 @@ t("pasar el saque al mes anterior no lo deja sin pagar", () => {
   a.borra(); assert.deepEqual(a.ve(), ["tr:1000", "zz:100"]);
 });
 
+/* CON LA APP ABIERTA DESDE DICIEMBRE (26/12/2026). El 2 de enero el mes aún no se ha cerrado: el saque del 31 ya no se
+   pinta, pero lo restará el cierre. Se daba por cerrado y borrarlo dejaba 1.000/150: 50 de más, para siempre. */
+const enFecha = (iso, fn) => { const D = ctx.Date, ms = Date.parse(iso); try { ctx.Date = class extends D { constructor(...a) { super(...(a.length ? a : [ms])); } static now() { return ms; } }; return fn(); } finally { ctx.Date = D; } };
+const DIC = "2026-12-31T11:00:00Z", ENE = "2027-01-02T11:00:00Z", FEB = "2027-02-03T11:00:00Z";
+const abreApp = (a) => a.set((s) => ctx.reconcileTR(limpio(s)), false);
+for (const [rol, cuenta] of [["diaria", diariaTR()], ["ambos", banco("tr", "trade_republic", 1000, "ambos")]]) for (const [caso, toca, sale] of [
+  ["borrarlo", (a) => a.borra(), ["sb:1000", "tr:1000", "zz:100"]],
+  ["borrarlo y deshacer", (a) => a.borra().deshace(), ["sb:1000", "tr:950", "zz:150"]],
+  ["corregirlo a 80", (a) => a.edita({ amount: "80" }), ["sb:1000", "tr:920", "zz:180"]],
+  ["corregirlo a 30 y borrarlo", (a) => { a.edita({ amount: "30" }); a.borra(); }, ["sb:1000", "tr:1000", "zz:100"]],
+  ["pasarlo al día 28", (a) => a.edita({ date: "2026-12-28" }), ["sb:1000", "tr:950", "zz:150"]],
+  ["pasarlo a enero", (a) => a.edita({ date: "2027-01-01" }), ["sb:1000", "tr:950", "zz:150"]],
+  ["pasarlo a noviembre, ya cerrado", (a) => a.edita({ date: "2026-11-20" }), ["sb:1000", "tr:950", "zz:150"]],
+  ["cambiarlo de banco", (a) => a.pon({ ent: "sabadell" }), ["sb:950", "tr:1000", "zz:150"]],
+  ["cambiarlo de banco y borrarlo", (a) => { a.pon({ ent: "sabadell" }); a.borra(); }, ["sb:1000", "tr:1000", "zz:100"]],
+]) t("saque de diciembre con la app abierta en enero, " + rol + ": " + caso + " deja las cuentas justas", () => {
+  const a = app(Object.assign(partida([cuenta, recibosSB()]), { trAnchor: "2026-12" }));
+  enFecha(DIC, () => a.saca("trade_republic", 50));
+  enFecha(ENE, () => { toca(a); abreApp(a); assert.deepEqual(a.ve(), sale); });
+  enFecha(FEB, () => { abreApp(a); assert.deepEqual(a.ve(), sale); });
+});
+
 t("con el mes del saque ya cerrado en la diaria, borrarlo no quita dinero: el banco no lo devuelve y el sobre tampoco baja", () => {
   const p = haceMeses(1), s = ctx.applySaqueCajero(partida([diariaTR()]), "trade_republic", 50);
   s.expenses[0].date = p.toISOString(); s.accounts.forEach((a) => { if (a.saques) Object.values(a.saques)[0].d = s.expenses[0].date; });
