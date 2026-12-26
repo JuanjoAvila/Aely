@@ -1,3 +1,19 @@
+## [4.26.385] — 2026-12-26 · Candidata de beta: lo que el banco devuelve de un cargo que no cuenta tampoco da margen
+
+- **Causa**: en «Mi ciclo», una comisión cobrada en el banco de los recibos no cuenta como gasto, pero su devolución sí entraba como ingreso y subía «Te queda».
+- **Arreglo**: `deshaceCargoQueNoCuenta` (08) reconoce la entrada que dice ser una devolución y tiene delante su cargo: mismo banco, mismo importe, hasta 45 días y que no cuenta. Solo comisiones: los dos textos tienen que decirlo, la entrada no puede nombrar nada ajeno al cargo y no puede haber una compra igual que sí contó. Un recibo devuelto y todo lo demás, como antes. Cada cargo explica una sola devolución. Lo usan `budgetRowSigned`, `esOtroIngresoDeGastos` y `monthBudgetStats`; el widget lo recibe con los traspasos. El Plan (`planReparto`, 17) usa la misma función, y con él la despensa: llevaba su propia lista de palabras y seguía sumando la devolución en «Entran». Si el Plan resta ese cargo como recibo, pago suelto o cuota (`repRestaCargo`), la devolución sí entra: sin ella «Libre» salía 45 € de menos.
+- **No cambia**: un ingreso de verdad en otro banco sigue dando margen, la devolución de una compra que sí contó sigue restando y el mes natural queda igual.
+- **Pruebas**: `devolucion-de-cargo-que-no-cuenta` y `comision-devuelta` en el navegador.
+- **Hotfix**: el mismo arreglo va a producción en la 4.26.365, que sale de la 4.26.343.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.384] — 2026-12-26 · Candidata de beta: un gasto corregido desde otro móvil no se ve doble hasta 45 segundos
+
+- **Causa**: al corregir un importe o un día se sube primero la fila y después el estado con la retirada de la versión vieja. Quien leía entre medias tenía las dos y las sumaba (72 en vez de 62) hasta el sondeo de los 45 s. Pasa desde antes de la 4.26.343; la 4.26.381 lo hacía salir casi siempre, porque cada móvil sube al entrar su firma de metas, la retirada del otro choca y llega más de un segundo tarde. En la nube quedaba bien.
+- **Arreglo**: `gastoSinExplicar` (00) detecta otra versión del mismo id que aún nadie explica, y el sondeo del estado (11) mira a los 1,5, 3 y 6 s en vez de esperar. Tres miradas por gasto y no se repiten para el mismo. Si la retirada tarda más, sigue el sondeo de siempre.
+- **Pega conocida**: con la retirada a más de unos 10 s se ve doble hasta el sondeo. No decide cuál vale ni borra nada: solo pregunta antes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.382] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
 
 - **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.
