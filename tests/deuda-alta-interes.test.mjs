@@ -39,11 +39,22 @@ test("coma o punto; 0 es sin intereses; lo que no es un número avisa y no guard
   assert.equal(crea({apr:"0"}).d.apr,0); assert.equal(ene.debtBalance(crea({apr:"0"}).d),ene.debtBalance(crea({}).d));
   for(const s of [",","-3","3%","abc","1e2"]){ const r=crea({apr:s}); assert.equal(r.d,undefined,s); assert.deepEqual(r.avisos,[vm.runInContext("t(\"plan_edit_invalid\")",c)]); }
 });
-test("con plazo guarda el tipo y ninguna otra cosa cambia",()=>{
-  for(const x of [{},{paid:"6"},{monthly:""},{balloon:"20000",down:"5000"}]){
-    const a=crea({months:"300",...x}).d,b=crea({months:"300",apr:"3",...x}).d;
-    assert.deepEqual(sinId(b),{...sinId(a),apr:3}); assert.equal(c.debtBalance(b),c.debtBalance(a)); assert.equal(ene.debtBalance(b),ene.debtBalance(a));
-  }
+test("con plazo, el tipo que cuadra con la cuota lleva el cuadro del banco; el que no, nada cambia",()=>{
+  const seis=crea({months:"300",apr:"3",paid:"6"}).d; assert.equal(seis.monthly,569.05); assert.equal(c.debtLeft(seis),294-(c.debtPaidCount(seis)-6));
+  const r=0.0025,k=c.debtPaidCount(seis),p=Math.pow(1+r,k); assert.equal(cts(c.debtBalance(seis)),cts(120000*p-569.05*(p-1)/r));
+  // Esta cuota con pago final no es la de un 3 %: se guarda el tipo y sigue la lineal.
+  const x={months:"300",balloon:"20000",down:"5000"},a=crea(x).d,b=crea({...x,apr:"3"}).d;
+  assert.deepEqual(sinId(b),{...sinId(a),apr:3}); assert.equal(c.debtBalance(b),c.debtBalance(a)); assert.equal(ene.debtBalance(b),ene.debtBalance(a));
+  for(const d of [seis,b]) assert.equal(c.debtPideSaldo(d),false,"recién dada de alta no se le pregunta");
+});
+test("con plazo e interés y sin escribir la cuota, sale la del banco y no la de un 0 %",()=>{
+  assert.equal(crea({months:"300",monthly:""}).d.monthly,400); assert.equal(crea({months:"300",monthly:"",apr:"0"}).d.monthly,400);
+  const d=crea({months:"300",monthly:"",apr:"3"}).d; assert.equal(d.monthly,569.05); assert.ok(c.debtPlazo(d));
+  // Con pago final: lo que se paga, traído a hoy, es lo prestado.
+  const g=crea({months:"48",monthly:"",value:"18000",balloon:"5000",apr:"6"}).d,r=0.005,z=Math.pow(1+r,-48);
+  assert.ok(Math.abs(g.monthly*(1-z)/r+5000*z-18000)<0.3); assert.ok(c.debtPlazo(g));
+  // Un mes, y uno de cada plazo y tipo: la cuota calculada siempre cuadra.
+  for(const n of [1,2,12,60,360,480]) for(const apr of ["0,01","3","9,5","24"]){ const e=crea({months:String(n),monthly:"",apr}).d; assert.ok(c.debtPlazo(e),n+" "+apr); assert.equal(c.debtLeftInfo(e).tot,n); }
 });
 console.log("deuda-alta-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);
