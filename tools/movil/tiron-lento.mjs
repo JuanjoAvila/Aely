@@ -54,7 +54,7 @@ await js(`(()=>{
   return true; })()`);
 
 const { execSync } = await import("node:child_process");
-const ADB = process.env.LOCALAPPDATA + "/Android/Sdk/platform-tools/adb.exe";
+const ADB = "C:/Users/juanj/AppData/Local/Android/Sdk/platform-tools/adb.exe";
 const y = Math.round(sitio.h * 0.55);
 const x1 = Math.round(sitio.w * 0.85), x2 = Math.round(sitio.w * 0.15);
 console.log(`· deslizo LENTO: ${x1}→${x2} en ${MS} ms  (${((x1 - x2) / (MS / 1000)).toFixed(0)} px/s)`);

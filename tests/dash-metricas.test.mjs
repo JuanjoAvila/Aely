@@ -98,7 +98,7 @@ assert.equal(snap.budgetByMonth["2026-09"],650);
 assert.equal(ctx.ensureBudgetMonthSnap({budget:650,budgetByMonth:{"2026-09":0}},mid),null,"un 0 guardado también es un dato, no ausencia");
 
 const dash=fs.readFileSync("src/modules/03-tab-dash.js","utf8");
-const share=fs.readFileSync("src/lazy/informe.js","utf8");
+const share=fs.readFileSync("src/modules/02-ui-shared.js","utf8");
 const i18n=fs.readFileSync("src/modules/01-i18n.js","utf8");
 const goals=fs.readFileSync("src/modules/09-tab-debts-goals.js","utf8");
 assert.equal(dash.includes("🔥"),false,"la racha ya no lleva llama");

@@ -156,7 +156,7 @@ await t("código flojo: los de 6 de antes y los caducados; uno de 10 vigente no"
 });
 
 await t("SEG-19: el DNI de MyInvestor no se escribe en localStorage y la copia vieja se borra", async () => {
-  const src = ["modules/06-sync-brokers.js", "lazy/brokers.js"].map((f) => fs.readFileSync(new URL("../src/" + f, import.meta.url), "utf8")).join("\n");
+  const src = fs.readFileSync(new URL("../src/modules/06-sync-brokers.js", import.meta.url), "utf8");
   assert.equal(/localStorage\.setItem\(\s*["']_miCid["']/.test(src), false, "no se guarda el DNI");
   assert.equal(/localStorage\.getItem\(\s*["']_miCid["']/.test(src), false, "no se lee el DNI guardado");
   assert.match(src, /localStorage\.removeItem\("_miCid"\)/);

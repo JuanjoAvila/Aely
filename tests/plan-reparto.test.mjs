@@ -4,7 +4,6 @@
 // suite tiene que caer; si un mutante sobrevive, la suite no vigilaba esa regla.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
 import {cargarMotor,base,NOV,mov,dia,escenariosApagado} from "./helpers/plan-reparto-fixture.mjs";
 
 // Lo que dieron monthBudgetStats/dashboardBudgetStats/reservedSince en la rama de antes (73e202963), sin interruptor.
@@ -418,15 +417,7 @@ const SUITE=[
   const deuPag=r.deudas.reduce((a,x)=>a+x.pagadoC,0);
   assert.equal(r.recPagado+deuPag,cargo,"lo pagado del reparto es lo que salió del banco");
   assert.equal(r.deu,deuPag,"la cuota pagada a otra cifra cuenta lo cobrado (regla 4.26.200)");
-  assert.equal(r.nDeu,1,"la fila Deudas de la hoja cuenta la deuda que suma su importe");
-}],
-["«5 recibos · 2 deudas»: singular y plural de los dos lados, solo recibos, solo deudas y ninguno (es/en/ca; dueño, 24/12/2026)",c=>{
-  const casos=[[5,2],[1,1],[2,0],[1,0],[0,2],[0,1],[0,0]];
-  const esperado={es:["5 recibos · 2 deudas","1 recibo · 1 deuda","2 recibos","1 recibo","2 deudas","1 deuda","0 recibos"],
-    en:["5 bills · 2 debts","1 bill · 1 debt","2 bills","1 bill","2 debts","1 debt","0 bills"],
-    ca:["5 rebuts · 2 deutes","1 rebut · 1 deute","2 rebuts","1 rebut","2 deutes","1 deute","0 rebuts"]};
-  Object.keys(esperado).forEach(l=>{ vm.runInContext("CURLANG="+JSON.stringify(l),c); assert.deepEqual(casos.map(([r,d])=>c.rptRecibosTxt(r,d)),esperado[l],l); });
-  vm.runInContext('CURLANG="es"',c);
+  assert.equal(r.nCuotasPag,1,"la hoja dice que «Ya pagados» lleva una cuota que va en Deudas");
 }],
 ["Ahorro sin aportación configurada: lo dice y enseña lo invertido que cuenta (bug 2)",c=>{
   const inv=(id,d,a,x)=>mov(id,d,a,Object.assign({category:"inversion",merchant:"Bróker sintético"},x||{}));
@@ -462,7 +453,7 @@ const MUTANTES=[
   ["Un Bizum o una venta bajan lo gastado","if(esDevolucionDeCompra(e,state)){ devolucion+=c; return; }","if(true){ devolucion+=c; return; }"],
   ["Recibos cuenta también las deudas","return x.kind!==\"debt\"&&x.kind!==\"balloon\"&&","return x.kind!==\"balloon\"&&"],
   ["Deudas resta el descuento en vez de sumarlo","propia:a+desc}","propia:Math.max(0,a-desc)}"],
-  ["Una devolución cuenta como ingreso","if(nom||!repEsDevolucion(e)) entra+=c;","entra+=c;"],
+  ["Una devolución cuenta como ingreso","if(nom||!repEsDevolucion(e)&&!deshaceCargoQueNoCuenta(e,state)) entra+=c;","entra+=c;"],
   ["Sin nómina no se esconde el Libre","const esperaNomina=!nominaLlego&&nominaAntes;","const esperaNomina=false;"],
   ["Metas ignora lo ya movido","metC+=Math.max(ritmo,h);","metC+=ritmo;"],
   ["Ahorro cuenta lo que va a una meta","metaGastos[id]=(metaGastos[id]||0)+c; }","metaGastos[id]=(metaGastos[id]||0)+c; if(e.category===\"inversion\") inversion+=c; }"],
