@@ -5,6 +5,7 @@
 // Nombres, importes e identificadores inventados.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const source=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8").replaceAll("\r\n","\n");
@@ -115,5 +116,82 @@ caso("con una compra igual que sí contó, la devolución sigue restando aunque 
 });
 caso("en el mes natural nada cambia: el otro banco ya no contaba",()=>{
   const r=mira([NOM,CENA,COBRO,VUELTA],false); assert.equal(r.quedan,492); assert.deepEqual([...r.fuera],[]);
+});
+/* TODAS LAS PANTALLAS A LA VEZ (auditor, 26/12/2026): Inicio y Gastos quitaban la devolución y el Plan la seguía sumando en
+   «Entran»; con el límite agotado, la despensa ofrecía usar ese dinero. Con el par o sin él tiene que salir todo igual. */
+vm.runInContext(source("src/lazy/despensa-oferta.js")+";this.despensaGuardado=despensaGuardado;this.despensaOferta=despensaOferta;",c);
+const todo=(expenses,ciclo)=>{
+  const s=estado(expenses,ciclo), r=c.planReparto(s,{nowMs:AHORA}), m=c.dashboardBudgetStats(s), n=c.monthBudgetStats(s), o=c.despensaOferta(s,AHORA);
+  assert.equal(r.contra,Math.round(m.against*100),"el Plan y el límite de Inicio miran lo mismo");
+  return JSON.stringify({entra:r.entra,gastado:r.gastado,contra:r.contra,libre:r.libre,previsto:r.previsto,quedan:m.remaining,neto:n.spent-n.income,widget:n.against,despensa:o&&o.c,trozos:r.trozos});
+};
+caso("con el par o sin él, Inicio, Gastos, Plan, despensa y widget dan lo mismo",()=>{
+  const resto=(x)=>x?[fila("resto","bancod","2026-12-25T13:00:00.000Z",x,"Tienda Grande","compras")]:[];
+  let ofertas=0;
+  // Hoy, gastado justo lo que queda, y 20 más.
+  for(const x of [0,492,512]) for(const ciclo of [true,false]) for(const dice of ["Bonific. Comision Mant. Cuenta","Extorno comision","Devolucion comisiones","Retrocesion comision cuenta","Anulacion comision"]){
+    const sin=todo([NOM,CENA,...resto(x)],ciclo), con=todo([NOM,CENA,...resto(x),COBRO,Object.assign({},VUELTA,{merchant:dice,obName:dice})],ciclo);
+    assert.equal(con,sin,dice+", gastando "+x+(ciclo?", en el ciclo":", en el mes"));
+    if(JSON.parse(sin).despensa>0) ofertas++;
+  }
+  assert.ok(ofertas>0,"la despensa llegó a ofrecer algo: si no, no se estaba mirando");
+});
+/* LA COMISIÓN APUNTADA COMO RECIBO (verificador, 26/12/2026): el Plan resta el recibo, así que su devolución sí es dinero que
+   vuelve. Sin ella «Libre» salía 45 de menos. Inicio y Gastos no cuentan ni el recibo ni la vuelta: ahí nada cambia. */
+const plan=(expenses,extra,ciclo)=>{
+  const s=Object.assign(estado(expenses,ciclo),JSON.parse(JSON.stringify(extra||{}))), r=c.planReparto(s,{nowMs:AHORA}), m=c.dashboardBudgetStats(s);
+  return {entra:r.entra,rec:r.rec,deu:r.deu,libre:r.libre,contra:r.contra,quedan:m.remaining};
+};
+const REC={id:"rc",name:"Comision mantenimiento",amount:45,day:24,account:"bancof",freq:"mes"};
+caso("si la comisión es un recibo del Plan, lo devuelto vuelve a «Entran» y Libre no pierde 45",()=>{
+  const limpio=plan([NOM,CENA]);
+  assert.equal(limpio.libre,299200);
+  // Con su nombre, con otro nombre del banco, con otro día y con el cargo enlazado a mano.
+  for(const [nombre,rec,cargo] of [
+    ["mismo nombre",REC,Object.assign({},COBRO,{merchant:"Comision mantenimiento",obName:"Comision mantenimiento"})],
+    ["otro nombre",REC,COBRO],
+    ["otro día",Object.assign({},REC,{day:3}),COBRO],
+    ["recibo con un nombre que no dice comisión",Object.assign({},REC,{name:"Banco"}),COBRO],
+    ["enlazado a mano a un recibo que no dice comisión",Object.assign({},REC,{name:"Banco"}),Object.assign({},COBRO,{reciboId:"rc"})]
+  ]){
+    const r=plan([NOM,CENA,cargo,VUELTA],{fixed:[rec]});
+    assert.equal(r.entra,304500,nombre); assert.equal(r.libre,r.entra-r.rec-800,nombre); assert.equal(r.quedan,492,nombre);
+    // Cada cosa en su sitio: ni la cena ni el límite notan la comisión.
+    assert.equal(r.contra,limpio.contra,nombre);
+  }
+  assert.equal(plan([NOM,CENA,COBRO,VUELTA],{fixed:[REC]}).libre,limpio.libre);
+});
+caso("también si es un pago suelto o la cuota de una deuda",()=>{
+  const suelto=plan([NOM,CENA,COBRO,VUELTA],{oneoffs:[{id:"o",name:"Comision apertura",amount:45,year:2026,month:12,day:24,account:"bancof"}]});
+  assert.equal(suelto.rec,4500); assert.equal(suelto.entra,304500);
+  const D={id:"d1",name:"Prestamo Ejemplo",value:900,monthly:45,months:20,day:24,asOf:2026*12+11,account:"bancof"};
+  const deuda=plan([NOM,CENA,Object.assign({},COBRO,{category:"deudas",debtId:"d1",debtManual:true}),VUELTA],{debts:[D]});
+  assert.equal(deuda.deu,4500); assert.equal(deuda.entra,304500);
+});
+caso("un recibo que no es esa comisión no la convierte en dinero que entra",()=>{
+  for(const [nombre,f] of [["otro importe",{amount:12}],["otro banco",{account:"bancod"}],["no toca este mes",{freq:"anual",month:6,months:[6]}]]){
+    const r=plan([NOM,CENA,COBRO,VUELTA],{fixed:[Object.assign({},REC,f)]});
+    assert.equal(r.entra,300000,nombre);
+  }
+  // El mismo importe, pero ese recibo ya lo pagó su propio cargo.
+  const luz=Object.assign({},COBRO,{id:"luz",merchant:"Luz Ejemplo",obName:"Luz Ejemplo",category:"luz",date:"2026-12-10T11:00:00.000Z"});
+  assert.equal(plan([NOM,CENA,COBRO,luz,VUELTA],{fixed:[Object.assign({},REC,{name:"Luz Ejemplo",day:10})]}).entra,300000,"la luz ya pagada");
+  // Dos comisiones y una devuelta: el recibo es la que queda.
+  assert.equal(plan([NOM,CENA,COBRO,Object.assign({},COBRO,{id:"com2",date:"2026-12-20T11:00:00.000Z"}),VUELTA],{fixed:[REC]}).libre,294700,"queda una cobrada");
+  // Borrado el recibo, el Plan ya no lo resta.
+  assert.equal(plan([NOM,CENA,Object.assign({},COBRO,{reciboId:"rc"}),VUELTA],{reciboBorrado:{rc:{n:"Comision",d:AHORA}}}).entra,300000);
+});
+caso("cada recibo explica una sola devolución",()=>{
+  const c2=Object.assign({},COBRO,{id:"com2",date:"2026-12-20T11:00:00.000Z"}), v2=Object.assign({},VUELTA,{id:"bon2",date:"2026-12-25T11:00:00.000Z"});
+  const r=plan([NOM,CENA,COBRO,c2,VUELTA,v2],{fixed:[REC]});
+  assert.equal(r.entra,304500); assert.equal(r.libre,299200);
+  assert.equal(plan([NOM,CENA,COBRO,c2,VUELTA,v2],{fixed:[REC,Object.assign({},REC,{id:"rc2",name:"Comision tarjeta"})]}).libre,299200);
+});
+caso("devuelta ya en el ciclo siguiente, sigue siendo dinero que vuelve",()=>{
+  const nov=Object.assign({},COBRO,{date:"2026-11-20T11:00:00.000Z"}), solo=Object.assign({},REC,{freq:"anual",month:11,months:[11],day:20});
+  assert.equal(plan([NOM,CENA,nov,VUELTA],{fixed:[solo]}).entra,304500);
+  // El de diciembre, cobrado el 30 de noviembre: es de este ciclo y se resta en él.
+  const vispera=Object.assign({},COBRO,{date:"2026-11-30T12:00:00.000Z"}), r=plan([NOM,CENA,vispera,VUELTA],{fixed:[Object.assign({},REC,{freq:"anual",month:12,months:[12],day:1})]});
+  assert.equal(r.rec,4500); assert.equal(r.libre,299200);
 });
 console.log("devolucion-de-cargo-que-no-cuenta: "+n+" casos OK");

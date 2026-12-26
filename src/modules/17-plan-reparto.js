@@ -127,6 +127,47 @@ function repEsDevolucion(e){
   const x=recNorm([e.merchant,e.note,e.concept,e.obName].join(" "));
   return e.category!=="bizum"&&REP_DEVOLUCION_RE.test(x)&&(!DEVOLUCION_AJENA_RE.test(x)||REP_CARGO_RE.test(x));
 }
+/* ¿Resta el Plan ese cargo en Recibos o en Deudas? Entonces lo que el banco devuelve de él SÍ es dinero que vuelve: sin
+   sumarlo, Libre salía 45 de menos con la comisión apuntada como recibo (26/12/2026). No basta con mirar el enlace: al llegar la
+   devolución el recibo pasa a «pendiente» (`fixedPaymentFeedClear`) y el Plan lo resta igual. Sin enlace vale el mismo banco y el
+   mismo importe, si no queda otro cargo igual sin devolver que sea el de ese recibo (con dos comisiones y una devuelta, el recibo
+   es la otra). Se mira el mes del cargo y el siguiente (cobrado unos días antes), no el periodo:
+   lo devuelto de un recibo del ciclo pasado también entra ahora. `usados`: cada recibo explica una sola devolución. */
+function repRestaCargo(state, P, x, usados){
+  const banco=expenseBankOf(x), c=repCts(x.amount), id=fixedPaymentIdentity(banco,x), dia=madridYmdParts(dateMs(x.date));
+  const suyo=cargoDeRecibo(x,state), deuda=x.debtId||repCuotasSinEnlazar(state).get(x);
+  const llama=function(z){ return z.obName!=null?z.obName:z.merchant; };
+  let otros=null;
+  const deOtro=function(f){
+    if(!otros){
+      const vueltos=(state.expenses||[]).map(function(e){ return e&&repCts(e.amount)===-c?deshaceCargoQueNoCuenta(e,state):null; });
+      const del=expenseDeletedSet(state);
+      otros=(state.expenses||[]).filter(function(z){ return z&&z!==x&&repCts(z.amount)===c&&expenseBankOf(z)===banco&&repViva(z,del)&&vueltos.indexOf(z)<0; });
+    }
+    return otros.some(function(z){
+      const q=madridYmdParts(dateMs(z.date));
+      return q.y===dia.y&&q.m===dia.m&&(recNameMatch(f.name,llama(z))||recNorm(llama(z))===recNorm(llama(x)));
+    });
+  };
+  const vale=function(k){ if(usados[k]) return false; usados[k]=1; return true; };
+  return [0,1].some(function(i){
+    const t=dia.y*12+dia.m-1+i, y=Math.floor(t/12), m=t%12+1, hoy=repHoyDe(P,y,m);
+    // Del mes siguiente, sin enlace, solo el que vence enseguida: el de enero no lo paga lo cobrado el 24 de diciembre.
+    const cerca=function(d){ return !i||d!=null&&repDiasDe(dia.y,dia.m)-dia.d+d<=7; };
+    return (state.debts||[]).some(function(d){
+      if(!d||suyo||deuda&&d.id!==deuda||!debtCuentaEnMes(d,y,m)) return false;
+      return (deuda||(d.account||"sabadell")===banco&&repCts(debtCuotaIn(d,y,m))===c&&!debtPaymentState(state,d,y,m,hoy).paid&&cerca(cleanDay(dayOf(d))))&&vale("d"+d.id+"|"+t);
+    })||!deuda&&(state.fixed||[]).some(function(f){
+      if(!f||suyo&&f.id!==suyo.id||!occursIn(f,m,y)) return false;
+      if(suyo) return vale("f"+f.id+"|"+t);
+      if(reciboVetado(state,f.id,reciboNoIdentidad(x),x.id)) return false;
+      const con=reciboPagadoCon(fixedEstadoMes(state,f,y,m,hoy));
+      return (con?con===id:accOf(f)===banco&&repCts(fixedBancoIn(f,m,y))===c&&!deOtro(f)&&cerca(dayIn(f,m,y)))&&vale("f"+f.id+"|"+t);
+    })||!deuda&&(state.oneoffs||[]).some(function(o){
+      return oneoffOccurs(o,y,m)&&(suyo?o.id===suyo.id:(o.account||"sabadell")===banco&&repCts(o.amount)===c&&cerca(o.day))&&vale("o"+o.id+"|"+t);
+    });
+  });
+}
 /* Los porcentajes del reparto: enteros que SIEMPRE suman 100, repartiendo los restos a los trozos con más
    decimales. La base es lo que entra; si falta dinero, la base es lo que hay que pagar (el total asignado):
    así cada trozo es su parte del plan y nunca se ve 236 % (sobre un sueldo de 1.500 se ven 3.539 de plan).
@@ -208,6 +249,7 @@ function planReparto(state, o){
   const cicloInc=cicloPay&&cicloPay.inc;
   const desdePrevio=P.startMs-REP_DIAS_ENTRADA_PREVIA*864e5;
   let nominaAntes=flows.length>0;
+  const vueltas={};
   (state.expenses||[]).forEach(function(e){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
@@ -229,7 +271,9 @@ function planReparto(state, o){
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
       }else{
         const nom=e.amount<=-200&&esNomina(e,flows);
-        if(nom||!repEsDevolucion(e)) entra+=c;
+        // La comisión que el banco devuelve, con la misma función que Inicio y Gastos: aquí seguía sumando en «Entran» (26/12/2026).
+        const cargo=nom?null:deshaceCargoQueNoCuenta(e,state);
+        if(nom||!repEsDevolucion(e)&&!cargo||cargo&&repRestaCargo(state,P,cargo,vueltas)) entra+=c;
         if(nom) nominaLlego=true;
       }
       return;

@@ -546,7 +546,7 @@ for(const platform of ["ios","android","web","sin navegador"]){
 
 // Novedades comparte el histórico con Android. Probar lo que genera el componente
 // en los tres idiomas, incluidos los textos históricos que no mencionan una APK.
-const newsSource=slice(components,"function rnT(","var RELEASE_NOTES_MAX=")+
+const newsSource=slice(components,"function mcIsNewer(","/* IDENTIDAD DE UNA TANDA")+slice(components,"function rnT(","var RELEASE_NOTES_MAX=")+
   slice(components,"function WhatsNew(","/* Conversor de monedas:");
 const notes=JSON.parse(read("src/data/release-notes.json"));
 for(const platform of ["ios","android","web"]){
