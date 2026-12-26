@@ -21,10 +21,7 @@ for(const [name,extra,changes]of [
  ['raise',{}, {monthly:'210'}],['same',{}, {monthly:'200'}],['zero-payment',{}, {monthly:'0'}],['rounds-to-zero',{}, {monthly:'0.001'}],
  ['invalid',{}, {monthly:'bad'}],['term-edited',{}, {monthly:'100',months:'11'}],['different-amort',{amort:150},{monthly:'100'}],['no-term',{months:null},{monthly:'100'}],
  ['finished',{value:800,asOf:2026*12+5,months:4},{monthly:'100'}]])check(name,()=>assert.equal(extension({...original,...extra},changes).a,null));
-// 2.000 en 10 cuotas de 200 al 0,01 % cuadra con sus intereses: desde el 26/12/2026 el plazo sale del cuadro del banco.
-// La 17.ª es de céntimos: 1.200 en doce de 100 no pagan los intereses.
-check('APR that squares',()=>assert.deepEqual(plain(extension({...original,apr:0.01},{monthly:'100'}).a),{months:17}));
-for(const apr of [1.05,12])check('unknown amort APR '+apr,()=>assert.deepEqual(plain(extension({...original,apr},{monthly:'100'}).a),{error:'db_extend_unknown'}));
+for(const apr of [0.01,1.05,12])check('unknown amort APR '+apr,()=>assert.deepEqual(plain(extension({...original,apr},{monthly:'100'}).a),{error:'db_extend_unknown'}));
 check('positive draft APR',()=>assert.deepEqual(plain(extension(original,{monthly:'100',apr:'1.05'}).a),{error:'db_extend_unknown'}));
 check('safe integer only',()=>assert.equal(extension({...original,value:90071992547409.92,asOf:2026*12+9},{monthly:'0.01'}).a,null));
 console.log(count+' exact extension contracts passed');

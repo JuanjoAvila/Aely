@@ -1398,8 +1398,8 @@ const debtAmort=(d)=> d && d.amort!=null ? d.amort : ((d&&d.monthly)||0);
 // El interés tecleado, con punto o coma. null = no lo sabemos; 0 = sin intereses.
 function debtAprNum(d){ const v=!d||d.apr==null||d.apr===""?NaN:Number(String(d.apr).replace(",",".")); return Number.isFinite(v)?v:null; }
 function debtTieneInteres(d){ return debtAprNum(d)>0; }
-/* Tipo de un mes de una deuda SIN plazo que se calcula con intereses, cuadre o no con la cuota. 0 con plazo (ese
-   caso es `debtPlazo`) y con un `amort` propio, que ya dice cuánto baja. */
+/* Tipo de un mes de una deuda que se calcula con intereses, cuadre o no con la cuota. 0 con plazo (cuota, plazo y
+   pago final se validan entre sí sin intereses) y con un `amort` propio, que ya dice cuánto baja. */
 function debtInteres(d){
   if(!d||d.months!=null||!(Number(d.monthly)>0)||!debtTieneInteres(d)) return 0;
   return d.amort!=null&&Math.abs(d.amort-d.monthly)>0.005?0:debtAprNum(d)/1200;
@@ -1409,74 +1409,12 @@ function debtInteres(d){
    saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda.
    Una liquidada o archivada se cerró con la cuenta de entonces: recalcularla con intereses desde su ancla vieja la
    revivía (30.000 al 6 % pasaba de 0 a 5.580 y volvía a cobrar la cuota; verificador, 26/12/2026). */
-function debtTipoMes(d){
-  if(d&&(d.settledAt||d.archivedAt)) return 0;
-  if(d&&d.months!=null){ const p=debtPlazo(d); return p?p.r:0; }
-  const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0;
-}
-/* Cuotas {n} que cancelan `bal`, o lo dejan en el pago final `globo`, y los intereses {i} que suman. null = no se
-   acaba (o pasa de mil años). */
-function debtCuadro(bal, q, r, globo){
-  let b=Number(bal)||0, n=0, i=0; const fin=Number(globo)||0;
-  while(b-fin>0.005){ const it=b*r; if(it>=q||n>=12000) return null; i+=it; b=b+it-q; n++; }
+function debtTipoMes(d){ if(d&&(d.settledAt||d.archivedAt)) return 0; const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
+// Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
+function debtCuadro(bal, q, r){
+  let b=Number(bal)||0, n=0, i=0;
+  while(b>0.005){ const it=b*r; if(it>=q||n>=12000) return null; i+=it; b=b+it-q; n++; }
   return {n:n, i:i};
-}
-/* ¿Escribió la persona lo que baja al mes? El alta con plazo guarda `amort` = (saldo − pago final) / plazo: si es otra
-   cifra, y no la cuota, es suya y manda (préstamo familiar: paga 197 y baja 250). */
-function debtBajadaPropia(d){
-  return d.amort!=null&&Math.abs(d.amort-(Number(d.monthly)||0))>0.005&&
-    !(d.months>=1&&Math.abs(d.amort-((Number(d.value)||0)-(Number(d.balloon)||0))/d.months)<0.0051);
-}
-/* CON PLAZO E INTERÉS, TAMBIÉN EL CUADRO DEL BANCO (26/12/2026). La bajada lineal iba por delante del banco casi todo
-   el préstamo: 15.000 a 60 meses al 7 % enseñaba 653 € menos de deuda a mitad. Solo cuando cuota, plazo, tipo y pago
-   final cuadran entre sí: tras n − 1 cuotas aún se debe algo y la cuota no es menor que la exacta quitados los
-   decimales del céntimo. Lo que deje ese redondeo lo paga la última cuota, no se borra ni abre otra. Si no cuadran,
-   algún dato no es el del banco y se queda la lineal. → {r tipo del mes, ultima cuota en euros} o null.
-   En forma cerrada, sin recorrer los meses: la gráfica lo pide por cada día. */
-function debtPlazo(d){
-  if(!d||d.settledAt||d.archivedAt||!(d.months>=1)||!(Number(d.monthly)>0)||!debtTieneInteres(d)||debtBajadaPropia(d)) return null;
-  const v=Number(d.value)||0, q=Number(d.monthly), r=debtAprNum(d)/1200, es=function(x){ return x!=null&&Math.round(x*100)===Math.round(v*100); };
-  /* `value` tiene que ser lo que se pidió o el origen que dejó un cuadro (`cuadro`). La versión anterior guardaba al corregir
-     el saldo «saldo + bajada × pagadas»: tomado por el origen, 20.000 escritos a mano pasaban solos a 20.491 al actualizar. */
-  if(es(d.restoDe)||(d.cuadro?d.cuadro!==debtCuadroDe(d):!es(d.original))) return null;
-  if(!(v>0.005)||v*r>=q) return null;
-  const u=debtFrances(v,q,r,d.months-1)*(1+r)-(Number(d.balloon)||0);
-  return u>0.005&&debtCuotaVale(v,q,r,d.months,Number(d.balloon)||0)?{r:r,ultima:Math.round(u*100)/100}:null;
-}
-/* La marca guarda todos los datos del cuadro: con `value` solo, un móvil sin actualizar que cambiara el tipo la dejaba
-   valiendo y aquí salía una tercera cifra, ni la de antes ni la suya (Grok, 26/12/2026). El día también: su botón «El banco
-   cobra el día N» guarda solo eso y, si cruza hoy, cambia las cuotas pagadas (6.000 pasaba a 6.260). */
-function debtCuadroDe(d){ const e=function(x){ return Math.round((Number(x)||0)*100); }; return [e(d.value),e(d.monthly),debtAprNum(d),d.months,e(d.balloon),d.day||1].join("|"); }
-// ¿Salda `q` (o pasa de) v en n meses? El banco redondea la cuota al céntimo, como mucho uno por debajo de la exacta;
-// el otro medio céntimo es el de `v`, que al editar sale de un pendiente redondeado.
-function debtCuotaVale(v, q, r, n, fin){ return Math.round(q*100)>=debtCuotaExacta(v-0.005,r,n,fin)*100-1.001; }
-function debtCuotaExacta(v, r, n, fin){ const z=Math.pow(1+r,-n); return (v-fin*z)*r/(1-z); }
-// Saldo tras n cuotas del cuadro, sin suelo.
-function debtFrances(v, q, r, n){ const g=Math.pow(1+r,n); return v*g-q*(g-1)/r; }
-/* Deja una deuda con plazo e interés debiendo `saldo` HOY, con las cuotas `meses` o, sin decirlas, las que salgan del
-   cuadro. El ancla y lo ya pagado no se mueven: se deshace el cuadro hasta el origen (con cuatro decimales, para que el
-   pendiente no cambie de céntimo al volver). `amort` se guarda lineal, como en el alta: es lo que lee un móvil sin
-   actualizar. null = no cuadra. Sin `meses`, lo que falta puede ser solo el redondeo de la cuota: si el origen es lo
-   que se pidió (`original`) y esa cuota es la de un mes menos y no la de este plazo, manda el de un mes menos. */
-function debtPlazoDesde(x, saldo, meses){
-  const q=Number(x.monthly), r=debtAprNum(x)/1200, fin=Number(x.balloon)||0, k=debtCuotasDesdeAncla(x);
-  if(!(q>0)||!(r>0)||!(saldo>0.005)||saldo*r>=q) return null;
-  const c=meses!=null?null:debtCuadro(saldo,q,r,fin), quedan=meses!=null?meses-k:c?c.n:0;
-  if(!(quedan>0)) return null;
-  const g=Math.pow(1+r,k), v=+((saldo+q*(g-1)/r)/g).toFixed(4), n=Object.assign({},x,{months:k+quedan,value:v});
-  if(c&&quedan>1&&Math.abs(v-(Number(x.original)||0))<=0.01&&debtCuotaVale(v,q,r,n.months-1,fin)&&
-    Math.round(q*100)>Math.ceil(debtCuotaExacta(v,r,n.months,fin)*100)) n.months--;
-  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=debtCuadroDe(n); delete n.restoDe; delete n.settledAt; delete n.archivedAt;
-  return debtPlazo(n)?n:null;
-}
-/* Lo mismo sin rendirse: si con ese saldo ya no hay cuadro (la cuota no cubre los intereses, o se debe menos que el
-   pago final), sigue la lineal desde el saldo que se veía. `faltaban` son las cuotas que quedaban antes del cambio: si
-   aún valen se conservan, que contarlas otra vez abriría un mes más por el céntimo de redondeo. */
-function debtPlazoCambia(x, saldo, faltaban){
-  const k=debtCuotasDesdeAncla(x), n=(faltaban>0?debtPlazoDesde(x,saldo,k+faltaban):null)||debtPlazoDesde(x,saldo); if(n) return n;
-  const fin=Number(x.balloon)||0, quedan=saldo>fin?Math.max(1,x.months-k):1;
-  const am=saldo>fin?+((saldo-fin)/quedan).toFixed(2):debtAmort(x);
-  return Object.assign({},x,{months:k+quedan,amort:am,value:+(saldo+am*k).toFixed(2)});
 }
 /* Mover saldo, cuota, día o tipo de una deuda con interés la cuenta desde HOY con el saldo que se veía. Con el
    ancla vieja, el cambio se aplicaría también a los meses pasados y el pendiente saltaría al guardar; y un móvil
@@ -1522,28 +1460,21 @@ function debtUltimaAjuste(d){
 }
 // Saldo tras `n` cuotas pagadas. Con el ajuste de la última, acabado el plazo no queda nada.
 function debtBalanceAfter(d, n){
+  if(d.months!=null){ n=Math.min(n,d.months); if(n>=d.months&&debtUltimaAjuste(d)!=null) return 0; }
   const r=debtTipoMes(d);
-  if(d.months!=null){
-    n=Math.min(n,d.months);
-    if(n>=d.months&&(r>0||debtUltimaAjuste(d)!=null)) return 0;
-    if(r>0) return n>0?Math.max(0,debtFrances(Number(d.value),Number(d.monthly),r,n)):Number(d.value);
-  }
   if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,
-   que lleva el ajuste: la del cuadro con intereses (`debtPlazo`) o, si la cuota ES lo que amortiza
-   (financiación al 0 %), la del redondeo. Si no (intereses que no cuadran, préstamo familiar que paga 197
-   y baja 250) lo que el banco cobre el último mes no lo sabemos y se queda la cuota de siempre. El pago final va aparte (`debtBalloonIn`). */
+   que lleva el ajuste. Solo cuando la cuota ES lo que amortiza (financiación al 0 %): si difieren
+   (intereses, préstamo familiar que paga 197 y baja 250) lo que el banco cobre el último mes no lo
+   sabemos y se queda la cuota de siempre. El pago final va aparte (`debtBalloonIn`). */
 function debtCuotaIn(d, y, m){
   const q=Number(d&&d.monthly)||0;
-  if(!(q>0)||d.months==null) return q;
+  if(!(q>0)||d.months==null||Math.round(debtAmort(d)*100)!==Math.round(q*100)) return q;
   if(y==null){ const p=madridYmdParts(Date.now()); y=p.y; m=p.m; }
-  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
-  if((y*12+(m-1))!==anchor+d.months-1) return q;
-  const pl=debtPlazo(d); if(pl) return pl.ultima;
-  const adj=Math.round(debtAmort(d)*100)===Math.round(q*100)?debtUltimaAjuste(d):null;
-  return adj!=null?(Math.round(q*100)+adj)/100:q;
+  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(), adj=debtUltimaAjuste(d);
+  return adj!=null&&(y*12+(m-1))===anchor+d.months-1 ? (Math.round(q*100)+adj)/100 : q;
 }
 // Financiación tipo coche: además de entrada (downPayment, ya pagada = informativa) y cuotas,
 // hay un PAGO FINAL (balloon) en el último mes del plazo. debtBalloonIn(d,y,m): balloon si (y,m 1-12)

@@ -378,10 +378,6 @@ function deudaDevuelve(x,cent){
   if(!(cent>0)) return x;
   // Con interés, lo devuelto se suma al pendiente de hoy: en el ancla vieja volvería con los intereses de esos meses.
   if(debtInteres(x)>0){ const n=debtReancla(x,debtBalance(x)+cent/100); if(n.settledAt) delete n.settledAt; return n; }
-  // Con plazo e intereses, el plazo que vuelve es el del cuadro. Liquidada ya no se ve si cuadraba: se prueba.
-  if(debtPlazo(x)||x.settledAt&&x.months!=null&&debtTieneInteres(x)){
-    const n=debtPlazoDesde(x,debtBalance(x)+cent/100); if(n){ delete n.settledAt; return n; }
-  }
   const nd=Object.assign({},x,{value:+((Number(x.value)||0)+cent/100).toFixed(2)}), am=debtAmort(nd);
   if(nd.settledAt&&debtBalance(nd)+cent/100>0.005) delete nd.settledAt;
   const fin=x.settledAt?madridYmdParts(Date.parse(x.settledAt)):null;
@@ -451,12 +447,11 @@ function deudaDeshacerPago(state, u){
       devuelto=Math.max(0,n-(deudaPagadoPorId(sin)[u.debtId]||0)-deudaSobra(d,n))/100;
     }
     // Con interés el pago re-ancló la deuda: lo que bajó se mide en saldo, no en `value`.
-    const conPlazo=!!debtPlazo(u.antes)&&d.months!=null&&debtTieneInteres(d), conInteres=conPlazo||debtInteres(u.antes)>0&&debtInteres(d)>0;
+    const conInteres=debtInteres(u.antes)>0&&debtInteres(d)>0;
     if(conInteres) devuelto=+(debtBalance(u.antes)-debtBalance(u.despues)).toFixed(2);
     const intacta=JSON.stringify(d)===JSON.stringify(u.despues);
     if(conInteres&&!intacta){
-      const saldo=debtBalance(d)+Math.max(0,devuelto);
-      nd=conPlazo?debtPlazoCambia("balloon" in u.antes&&!("balloon" in d)&&!("balloon" in u.despues)?Object.assign({},d,{balloon:u.antes.balloon}):d,saldo,debtLeft(u.antes)):debtReancla(d,saldo);
+      nd=debtReancla(d,debtBalance(d)+Math.max(0,devuelto));
       if(nd.settledAt&&!u.antes.settledAt&&nd.value>0.005) delete nd.settledAt;
     }else if(intacta&&(conInteres||vjCents(devuelto)===vjCents(u.antes.value)-vjCents(u.despues.value))) nd=pagoCopia(u.antes);
     else{

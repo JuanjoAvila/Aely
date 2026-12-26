@@ -7721,6 +7721,13 @@ function convivenciaActivar(s, cfg){
   // Si ya la prevé Plan, la previsión sigue al importe nuevo.
   return convivenciaFlujo(out)?convivenciaPrever(out, convivenciaFlujo(out).to):out;
 }
+// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra salvo la previsión de Plan
+// (es lo que se espera que entre, y ya no va a entrar).
+function convivenciaTerminar(s, hasta){
+  if(!s||!s.convivencia||!CONV_DIA_RE.test(String(hasta||""))) return s;
+  const out=Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  return convivenciaQuitarPrevision(out);
+}
 /* LA APORTACIÓN EN PLAN: una entrada mensual `{kind:"income", hogar:true}` para que el saldo previsto
    del banco cuente con ella. `hogar:true` la saca de lo que es tuyo: no es candidata a nómina ni abre
    Mi ciclo (`nominaFlowsOf`), no suma al margen de la nómina, y solo la acredita una fila de
@@ -9231,14 +9238,7 @@ function patchDebtFields(set, id, patch){
       const am=debtAmort(n),paid=debtCuotasDesdeAncla(n);
       if(n.months==null&&d.value!=null&&(debtInteres(d)>0||debtInteres(n)>0)){
         const mueve=["monthly","amort"].some(function(k){ return Math.round((Number(n[k])||0)*100)!==Math.round((Number(d[k])||0)*100); });
-        if((d.settledAt||d.archivedAt)&&!(debtBalance(d)>0.005)) return mueve?d:n; // cerrada: su pasado no se toca (`debtEditResult`)
         return mueve||(n.day||null)!==(d.day||null)?debtReancla(n,debtBalance(d)):n;
-      }
-      // Con plazo y sus intereses, igual: el pendiente se queda y el plazo sale del cuadro.
-      if(debtPlazo(d)&&!debtBajadaPropia(n)){
-        const mueve=Math.round((Number(n.monthly)||0)*100)!==Math.round(Number(d.monthly)*100)||(n.day||null)!==(d.day||null);
-        if(!mueve) return Object.assign(n,{amort:d.amort});
-        if(n.monthly>0) return debtPlazoCambia(n,debtBalance(d),debtLeft(d));
       }
       if(Math.round(am*100)!==Math.round(debtAmort(d)*100)&&d.value!=null&&am>0){
         const bal=+debtBalance(d).toFixed(2);

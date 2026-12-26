@@ -1,46 +1,5 @@
 [
  {
-  "v": "4.26.388",
-  "d": "2026-12-26",
-  "t": {
-   "es": "Los préstamos con plazo, como en tu banco",
-   "en": "Loans with a term, just like your bank",
-   "ca": "Els préstecs amb termini, com al teu banc"
-  },
-  "items": {
-   "es": [
-    "En un préstamo con plazo e interés, lo que te queda por pagar baja igual que en el cuadro de tu banco.",
-    "Si una deuda tiene interés y no tiene plazo, Fuvy te pregunta una vez cuánto te falta según tu banco. Si eliges «Ahora no», no cambia nada.",
-    "Al añadir una deuda ya puedes poner su interés."
-   ],
-   "en": [
-    "On a loan with a term and interest, what you still owe goes down just as in your bank's schedule.",
-    "If a debt has interest and no term, Fuvy asks you once how much you still owe according to your bank. If you choose “Not now”, nothing changes.",
-    "When you add a debt you can now enter its interest rate."
-   ],
-   "ca": [
-    "En un préstec amb termini i interès, el que et queda per pagar baixa igual que al quadre del teu banc.",
-    "Si un deute té interès i no té termini, Fuvy et pregunta una vegada quant et falta segons el teu banc. Si tries «Ara no», no canvia res.",
-    "En afegir un deute ja pots posar-hi l'interès."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Plan, abre un préstamo con plazo e interés. BIEN: el pendiente es el del cuadro de tu banco. MAL: es otra cifra, aunque la cuota, el plazo y el interés estén bien puestos.",
-    "En Plan, abre una deuda con interés y sin plazo y escribe el pendiente que dice tu banco. BIEN: se queda esa cifra y no vuelve a preguntar. MAL: sale otra cifra o vuelve a preguntar."
-   ],
-   "en": [
-    "In Plan, open a loan with a term and interest. RIGHT: the balance is the one in your bank's schedule. WRONG: it is a different figure even though the payment, term and interest are right.",
-    "In Plan, open a debt with interest and no term and enter the balance your bank shows. RIGHT: that figure stays and it does not ask again. WRONG: a different figure shows or it asks again."
-   ],
-   "ca": [
-    "A Pla, obre un préstec amb termini i interès. BÉ: el pendent és el del quadre del teu banc. MALAMENT: és una altra xifra, encara que la quota, el termini i l'interès estiguin ben posats.",
-    "A Pla, obre un deute amb interès i sense termini i escriu el pendent que diu el teu banc. BÉ: es queda aquesta xifra i no torna a preguntar. MALAMENT: surt una altra xifra o torna a preguntar."
-   ]
-  }
- },
- {
   "v": "4.26.387",
   "d": "2026-12-26",
   "t": {
