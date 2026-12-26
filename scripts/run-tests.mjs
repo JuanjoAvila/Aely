@@ -323,6 +323,7 @@ const steps = [
   ["deuda-interes", ["node", "tests/deuda-interes.test.mjs"]],
   ["deuda-ultima-cuota-mes", ["node", "tests/deuda-ultima-cuota-mes.test.mjs"]],
   ["deuda-medio-corregir", ["node", "tests/deuda-medio-corregir.test.mjs"]],
+  ["importe-tecleado", ["node", "tests/importe-tecleado.test.mjs"]],
   ["deuda-saldo-banco", ["node", "tests/deuda-saldo-banco.test.mjs"]],
   ["deuda-alta-interes", ["node", "tests/deuda-alta-interes.test.mjs"]],
   ["presupuesto-deudas-servidor", ["node", "tests/presupuesto-deudas-servidor.test.mjs"]],

@@ -1340,6 +1340,18 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
+/* Un importe que se guarda según se teclea. El texto es de quien escribe: con el número guardado dentro del campo se
+   perdía la coma a media cifra («12,50» acababa en 1250). Si no se lee bien, se queda lo que había y se dice. */
+function CampoEuros({value,onValue,placeholder}){
+  const [txt,setTxt]=useState(null), antes=useRef(null), mal=importeMalEscrito(txt);
+  return React.createElement("div",{style:{textAlign:"right"}},
+    React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:placeholder,"aria-invalid":mal,
+      value:txt!=null?txt:value==null?"":ahorroEditable(+value),
+      onFocus:function(){ antes.current=value==null?null:value; },
+      onChange:function(e){ const v=e.target.value; setTxt(v); onValue(importeMalEscrito(v)?antes.current:importeLeido(v)); },
+      onBlur:function(){ if(!mal) setTxt(null); }}),
+    mal&&React.createElement("div",{className:"hint",role:"alert"},t("g_invalid")));
+}
 /* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
    cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
    total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
@@ -1386,7 +1398,7 @@ function InvestmentRewards({state,set,ent}){
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:trAcc.monthlyInvest!=null?trAcc.monthlyInvest:"",onChange:function(e){ setTr({monthlyInvest:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:trAcc.monthlyInvest,onValue:function(v){ setTr({monthlyInvest:v}); }})),
     (trAcc.monthlyInvest>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_plan_hint",{x:eur0(trAcc.monthlyInvest),inv:invName})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_interest")),
@@ -1394,13 +1406,13 @@ function InvestmentRewards({state,set,ent}){
     (trAcc.interestApr>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_interest_hint",{p:trAcc.interestApr})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_month_ru")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(ruAuto),value:trAcc.roundupManual!=null?trAcc.roundupManual:"",onChange:function(e){ setTr({roundupManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(ruAuto),value:trAcc.roundupManual,onValue:function(v){ setTr({roundupManual:v}); }})),
     trAcc.saveback && React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_month_sb")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(sbAuto),value:trAcc.savebackManual!=null?trAcc.savebackManual:"",onChange:function(e){ setTr({savebackManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(sbAuto),value:trAcc.savebackManual,onValue:function(v){ setTr({savebackManual:v}); }})),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_total")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:tot||null,onValue:function(v){ setTot(v||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
     React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
@@ -1449,24 +1461,26 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const d=brokerDrag.drag;
     return "v4-mov"+(d&&d.from===id?" dragging":"")+(d&&d.to===id&&d.from!==id?" drag-over":"");
   };
-  const start=()=>{ const d={}; state.investments.forEach(i=>d[i.id]={value:i.value,cost:i.cost}); setDraft(d); setEditing(true); };
+  // `v0`/`c0`: lo que se pintó al abrir. Lo que no se toca no se relee, y se queda con todos sus decimales.
+  const start=()=>{ const d={},tx=function(n){ return n==null?"":ahorroEditable(+n); };
+    state.investments.forEach(i=>d[i.id]={value:tx(i.value),v0:tx(i.value),cost:tx(i.cost),c0:tx(i.cost)}); setDraft(d); setEditing(true); };
   const cancel=()=>{ setEditing(false); setShowCost(false); };
   const save=()=>{
+    const escrito=(raw,de)=>raw==null||raw===de||!String(raw).trim()?null:raw;
+    if(state.investments.some(function(i){ const dd=draft[i.id]||{}; return importeMalEscrito(escrito(dd.value,dd.v0))||showCost&&importeMalEscrito(escrito(dd.cost,dd.c0)); })){
+      if(showToast) showToast("⚠ "+t("g_invalid")); return false; }
     const editedAt=new Date().toISOString();
     set(s=>Object.assign({},s,{investments:s.investments.map(i=>{
       const dd=draft[i.id]||{};
-      const value=(dd.value!=null&&dd.value!=="")?(parseFloat(String(dd.value).replace(',','.'))||0):i.value;
-      const cost=(showCost&&dd.cost!=null&&dd.cost!=="")?(parseFloat(String(dd.cost).replace(',','.'))||i.cost):i.cost;
+      const nv=importeLeido(escrito(dd.value,dd.v0)), nc=showCost?importeLeido(escrito(dd.cost,dd.c0)):null;
+      const value=nv==null?i.value:nv, cost=nc==null?i.cost:nc;
       const patch={value:value,cost:cost};
       if(value!==i.value || cost!==i.cost) patch.manualUpdatedAt=editedAt;
       // Al editar el coste, anclamos el € contable al tipo de hoy (no se recalcula al cambiar FX).
-      if(showCost&&dd.cost!=null&&dd.cost!==""){
-        const newCost=parseFloat(String(dd.cost).replace(',','.'));
-        if(isFinite(newCost)&&newCost!==i.cost) patch.costEur=toEurAmt(newCost, i.cur||"EUR", s);
-      }
+      if(cost!==i.cost) patch.costEur=toEurAmt(cost, i.cur||"EUR", s);
       return Object.assign({},i,patch);
     })}));
-    setEditing(false); setShowCost(false);
+    setEditing(false); setShowCost(false); return true;
   };
   const setF=(id,field,v)=> setDraft(d=>Object.assign({},d,{[id]:Object.assign({},d[id],{[field]:v})}));
   // Borrar una posición del todo (duplicados de un import, valores liquidados…). Antes NO se
@@ -1632,11 +1646,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     return function(){ cancelAnimationFrame(id); };
   },[!!manualAdd]);
   const setManualField=function(k,v){ setManualAdd(function(x){ return Object.assign({},x,{[k]:v}); }); };
-  const manualValue=manualAdd&&parseFloat(String(manualAdd.value).replace(',','.'));
-  const manualCostRaw=manualAdd?String(manualAdd.cost).trim():"";
-  const manualCost=manualCostRaw===""?null:parseFloat(manualCostRaw.replace(',','.'));
-  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&isFinite(manualValue)&&manualValue>=0
-    && (manualCost===null||(isFinite(manualCost)&&manualCost>=0)));
+  const manualValue=manualAdd&&importeLeido(manualAdd.value), manualCost=manualAdd&&importeLeido(manualAdd.cost);
+  const manualMal=!!manualAdd&&(importeMalEscrito(manualAdd.value)||importeMalEscrito(manualAdd.cost));
+  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&manualValue!=null&&!manualMal);
   const saveManualAdd=function(){
     if(!manualReady) return;
     const now=new Date().toISOString();
@@ -1666,7 +1678,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     setBrokerOpen(function(o){ return Object.assign({},o,{[gid]:true}); });
   };
   const cancelBrokerEdit=function(){ cancel(); setEditBroker(null); };
-  const saveBrokerEdit=function(){ save(); setEditBroker(null); };
+  const saveBrokerEdit=function(){ if(save()) setEditBroker(null); };
 
   if(fullMode){
     const lastTime=lastPriceMs?new Date(lastPriceMs).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}):t("iv_never");
@@ -1728,6 +1740,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-value",value:manualAdd.value,onChange:function(e){ setManualField("value",e.target.value); }})),
           React.createElement("label",{className:"v4-field-label"},t("iv_cost_field"),
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-cost",value:manualAdd.cost,onChange:function(e){ setManualField("cost",e.target.value); }}))),
+        manualMal&&React.createElement("div",{className:"hint",role:"alert",style:{marginTop:8}},t("g_invalid")),
         React.createElement("div",{className:"curtoggle",style:{marginTop:12},"aria-label":t("iv_currency")},
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="EUR"?" on":""),"aria-pressed":manualAdd.cur==="EUR",onClick:function(){ setManualField("cur","EUR"); }},"€"),
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="USD"?" on":""),"aria-pressed":manualAdd.cur==="USD",onClick:function(){ setManualField("cur","USD"); }},"$")),
@@ -1819,14 +1832,11 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
      escribe lo que vale hoy. Vender una parte, borrar o tocar lo invertido siguen en «Ver todo»,
      en la ficha de cada bróker. */
   const pedirValor=function(it){
-    askText({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
+    askImporte({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
       value:it.value==null?"":Number(it.value).toLocaleString(loc(),{useGrouping:false,maximumFractionDigits:2}) })
-      .then(function(raw){
-        if(raw==null) return;   // null = canceló
-        // «1.350,50» es mil trescientos: con coma decimal, los puntos son de miles.
-        const txt=String(raw).replace(/\s/g,""), v=parseFloat(txt.indexOf(",")>=0?txt.replace(/\./g,"").replace(",","."):txt);
-        if(!isFinite(v)||v<0){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
-        const value=+v.toFixed(2);
+      .then(function(value){
+        if(value==null) return;   // null = canceló
+        if(!(value>=0)){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
         set(function(s){
           const cur=(s.investments||[]).find(function(i){ return i.id===it.id; });
           if(!cur||cur.value===value) return s;
