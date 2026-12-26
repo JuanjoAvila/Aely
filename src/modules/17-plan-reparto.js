@@ -71,7 +71,7 @@ function repCuotaPropia(state, d, y, m, today){
 const _repSinEnlazarMemo=new WeakMap();
 function repCuotasSinEnlazar(state){
   const exps=(state&&state.expenses)||[];
-  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias,state&&state.cuotaMano];
+  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias];
   const hit=_repSinEnlazarMemo.get(exps);
   if(hit&&hit.k.every(function(x,i){ return x===k[i]; })) return hit.m;
   const m=new Map();
@@ -104,7 +104,7 @@ function reservaDeudasPeriodo(state, P){
 }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
-function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs, relojMs){
+function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   if(!repHayInterruptor(state)) return {euros:0};
   /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
      presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
@@ -114,8 +114,7 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs, relojMs
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  // `relojMs` es el del toque: el informe pedido el 31 a las 23:59 se dibuja ya en enero y sigue siendo el mes en curso.
-  if(P.endMs<=(relojMs!=null?relojMs:Date.now())) return {euros:0};
+  if(P.endMs<=Date.now()) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
   return {euros:r.total>0?r.total/100:0};
 }
@@ -214,8 +213,6 @@ function planReparto(state, o){
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)) nominaAntes=true;
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
-    // El dividendo que TR reinvierte solo ni entra ni se aporta: es la misma cantidad de ida y vuelta (22/12/2026).
-    if(dividendoReinvertido(e,state)) return;
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
@@ -261,7 +258,7 @@ function planReparto(state, o){
   /* `o.unMes`: solo los cargos de UN mes, para el límite sugerido. Con la nómina retrasada, o con el recibo del ciclo siguiente ya
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
-  let recC=0, recQ=0, nRec=0;
+  let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
@@ -273,7 +270,7 @@ function planReparto(state, o){
     });
   });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
-  let deuC=0, deuQ=0; const deudas=[];
+  let deuC=0, deuQ=0, nDeu=0; const deudas=[];
   repMesesDeCargos(P).forEach(function(mm){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
@@ -282,6 +279,7 @@ function planReparto(state, o){
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
+      nDeu++;
       /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
          del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
          195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
@@ -292,6 +290,7 @@ function planReparto(state, o){
          de 80 el reparto restaba 40 € que no han salido (bug 1, 21/12/2026). Con «Lo descuento», `pagadoC` ya es
          la cuota entera. */
       deuC+=pagada?pagadoC:todo;
+      if(pagada) nCuotasPag++;
       deuQ+=faltaC;
       const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
         parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
@@ -383,7 +382,7 @@ function planReparto(state, o){
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
-    nRec:nRec,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:deudas.length,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+    nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
 }
 
 /* LO QUE SE COBRA UN MES CORRIENTE, en céntimos, o null si el histórico no permite saberlo: mejor no proponer un límite que

@@ -35,8 +35,7 @@ function medir(page) {
     if (dx.budget !== 1717) falta.push("budget=" + dx.budget); if (dx.monthStartNet !== 2828) falta.push("monthStartNet=" + dx.monthStartNet);
     let local = {}, exp = null; try { local = JSON.parse(localStorage.getItem("micartera_v3") || "{}"); exp = JSON.parse(localStorage.getItem("micartera_v3_exp") || "null"); } catch (e) {}
     const gastos = Array.isArray(exp) ? exp : exp && Array.isArray(exp.expenses) ? exp.expenses : local.expenses || [];
-    // El número suelto, no dentro de otro: «4321» salía también en una hora guardada (1798043214000), según el segundo en que arrancaba (24/12/2026).
-    return { xLeFalta: falta, xDeInvitada: ["MiaInvitada", "GASTO-INVITADA", "4321", "987654"].filter((m) => new RegExp("(?<!\\d)" + m + "(?!\\d)").test(tx)),
+    return { xLeFalta: falta, xDeInvitada: ["MiaInvitada", "GASTO-INVITADA", "4321", "987654"].filter((m) => tx.includes(m)),
       gastosEnX: (window.__e2eCloudRows.expenses || []).filter((r) => r.user_id === X).map((r) => r.comercio + ":" + r.importe),
       xCiclo: (dx.settings || {}).budgetCycle, localCiclo: (local.settings || {}).budgetCycle, localSinBase: !!local._sinBase,
       localCuentas: (local.accounts || []).map((a) => a.name), localGastos: gastos.map((e) => e.merchant + ":" + e.amount) };

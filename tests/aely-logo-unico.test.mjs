@@ -21,7 +21,7 @@ import { LADO_CARGA, MAESTRO, SHELL, delHtml, lejos, maestro, puntos, trozos } f
 import { createLogicSandbox, extractPureLogicSource } from "../scripts/load-pure-logic.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
-const MOD = "src/modules/", UI = MOD + "02-ui-shared.js", INFORME = "src/lazy/informe.js";
+const MOD = "src/modules/", UI = MOD + "02-ui-shared.js";
 const leidos = new Map();
 const disco = (f) => {
   if (!leidos.has(f)) leidos.set(f, existsSync(join(raiz, f)) ? readFileSync(join(raiz, f)) : null);
@@ -33,7 +33,7 @@ const memoria = new Map(), una = (clave, fn) => { if (!memoria.has(clave)) memor
 
 /* La app de verdad con un trazo inventado en `#mc-load`: quien lleve una copia propia no lo pinta. */
 const MARCA = { d: "M1 2h3v4z", viewBox: "0 0 5 8" };
-function pintado(ui, informe) {
+function pintado(ui) {
   const js = JSON.parse(disco("src/build-order.json")).map((f) => (f === "02-ui-shared.js" ? ui : texto(disco, MOD + f)).replace(/\n?$/, "\n")).join("");
   const partes = texto(disco, SHELL).split("<!--MC_APP_SCRIPT-->"), rellenos = [], letras = [], avisos = [];
   const g = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }), fillText: (s) => letras.push(String(s)), fill: (p) => { if (p) rellenos.push(p.d); } },
@@ -46,7 +46,6 @@ function pintado(ui, informe) {
       createElement: (que) => que === "canvas" ? { getContext: () => g, toBlob() {} } : base.document.createElement() },
   });
   vm.runInNewContext(extractPureLogicSource(partes[0] + js.trimEnd() + partes[1]), ctx);
-  vm.runInContext(informe, ctx);
   const logo = vm.runInContext("I.logo({width:40})", ctx);
   ctx.shareMonthReport({ budget: 0, settings: {}, accounts: [], expenses: [] }, { netWorth: 0 }, (m) => avisos.push(m));
   return { logo, rellenos, letras, avisos };
@@ -71,13 +70,12 @@ function revisa(lee) {
   exige(subs.length < 2 || giro(subs[0]) === -giro(subs[1]), "shell.html: el ojo gira como el cuerpo y sale tapado");
 
   // 2. La app: nadie lleva su propia copia.
-  const { logo, rellenos, letras, avisos } = una(texto(lee, UI) + texto(lee, INFORME), () => pintado(texto(lee, UI), texto(lee, INFORME)));
+  const { logo, rellenos, letras, avisos } = una(texto(lee, UI), () => pintado(texto(lee, UI)));
   exige(logo.que === "svg" && logo.p.viewBox === MARCA.viewBox && logo.p.width === 40 && logo.hijos.length === 1 && logo.hijos[0].p.d === MARCA.d,
     "I.logo no pinta el trazo de `#mc-load`: volvería a haber dos logos");
   exige(!avisos.length && rellenos.length === 1 && rellenos[0] === MARCA.d, "el informe mensual no lleva la ardilla de `#mc-load`");
   exige(letras[0] === "Fuvy" && !letras.some((s) => s.includes("💼")), "la cabecera del informe no es la ardilla y el nombre");
   for (const f of readdirSync(join(raiz, MOD))) exige(!texto(lee, MOD + f).includes(web.d.slice(0, 40)), `${f} lleva una copia del trazo`);
-  exige(!texto(lee, INFORME).includes(web.d.slice(0, 40)), "informe.js lleva una copia del trazo");
 
   // 3. Y en la carga mide lo del encargo.
   const css = shell.match(/\.mcl-tapa \.ard\{[^}]*width:(\d+)px;height:(\d+)px;/);
@@ -102,8 +100,8 @@ for (const [nombre, lee, re] of [
   ["el ojo sale tapado", cambia(SHELL, trazo, trazo.replace(ojo, alReves)), /shell\.html: el ojo gira/],
   ["la carga cambia de tamaño", cambia(SHELL, "width:116px;height:116px;", "width:120px;height:120px;"), /ya no mide 116/],
   ["I.logo con su propio dibujo", cambia(UI, 'React.createElement("path",{d:ARDILLA.d})', `React.createElement("path",{d:"${trazo}"})`), /^I\.logo/],
-  ["el informe vuelve al maletín", cambia(INFORME, 'g.fillText("Fuvy", xNombre, 70)', 'g.fillText("💼 Fuvy", 72, 70)'), /cabecera del informe/],
-  ["el informe sin ardilla", cambia(INFORME, "g.fill(new Path2D(ARDILLA.d));", ""), /el informe mensual no lleva/],
+  ["el informe vuelve al maletín", cambia(UI, 'g.fillText("Fuvy", xNombre, 70)', 'g.fillText("💼 Fuvy", 72, 70)'), /cabecera del informe/],
+  ["el informe sin ardilla", cambia(UI, "g.fill(new Path2D(ARDILLA.d));", ""), /el informe mensual no lleva/],
 ]) {
   const f = revisa(lee); assert.ok(f.some((x) => re.test(x)), `el mutante «${nombre}» pasa sin que nadie lo vea: ${JSON.stringify(f)}`);
   console.log(`  \u2713 mutante cazado: ${nombre}`);
