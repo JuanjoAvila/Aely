@@ -100,11 +100,12 @@ function mergeGoalsThreeWay(base,local,remote,c){
       /* El otro escribió encima de lo que aquí ya estaba confirmado (lo leyó o va en su cadena), así que las dos escrituras salen de la misma
          cifra y se sabe cuánto puso cada uno: valen las dos. Mandando la nube se tiraba lo de aquí justo por no haber tirado lo suyo
          (26/12/2026). Si la suya ya lleva algo de aquí se contaría dos veces, y dos totales no se pueden sumar: ahí sigue mandando la nube,
-         con su copia. La marca es la de aquí puesta sobre la suya, sin su cadena: lo de antes ya no es de lo que parte. */
+         con su copia. Recién leído, sin cadena, solo dos sumas: un total ya junto choca luego con el de un tercer móvil y se perdía
+         todo en vez de una suma. La marca es la de aquí puesta sobre la suya, sin su cadena: lo de antes ya no es de lo que parte. */
       const lm=left.g.marca||{}, rm=right.g.marca||{}, aR=rm.a||[], suyas=a.slice(a.indexOf(idB)+1).concat(lm.id);
       const lleva=suyas.some(x=>x===idR||x===rm.de||aR.includes(x)||(rm.n||[]).some(y=>y[0]===x));
       const fija=m=>{ const l=m.a||[], i=m.f?l.indexOf(m.f[0]):0; return m.m==="="||!!m.f&&(i<0||i>l.indexOf(idB)); };
-      if(c.alDia&&lw&&rw&&idB&&(rm.de===idB||aR.includes(idB))&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
+      if(c.alDia&&lw&&rw&&idB&&(aR.includes(idB)||rm.de===idB&&!fija(lm)&&!fija(rm))&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
         suyo=goalSyncNum(sl+sr-goalSyncSuyo(old.g,ab)); g.marca=Object.assign({},lm,{s:suyo,de:idR}); delete g.marca.a;
       }
       if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");

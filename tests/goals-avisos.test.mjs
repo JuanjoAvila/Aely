@@ -57,8 +57,8 @@ const MUT = [
   ["&&!(c.crudas||{})[id];", ";"],
   ["alDia:alDia,crudas:leida.crudas,", "alDia:alDia,"],
   // Las dos escrituras que salen de la misma cifra valen las dos: no juntarlas, contar dos veces lo que ya va dentro, y sumar dos totales.
-  ["if(c.alDia&&lw&&rw&&idB&&(rm", "if(false&&(rm"],
-  ["&&(rm.de===idB||aR.includes(idB))&&", "&&"],
+  ["if(c.alDia&&lw&&rw&&idB&&(aR", "if(false&&(aR"],
+  ["&&(aR.includes(idB)||rm.de===idB&&!fija(lm)&&!fija(rm))&&", "&&"],
   ["&&!lleva&&", "&&"],
   ["&&!(fija(lm)&&fija(rm))", ""],
   ["return m.m===\"=\"||!!m.f&&(i<0||i>l.indexOf(idB));", "return m.m===\"=\";"],
@@ -68,8 +68,9 @@ const MUT = [
   ["const callado=!junto&&", "const callado="],
   // Sin sesión se escribe sobre lo confirmado al salir.
   ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
-  // Y si el otro lo escribió recién leído, sin cadena, también se juntan.
-  ["(rm.de===idB||aR", "(aR"],
+  // Y si el otro lo escribió recién leído, sin cadena, también se juntan, pero solo dos sumas.
+  ["||rm.de===idB&&!fija(lm)&&!fija(rm))", ")"],
+  ["||rm.de===idB&&!fija(lm)&&!fija(rm))", "||rm.de===idB)"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -456,15 +457,10 @@ for (const sinB of [true, false]) test("sin sesión, el aporte que ya estaba en 
   A.suma("v", 50); await va(A); await va(B); assert.equal(v(sv).saved, 200);
   sale(A); if (sinB) sale(B);
   A.suma("v", 20); pon(B, 300); await (sinB ? entra(B) : va(B)); await entra(A); await asienta(sv, [A, B]);
-  // 300 puestos y 20 sumados, los dos sobre los mismos 200. Antes había que sumar los 20 desde la copia para llegar a esta cifra.
-  assert.equal(v(sv).saved, 320); assert.deepEqual(A.copias("v"), []); await quieto(sv, [A, B]);
-  // Dos totales no se juntan: queda la copia, y tampoco ahí se ofrece lo que ya estaba.
-  sale(A); if (sinB) sale(B);
-  pon(A, 330); A.suma("v", 7); pon(B, 400); await (sinB ? entra(B) : va(B)); await entra(A); await asienta(sv, [A, B]);
-  assert.equal(v(sv).saved, 400);
-  const k = A.copias("v").filter((x) => x.n); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [7], "los 50 y los 20 ya estaban"); assert.equal(k[0].duda, undefined);
+  assert.equal(v(sv).saved, 300);
+  const k = A.copias("v"); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [20], "los 50 ya estaban"); assert.equal(k[0].duda, undefined);
   A.recupera("v", k[0]); await A.sube(); await asienta(sv, [A, B]);
-  assert.equal(v(sv).saved, 407); await quieto(sv, [A, B]);
+  assert.equal(v(sv).saved, 320); await quieto(sv, [A, B]);
 });
 
 /* LA SUBIDA DE ESTE MÓVIL QUE LLEGÓ SIN RESPUESTA (26/12/2026). Al leerla entre dos al día pasaba por cosa de otro y tiraba lo escrito aquí
