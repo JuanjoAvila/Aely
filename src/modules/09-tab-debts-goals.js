@@ -161,8 +161,11 @@ function debtEditResult(d,form){
   // Cambiar lo que baja re-ancla `value` (si no, el saldo de hoy cambiaría hacia atrás: value − amort×pagadas).
   // Con interés, antes o después, también el tipo: el pendiente que se ve no salta al ponerlo ni al quitarlo.
   const conInteres=next.months==null&&(debtInteres(d)>0||debtInteres(next)>0);
-  if(aprChanged&&conInteres) Object.assign(next,debtReancla(next,balance));
-  if(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged){
+  /* Cerrada y sigue a 0: re-anclarla borraba su pasado de la gráfica. La cuota contaría hacia atrás: no se toca. */
+  const cerrada=conInteres&&!!(d.settledAt||d.archivedAt)&&!(oldBalance>0.005)&&!(balance>0.005);
+  if(cerrada&&(quotaChanged||amortChanged)) return {error:"db_finished_edit_hint"};
+  if(aprChanged&&conInteres&&!cerrada) Object.assign(next,debtReancla(next,balance));
+  if(!cerrada&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)){
     const am=debtAmort(next),paid=debtCuotasDesdeAncla(next);
     // Plazo y cuota deben cancelar el pendiente: ni cuotas a cero ni principal sin pagar.
     // La última fracción es válida; amort y pago final mantienen su contrato original.
@@ -767,7 +770,8 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
     const apr=planEditNumber(form.apr,true);
     if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
-    if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
+    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+    if(months>0 && m<=0) m=+(apr>0?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto

@@ -40,10 +40,15 @@ test("coma o punto; 0 es sin intereses; lo que no es un número avisa y no guard
   for(const s of [",","-3","3%","abc","1e2"]){ const r=crea({apr:s}); assert.equal(r.d,undefined,s); assert.deepEqual(r.avisos,[vm.runInContext("t(\"plan_edit_invalid\")",c)]); }
 });
 test("con plazo guarda el tipo y ninguna otra cosa cambia",()=>{
-  for(const x of [{},{paid:"6"},{monthly:""},{balloon:"20000",down:"5000"}]){
+  for(const x of [{},{paid:"6"},{balloon:"20000",down:"5000"}]){
     const a=crea({months:"300",...x}).d,b=crea({months:"300",apr:"3",...x}).d;
     assert.deepEqual(sinId(b),{...sinId(a),apr:3}); assert.equal(c.debtBalance(b),c.debtBalance(a)); assert.equal(ene.debtBalance(b),ene.debtBalance(a));
   }
+});
+test("con plazo e interés y sin escribir la cuota, sale la del banco; al 0 %, la de siempre",()=>{
+  for(const apr of [undefined,"0"]) assert.equal(crea({months:"300",monthly:"",apr}).d.monthly,400);
+  const d=crea({months:"300",monthly:"",apr:"3"}).d; assert.equal(d.monthly,569.05); assert.equal(d.amort,400,"el saldo sigue la lineal");
+  const g=crea({months:"48",monthly:"",value:"18000",balloon:"5000",apr:"6"}).d,r=0.005,z=Math.pow(1+r,-48); assert.ok(Math.abs(g.monthly*(1-z)/r+5000*z-18000)<0.3);
 });
 console.log("deuda-alta-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);
