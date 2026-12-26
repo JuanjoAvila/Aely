@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/sw-red-cortada.spec.mjs -g portadas.pisadas,.sigue --repeat-each=8", "e2e/sw-red-cortada.spec.mjs -g cae.tras.bajar.la.portada.nueva --repeat-each=8", "e2e/sw-red-cortada.spec.mjs"]}
