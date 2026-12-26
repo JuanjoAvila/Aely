@@ -1372,7 +1372,7 @@ function debtBajadaPropia(d){
    algún dato no es el del banco y se queda la lineal. → {r tipo del mes, ultima cuota en euros} o null.
    En forma cerrada, sin recorrer los meses: la gráfica lo pide por cada día. */
 function debtPlazo(d){
-  if(!d||!(d.months>=1)||!(Number(d.monthly)>0)||!debtTieneInteres(d)||debtBajadaPropia(d)) return null;
+  if(!d||d.settledAt||d.archivedAt||!(d.months>=1)||!(Number(d.monthly)>0)||!debtTieneInteres(d)||debtBajadaPropia(d)) return null;
   const v=Number(d.value)||0, q=Number(d.monthly), r=debtAprNum(d)/1200, es=function(x){ return x!=null&&Math.round(x*100)===Math.round(v*100); };
   /* `value` tiene que ser lo que se pidió o el origen que dejó un cuadro (`cuadro`). La versión anterior guardaba al corregir
      el saldo «saldo + bajada × pagadas»: tomado por el origen, 20.000 escritos a mano pasaban solos a 20.491 al actualizar. */
@@ -1400,7 +1400,7 @@ function debtPlazoDesde(x, saldo, meses){
   const g=Math.pow(1+r,k), v=+((saldo+q*(g-1)/r)/g).toFixed(4), n=Object.assign({},x,{months:k+quedan,value:v});
   if(c&&quedan>1&&Math.abs(v-(Number(x.original)||0))<=0.01&&debtCuotaVale(v,q,r,n.months-1,fin)&&
     Math.round(q*100)>Math.ceil(debtCuotaExacta(v,r,n.months,fin)*100)) n.months--;
-  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=v; delete n.restoDe;
+  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=v; delete n.restoDe; delete n.settledAt; delete n.archivedAt;
   return debtPlazo(n)?n:null;
 }
 /* Lo mismo sin rendirse: si con ese saldo ya no hay cuadro (la cuota no cubre los intereses, o se debe menos que el
