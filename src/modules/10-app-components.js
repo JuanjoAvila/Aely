@@ -480,8 +480,10 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // Candado compartido con el banner de Cartera: dos toques no gastan el permiso dos veces
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
-    if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(bancoAbriendoTxt(name));
+    if(!cloud.enabled()||!uid){ setFicha(""); pideEntrar(); return; }
+    // La ficha se cierra al salir, no al tocar: si los pasos tardan en llegar, cerrarla cuenta como irse a otra pantalla.
+    bancoSale(name,function(){
+    setFicha(""); setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -508,6 +510,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
            lo enseña la próxima vez, con el banco y el mensaje real de Enable Banking. */
         try{ cloud.logEvent("error","bankConnect "+name+": "+msg.slice(0,180)); }catch(_){}
       });
+    });
   };
   // Issues de la última sync: pinta rojo aunque bank_links.status siga en «active»
   // (regresión 4.12.0.18: «marca 1 falla y en Mis bancos todos salen verdes»).
@@ -620,7 +623,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(st.soon) return React.createElement("span",{className:"warn"}, bkCaduca(st.dias));
     return React.createElement("span",{className:"nw"}, st.at?bkHace(st.at):t("bank_neversync"));
   };
-  const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); setFicha(""); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
+  const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
   /* Las conexiones a las que él ya quitó todas sus cuentas en Cartera no son bancos activos
      (`bankLinkSinCuentas`, 1/12/2026): salen abajo, aparte, con su botón para quitar la conexión. */
   const activos=(links||[]).filter(function(l){ return !bankLinkSinCuentas(state,l); });

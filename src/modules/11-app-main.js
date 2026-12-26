@@ -2749,6 +2749,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
+    bancoSale(aspsp,function(){
     showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
@@ -2757,6 +2758,7 @@ function App(){
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         falloBanco("⚠ "+t("bank_error"),e);
       });
+    });
   };
   // El botón del aviso de Trade Republic: directo a la entrada que falta, sin buscarla en Ajustes.
   const conectaTr=function(cual){

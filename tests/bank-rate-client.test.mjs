@@ -29,7 +29,7 @@ async function flow(kind, lang, error, extra = {}, banco = "Fixture Bank") {
     syncCloudExpenses: async () => {}, SYNC_SIN_NUBE: {}, obAckLoad: () => ({}), navigator: { onLine: true },
     window: { dispatchEvent() {} }, CustomEvent: function () {},
     showToast: x => messages.push(x), avisoSync: { current: null }, avisaSync: (opts, x) => opts?.collect ? opts.collect.push(x) : messages.push(x),
-    t, bancoAbriendoTxt: Function("t", "entFromAspsp", abriendo + ";return bancoAbriendoTxt;")(t, n => /trade/i.test(n) ? "trade_republic" : ""), bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
+    t, bancoAbriendoTxt: Function("t", "entFromAspsp", abriendo + ";return bancoAbriendoTxt;")(t, n => /trade/i.test(n) ? "trade_republic" : ""), bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, setFicha() {}, bancoSale: (b, abre) => abre(), set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
   const name = kind === "panel" ? "connect" : kind === "reconnect" ? "reconnectBank" : "runBankSync";
   const body = kind === "panel" ? connect : kind === "reconnect" ? reconnect : sync;
   const fn = Function(...Object.keys(env), body + ";return " + name + ";")(...Object.values(env));

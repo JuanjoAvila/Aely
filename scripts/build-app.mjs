@@ -147,6 +147,10 @@ console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)}
 const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);
 console.log(`  · public/brokers.js (${(brokers.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Los pasos para conectar CaixaBank desde un móvil (26/12/2026). La puerta sigue en 08 (`bancoSale`). */
+const bancoPasos = fs.readFileSync(path.join(root, "src", "lazy", "banco-pasos.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "banco-pasos.js"), bancoPasos);
+console.log(`  · public/banco-pasos.js (${(bancoPasos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La hoja de añadir y editar un recibo por pasos (25/12/2026). La puerta sigue en 14. */
 const reciboPasos = fs.readFileSync(path.join(root, "src", "lazy", "recibo-pasos.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "recibo-pasos.js"), reciboPasos);

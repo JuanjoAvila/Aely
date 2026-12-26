@@ -8233,6 +8233,14 @@ function trQueFalta(m){
   const s=String(m||"");
   return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
 }
+/* CAIXABANK DESDE UN MÓVIL (26/12/2026): su página abre la app del banco y la vuelta a la web sale bloqueada (visto en un
+   Android). Antes sale una hoja con los pasos, entera en src/lazy/banco-pasos.js (también si es un móvil o no): aquí solo la
+   puerta, que el index va justo de peso. Si la pieza no llega, se abre el banco como siempre. imagin NO pasa por aquí: no deja
+   entrar por la web, va por su app. */
+function bancoSale(aspsp, sigue){
+  if(entFromAspsp(aspsp)==="caixabank") trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
+  else sigue();
+}
 // Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).

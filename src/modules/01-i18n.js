@@ -2758,6 +2758,15 @@ Object.assign(LANG.ca,{
 // --- Open Banking (Capa 2: el saldo real del banco) ---
 Object.assign(LANG.es,{
   bank_section:"Bancos",
+  bkp_t:"Conectar CaixaBank", bkp_sub:"Si entras por su app, la vuelta sale bloqueada. Hay que entrar por la web.",
+  bkp_pc:"Desde un ordenador", bkp_pc_p:"Se conecta sin tocar nada: abre Fuvy allí y conéctalo.",
+  bkp_movil:"En este móvil", bkp_1:"En los ajustes del móvil, busca la app de CaixaBank. En «Abrir de forma predeterminada», elige «En el navegador». Si solo hay un interruptor de abrir enlaces, apágalo.",
+  bkp_2:"En tu navegador, abre caixabank.es y marca «Sitio para ordenador», al final del menú.",
+  bkp_3:"Vuelve aquí, toca «Abrir el banco» y entra en la web con tu usuario y tu clave.",
+  bkp_4:"Al firmar, abre tú la app de CaixaBank, firma y vuelve tú a la pestaña. No uses el enlace de la app.",
+  bkp_fin:"Al terminar", bkp_fin_p:"Vuelve a poner «En la aplicación» y quita «Sitio para ordenador».",
+  bkp_iphone:"En este iPhone", bkp_iphone_p:"Puedes probar a pedir el sitio para ordenador en el menú del navegador. Aún no lo hemos comprobado.",
+  bkp_ok:"Abrir el banco", bkp_no:"Ahora no",
   bank_connect:"Conectar mi banco", bank_connecting:"Abriendo tu banco…",
   bank_connected:"Banco conectado ✓", bank_error:"No se pudo conectar el banco",
   bank_error_invalid:"Ese permiso ya se usó o caducó · vuelve a pulsar Reconectar y termina solo esa autorización",
@@ -2789,6 +2798,15 @@ Object.assign(LANG.es,{
 });
 Object.assign(LANG.en,{
   bank_section:"Banks",
+  bkp_t:"Connect CaixaBank", bkp_sub:"If you sign in through its app, coming back is blocked. You need to sign in on the web.",
+  bkp_pc:"From a computer", bkp_pc_p:"It connects with nothing to change: open Fuvy there and connect it.",
+  bkp_movil:"On this phone", bkp_1:"In your phone’s settings, find the CaixaBank app. Under “Open by default”, choose “In your browser”. If there’s only a switch for opening links, turn it off.",
+  bkp_2:"In your browser, open caixabank.es and tick “Desktop site”, at the end of the menu.",
+  bkp_3:"Come back here, tap “Open the bank” and sign in on the web with your username and password.",
+  bkp_4:"When it’s time to sign, open the CaixaBank app yourself, sign and switch back to the tab yourself. Don’t use the app’s link.",
+  bkp_fin:"When you’re done", bkp_fin_p:"Set “In the app” again and untick “Desktop site”.",
+  bkp_iphone:"On this iPhone", bkp_iphone_p:"You can try asking for the desktop website in the browser’s menu. We haven’t checked it yet.",
+  bkp_ok:"Open the bank", bkp_no:"Not now",
   bank_connect:"Connect my bank", bank_connecting:"Opening your bank…",
   bank_connected:"Bank connected ✓", bank_error:"Couldn't connect the bank",
   bank_error_invalid:"That permission was already used or expired · tap Reconnect again and finish only that one authorization",
@@ -2813,6 +2831,15 @@ Object.assign(LANG.en,{
 });
 Object.assign(LANG.ca,{
   bank_section:"Bancs",
+  bkp_t:"Connecta CaixaBank", bkp_sub:"Si entres per la seva app, la tornada surt bloquejada. Cal entrar pel web.",
+  bkp_pc:"Des d’un ordinador", bkp_pc_p:"Es connecta sense tocar res: obre-hi Fuvy i connecta’l.",
+  bkp_movil:"En aquest mòbil", bkp_1:"A la configuració del mòbil, busca l’app de CaixaBank. A «Obre de manera predeterminada», tria «Al navegador». Si només hi ha un interruptor d’obrir enllaços, apaga’l.",
+  bkp_2:"Al teu navegador, obre caixabank.es i marca «Lloc web per a ordinador», al final del menú.",
+  bkp_3:"Torna aquí, toca «Obre el banc» i entra al web amb el teu usuari i la teva clau.",
+  bkp_4:"En signar, obre tu l’app de CaixaBank, signa i torna tu a la pestanya. No facis servir l’enllaç de l’app.",
+  bkp_fin:"En acabar", bkp_fin_p:"Torna a posar «A l’aplicació» i treu «Lloc web per a ordinador».",
+  bkp_iphone:"En aquest iPhone", bkp_iphone_p:"Pots provar de demanar el lloc web per a ordinador al menú del navegador. Encara no ho hem comprovat.",
+  bkp_ok:"Obre el banc", bkp_no:"Ara no",
   bank_connect:"Connecta el meu banc", bank_connecting:"Obrint el teu banc…",
   bank_connected:"Banc connectat ✓", bank_error:"No s'ha pogut connectar el banc",
   bank_error_invalid:"Aquest permís ja s'ha usat o ha caducat · torna a prémer Reconnecta i acaba només aquesta autorització",
