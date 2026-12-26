@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/ardilla-novedades.spec.mjs -g hueco.cae.justo --repeat-each=100", "e2e/ardilla-novedades.spec.mjs -g hueco.cae.justo --repeat-each=99", "e2e/ardilla-novedades.spec.mjs -g hueco.cae.justo --repeat-each=101"]}
