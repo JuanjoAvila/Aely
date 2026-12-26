@@ -4960,6 +4960,10 @@ function sobreDelGasto(accounts){
   const sobres=(accounts||[]).filter(isEfectivoEnt);
   return sobres.find(accDaily)||sobres.reduce(function(m,a){ return !m||a.id!=null&&(m.id==null||String(a.id)<String(m.id))?a:m; },null);
 }
+/* El neto con el que se ANCLA un saldo recién leído por el puente o tecleado. El pintado puede llevar una cuota
+   devuelta (`cuotasRestadasDosVeces`, 07), que deja de devolverse en cuanto hay una lectura posterior: anclar con
+   ella dejaba el saldo una cuota por debajo de lo que se acababa de leer (orden 399, 26/12/2026). */
+function netoAlLeer(a, paidMap){ return paidNetDeCuenta(a, paidMap&&paidMap.alLeer||paidMap); }
 // Como `paidNetDeCuenta`: un mapa sin la marca (hecho a mano) se comporta como antes.
 function gastoDeCuenta(a, spentMap){
   const v=(a&&spentMap&&spentMap[a.ent])||0, m=spentMap&&spentMap.sobre;
@@ -5361,7 +5365,7 @@ function applyTrCash(state, cash, totals){
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank);
+    const pn=netoAlLeer(a, totals.paidNetByBank);
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
@@ -6820,11 +6824,12 @@ function manualBalanceWrite(s,readings){
     const r=submitted[a.id],target=manualBalanceTarget(a);
     if(!["id","ent","role","spendFrom"].every(function(k){return r.expected[k]===target[k];})) return a;
     editable=true;
-    const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
+    const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input),pn=netoAlLeer(a,input.paidNetByBank);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
+    // Con una cuota devuelta sí cambia la base: al sellar la lectura deja de devolverse (`netoAlLeer`).
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&Math.abs(pn-paidNetDeCuenta(a,input.paidNetByBank))<0.005){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
+    const spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;

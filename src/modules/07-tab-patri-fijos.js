@@ -1169,6 +1169,15 @@ function lecturaDeSusRecibos(s, ent, rancia){
   const t=Date.parse(c.anclaReglas.t);
   return isFinite(t)&&t>0?t:0;
 }
+/* La misma hora, también cuando el saldo lo dio el puente de TR o se tecleó (orden 399, 26/12/2026): esas lecturas
+   no traen la hora del extracto (`t` null, para no activar H3) y dejan la suya en `saldoLeidoAt`. Solo para la cuota
+   que resta dos veces: ahí basta saber qué llegó después. Con rastro del banco y sin mandar el puente, un `t` null es
+   una lectura suya sin hora, y el `saldoLeidoAt` que quede es de otra más vieja: devolvería lo que ya iba dentro. */
+function lecturaDeSuSaldo(s, ent){
+  const r=lecturaDeSusRecibos(s, ent, true), c=cuentaDelNetoDeBanco(s.accounts, ent);
+  if(r>0||!c||(c.bankIban||c.bankUid||c.balSaldo!=null)&&!saldoLoMandaPuenteNativo(s, ent)) return r;
+  return saldoLeidoDelBanco(s, ent, c);
+}
 /* Cargos BOOK de cada banco ordenados por importe, una vez por extracto: filtro barato antes de casar
    el recibo. `fixedPaymentState` cuesta (recorre el extracto y los demás recibos): llamarlo por cada
    recibo en cada pintado llevaba `totals` de 255 a 796 ms con 25 recibos y 1.000 movimientos (revisión
@@ -1237,19 +1246,47 @@ function diaDelCargoQuePaga(s,e,y,m,t){
   if(!porRecibo.has(k)){ const st=fixedPaymentState(s,e,y,m,t); porRecibo.set(k, st.paid?Number(fixedPaymentDerivedDay(s,st))||0:0); }
   return porRecibo.get(k);
 }
+/* LA CUOTA QUE RESTA DOS VECES (fallo 17, 26/12/2026). En una cuenta para todo la cuota resta como gasto
+   (`expenseCountsCash`) y por calendario (`monthNetForAccount`). La lectura del banco lo compensa; sin una
+   posterior (descubierto, banco caído) −70 € salían −270. Se devuelve lo cobrado, hasta la cuota, si las dos
+   restas son posteriores a la lectura `r`: un cargo de ese día o de antes pudo entrar en ella, o estar
+   pendiente, y se queda como estaba. Se devuelve en el mes del cargo, que puede ser posterior al del
+   vencimiento. El adelantado a un mes anterior no: si la fila llega con ese mes ya cerrado, no restó.
+   Un cargo de más de `CUOTA_DIAS` antes de su día puede ser el atrasado del mes anterior. */
+function cuotasRestadasDosVeces(s, ent, y, m, t, r){
+  if(!(r>0)||accRole(cuentaDelNetoDeBanco(s.accounts, ent))!=="ambos") return 0;
+  const l=new Date(r), fin=+new Date(l.getFullYear(),l.getMonth(),l.getDate()+1), ym=y*12+m, cuotas={};
+  (s.expenses||[]).forEach(function(e){
+    if(!e||!e.debtId||(expenseBankOf(e)||ent)!==ent) return;
+    const f=parseDate(e.date), ms=+f, d=ms>=fin&&(s.debts||[]).find(function(x){ return x&&x.id===e.debtId; });
+    if(!d||(d.account||"sabadell")!==ent||!expenseCountsCash(e,s)) return;
+    const p=!e.debtManual&&cuotaMesParcial(d,ms), trozo=p&&cuotaEsTrozo(p.importe,Number(e.amount));
+    const k=(trozo?p:cuotaCargoCercano(d,ms)).key, q=k.split("-").map(Number), dc=debtChargeDay(d,q[0],q[1],s);
+    const vence=+new Date(q[0],q[1]-1,dc==null?31:dc), mes=f.getFullYear()*12+f.getMonth()+1, ymq=q[0]*12+q[1];
+    if(vence<fin||!trozo&&vence-ms>CUOTA_DIAS*86400000||mes>ym||ymq>mes||ymq===ym&&t!=null&&(dc==null||dc>t)) return;
+    const c=cuotas[d.id+"|"+k]=cuotas[d.id+"|"+k]||{q:debtNetoDelMes(d,q[0],q[1]),ymq:ymq,antes:0,total:0};
+    c.total+=Number(e.amount)||0;
+    if(mes<ym) c.antes+=Number(e.amount)||0;
+  });
+  return Object.keys(cuotas).reduce(function(n,k){
+    const c=cuotas[k], tope=function(x){ return recAmtClose(c.q,x)?c.q:Math.min(c.q,x); };
+    return n+(c.q>0?tope(c.total)-(c.ymq<ym&&c.antes>0?tope(c.antes):0):0);
+  },0);
+}
 // Lo que hay que devolverle a `paidNet` de un banco (t null = mes cerrado). Ver arriba.
 /* Recordado por los arrays que lee y por la lectura de la marca (que ya dice si vale con el `value` de
    hoy): `conSaldoMostrado` pide el saldo de antes y el de después, y el de antes ya lo calculó `totals`
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
 function cobrosLeidosDelMes(s, ent, y, m, t){
+  const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
   // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
     return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
-  },0), r=lecturaDeSusRecibos(s, ent);
+  },0)-cuotas, r=lecturaDeSusRecibos(s, ent);
   if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
-  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
+  if(l.getFullYear()*12+l.getMonth()+1!==ym) return cuotas;
   let nodo=_devueltoMemo;
   [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
     const o=k&&typeof k==="object"?k:_sinDato;
