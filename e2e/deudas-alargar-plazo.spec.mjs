@@ -3,7 +3,7 @@ import {seedLoggedInDashboard,dismissNews,ponCelda} from "./fixtures.mjs";
 import { datosDeuda } from "./plan-ficha-helpers.mjs";
 const original={id:'extend',name:'Préstamo sintético',value:2000,monthly:200,amort:200,months:10,day:25,asOf:2026*12+5,original:2000,apr:0,paidYm:[24320],unknown:{keep:7}};
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('micartera_v3')));
-const copy={es:{tab:'Deudas',edit:'Editar deuda',save:'Guardar cambios',action:'Alargar el plazo a 16 meses',error:'El plazo y la cuota no encajan',unknown:'No se puede calcular el plazo con esta TAE'},en:{tab:'Debts',edit:'Edit debt',save:'Save changes',action:'Extend the term to 16 months',error:'The term and the instalment don\'t match',unknown:'The term can\'t be worked out with this APR'},ca:{tab:'Deutes',edit:'Edita el deute',save:'Desa els canvis',action:'Allarga el termini a 16 mesos',error:'El termini i la quota no encaixen',unknown:'No es pot calcular el termini amb aquesta TAE'}};
+const copy={es:{tab:'Deudas',edit:'Editar deuda',save:'Guardar cambios',action:'Alargar el plazo a 16 meses',error:'El plazo y la cuota no encajan',unknown:'No se puede calcular el plazo con este interés'},en:{tab:'Debts',edit:'Edit debt',save:'Save changes',action:'Extend the term to 16 months',error:'The term and the instalment don\'t match',unknown:'The term can\'t be worked out with this interest rate'},ca:{tab:'Deutes',edit:'Edita el deute',save:'Desa els canvis',action:'Allarga el termini a 16 mesos',error:'El termini i la quota no encaixen',unknown:'No es pot calcular el termini amb aquest interès'}};
 async function open(page,lang,debt=original){
  await page.clock.install({time:new Date('2026-10-19T12:00:00Z')});
  await seedLoggedInDashboard(page,{__seedOnce:true,debts:[debt],expenses:[{id:'linked-history',date:'2026-09-25',amount:200,account:'sabadell',category:'debt',debtId:'extend',reciboId:'historical-receipt',paymentProof:{version:2,keep:'synthetic'}}],settings:{lang,autoPrices:false,theme:'green',reservaRules:[]}});
@@ -28,7 +28,7 @@ for(const lang of Object.keys(copy))test(`Bajar cuota ${lang}: ofrece alargar, c
  await page.screenshot({path:info.outputPath('despues-guardado.png')});
  await page.reload();await page.waitForFunction(()=>!document.getElementById('mc-load'));expect((await saved(page)).debts).toEqual([expected]);expect(await links(page)).toBe(history);
 });
-for(const lang of Object.keys(copy))test(`Legado con TAE ${lang}: mensaje sin plazo inventado`,async({page})=>{
+for(const lang of Object.keys(copy))test(`Legado con interés ${lang}: mensaje sin plazo inventado`,async({page})=>{
  const debt={...original,apr:12};delete debt.amort;const sheet=await open(page,lang,debt),before=await saved(page),history=await links(page),t=copy[lang];
  await ponCelda(sheet,"data-debt-field","monthly",'10');await sheet.getByRole('button',{name:t.save,exact:true}).click();await expect(sheet.getByRole('alert')).toContainText(t.error);await expect(sheet.getByRole('status')).toContainText(t.unknown);
  await expect(sheet.getByRole('button',{name:/Alargar|Extend|Allarga/})).toHaveCount(0);expect((await saved(page)).debts).toEqual(before.debts);expect(await links(page)).toBe(history);
