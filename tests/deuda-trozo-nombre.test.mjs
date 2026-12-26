@@ -24,21 +24,25 @@ test("un café de 10,37 o de 40,11 en «CAFE ROBLE» suma en lo gastado, tenga l
   }
 });
 test("ni otro comercio que comparte la palabra, aunque diga pago, compra o tarjeta de crédito",()=>{
-  for(const m of ["CASA ROBLE","MUEBLES ROBLE","PAGO EN CAFE ROBLE","COMPRA TARJETA CREDITO CAFE ROBLE","COMPRA TARJ. VISA CREDITO ROBLE","EL ROBLE","ROBLE 24H","FARMACIA ROBLE SL"])
+  for(const m of ["CASA ROBLE","MUEBLES ROBLE","PAGO EN CAFE ROBLE","COMPRA TARJETA CREDITO CAFE ROBLE","COMPRA TARJ. VISA CREDITO ROBLE","EL ROBLE","ROBLE 24H","FARMACIA ROBLE SL","BAR R ROBLE"])
     assert.equal(atado(roble,cargo(m,40.11)),null,m);
 });
 test("«ROBLE» a secas con una categoría de compra puesta es una compra",()=>{
   assert.equal(atado(roble,cargo("ROBLE",40.11,{category:"bares"})),null);
+  assert.equal(atado(roble,cargo("ROBLE",40.11,{card:"1234"})),null,"pagada con tarjeta");
+  assert.equal(atado(roble,cargo("ROBLE",40.11,{concept:"Compra tarjeta"})),null,"lo dice el concepto");
+  assert.equal(atado(deuda("Prestamo Mercadona"),cargo("MERCADONA",40.11)),null,"el nombre ya es de una tienda");
 });
 test("lo que dice que es un préstamo, una cuota o un recibo de esa deuda sigue atándose y no es gasto",()=>{
-  for(const m of ["PRESTAMO ROBLE","CUOTA ROBLE","RECIBO ROBLE","ADEUDO SEPA ROBLE","ROBLE FINANCIACION","ROBLE CREDITO AL CONSUMO","DOMICILIACION ROBLE GESTION","TRANSFERENCIA A ROBLE"]){
+  for(const m of ["PRESTAMO ROBLE","CUOTA ROBLE","RECIBO ROBLE","ADEUDO SEPA ROBLE","ROBLE FINANCIACION","ROBLE CREDITO AL CONSUMO","DOMICILIACION ROBLE GESTION","TRANSFERENCIA A ROBLE",
+    "PTMO ROBLE","PTMO. ROBLE IBERIA","RCBO.ROBLE","R/ ROBLE GESTION","ROBLE CONSUMER EFC"]){
     const x=cargo(m,40.11);
     assert.equal(atado(roble,x),"d",m);assert.equal(gastado(roble,x),BASE,m);
   }
   for(const extra of [{concept:"Recibo préstamo"},{note:"Cuota 3 de 30"}]) assert.equal(atado(roble,cargo("Roble Gestión",40.11,extra)),"d",JSON.stringify(extra));
 });
 test("el que se llama solo como quien cobra, con su forma jurídica o su trámite, también",()=>{
-  for(const m of ["ROBLE","Roble S.A.U.","PAGO ROBLE","BANCO ROBLE SA SUCURSAL EN ESPAÑA","ROBLE EFC 1234567"]) assert.equal(atado(roble,cargo(m,40.11)),"d",m);
+  for(const m of ["ROBLE","Roble S.A.U.","PAGO ROBLE","BANCO ROBLE SA SUCURSAL EN ESPAÑA","ROBLE BANK GMBH SUCURSAL EN ESPANA","CARGO CTA ROBLE","ROBLE EFC 1234567"]) assert.equal(atado(roble,cargo(m,40.11)),"d",m);
 });
 test("con número de préstamo de un cargo que ya era suyo o con el comercio aprendido, da igual el nombre",()=>{
   const oct=mov("oct",5,210,{date:dia(5,10),merchant:"ADEUDO CUOTA N.807756",obName:"ADEUDO CUOTA N.807756",source:"ob:sabadell",category:"deudas",debtId:"d"});
@@ -48,6 +52,7 @@ test("con número de préstamo de un cargo que ya era suyo o con el comercio apr
 });
 test("dos palabras de la deuda, o el nombre de una financiera, bastan",()=>{
   assert.equal(atado(deuda("Préstamo Roble Norte"),cargo("GESTION ROBLE NORTE",40.11)),"d");
+  assert.equal(atado(deuda("Préstamo Roble Norte"),cargo("CUOTA ROBLE",40.11)),null,"media deuda no la nombra");
   assert.equal(atado(deuda("Financiación muebles Roble"),cargo("MUEBLES ROBLE",40.11)),"d");
   assert.equal(atado(deuda("Préstamo Cofidis"),cargo("COFIDIS MADRID",40.11,{category:"compras"})),"d");
 });

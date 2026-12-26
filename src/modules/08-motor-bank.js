@@ -5261,13 +5261,14 @@ function cuotaNumeros(e){
    («PAGO ROBLE»), y las de LO financiado, que si no están también en la deuda son un comercio («CASA ROBLE»). */
 const listaDePalabras=function(x){ return new Set(x.split(" ")); };
 const DEUDA_TRAMITE=listaDePalabras("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
-  "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion banco cuenta transferencia");
+  "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion banco cuenta cta transferencia");
 const DEUDA_FINANCIADO=listaDePalabras("sintetico sintetica otro otra otros otras compra coche moto casa piso hipoteca vivienda muebles reforma estudios");
 // Lo que cuelga del nombre de una empresa sin cambiar quién es: forma jurídica («S.A.U.» llega como «s a u»), país, número.
-const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|[aceflnsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
+const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|gmbh|[aceflnsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
 // Solo prestan: su nombre ya dice que el cargo es una financiación. Ni bancos (también son una ciudad o un seguro) ni PayPal (cobra por otros).
 const DEUDA_FINANCIERA_RE=/^(cetelem|cofidis|wizink|sequra|klarna|oney)$/;
-const DEUDA_LO_DICE_RE=/\b(prest(amo|ec)|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
+// Con las abreviaturas del banco: «PTMO», «RCBO.», «R/ ROBLE» (llega como «r roble»); y «Consumer», que solo lo lleva quien presta.
+const DEUDA_LO_DICE_RE=/^r |\b(prest(amo|ec)|ptmos?\b|rcbos?\b|consumer\b|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
 /* ¿Qué más dice, aparte del nombre, que `e` es de la deuda `d`? `clave`: las palabras de quién cobra, que ya
    están todas en el cargo. Vale una de estas: comparten dos palabras; quien cobra es una financiera; el cargo dice
    préstamo, cuota, recibo… (o es una transferencia o un bizum: no es un comercio); el cargo se llama
