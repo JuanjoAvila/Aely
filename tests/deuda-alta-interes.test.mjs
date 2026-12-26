@@ -50,5 +50,11 @@ test("con plazo e interés y sin escribir la cuota, sale la del banco; al 0 %, l
   const d=crea({months:"300",monthly:"",apr:"3"}).d; assert.equal(d.monthly,569.05); assert.equal(d.amort,400,"el saldo sigue la lineal");
   const g=crea({months:"48",monthly:"",value:"18000",balloon:"5000",apr:"6"}).d,r=0.005,z=Math.pow(1+r,-48); assert.ok(Math.abs(g.monthly*(1-z)/r+5000*z-18000)<0.3);
 });
+test("pago final mayor que la deuda o un tipo casi cero: nunca cuota negativa ni infinita",()=>{
+  for(const [value,balloon,apr] of [["1000","2000","3"],["1000","1000,01","15"],["1000","0","0,0000000000000001"],["1000","1000","0,000001"]]){
+    const a=crea({value,months:"12",monthly:"",balloon}).d,b=crea({value,months:"12",monthly:"",balloon,apr}).d; assert.equal(b.monthly,a.monthly,value+"/"+balloon+"/"+apr);
+  }
+  assert.equal(crea({value:"1000",months:"12",monthly:"",balloon:"1000",apr:"12"}).d.monthly,10,"solo intereses");
+});
 console.log("deuda-alta-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);

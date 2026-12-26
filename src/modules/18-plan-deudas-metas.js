@@ -290,7 +290,8 @@ function rptPie(principal,onEditar,onEliminar){
    ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
    `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
 // Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
-function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
+// Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
+function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
 // Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
 function debtSaldoLeido(raw){
   const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
