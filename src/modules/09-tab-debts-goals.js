@@ -1109,7 +1109,9 @@ function SavingsPlanCard({state, set, totals, showToast}){
       if(viene.length) row.viene=viene; else delete row.viene;
       return row;
     }).filter(function(a){ return a.amount>0 || prev[a.id]; });   // una fila nueva vacía no se guarda
-    set(function(s){ return Object.assign({},s,{aportaciones:next}); });
+    // Lo que llegó con el editor abierto («Añadir 100 €» en la hoja del Plan, otro móvil) no está en el borrador: guardar
+    // solo `next` se lo llevaba. Una fila quitada aquí sí está, marcada «fuera», y no vuelve.
+    set(function(s){ return Object.assign({},s,{aportaciones:next.concat((s.aportaciones||[]).filter(function(a){ return a&&!drafts.some(function(d){ return d.id===a.id; }); }))}); });
     setDrafts(null);
     if(showToast) showToast(t("sv_saved"));
   };

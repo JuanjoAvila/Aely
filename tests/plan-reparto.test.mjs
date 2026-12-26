@@ -456,6 +456,31 @@ const SUITE=[
   const con=c.planReparto(base({aportaciones:[{id:"a1",name:"Plan",amount:100}],expenses:s.expenses}),{});
   assert.equal(con.sinAportacion,false);
 }],
+["«Añadir 100 €»: lo invertido pasa a plan y el Plan no cambia de total (21/12/2026)",c=>{
+  const inv=(id,d,a,x)=>mov(id,d,a,Object.assign({category:"inversion",merchant:"Bróker sintético",ent:"trade_republic"},x||{}));
+  const con=(mas,over)=>base(Object.assign({expenses:base().expenses.concat(mas)},over||{}));
+  const propone=s=>{ const p=c.aportacionDetectada(s,c.planReparto(s,{})); return p&&Object.assign({},p); };
+  const cifras=s=>{ const r=c.planReparto(s,{}); return {ahorro:r.aho,metas:r.met,total:r.total,libre:r.libre,pendiente:r.qAho,sin:r.sinAportacion}; };
+  // Con y sin banco, y con una meta de inversión que ya aparta lo suyo: la aportación no se cuenta también en Metas.
+  const libertad={goals:[{id:"lib",kind:"libertad",name:"Libertad",target:50000,saved:0}],
+    settings:{expenseBanks:["sabadell"],reservaRules:[{id:"rr1",name:"",kind:"fixed",value:30,goalId:"lib",mensual:true}]}};
+  [[{},"trade_republic",0],[{},"sabadell",0],[libertad,"trade_republic",3000]].forEach(([over,ent,metas])=>{
+    const s=con([inv("v1",2,60,{ent}),inv("v2",16,40,{ent})],over), antes=cifras(s);
+    assert.deepEqual([antes.ahorro,antes.metas,antes.pendiente,antes.sin],[10000,metas,0,true]);
+    const despues=cifras(Object.assign({},s,{aportaciones:[Object.assign({id:"a1",name:"Inversión"},propone(s))]}));
+    assert.deepEqual(despues,Object.assign({},antes,{sin:false}),"100 → 100, y nada pendiente de ahorro");
+  });
+  // El banco, solo si todo salió del mismo bróker. Lo que no suma en «Invertido» no opina.
+  const TR="trade_republic", p=(amount,ent)=>({bolsa:"inversion",amount,ent});
+  assert.deepEqual(propone(con([inv("v1",2,50),inv("v2",16,3.36),inv("v3",16,50,{ent:"myinvestor",possibleDup:true})])),p(53.36,TR));
+  assert.deepEqual(propone(con([inv("v1",2,60),inv("v2",16,40,{ent:"myinvestor"})])),p(100,""),"dos brókers: sin banco");
+  assert.deepEqual(propone(con([inv("v1",2,100,{ent:"sabadell"})])),p(100,""),"sale del banco del día a día: sin banco");
+  assert.deepEqual(propone(con([inv("v1",2,100,{ent:undefined})])),p(100,""),"apuntado a mano sin banco");
+  // Nada que proponer: sin inversión, o con una aportación ya puesta (la de 0 € no cuenta).
+  assert.equal(propone(base()),null);
+  assert.equal(propone(con([inv("v1",2,100)],{aportaciones:[{id:"a1",name:"Plan",amount:20}]})),null);
+  assert.deepEqual(propone(con([inv("v1",2,100)],{aportaciones:[{id:"a1",name:"Plan",amount:0}]})),p(100,TR));
+}],
 ["Mi ciclo: el recibo cobrado en el mes de antes cuenta el día que salió (22/12/2026)",c=>{
   const n=nomina("2026-11-28");
   assert.deepEqual(cifras(c,enCiclo([n,agua("2026-11-30")]),"2026-12-08"),[8815,0,141185,1],"cobrado el 30/11: es de este ciclo");
@@ -544,6 +569,10 @@ if(fallos){ console.log("FALLOS: "+fallos); process.exit(1); }
 
 /* MUTANTES. Cada uno estropea UNA regla; la suite tiene que caer en al menos un caso. */
 const MUTANTES=[
+  ["«Añadir X €» se propone con una aportación ya puesta","if(!r||!r.sinAportacion||!(r.inversion>0)) return null;","if(!r||!(r.inversion>0)) return null;"],
+  ["«Añadir X €» guarda céntimos como si fueran euros","amount:r.inversion/100,","amount:r.inversion,"],
+  ["«Añadir X €» pone el banco del primer movimiento aunque haya dos","bancos.every(function(b){ return b===bancos[0]; })?bancos[0]:\"\"","bancos[0]"],
+  ["«Añadir X €» da por bróker el banco del día a día","ent:bolsaEnBroker({ent:ent})?ent:\"\"","ent:ent||\"\""],
   ["Gastos resta el presupuesto entero en vez de lo gastado (26/11)","const gasC=gastado;","const gasC=lim==null?gastado:Math.max(lim,gastado);"],
   ["Gastos ignora lo gastado por encima del presupuesto","const gasC=gastado;","const gasC=lim==null?gastado:lim;"],
   ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-contra);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-contra);"],
