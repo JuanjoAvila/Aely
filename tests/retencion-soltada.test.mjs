@@ -123,3 +123,18 @@ enReloj("dos móviles: el otro la esconde, y la enseña otra vez cuando se confi
   b={...b,expenses:c.mergeExpensesFromCloud(b.expenses,a3.expenses.map(sube).map(c.expenseFromRow),c.expenseDeletedSet(b)).list};
   assert.equal(gastado(b),3000);assert.equal(b.expenses.length,2);
 });
+
+// Un móvil sin actualizar no conoce la lápida y vuelve a subir su fila: el widget tampoco la cuenta.
+enReloj("servidor: misma cifra que la app con la fila vieja resubida, y al confirmarse",()=>{
+  const total=(s,filas)=>budget.filasComoLaApp(filas,s.deleted,null,"dueno").reduce((n,f)=>n+cts(f.importe),0);
+  const a1=corre([["10",[ret("p","10",20,F)]]]),filas=a1.expenses.map(sube);
+  assert.equal(total(a1,filas),3000);
+  const a2=lee(a1,"11",[pan]);
+  assert.equal(total(a2,filas),gastado(a2));assert.equal(gastado(a2),1000);
+  // Otra compra con esa misma referencia y otro id no es la que se soltó.
+  assert.equal(total(a2,filas.map(f=>({...f,id:f.id.replace(/^.{8}/,"0a0b0c0d")}))),3000);
+  const a3=lee(a2,"12",[pan,mov("b","10",20,F)]);
+  assert.equal(total(a3,a3.expenses.map(sube)),3000);assert.equal(gastado(a3),3000);
+  // Con la vieja aún en la tabla por el otro móvil, la confirmada comparte id y sigue contando una vez.
+  assert.equal(total(a3,filas),3000);
+});
