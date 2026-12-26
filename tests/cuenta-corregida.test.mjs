@@ -62,6 +62,27 @@ function suite(c){
       assert.equal(foto(lee(l,[n,fila(2,"T1")]).list),foto(l),"y vuelta a juntar, "+suyo);
     }
   });
+  // La unión de copias devuelve la fila al día 22 y el apunte se quedaba en [25,22]: rechazaba un acuse bueno con el mismo día a la vista.
+  // Lo apuntado a mano no lo corrige el banco: si cambia de día es que lo cambió él en el otro móvil, y eso sí invalida el acuse.
+  caso("un gasto a mano con el día cambiado en el otro móvil mientras se guarda: el acuse no vale",()=>{
+    const foto=l=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1)), g=con(fila(1),{source:"manual",obAcc:undefined,extId:undefined});
+    const l=lee([g],[con(g,{date:"2026-12-25T12:00:00.000Z"})]).list;
+    assert.deepEqual(copia(l).map(e=>[e.date.slice(8,10),e.obDia]),[["25",undefined]]); assert.notEqual(foto(l),foto([g]));
+  });
+  caso("la unión de copias cambia la fecha y limpia el apunte del día: el acuse sigue valiendo",()=>{
+    const foto=l=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1)), dia=n=>"2026-12-"+n+"T12:00:00.000Z";
+    const leeCon=(rows,nube,d)=>{ const k=c.keepCategoryChoices(rows,copia(nube).filter(e=>!c.expenseIsTombstoned(e,d)),HORA); return c.mergeExpensesFromCloud(k.prev,k.incoming,HORA,d,undefined,copia(nube)).list; };
+    let l=[fila(1,"T1")], nube=[fila(1,"T1")]; const f=foto(l);
+    const del=c.expenseDeletedSet({deleted:[c.expenseDeletionKey(fila(3,"T3",{date:dia(25)}))],expenses:[]});
+    const banco=(acc,n,mas)=>{ nube=nube.map(e=>e.id===uuid(1)?con(e,{obAcc:acc,date:dia(n)}):e).concat(mas||[]); };
+    banco("T3",25); l=leeCon(l,nube,{}); assert.deepEqual(copia(l).map(e=>[e.obAcc,e.date]),[["T3",dia(25)]]);
+    l=leeCon(l,nube,del); assert.deepEqual(copia(l).filter(e=>!c.expenseIsTombstoned(e,del)).map(e=>[e.obAcc,e.date]),[["T1",dia(22)]]);
+    banco("T1",22); l=leeCon(l,nube,del);
+    banco("T3",22,[fila(2,"T2")]); l=leeCon(l,nube,del);
+    const vis=copia(l).filter(e=>!c.expenseIsTombstoned(e,del));
+    assert.deepEqual(vis.filter(e=>e.id===uuid(1)).map(e=>e.date.slice(0,10)),["2026-12-22","2026-12-22"],"mismo día a la vista");
+    assert.equal(foto(l),f,"obDia rancio: "+JSON.stringify(vis.filter(e=>e.id===uuid(1)).map(e=>e.obDia)));
+  });
   // Se lee dos veces más: lo que queda no se mueve.
   const queda=(rows,nube,debe)=>{
     let r=lee(rows,nube); assert.deepEqual(cuentas(r.list),debe);

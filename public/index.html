@@ -11310,7 +11310,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
        repetido de otra: con otro día dejaría de casar con esa lápida y volvería a contar. */
     if(inc.id===loc.id&&inc.date&&String(inc.date).slice(0,10)!==String(merged.date).slice(0,10)
       &&(isManualExpenseSource(loc.source)||(checkDeleted&&!obAbsorptionMatches(merged,delSet)&&expenseIsTombstoned(merged,delSet)))){
-      merged=Object.assign({},merged,{date:inc.date});
+      const antes=merged; merged=Object.assign({},merged,{date:inc.date}); if(!isManualExpenseSource(loc.source)) apuntaDia(merged,antes); // en lo suyo el día lo cambia él, desde el otro móvil
       if(inc.obOrd!==merged.obOrd){ if(inc.obOrd) merged.obOrd=inc.obOrd; else delete merged.obOrd; }
     }
     // El importe corregido llega por la referencia; sin su ordinal caía en la ranura de otra igual y se fundían.
