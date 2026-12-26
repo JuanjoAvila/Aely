@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.378",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Pasar de pestaña va pegado al dedo",
+   "en": "Switching tabs sticks to your finger",
+   "ca": "Passar de pestanya va enganxat al dit"
+  },
+  "items": {
+   "es": [
+    "Pasar de una pestaña a otra va pegado al dedo: la página empieza a moverse antes y sigue tu impulso al soltar. Si la tocas en marcha, se para."
+   ],
+   "en": [
+    "Swiping between tabs now sticks to your finger: the page starts moving sooner and keeps your momentum when you let go. Touch it while it moves and it stops."
+   ],
+   "ca": [
+    "Passar d'una pestanya a l'altra va enganxat al dit: la pàgina comença a moure's abans i segueix el teu impuls en deixar-la anar. Si la toques en marxa, s'atura."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, haz un gesto corto y rápido hacia la izquierda. BIEN: la página sale con el dedo y acaba en la siguiente pestaña. MAL: espera a que sueltes, da un salto o tiembla.",
+    "Haz lo mismo y toca la pantalla antes de que la página llegue. BIEN: se para donde la tocas y, al levantar, acaba en su sitio. MAL: sigue sola o se queda a medias.",
+    "En Gastos, baja rápido por la lista moviendo el pulgar en arco. BIEN: solo baja la lista. MAL: cambia de pestaña."
+   ],
+   "en": [
+    "In Expenses, make a short, quick swipe to the left. RIGHT: the page moves with your finger and lands on the next tab. WRONG: it waits until you let go, jumps or shakes.",
+    "Do the same and touch the screen before the page arrives. RIGHT: it stops where you touch it and settles once you lift your finger. WRONG: it keeps moving or stays halfway.",
+    "In Expenses, scroll down the list quickly with your thumb moving in an arc. RIGHT: only the list moves. WRONG: it switches tab."
+   ],
+   "ca": [
+    "A Despeses, fes un gest curt i ràpid cap a l'esquerra. BÉ: la pàgina surt amb el dit i acaba a la pestanya següent. MALAMENT: espera que deixis anar, fa un salt o tremola.",
+    "Fes el mateix i toca la pantalla abans que la pàgina arribi. BÉ: s'atura on la toques i, en aixecar el dit, acaba al seu lloc. MALAMENT: continua sola o es queda a mitges.",
+    "A Despeses, baixa ràpid per la llista movent el polze en arc. BÉ: només baixa la llista. MALAMENT: canvia de pestanya."
+   ]
+  }
+ },
+ {
   "v": "4.26.377",
   "d": "2026-12-26",
   "t": {

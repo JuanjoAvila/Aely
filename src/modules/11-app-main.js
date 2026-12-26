@@ -4388,6 +4388,27 @@ function App(){
   // Velocidad del dedo al soltar (px/ms), para que en iOS el muelle salga con ella. La deja onEnd
   // y la consume el asiento siguiente: un asiento por toque de pestaña sale con la de siempre.
   const velSuelta=useRef(0);
+  /* PEGADO AL DEDO (26/12/2026, solo fuera de iOS, que lleva su propio muelle). La curva fija de 420 ms
+     sale siempre igual, así que un dedo rápido se notaba cortado al soltar. `impulso`: de dónde y con
+     qué velocidad sale el muelle; lo deja quien suelta el dedo y lo consume el asiento siguiente.
+     `recorrido`: últimas posiciones del dedo [ms, px], para medir la velocidad de los últimos ~40 ms y
+     no la media del gesto. `soltadoEn`: cuándo se levantó, con el reloj del dedo.
+     `enganche`: pestaña a la que iba el asiento que el dedo ha parado (-1: ninguno). */
+  const impulso=useRef(null), recorrido=useRef([]), enganche=useRef(-1), soltadoEn=useRef(0);
+  const velDedo=function(ahora){
+    const r=recorrido.current, u=r[r.length-1];
+    if(!u||ahora-u[0]>60) return 0;   // el dedo ya estaba parado al levantarse
+    let a=u;
+    for(let k=r.length-2;k>=0&&u[0]-a[0]<40;k--) a=r[k];
+    return u[0]>a[0]?(u[1]-a[1])/(u[0]-a[0]):0;
+  };
+  const soltarEnganche=function(){
+    const i=enganche.current; if(i<0) return;
+    enganche.current=-1;
+    impulso.current={x:trackPxAhora(),v:0};
+    asentarTrack(i);
+    navSinBlurTrasTransicion();
+  };
   const asentando=function(){ return !!(settleRaf.current||settleAnim.current); };
   const cortarAsiento=function(){
     if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
@@ -4418,12 +4439,14 @@ function App(){
     u=1-t;
     return 3*u*u*t*0.72 + 3*u*t*t*1 + t*t*t;
   };
+  const MUELLE_W=0.02;   // rigidez (1/ms): llega en ~300 ms y no pasa de la velocidad del dedo
   const asentarTrack=function(i){
     const el=trackRef.current; if(!el) return;
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
     cortarAsiento();
     const gen=++settleGen.current;
     const vDedo=velSuelta.current; velSuelta.current=0;
+    const imp=impulso.current; impulso.current=null;
     settleTo.current=i;
     leaveScrollHost();   // animar con transform, no con left
     el.classList.remove("dragging");
@@ -4435,7 +4458,8 @@ function App(){
       enterScrollHost(i);
       return;
     }
-    const fromX=trackPxAhora();
+    // Con impulso se sale de donde está el dedo, no de lo último pintado: si no, se pierde ese tramo.
+    const fromX=imp?imp.x:trackPxAhora();
     if(Math.abs(fromX-toX)<0.5){
       el.style.transform="translate3d("+toX+"px,0,0)";
       settleTo.current=-1;
@@ -4459,6 +4483,26 @@ function App(){
         navSinBlur(false);
         enterScrollHost(i);
       };
+      return;
+    }
+    if(imp){
+      /* Muelle con amortiguación crítica: se acerca sin rebotar mientras la velocidad de salida no
+         pase de `MUELLE_W` por la distancia, y por eso se acota ahí. `dt` también va acotado: un
+         fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto. */
+      const d0=fromX-toX, tope=MUELLE_W*Math.abs(d0);
+      const b=Math.max(-tope,Math.min(tope,imp.v))+MUELLE_W*d0;
+      let antes=performance.now(), t=0;
+      const muelle=function(now){
+        if(gen!==settleGen.current) return;
+        t+=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
+        const d=(d0+b*t)*Math.exp(-MUELLE_W*t), fin=t>60&&Math.abs(d)<0.5;
+        el.style.transform="translate3d("+(fin?toX:toX+d)+"px,0,0)";
+        if(!fin){ settleRaf.current=requestAnimationFrame(muelle); return; }
+        settleRaf.current=0; settleTo.current=-1;
+        navSinBlur(false);
+        enterScrollHost(i);
+      };
+      settleRaf.current=requestAnimationFrame(muelle);
       return;
     }
     const t0=performance.now();
@@ -4521,11 +4565,21 @@ function App(){
        encuentre la app bloqueada por el gesto anterior. Si algún día vuelve a haber una fuga,
        aquí se cura sola. */
     if(dragging.current) onCancel();
+    /* TOCAR EL CARRUSEL EN MARCHA LO PARA (26/12/2026): el dedo lo coge donde está. Antes seguía
+       solo hasta que el gesto se declaraba horizontal y ahí pegaba el cambio. Con menos de 8 px por
+       recorrer se deja llegar: a la vista ya está parado, y ese toque es para pulsar algo. En iOS,
+       como estaba. */
+    enganche.current=-1;
+    if(asentando() && !mcIsIOS() && Math.abs(trackPxAhora()+settleTo.current*(trackW.current||trackAnchoAhora()))>8){
+      enganche.current=settleTo.current;
+      cortarAsiento();
+      settleGen.current++; settleTo.current=-1;
+    }
     // Si un gesto anterior dejó el host/freeze/barra a medias, recuperar ANTES del nuevo dedo.
     try{
       if(appShellRef.current && appShellRef.current.classList.contains("gesture-freeze")) freezeShell(false);
     }catch(e){}
-    ensureScrollHost();
+    if(enganche.current<0) ensureScrollHost();   // parado a medias no hay host: ponerlo saltaría
     /* ⛔ NO PROMOVER AQUÍ LA CAPA DEL TRACK — PROBADO Y REVERTIDO EL 2026-08-18.
        Se intentó `trackRef.current.style.willChange="transform"` en el touchstart, para que el
        compositor creara la capa del carrusel con el dedo aún quieto en vez de a mitad del gesto.
@@ -4546,6 +4600,7 @@ function App(){
     pDY.current=0; pT.current=Date.now();
     startX.current=e.touches?e.touches[0].clientX:e.clientX;
     startY.current=e.touches?e.touches[0].clientY:e.clientY;
+    recorrido.current=[[e.timeStamp,startX.current,startY.current]];
     fingerLastY.current=startY.current; fingerScrollDir.current=0; fingerScrollAt.current=Date.now();
     // Ajustes SOLO desde Resumen (feedback 2026-07-27): el borde en el resto de pestañas
     // pillaba gestos normales. No montar Settings/Perfil en touchstart (vídeo 2026-07-18).
@@ -4556,6 +4611,11 @@ function App(){
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
     const ddx=x-startX.current, ddy=y-startY.current;
+    const ios=mcIsIOS(), parado=enganche.current>=0;
+    // Con el carrusel parado a medias manda la pestaña a la que iba: `tab` puede no haber cambiado aún.
+    const base=parado?enganche.current:tab;
+    const rec=recorrido.current, previo=rec[rec.length-1];
+    rec.push([e.timeStamp,x,y]); if(rec.length>40) rec.shift();
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
       const pages=trackRef.current&&trackRef.current.children;
@@ -4566,14 +4626,16 @@ function App(){
       // Mismo criterio que el gesto vertical de Plan, y a propósito el MISMO código
       // (`gestureAxis` en 00-core.js): que cada uno decidiera el eje por su cuenta sobre el mismo
       // dedo es lo que hacía que una bajada con deriva lateral acabara cambiando de pestaña.
-      const eje=gestureAxis(ddx,ddy);
+      let eje=gestureAxis(ddx,ddy), pronto=parado;
+      const deLado=Math.abs(ddx)>Math.abs(ddy)*3;
+      if(parado && deLado && Math.abs(ddx)>5) eje="x";   // ya va de lado: no hay nada que distinguir
       if(!eje) return;
       /* A MITAD, ABAJO o ARRIBA: el arco del pulgar gana `x` pronto → preventDefault +
          leaveScrollHost + freezeShell matan scroll/ola. Una diagonal sigue siendo scroll/ola,
          también en el fondo; pero un horizontal inequívoco tiene que cambiar de pestaña sin
          obligarle a subir antes (feedback 23/9). El vídeo Oppo del 16/9 queda cubierto porque su
          deriva tenía componente vertical y no supera esta guarda. */
-      if(eje==="x"){
+      if(eje==="x" && !parado){
         const pages0=trackRef.current&&trackRef.current.children;
         const pg0=pages0&&pages0[tab];
         if(pg0){
@@ -4592,6 +4654,11 @@ function App(){
             const adx=Math.abs(ddx), ady=Math.abs(ddy);
             horizontalClaro=(ady<3 && adx>36) || (ady<12 && adx>60);
           }
+          /* A LOS ~12 px SI VA CLARAMENTE DE LADO (26/12/2026). Esperando a 36, un gesto rápido se
+             soltaba antes de que la página se moviera. Uno en diagonal sigue como estaba, y también
+             el fondo de la lista (la ola), Ajustes y iOS. La última muestra tiene que seguir de lado:
+             el arco del pulgar empieza recto y se tuerce. */
+          else if(!ios && deLado && !(ddx>0 && tab===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
           if((atBottom||atTop||mid0) && !horizontalClaro){
             return;
           }
@@ -4599,7 +4666,9 @@ function App(){
       }
       axis.current=eje;
       // Desde AQUÍ cuenta el movimiento visible: lo recorrido hasta reclamar el eje no se pinta.
-      if(eje==="x") ancla.current=ddx;
+      // Reclamado pronto se pinta ya lo que el dedo ha avanzado desde la muestra anterior: es un
+      // fotograma suyo, no un salto, y sin él un gesto rápido pierde otro fotograma parado.
+      if(eje==="x") ancla.current=pronto?Math.sign(ddx)*Math.min(Math.abs(ddx),Math.max(parado?5:12,Math.abs(previo[1]-startX.current))):ddx;
       if(axis.current==="x"){
         /* AJUSTES SOLO DESDE RESUMEN (feedback 2026-07-27). El borde (`EDGE_OPEN`) en el resto
            de pestañas pillaba gestos normales y era un coñazo. Y el candado de 450 ms tras
@@ -4607,8 +4676,9 @@ function App(){
            Ajustes al momento: el primer desliz no contaba y hacía falta el segundo. Ahora:
            Resumen + desliz a la derecha = Ajustes, sin espera; en cualquier otra pestaña ese
            gesto es solo cambio de tab (o nada). */
-        const openSettings = ddx>0 && tab===0;
+        const openSettings = ddx>0 && tab===0 && base===0;
         if(openSettings){
+          soltarEnganche();
           gestureMode.current="drawer";
           drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
@@ -4620,7 +4690,8 @@ function App(){
              transform y el arrastre arrancaba desde la pestaña ya terminada: al invertir el
              dedo, el track retrocedía hacia el destino viejo (19/10). Se entrega el movimiento
              en la posición visible, solo cuando el eje horizontal ya es nuestro. */
-          const enAsiento=asentando();
+          const enAsiento=asentando()||parado;
+          if(parado) startT.current=Date.now();   // el rato que lo tuvo parado no es parte del gesto
           const desde=enAsiento?trackPxAhora():-(tab*(trackW.current||360));
           if(enAsiento){
             cortarAsiento();
@@ -4713,7 +4784,8 @@ function App(){
     let off=(arrastreDesde.current+dxVis)/w*100;
     // Sin rubber-band a la derecha en Inicio (ese gesto es Ajustes) — evitaba el rebote raro.
     // Los bordes conservan también el origen visible si se interrumpió un asiento (19/10).
-    if(tab===tabIds.length-1&&dxVis<0) off=(arrastreDesde.current+dxVis*0.28)/w*100;
+    if(base===tabIds.length-1&&dxVis<0) off=(arrastreDesde.current+dxVis*0.28)/w*100;
+    else if(parado&&base===0) off=Math.min(0,off);   // parado yendo a Inicio: sigue al dedo hasta el tope
     else if(tab===0&&dxVis>0) off=arrastreDesde.current/w*100;
     else if(tab===0&&dx.current>0) off=-tab*100;
     // Solo se APUNTA a dónde va; lo escribe el rAF, una vez por frame pintado (ver `pedirPintado`).
@@ -4735,11 +4807,12 @@ function App(){
        re-render… pero no se ahorra la llamada, ni la comprobación, ni el trabajo de programar la
        actualización: en un arrastre son ~35 veces para no cambiar nada. Con una marca por gesto
        basta, porque montar es idempotente y la dirección no cambia a mitad de arrastre. */
-    if(dx.current<-24 && tab<tabIds.length-1 && prepped.current!==1){ prepped.current=1; prepMountTab(tab+1); }
-    else if(dx.current>24 && tab>0 && prepped.current!==-1){ prepped.current=-1; prepMountTab(tab-1); }
+    if(dx.current<-24 && base<tabIds.length-1 && prepped.current!==1){ prepped.current=1; prepMountTab(base+1); }
+    else if(dx.current>24 && base>0 && prepped.current!==-1){ prepped.current=-1; prepMountTab(base-1); }
   };
   const onEnd=()=>{
     if(!dragging.current) return;
+    const pxDedo=dragOff.current;   // `pararPintado` lo borra
     const endPages=trackRef.current&&trackRef.current.children;
     const endPage=endPages&&endPages[tabRef.current];
     const endMax=endPage?(endPage.scrollHeight-endPage.clientHeight):0;
@@ -4787,21 +4860,34 @@ function App(){
         const vel=dist/dt;
         const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
-        let nt=tab;
-        if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;
-        else if((dist>distTh || (flick&&dist>0)) && tab>0) nt=tab-1;
+        const parado=enganche.current>=0, base=parado?enganche.current:tab;
+        enganche.current=-1;
+        let nt=base;
+        if((dist<-distTh || (flick&&dist<0)) && base<tabIds.length-1) nt=base+1;
+        else if((dist>distTh || (flick&&dist>0)) && base>0) nt=base-1;
         // Limpiar modo ANTES de asentar: si no, enterScrollHost puede creer que seguimos en tab-drag.
         gestureMode.current=null;
         axis.current=null;
         endTopClearNow(true);
-        if(nt!==tab) goTab(nt);
+        // Devuelto a la pestaña de la que salía antes de que React cambiase: `goTab` lo daría por hecho.
+        if(nt!==base && nt===tabRef.current) React.startTransition(function(){ setTab(nt); });
+        else if(nt!==base) goTab(nt);
         velSuelta.current=vel;
+        if(!mcIsIOS() && pxDedo!=null){
+          const tope=(base===tabIds.length-1 && dist<ancla.current) || (base===0 && pxDedo>=0);
+          impulso.current={x:pxDedo, v:velDedo(soltadoEn.current)*(tope?(base===0?0:0.28):1)};
+        }
         asentarTrack(nt);
         return;
       }
     } else {
       // Scroll vertical normal: por si un leaveScrollHost quedó a medias, recuperar.
-      ensureScrollHost();
+      if(enganche.current>=0){
+        soltarEnganche();
+        // El toque que lo paró no pulsa lo que hubiera debajo: con la página en marcha, eso es al azar.
+        const el=viewportRef.current, traga=function(ev){ ev.stopPropagation(); ev.preventDefault(); };
+        if(el){ el.addEventListener("click",traga,{capture:true,once:true}); setTimeout(function(){ el.removeEventListener("click",traga,true); },80); }
+      } else ensureScrollHost();
       endTopClearNow(false);
     }
     gestureMode.current=null;
@@ -4926,7 +5012,7 @@ function App(){
     try{ cloud.logUso("tab_"+(tabIds[tab]||"inicio")); }catch(e){}
   },[tab, tabIds]);
   const gestRef=useRef({});
-  gestRef.current={ s:onStart, m:onMove, e:onEnd, c:onCancel };
+  gestRef.current={ s:onStart, m:onMove, e:function(e){ soltadoEn.current=e.timeStamp; onEnd(); }, c:onCancel, v:soltarEnganche };
   const hapticBlockRef=useRef(null);
   hapticBlockRef.current=function(){
     return locked||state.onboarded===false||gestureMode.current==="profile"||gestureMode.current==="drawer"||gestureMode.current==="tab"||
@@ -4945,7 +5031,10 @@ function App(){
     /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
        esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
     const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
+      const y=e.touches[0].clientY, paso=y-fingerLastY.current, baja=Math.abs(y-startY.current);
+      // Un dedo que paró el carrusel y va a subir o bajar lo suelta ya: esperando al eje, la lista se
+      // movía con la página a medio camino (26/12/2026).
+      if(enganche.current>=0&&axis.current===null&&baja>5&&baja>=Math.abs(e.touches[0].clientX-startX.current)) gestRef.current.v();
       if(!dragging.current||Math.abs(paso)<2) return;
       // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
       fingerScrollDir.current=paso<0?1:-1;
@@ -5072,10 +5161,11 @@ function App(){
       /* En un scroll vertical el host ya está colocado y es precisamente quien pinta el stretch
          nativo. Sacarlo a transform para «asentar» el carrusel cortaba la primera ola al fondo;
          aquí solo se comprueba la red de seguridad, que no toca el DOM si el host sigue bien. */
-      ensureScrollHost();
+      if(enganche.current>=0) soltarEnganche(); else ensureScrollHost();
     } else {
       // En un swipe horizontal cancelado sí hay que devolver el carrusel a su pestaña real.
-      asentarTrack(tabRef.current);
+      asentarTrack(enganche.current>=0?enganche.current:tabRef.current);
+      enganche.current=-1;
     }
     if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
     cajonRecorte(null);
