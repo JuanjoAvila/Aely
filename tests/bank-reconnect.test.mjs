@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
-  CLIENTES, DAY, Demand, FLOOR, MS, NOW, Reconnect, SYNC, WINDOW, acuseDe, banco, conecta, cuenta, day, haceDias, handlerSrc, limpio,
+  CLIENTES, DAY, Demand, FLOOR, MS, NOW, Reconnect, SYNC, WINDOW, acuseDe, banco, conecta, ctx, cuenta, day, haceDias, handlerSrc, limpio,
   llama, movil, read, recibe, reloj, vuelve,
 } from "./helpers/banco-sintetico.mjs";
 

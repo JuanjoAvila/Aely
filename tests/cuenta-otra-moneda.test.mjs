@@ -179,6 +179,23 @@ check('dos móviles, uno con cambio y otro sin él: una sola vez en los dos',()=
     [a,b].forEach(s=>{ s=lee(baja(lee(baja(s,filas),luego),filas),luego); assert.equal(s.expenses.filter(e=>e.merchant==='BOOKSHOP MAPLE').length,1,bajaAntes+' '+JSON.stringify(gastos(s))); });
   });
 });
+/* A (con cambio) solo lee el cargo ya cobrado, con otra referencia; B (sin cambio) esperaba el pendiente, y el banco
+   ya no se lo enseña porque el cursor es de los dos. Al llegarle el cambio apuntaba el pendiente junto al cobro. */
+const traspasa=(antesB,deA)=>{
+  const fuera=desde('2026-11-13',otra), a=deA.reduce((s,l)=>lee(s,l),estado()), filasA=a.expenses.map(sube);
+  let b=lee(baja(lee(estado(SIN),antesB),filasA),fuera); b=lee(Object.assign({},b,{fxRates:{GBP:1.2}}),fuera);
+  const filas=[...filasA,...b.expenses.map(sube)];
+  return [a,b].map(s=>lee(baja(lee(baja(s,filas),fuera),filas),fuera).expenses.filter(e=>e.merchant==='BOOKSHOP MAPLE').map(e=>e.extId).sort());
+};
+check('dos móviles: el pendiente que esperaba y el otro ya apuntó cobrado con otra referencia, una sola vez',()=>{
+  assert.deepEqual(traspasa(libras(mv('p1',80,pend)),[libras(mv('b1',80))]),[['b1'],['b1']]);
+  assert.deepEqual(traspasa(libras(mv('p1',80,pend)),[libras(mv('p1',80,pend)),libras(mv('b1',80))]),[['b1'],['b1']],'el cobro nombra a su pendiente');
+});
+check('dos móviles: con dos compras iguales de verdad esperando, siguen siendo dos',()=>{
+  const p=[mv('p1',3,pend),mv('p2',3,pend)], dos=libras(...p);
+  [[libras(mv('b1',3),mv('b2',3))],[dos,libras(mv('b1',3),p[1])],[dos,libras(mv('b1',3),mv('b2',3))],[libras(mv('b1',3))],[libras(p[0]),libras(mv('b1',3))],[libras(p[0]),libras(p[0],mv('b2',3))]]
+    .forEach((deA,i)=>traspasa(dos,deA).forEach(ids=>assert.equal(ids.length,2,'caso '+i+' '+ids)));
+});
 check('control: en euros el extracto no lleva la marca ni guarda lo que el banco deja de enviar',()=>{
   const eur=(...t)=>banco(cuenta('EUR',t)); let s=lee(estado(),eur(mv('t1',80),otra)); s=lee(s,eur(otra));
   assert.deepEqual(s.bankTx.map(x=>x.id),['t9']); assert.equal(s.bankTx.some(x=>'espera' in x),false); assert.deepEqual(gastos(s).sort(),[10,80]);
