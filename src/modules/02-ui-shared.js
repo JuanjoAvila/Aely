@@ -687,7 +687,7 @@ function mcHaptic(method, args){
 }
 // Un toque del borde con los valores de mcHapticTune. La APK 58 ignora fuerza y duración y sigue
 // dando su toque fijo; desde la 59 manda lo que pide la web.
-function mcEdgeHaptic(){
+function mcEdgeHaptic(arrastre){
   const v=mcHapticTune();
   /* Ronda 8: «da igual la fuerza que pongas, solo vibra suave». La fuerza sí llegaba, pero con
      uso «toque» OxygenOS cambia el toque por su efecto de serie y en un choque suelto (una vez
@@ -695,12 +695,16 @@ function mcEdgeHaptic(){
      la ristra lo disimulaba. Con uso «hardware» el motor toca nuestra fuerza y duración. */
   // Ronda 9: el cambio de segmento acaba de sonar; un borde ahora es el reflejo del mismo gesto
   // (el contenido nuevo es más corto y el scroll se recoloca solo), no una llegada de verdad.
-  if(performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
+  // Un dedo que empieza a arrastrar DESPUÉS del cambio sí llega: bajar nada más entrar en
+  // Suscripciones tocaba fondo a los 330-440 ms y se quedaba mudo (26/12/2026).
+  if(!arrastre&&performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
   return mcFeltHaptic(v.edgeAmp,v.edgeMs);
 }
 const MC_SEG_HUSH_MS=450;
 // Píxeles de vuelta atrás que convierten el siguiente empuje en otro gesto: menos es temblor.
 const MC_EDGE_REARM=12;
+// Recorrido del dedo desde el que un toque ya es un arrastre.
+const MC_EDGE_ARRASTRE=10;
 /* Cambiar de segmento (Recibos/Deudas/Metas y gasto/ingreso): UN toque con su propio par
    (seg*). Hasta la ronda 8 usaba el de la gráfica con uso «toque», que OxygenOS cambia por su
    efecto de serie: le gustaba, pero ningún deslizador lo movía («me gustaría un poquito más
@@ -891,7 +895,18 @@ function useTironSeccion(rootRef, o){
 function mcBindEdgeHaptics(root, blocked){
   let g=null, states=new WeakMap(), lastAt=-Infinity;
   // Un toque por arrastre: también la llegada al borde con el dedo puesto cuenta como el de ese gesto.
-  const buzz=function(){ lastAt=performance.now(); if(g) g.done=true; mcEdgeHaptic(); };
+  const buzz=function(){ const a=vivo(); lastAt=performance.now(); if(g){ g.done=true; g.alto=g.el.scrollHeight; } mcEdgeHaptic(a); };
+  /* ¿Lo que se mueve lo mueve un arrastre? El dedo ya ha recorrido MC_EDGE_ARRASTRE en vertical, sigue
+     puesto o dura su inercia, y no ha habido un cambio de sección a mitad (ese recoloca la página él solo). */
+  const vivo=function(){ return !!g&&g.arrastra&&g.at>=(mcTickHaptic.at||-Infinity); };
+  // La inercia acaba tras 12 fotogramas sin scroll. En fotogramas y no en ms: con el móvil ocupado no se pinta, y el reloj la daría por muerta.
+  const suelta=function(){
+    stopPull();
+    if(!g||!g.arrastra){ g=null; return; }
+    const mio=g; mio.quieto=0;
+    const mira=function(){ if(g!==mio) return; if(++mio.quieto>12) g=null; else requestAnimationFrame(mira); };
+    requestAnimationFrame(mira);
+  };
   const stopPull=function(){ if(g) g.pulling=false; };
   const end=function(){ stopPull(); g=null; };
   const boundary=function(el){
@@ -926,15 +941,21 @@ function mcBindEdgeHaptics(root, blocked){
   const scroll=function(e){
     const el=scroller(e.target);
     if(!el||el!==e.target) return;
-    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max;
+    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max,mueve=vivo()&&g.el===el;
     s.max=max;
-    // Si la lista se acorta (tocar un día), la página se queda al final sola: no ha llegado el dedo.
-    if(quiet()||menos){ s.edge=edge; s.latched=edge; s.armed=false; return; }
+    if(mueve) g.quieto=0;
+    // Si la lista se acorta sin arrastre (tocar un día), la página se queda al final sola: no ha llegado el dedo.
+    if(quiet()||(menos&&!mueve)){ s.edge=edge; s.latched=edge; s.armed=false; return; }
     // El rebote de unos píxeles y otro touchstart no son una nueva llegada al mismo borde.
     const gap=Math.min(12,max/2);
     if((s.latched==="top"&&el.scrollTop>=gap)||(s.latched==="bottom"&&max-el.scrollTop>=gap)) s.latched=null;
     if(!edge&&!s.latched) s.armed=true;
-    if(edge&&edge!==s.edge&&s.armed) pulse(el,edge);
+    // Arrastrando no hace falta haber visto un punto intermedio: con el móvil ocupado, el primer aviso ya es el del borde.
+    if(edge&&edge!==s.edge&&(s.armed||mueve)){
+      // La lista ha crecido tras avisar y el mismo arrastre llega al final nuevo: sigue siendo un toque.
+      if(mueve&&g.done&&el.scrollHeight>g.alto){ s.latched=edge; s.armed=false; }
+      else pulse(el,edge);
+    }
     s.edge=edge;
   };
   const start=function(e){
@@ -942,9 +963,12 @@ function mcBindEdgeHaptics(root, blocked){
     if(!e.touches||e.touches.length!==1||quiet()) return;
     const el=scroller(e.target);
     if(!el) return;
-    const t=e.touches[0]; stateOf(el).max=el.scrollHeight-el.clientHeight;
+    const t=e.touches[0], s=stateOf(el), max=el.scrollHeight-el.clientHeight;
+    // La página es la misma en las tres secciones de Gastos: lo que quedó apuntado en la anterior no vale aquí.
+    s.max=max; s.edge=boundary(el);
+    if(s.latched&&(s.latched==="top"?el.scrollTop:max-el.scrollTop)>=Math.min(12,max/2)) s.latched=null;
     // segPull: Plan reclama este tirón desde arriba para cambiar de segmento (marca el evento).
-    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:boundary(el),pulling:false,segPull:!!e.mcSegPull};
+    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:s.edge,at:performance.now(),arrastra:false,pulling:false,segPull:!!e.mcSegPull};
   };
   const move=function(e){
     if(!g) return;
@@ -955,6 +979,7 @@ function mcBindEdgeHaptics(root, blocked){
     const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, step=t.clientY-g.lastY;
     g.lastY=t.clientY;
     if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){ end(); return; }
+    if(Math.abs(dy)>=MC_EDGE_ARRASTRE) g.arrastra=true;
     const edge=boundary(g.el);
     // Al aterrizar en el borde se empieza a contar desde allí: el recorrido de scroll no vale.
     if(!edge||edge!==g.edge){ stopPull(); g.edge=edge; g.anchor=t.clientY; g.peak=t.clientY; return; }
@@ -993,7 +1018,7 @@ function mcBindEdgeHaptics(root, blocked){
   };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
   root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
-  const listeners={touchstart:start,touchmove:moveBubble,touchend:end,touchcancel:end,visibilitychange:end};
+  const listeners={touchstart:start,touchmove:moveBubble,touchend:suelta,touchcancel:suelta,visibilitychange:end};
   Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
   root.addEventListener("scroll",scroll,{passive:true,capture:true});

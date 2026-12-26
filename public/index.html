@@ -15515,7 +15515,7 @@ function mcHaptic(method, args){
 }
 // Un toque del borde con los valores de mcHapticTune. La APK 58 ignora fuerza y duración y sigue
 // dando su toque fijo; desde la 59 manda lo que pide la web.
-function mcEdgeHaptic(){
+function mcEdgeHaptic(arrastre){
   const v=mcHapticTune();
   /* Ronda 8: «da igual la fuerza que pongas, solo vibra suave». La fuerza sí llegaba, pero con
      uso «toque» OxygenOS cambia el toque por su efecto de serie y en un choque suelto (una vez
@@ -15523,12 +15523,16 @@ function mcEdgeHaptic(){
      la ristra lo disimulaba. Con uso «hardware» el motor toca nuestra fuerza y duración. */
   // Ronda 9: el cambio de segmento acaba de sonar; un borde ahora es el reflejo del mismo gesto
   // (el contenido nuevo es más corto y el scroll se recoloca solo), no una llegada de verdad.
-  if(performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
+  // Un dedo que empieza a arrastrar DESPUÉS del cambio sí llega: bajar nada más entrar en
+  // Suscripciones tocaba fondo a los 330-440 ms y se quedaba mudo (26/12/2026).
+  if(!arrastre&&performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
   return mcFeltHaptic(v.edgeAmp,v.edgeMs);
 }
 const MC_SEG_HUSH_MS=450;
 // Píxeles de vuelta atrás que convierten el siguiente empuje en otro gesto: menos es temblor.
 const MC_EDGE_REARM=12;
+// Recorrido del dedo desde el que un toque ya es un arrastre.
+const MC_EDGE_ARRASTRE=10;
 /* Cambiar de segmento (Recibos/Deudas/Metas y gasto/ingreso): UN toque con su propio par
    (seg*). Hasta la ronda 8 usaba el de la gráfica con uso «toque», que OxygenOS cambia por su
    efecto de serie: le gustaba, pero ningún deslizador lo movía («me gustaría un poquito más
@@ -15719,7 +15723,18 @@ function useTironSeccion(rootRef, o){
 function mcBindEdgeHaptics(root, blocked){
   let g=null, states=new WeakMap(), lastAt=-Infinity;
   // Un toque por arrastre: también la llegada al borde con el dedo puesto cuenta como el de ese gesto.
-  const buzz=function(){ lastAt=performance.now(); if(g) g.done=true; mcEdgeHaptic(); };
+  const buzz=function(){ const a=vivo(); lastAt=performance.now(); if(g){ g.done=true; g.alto=g.el.scrollHeight; } mcEdgeHaptic(a); };
+  /* ¿Lo que se mueve lo mueve un arrastre? El dedo ya ha recorrido MC_EDGE_ARRASTRE en vertical, sigue
+     puesto o dura su inercia, y no ha habido un cambio de sección a mitad (ese recoloca la página él solo). */
+  const vivo=function(){ return !!g&&g.arrastra&&g.at>=(mcTickHaptic.at||-Infinity); };
+  // La inercia acaba tras 12 fotogramas sin scroll. En fotogramas y no en ms: con el móvil ocupado no se pinta, y el reloj la daría por muerta.
+  const suelta=function(){
+    stopPull();
+    if(!g||!g.arrastra){ g=null; return; }
+    const mio=g; mio.quieto=0;
+    const mira=function(){ if(g!==mio) return; if(++mio.quieto>12) g=null; else requestAnimationFrame(mira); };
+    requestAnimationFrame(mira);
+  };
   const stopPull=function(){ if(g) g.pulling=false; };
   const end=function(){ stopPull(); g=null; };
   const boundary=function(el){
@@ -15754,15 +15769,21 @@ function mcBindEdgeHaptics(root, blocked){
   const scroll=function(e){
     const el=scroller(e.target);
     if(!el||el!==e.target) return;
-    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max;
+    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max,mueve=vivo()&&g.el===el;
     s.max=max;
-    // Si la lista se acorta (tocar un día), la página se queda al final sola: no ha llegado el dedo.
-    if(quiet()||menos){ s.edge=edge; s.latched=edge; s.armed=false; return; }
+    if(mueve) g.quieto=0;
+    // Si la lista se acorta sin arrastre (tocar un día), la página se queda al final sola: no ha llegado el dedo.
+    if(quiet()||(menos&&!mueve)){ s.edge=edge; s.latched=edge; s.armed=false; return; }
     // El rebote de unos píxeles y otro touchstart no son una nueva llegada al mismo borde.
     const gap=Math.min(12,max/2);
     if((s.latched==="top"&&el.scrollTop>=gap)||(s.latched==="bottom"&&max-el.scrollTop>=gap)) s.latched=null;
     if(!edge&&!s.latched) s.armed=true;
-    if(edge&&edge!==s.edge&&s.armed) pulse(el,edge);
+    // Arrastrando no hace falta haber visto un punto intermedio: con el móvil ocupado, el primer aviso ya es el del borde.
+    if(edge&&edge!==s.edge&&(s.armed||mueve)){
+      // La lista ha crecido tras avisar y el mismo arrastre llega al final nuevo: sigue siendo un toque.
+      if(mueve&&g.done&&el.scrollHeight>g.alto){ s.latched=edge; s.armed=false; }
+      else pulse(el,edge);
+    }
     s.edge=edge;
   };
   const start=function(e){
@@ -15770,9 +15791,12 @@ function mcBindEdgeHaptics(root, blocked){
     if(!e.touches||e.touches.length!==1||quiet()) return;
     const el=scroller(e.target);
     if(!el) return;
-    const t=e.touches[0]; stateOf(el).max=el.scrollHeight-el.clientHeight;
+    const t=e.touches[0], s=stateOf(el), max=el.scrollHeight-el.clientHeight;
+    // La página es la misma en las tres secciones de Gastos: lo que quedó apuntado en la anterior no vale aquí.
+    s.max=max; s.edge=boundary(el);
+    if(s.latched&&(s.latched==="top"?el.scrollTop:max-el.scrollTop)>=Math.min(12,max/2)) s.latched=null;
     // segPull: Plan reclama este tirón desde arriba para cambiar de segmento (marca el evento).
-    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:boundary(el),pulling:false,segPull:!!e.mcSegPull};
+    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:s.edge,at:performance.now(),arrastra:false,pulling:false,segPull:!!e.mcSegPull};
   };
   const move=function(e){
     if(!g) return;
@@ -15783,6 +15807,7 @@ function mcBindEdgeHaptics(root, blocked){
     const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, step=t.clientY-g.lastY;
     g.lastY=t.clientY;
     if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){ end(); return; }
+    if(Math.abs(dy)>=MC_EDGE_ARRASTRE) g.arrastra=true;
     const edge=boundary(g.el);
     // Al aterrizar en el borde se empieza a contar desde allí: el recorrido de scroll no vale.
     if(!edge||edge!==g.edge){ stopPull(); g.edge=edge; g.anchor=t.clientY; g.peak=t.clientY; return; }
@@ -15821,7 +15846,7 @@ function mcBindEdgeHaptics(root, blocked){
   };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
   root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
-  const listeners={touchstart:start,touchmove:moveBubble,touchend:end,touchcancel:end,visibilitychange:end};
+  const listeners={touchstart:start,touchmove:moveBubble,touchend:suelta,touchcancel:suelta,visibilitychange:end};
   Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
   root.addEventListener("scroll",scroll,{passive:true,capture:true});
@@ -42032,7 +42057,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="4487f2008b510e2308bd4792bbc2282bb2a67c92b01dd02df300bdb860a9f95f";
+var _rnSha="35f467a371f4b362ef9b6cfba471092f67625d02da22f124a38b87116e7ab140";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -52747,7 +52772,9 @@ function App(){
      ⚠ La animación de soltar (`animarA`) NO pasa por aquí: escribe su propio transform y hay que
      cancelar el rAF del arrastre antes, o se pelean por el mismo elemento. */
   const dragRaf=useRef(0), dragOff=useRef(null);
-  const pintarArrastre=function(){
+  // Lo último que se vio con el dedo puesto: hora del fotograma, dónde y a qué velocidad (null: aún no se sabe).
+  const pintado=useRef(null);
+  const pintarArrastre=function(now){
     dragRaf.current=0;
     const el=trackRef.current, off=dragOff.current;
     /* `axis` también, no solo `dragging` (lo caza Cursor en la review): si el dedo se va en
@@ -52757,6 +52784,13 @@ function App(){
        el usuario está scrolleando y hace falta cada milisegundo. */
     if(!el || off==null || !dragging.current || axis.current!=="x") return;
     el.style.transform="translate3d("+off+"px,0,0)";
+    const a=pintado.current, dt=a?now-a.t:0;
+    if(!a) pintado.current={t:now,x:off,v:null,mov:null};
+    else if(dt>0){
+      // Un fotograma suelto sin muestra del dedo no es que se haya parado: cuenta la media con el anterior.
+      const mov=(off-a.x)/dt;
+      pintado.current={t:now,x:off,v:mov||(a.mov||0)/2,mov:mov};
+    }
     dragRaf.current=requestAnimationFrame(pintarArrastre);
   };
   const pedirPintado=function(px){
@@ -52834,7 +52868,9 @@ function App(){
     }, 480);
   };
   useEffect(function(){ return function(){ if(navBlurT.current) clearTimeout(navBlurT.current); }; },[]);
-  const trackAnchoAhora=function(){ return (trackRef.current&&trackRef.current.offsetWidth)||window.innerWidth||360; };
+  /* Con decimales: `offsetWidth` redondea, y en una pantalla de 390,24 px el carrusel paraba corrido 0,24 px
+     por pestaña hasta que la página fija lo corregía de golpe (el salto al final, 26/12/2026). */
+  const trackAnchoAhora=function(){ return (trackRef.current&&trackRef.current.offsetWidth&&parseFloat(getComputedStyle(trackRef.current).width))||window.innerWidth||360; };
   const trackX=function(i){ return "translate3d("+(-i*(trackW.current||trackAnchoAhora()))+"px,0,0)"; };
   /* Host de scroll nativo (ola = stretch de Android como Ajustes). En reposo la pestaña activa
      pasa a `position:fixed` (`.page-scroll-host`) y el track aparca con `left` SIN transform —
@@ -52939,6 +52975,7 @@ function App(){
   /* PEGADO AL DEDO (26/12/2026, solo fuera de iOS, que lleva su propio muelle). La curva fija de 420 ms
      sale siempre igual, así que un dedo rápido se notaba cortado al soltar. `impulso`: de dónde y con
      qué velocidad sale el muelle; lo deja quien suelta el dedo y lo consume el asiento siguiente.
+     `vista`: a qué velocidad iba lo pintado, que es de donde acelera.
      `recorrido`: últimas posiciones del dedo [ms, px], para medir la velocidad de los últimos ~40 ms y
      no la media del gesto. `soltadoEn`: cuándo se levantó, con el reloj del dedo.
      `enganche`: pestaña a la que iba el asiento que el dedo ha parado (-1: ninguno). */
@@ -52953,7 +52990,7 @@ function App(){
   const soltarEnganche=function(){
     const i=enganche.current; if(i<0) return;
     enganche.current=-1;
-    impulso.current={x:trackPxAhora(),v:0};
+    impulso.current={x:trackPxAhora(),v:0,vista:0};
     asentarTrack(i);
     navSinBlurTrasTransicion();
   };
@@ -52988,6 +53025,9 @@ function App(){
     return 3*u*u*t*0.72 + 3*u*t*t*1 + t*t*t;
   };
   const MUELLE_W=0.02;   // rigidez (1/ms): llega en ~300 ms y no pasa de la velocidad del dedo
+  // Al soltar acelera como mucho x1,3 por fotograma de 120 Hz, y por debajo de VEL_LIBRE (px/ms) sin tope: ahí
+  // no se ve, y desde parado no arrancaría nunca (26/12/2026: pasaba de 11 a 44 puntos en un fotograma).
+  const ACELERA=Math.log(1.3)*120/1000, VEL_LIBRE=0.43;
   const asentarTrack=function(i){
     const el=trackRef.current; if(!el) return;
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
@@ -53006,9 +53046,9 @@ function App(){
       enterScrollHost(i);
       return;
     }
-    // Con impulso se sale de donde está el dedo, no de lo último pintado: si no, se pierde ese tramo.
     const fromX=imp?imp.x:trackPxAhora();
-    if(Math.abs(fromX-toX)<0.5){
+    const punto=1/(window.devicePixelRatio||1);   // un punto real de la pantalla
+    if(Math.abs(fromX-toX)<(mcIsIOS()?0.5:Math.min(0.5,punto))){
       el.style.transform="translate3d("+toX+"px,0,0)";
       settleTo.current=-1;
       navSinBlurTrasTransicion();
@@ -53036,16 +53076,25 @@ function App(){
     if(imp){
       /* Muelle con amortiguación crítica: se acerca sin rebotar mientras la velocidad de salida no
          pase de `MUELLE_W` por la distancia, y por eso se acota ahí. `dt` también va acotado: un
-         fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto. */
-      const d0=fromX-toX, tope=MUELLE_W*Math.abs(d0);
-      const b=Math.max(-tope,Math.min(tope,imp.v))+MUELLE_W*d0;
-      let antes=performance.now(), t=0;
+         fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto.
+         Va paso a paso, y no con la fórmula de una vez, para poder limitar lo que acelera. */
+      let d=fromX-toX, antes=imp.t||performance.now(), vista=Math.abs(imp.vista);
+      const tope=MUELLE_W*Math.abs(d);
+      let v=Math.max(-tope,Math.min(tope,imp.v));
       const muelle=function(now){
         if(gen!==settleGen.current) return;
-        t+=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
-        const d=(d0+b*t)*Math.exp(-MUELLE_W*t), fin=t>60&&Math.abs(d)<0.5;
-        el.style.transform="translate3d("+(fin?toX:toX+d)+"px,0,0)";
-        if(!fin){ settleRaf.current=requestAnimationFrame(muelle); return; }
+        const dt=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
+        const b=v+MUELLE_W*d, e=Math.exp(-MUELLE_W*dt), max=Math.max(VEL_LIBRE,vista*Math.exp(ACELERA*dt));
+        let sig=(d+b*dt)*e; v=(b-MUELLE_W*(d+b*dt))*e;
+        if(Math.abs(sig-d)>max*dt){ v=sig>d?max:-max; sig=d+v*dt; }
+        /* LA COLA, DE PUNTO EN PUNTO: el muelle no llega nunca, y cortarlo a medio px era un último paso de
+           2 a 4 puntos. Cuando ya avanza menos de un punto por fotograma, avanza uno justo hasta llegar. */
+        if(sig*d<=0) sig=0;   // no se pasa de largo
+        else if(dt>0&&Math.abs(sig)<Math.abs(d)&&Math.abs(d-sig)<punto) sig=Math.abs(d)<=punto?0:d-Math.sign(d)*punto;
+        if(dt>0) vista=Math.abs(sig-d)/dt;
+        d=sig;
+        el.style.transform="translate3d("+(toX+d)+"px,0,0)";
+        if(d){ settleRaf.current=requestAnimationFrame(muelle); return; }
         settleRaf.current=0; settleTo.current=-1;
         navSinBlur(false);
         enterScrollHost(i);
@@ -53143,7 +53192,7 @@ function App(){
     dragging.current=true; axis.current=null; dx.current=0; ancla.current=0; startT.current=Date.now(); gestureMode.current=null;
     // El ancho del track, UNA vez y aquí: el layout todavía está limpio (no se ha congelado nada
     // ni añadido clases), así que esta lectura no fuerza reflow. Ver el porqué largo en `onMove`.
-    trackW.current=(trackRef.current&&trackRef.current.offsetWidth)||window.innerWidth||360;
+    trackW.current=trackAnchoAhora();
     prepped.current=0;
     pDY.current=0; pT.current=Date.now();
     startX.current=e.touches?e.touches[0].clientX:e.clientX;
@@ -53246,6 +53295,7 @@ function App(){
             settleGen.current++; settleTo.current=-1;
           }
           arrastreDesde.current=desde;
+          pintado.current=null;
           pinNavVisible(1400);   // barra fija durante el swipe y el asiento
           leaveScrollHost();   // salir del fixed: el carrusel vuelve a translate3d
           if(trackRef.current) trackRef.current.classList.add("dragging");
@@ -53423,7 +53473,11 @@ function App(){
         velSuelta.current=vel;
         if(!mcIsIOS() && pxDedo!=null){
           const tope=(base===tabIds.length-1 && dist<ancla.current) || (base===0 && pxDedo>=0);
-          impulso.current={x:pxDedo, v:velDedo(soltadoEn.current)*(tope?(base===0?0:0.28):1)};
+          /* Se sale de lo último PINTADO y de su hora, no de donde está el dedo: el primer paso era solo lo que
+             faltaba hasta el dedo (un frenazo) y el segundo llevaba ya el muelle entero (26/12/2026). El tramo
+             no se pierde, lo recorre el muelle. Si no dio tiempo a pintar nada, se sale del dedo. */
+          const v=velDedo(soltadoEn.current)*(tope?(base===0?0:0.28):1), p=pintado.current;
+          impulso.current=p?{x:p.x,t:p.t,v:v,vista:p.v==null?v:p.v}:{x:pxDedo,v:v,vista:v};
         }
         asentarTrack(nt);
         return;

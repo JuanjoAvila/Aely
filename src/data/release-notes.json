@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.389",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Pasar de pestaña, sin temblores",
+   "en": "Smoother tab swipes",
+   "ca": "Canviar de pestanya, sense tremolors"
+  },
+  "items": {
+   "es": [
+    "Al pasar de una pestaña a otra con el dedo, la página llega a su sitio sin dar un pequeño salto al final.",
+    "En Suscripciones, llegar al final de la página vibra también la primera vez."
+   ],
+   "en": [
+    "When you swipe from one tab to another, the page settles without a small jump at the end.",
+    "In Subscriptions, reaching the end of the page vibrates the first time too."
+   ],
+   "ca": [
+    "En passar d'una pestanya a una altra amb el dit, la pàgina arriba al seu lloc sense fer un petit salt al final.",
+    "A Subscripcions, arribar al final de la pàgina vibra també la primera vegada."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Pasa de Inicio a Gastos y a Plan con el dedo, despacio y rápido. BIEN: la página sigue tu dedo y se para suave. MAL: da un saltito al llegar, o frena y acelera al soltar.",
+    "Abre la app, entra en Gastos, toca Suscripciones y baja enseguida hasta el final. BIEN: vibra una vez al llegar, ya la primera. MAL: no vibra, o vibra dos veces."
+   ],
+   "en": [
+    "Swipe from Home to Spending and to Plan, slowly and quickly. RIGHT: the page follows your finger and stops gently. WRONG: it jumps when it arrives, or brakes and speeds up when you let go.",
+    "Open the app, go to Spending, tap Subscriptions and scroll to the end straight away. RIGHT: it vibrates once when you get there, even the first time. WRONG: it does not vibrate, or vibrates twice."
+   ],
+   "ca": [
+    "Passa d'Inici a Despeses i a Pla amb el dit, a poc a poc i ràpid. BÉ: la pàgina segueix el teu dit i es para suau. MALAMENT: fa un saltet en arribar, o frena i accelera en deixar-la anar.",
+    "Obre l'app, entra a Despeses, toca Subscripcions i baixa de seguida fins al final. BÉ: vibra una vegada en arribar-hi, ja la primera. MALAMENT: no vibra, o vibra dues vegades."
+   ]
+  }
+ },
+ {
   "v": "4.26.388",
   "d": "2026-12-26",
   "t": {
