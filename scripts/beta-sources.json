@@ -676,18 +676,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "setExpenseRecibo",
-          "renameExpense"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "ENT"
       },
       {
@@ -2702,6 +2690,47 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "setExpenseRecibo",
+          "renameExpense",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -3327,26 +3356,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "USER_OVERRIDES"
       },
       {
@@ -5433,6 +5442,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -5888,26 +5942,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "USER_OVERRIDES"
       },
       {
@@ -7994,6 +8028,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -12215,26 +12294,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "USER_OVERRIDES"
       },
       {
@@ -14321,6 +14380,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -19439,29 +19543,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "bankLinks",
-          "bankSync",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "pullState",
-          "pushState",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "setExpenseDup",
-          "addExpensesBatch",
-          "datosDudoso",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "DISP"
       },
       {
@@ -22457,6 +22538,54 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "bankLinks",
+          "bankSync",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "pullState",
+          "pushState",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "setExpenseDup",
+          "addExpensesBatch",
+          "datosDudoso",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -22881,31 +23010,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "sinComercioReal"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "confirmExpenseWithdrawal",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer",
-          "addExpensesBatch",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -24912,6 +25016,56 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "confirmExpenseWithdrawal",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "addExpensesBatch",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -25349,26 +25503,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NOTE_MAX"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -27458,6 +27592,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -28985,32 +29164,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CONFIG"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "confirmExpenseWithdrawal",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "setExpenseBank",
-          "setExpenseCat",
-          "setExpenseDeuda",
-          "setExpenseDup",
-          "setExpenseNoCard",
-          "setExpenseNote",
-          "setExpenseRecibo",
-          "renameExpense",
-          "setExpenseMeta",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -31219,6 +31372,61 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "confirmExpenseWithdrawal",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "setExpenseBank",
+          "setExpenseCat",
+          "setExpenseDeuda",
+          "setExpenseDup",
+          "setExpenseNoCard",
+          "setExpenseNote",
+          "setExpenseRecibo",
+          "renameExpense",
+          "setExpenseMeta",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -32904,6 +33112,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -34585,6 +34809,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -36444,38 +36680,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseDup",
-          "confirmExpenseWithdrawal",
-          "setExpenseDeuda",
-          "setExpenseNoCard",
-          "setExpenseBank",
-          "setExpenseNote",
-          "deleteExpense",
-          "setExpenseRecibo",
-          "pullState",
-          "renameExpense",
-          "setExpenseMeta",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer",
-          "addExpensesBatch",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -39349,6 +39553,59 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseDup",
+          "confirmExpenseWithdrawal",
+          "setExpenseDeuda",
+          "setExpenseNoCard",
+          "setExpenseBank",
+          "setExpenseNote",
+          "deleteExpense",
+          "setExpenseRecibo",
+          "pullState",
+          "renameExpense",
+          "setExpenseMeta",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "addExpensesBatch",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -40780,32 +41037,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "confirmExpenseWithdrawal",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "setExpenseBank",
-          "setExpenseCat",
-          "setExpenseDeuda",
-          "setExpenseDup",
-          "setExpenseNoCard",
-          "setExpenseNote",
-          "setExpenseRecibo",
-          "renameExpense",
-          "setExpenseMeta",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
       },
       {
@@ -43016,6 +43247,61 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "confirmExpenseWithdrawal",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "setExpenseBank",
+          "setExpenseCat",
+          "setExpenseDeuda",
+          "setExpenseDup",
+          "setExpenseNoCard",
+          "setExpenseNote",
+          "setExpenseRecibo",
+          "renameExpense",
+          "setExpenseMeta",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -43631,32 +43917,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "confirmExpenseWithdrawal",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "setExpenseBank",
-          "setExpenseCat",
-          "setExpenseDeuda",
-          "setExpenseDup",
-          "setExpenseNoCard",
-          "setExpenseNote",
-          "setExpenseRecibo",
-          "renameExpense",
-          "setExpenseMeta",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
-        ]
-      },
-      {
-        "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
       },
       {
@@ -45867,6 +46127,61 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "confirmExpenseWithdrawal",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "setExpenseBank",
+          "setExpenseCat",
+          "setExpenseDeuda",
+          "setExpenseDup",
+          "setExpenseNoCard",
+          "setExpenseNote",
+          "setExpenseRecibo",
+          "renameExpense",
+          "setExpenseMeta",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -51093,6 +51408,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -54450,6 +54785,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -54902,26 +55257,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NOTE_MAX"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -57011,6 +57346,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -59492,6 +59872,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -59929,26 +60325,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NOTE_MAX"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "enabled",
-          "logEvent",
-          "pullExpenses",
-          "setExpenseCat",
-          "setExpenseRecibo",
-          "pullState",
-          "setExpenseDup",
-          "deleteExpense",
-          "addExpensesBatch",
-          "peekStateRevision",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -62038,6 +62414,51 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "enabled",
+          "logEvent",
+          "pullExpenses",
+          "setExpenseCat",
+          "setExpenseRecibo",
+          "pullState",
+          "setExpenseDup",
+          "deleteExpense",
+          "addExpensesBatch",
+          "peekStateRevision",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -62501,18 +62922,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CONFIG"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "addExpense",
-          "deleteExpense",
-          "enabled",
-          "logEvent",
-          "setExpenseRecibo",
-          "renameExpense"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -64530,6 +64939,47 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "addExpense",
+          "deleteExpense",
+          "enabled",
+          "logEvent",
+          "setExpenseRecibo",
+          "renameExpense",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -67004,6 +67454,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -70454,6 +70920,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -76725,6 +77215,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -81459,6 +81969,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -85214,6 +85740,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -91522,6 +92068,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -94482,6 +95052,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -97403,6 +97993,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -100157,6 +100775,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -102055,6 +102693,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -103913,6 +104571,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -105884,6 +106562,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -107868,6 +108566,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -109354,6 +110072,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -111250,6 +111988,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -113728,6 +114486,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -116827,6 +117601,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -118641,6 +119439,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -120619,6 +121437,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -123024,6 +123862,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -125084,6 +125938,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -127369,6 +128239,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -130523,6 +131413,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -132834,6 +133748,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -134898,6 +135832,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -137147,6 +138097,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -140289,6 +141259,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -144416,6 +145402,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "BIENV_PEND"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -148746,6 +149752,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "BIENV_PEND"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -151568,6 +152594,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -153640,6 +154694,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -155659,6 +156729,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -157896,6 +158982,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -159794,6 +160896,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -162909,6 +164031,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -164778,6 +165924,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -166688,6 +167854,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -168686,6 +169872,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -171612,6 +172818,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -174847,6 +176081,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -177710,6 +178972,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -180554,6 +181844,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -183424,6 +184742,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -183484,31 +184830,6 @@
         "file": "src/modules/11-app-main.js",
         "from": "  const invSnapRef=useRef(\"\");",
         "to": "  // GAMIFICACIÓN:"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "enabled",
-          "session",
-          "onAuth",
-          "pullState",
-          "pushState",
-          "pullExpenses",
-          "backupState",
-          "setExpenseRecibo",
-          "setExpenseCat",
-          "setExpenseDup",
-          "logEvent",
-          "addExpense",
-          "addExpensesBatch",
-          "deleteExpense",
-          "peekStateRevision",
-          "datosDudoso",
-          "datosMiDueno",
-          "datosSabido",
-          "datosUid"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -185889,6 +187210,52 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "enabled",
+          "session",
+          "onAuth",
+          "pullState",
+          "pushState",
+          "pullExpenses",
+          "backupState",
+          "setExpenseRecibo",
+          "setExpenseCat",
+          "setExpenseDup",
+          "logEvent",
+          "addExpense",
+          "addExpensesBatch",
+          "deleteExpense",
+          "peekStateRevision",
+          "datosDudoso",
+          "datosMiDueno",
+          "datosSabido",
+          "datosUid",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -186014,32 +187381,6 @@
         "file": "src/shell.html",
         "from": "  /* Nombre y categoría en UNA línea cada uno",
         "to": "  .gx-gris-t{flex:1;min-width:0;}"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "enabled",
-          "setExpenseRecibo",
-          "setExpenseCat",
-          "setExpenseDup",
-          "setExpenseMeta",
-          "logEvent",
-          "addExpense",
-          "confirmExpenseWithdrawal",
-          "deleteExpense",
-          "renameExpense",
-          "setExpenseBank",
-          "setExpenseDeuda",
-          "setExpenseNoCard",
-          "setExpenseNote",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "decideOwnTransfer",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
-        ]
       },
       {
         "file": "src/modules/00-core.js",
@@ -188764,6 +190105,57 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "enabled",
+          "setExpenseRecibo",
+          "setExpenseCat",
+          "setExpenseDup",
+          "setExpenseMeta",
+          "logEvent",
+          "addExpense",
+          "confirmExpenseWithdrawal",
+          "deleteExpense",
+          "renameExpense",
+          "setExpenseBank",
+          "setExpenseDeuda",
+          "setExpenseNoCard",
+          "setExpenseNote",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "decideOwnTransfer",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -191638,6 +193030,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -194515,6 +195931,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -197480,6 +198924,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -202802,6 +204274,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -206016,6 +207516,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -208706,6 +210234,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -211039,6 +212587,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -213662,6 +215230,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -215990,6 +217578,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -218869,6 +220485,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -221069,6 +222705,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -222912,6 +224568,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -226625,6 +228301,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -228474,6 +230170,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -232035,6 +233751,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -234821,6 +236557,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -237361,6 +239117,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -240689,6 +242465,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -245055,6 +246851,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -245142,32 +246958,6 @@
         "file": "src/modules/00-core.js",
         "from": "  \"decideOwnTransfer\",",
         "to": "  \"pushState\""
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "decideOwnTransfer",
-          "setExpenseRecibo",
-          "setExpenseBank",
-          "setExpenseDup",
-          "enabled",
-          "logEvent",
-          "confirmTrMonthlyInvestment",
-          "session",
-          "confirmExpenseWithdrawal",
-          "setExpenseCat",
-          "setExpenseDeuda",
-          "setExpenseMeta",
-          "setExpenseNoCard",
-          "setExpenseNote",
-          "deleteExpense",
-          "addExpense",
-          "renameExpense",
-          "canConfirmOwnTransfer",
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
-        ]
       },
       {
         "file": "src/modules/04-tab-gastos.js",
@@ -247772,6 +249562,57 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "decideOwnTransfer",
+          "setExpenseRecibo",
+          "setExpenseBank",
+          "setExpenseDup",
+          "enabled",
+          "logEvent",
+          "confirmTrMonthlyInvestment",
+          "session",
+          "confirmExpenseWithdrawal",
+          "setExpenseCat",
+          "setExpenseDeuda",
+          "setExpenseMeta",
+          "setExpenseNoCard",
+          "setExpenseNote",
+          "deleteExpense",
+          "addExpense",
+          "renameExpense",
+          "canConfirmOwnTransfer",
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -249814,6 +251655,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -252532,6 +254393,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -254326,6 +256207,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -256501,6 +258402,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -256522,32 +258443,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ownTransferBankRow"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer",
-          "decideOwnTransfer",
-          "setExpenseCat",
-          "setExpenseNote",
-          "setExpenseMeta",
-          "setExpenseRecibo",
-          "setExpenseBank",
-          "setExpenseDup",
-          "enabled",
-          "logEvent",
-          "session",
-          "canConfirmOwnTransfer",
-          "confirmTrMonthlyInvestment",
-          "confirmExpenseWithdrawal",
-          "setExpenseDeuda",
-          "setExpenseNoCard",
-          "deleteExpense",
-          "addExpense",
-          "renameExpense"
-        ]
       },
       {
         "file": "src/modules/04-tab-gastos.js",
@@ -259153,6 +261048,57 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "setIncomeOwnTransfer",
+          "canSetIncomeOwnTransfer",
+          "decideOwnTransfer",
+          "setExpenseCat",
+          "setExpenseNote",
+          "setExpenseMeta",
+          "setExpenseRecibo",
+          "setExpenseBank",
+          "setExpenseDup",
+          "enabled",
+          "logEvent",
+          "session",
+          "canConfirmOwnTransfer",
+          "confirmTrMonthlyInvestment",
+          "confirmExpenseWithdrawal",
+          "setExpenseDeuda",
+          "setExpenseNoCard",
+          "deleteExpense",
+          "addExpense",
+          "renameExpense",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -261934,6 +263880,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -264480,6 +266446,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -267038,6 +269024,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -270611,6 +272617,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -274208,6 +276238,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -277860,6 +279914,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -281218,6 +283296,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -284917,6 +287019,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -287624,6 +289750,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -291029,6 +293171,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -293178,6 +295348,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -295577,6 +297767,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -297533,6 +299743,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -299995,6 +302225,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -301941,6 +304187,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -304433,6 +306699,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -306690,6 +308976,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -308719,6 +311021,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -312481,6 +314803,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -313694,32 +316040,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GASTOS_POR_LOTE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "cloud",
-        "members": [
-          "enabled",
-          "myinvestorStatus",
-          "bankLinks",
-          "bankAspsps",
-          "logEvent",
-          "bankDisconnect",
-          "brokerLinks",
-          "brokerSync",
-          "brokerDisconnect",
-          "brokerConnect",
-          "session",
-          "myinvestorSync",
-          "myinvestorStore",
-          "myinvestorConnect",
-          "myinvestorDisconnect",
-          "addExpensesBatch",
-          "bankConnect",
-          "addExpense",
-          "setExpenseRecibo",
-          "deleteExpense"
-        ]
       },
       {
         "file": "src/modules/11-app-main.js",
@@ -315033,6 +317353,65 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "enabled",
+          "myinvestorStatus",
+          "bankLinks",
+          "bankAspsps",
+          "logEvent",
+          "bankDisconnect",
+          "brokerLinks",
+          "brokerSync",
+          "brokerDisconnect",
+          "brokerConnect",
+          "session",
+          "myinvestorSync",
+          "myinvestorStore",
+          "myinvestorConnect",
+          "myinvestorDisconnect",
+          "addExpensesBatch",
+          "bankConnect",
+          "addExpense",
+          "setExpenseRecibo",
+          "deleteExpense",
+          "updateExpense"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -317915,6 +320294,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -320462,6 +322853,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -322954,6 +325361,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -325569,6 +327996,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -328124,6 +330571,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -330978,6 +333445,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -332817,6 +335304,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
