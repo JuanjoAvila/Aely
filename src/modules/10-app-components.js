@@ -1557,6 +1557,8 @@ function SettingsPanel(props){
     AJUSTES_EVENTOS.forEach(function(n){ window.addEventListener(n,guarda); });
     return function(){ AJUSTES_EVENTOS.forEach(function(n){ window.removeEventListener(n,guarda); }); };
   },[listo]);
+  // Cerrado sin que llegara, lo pedido caduca: si no, el histórico se abría solo la próxima vez.
+  useEffect(function(){ if(!props.abierto) _ajustesPend.length=0; },[props.abierto]);
   useEffect(function(){
     if(!listo||!_ajustesPend.length) return;
     const pend=_ajustesPend.splice(0);
