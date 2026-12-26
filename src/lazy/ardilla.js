@@ -133,8 +133,9 @@
     io=new IntersectionObserver(function(e){ visto=e[e.length-1].intersectionRatio>=.95; mira(); },{threshold:[0,.95]}); io.observe(boton);
     // Aparcar Inicio o abrir una hoja solo se nota en las clases de sus padres o en los hijos de body. Ahí no se mide: obligaría
     // a colocar la página entera antes de pintar lo que se acaba de tocar (a CPU x6, 90 ms en vez de 15; 22/12/2026). Se
-    // vuelve a observar el botón e `io` avisa cuando ya está todo colocado.
-    mo=new MutationObserver(function(){ io.unobserve(boton); io.observe(boton); });
+    // vuelve a observar el botón e `io` avisa cuando ya está todo colocado. Deslizando de pestaña, al asentar: medir en el
+    // segundo fotograma del arrastre lo atrasaba (27/12/2026), y al quitarle a <html> la clase vuelve a pasar por aquí.
+    mo=new MutationObserver(function(){ if(document.documentElement.classList.contains("scroll-host-swipe")) return; io.unobserve(boton); io.observe(boton); });
     for(n=boton.parentNode;n&&n.classList;n=n.parentNode) mo.observe(n,{attributes:true,attributeFilter:["class"],childList:n===document.body});
     yo.fin=function(){
       if(vivo!==yo) return; vivo=null; libre=false; arma(); io.disconnect(); mo.disconnect(); oye("remove"); para();
