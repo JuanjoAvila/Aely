@@ -4228,7 +4228,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       ),
       // Una línea por cosa a todo el ancho, con el importe a la derecha (lo pidió el dueño, 25/12/2026):
       // en dos columnas «Bienes» quedaba suelto debajo y las deudas iban en una frase pequeña aparte.
-      !sinNada && React.createElement("div",{className:"v4-legend v4-legend-lineas"},
+      !sinNada && React.createElement(Acomoda,null,React.createElement("div",{className:"v4-legend v4-legend-lineas"},
         parts.map(function(x){
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
@@ -4248,7 +4248,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         React.createElement("b",{style:{background:"var(--coral)"}}),
         React.createElement("span",{className:"v4-legend-nom"}, t("v4_debts_foot_a")+", "+t("v4_debts_foot_b")), " ",
         eur0(-(totals.debtTotal||0)))
-      ),
+      )),
     ),
     React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los

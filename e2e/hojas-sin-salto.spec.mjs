@@ -127,6 +127,16 @@ test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", asyn
   await expect(root.getByTestId("gastos-desglose")).toHaveText("");
 });
 
+test("Cartera: esconder la liquidez y renombrar una cuenta", async ({ page }) => {
+  await abre(page, "cartera");
+  const pag = page.locator(".page-scroll-host");
+  suave(await sigue(page, pag.locator(".v4-sec-h", { hasText: "Tus cuentas" }), () => pag.locator(".v4-legend-btn", { hasText: "Liquidez" }).click()), "esconder la liquidez");
+  await pag.locator(".v4-card-list button.v4-mov").filter({ hasText: "Cuenta corriente" }).first().click();
+  const ficha = page.locator(".v4-sheet");
+  await lista(page, ficha);
+  suave(await sigue(page, ficha.locator(".v4-account-balance"), () => ficha.locator(".v4-account-rename").click()), "renombrar");
+});
+
 test("Inversiones: abrir un bróker", async ({ page }) => {
   await abre(page, "cartera");
   await page.getByRole("button", { name: "Ver todas tus inversiones" }).click();
