@@ -47,6 +47,15 @@ const MUT = [
   ["&&puso!==c.copia.queda", ""],
   ["suyo?{total:puso}", "suyo?{}"],
   ["goalSyncPuso(s,g,viva.id,g.saved)", "goalSyncNum(g.saved)"],
+  // La subida propia que llegó sin respuesta: no verla nunca, y tomar por ella lo que pudo poner o cambiar otro.
+  ["(c.alDia?eco:a.includes(idR))", "(c.alDia?false:a.includes(idR))"],
+  ["(c.alDia?eco:a.includes(idR))", "a.includes(idR)"],
+  ["const eco=lw&&", "const eco="],
+  ["a.indexOf(idR)>a.indexOf(idB)", "a.includes(idR)"],
+  ["&&right.g.marca.m!==\"?\"&&!right.g.marca.por", "&&!right.g.marca.por"],
+  ["&&!right.g.marca.por", ""],
+  ["&&!(c.crudas||{})[id];", ";"],
+  ["alDia:alDia,crudas:leida.crudas,", "alDia:alDia,"],
   // Sin sesión se escribe sobre lo confirmado al salir.
   ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
 ];
@@ -439,4 +448,37 @@ for (const sinB of [true, false]) test("sin sesión, el aporte que ya estaba en 
   const k = A.copias("v"); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [20], "los 50 ya estaban"); assert.equal(k[0].duda, undefined);
   A.recupera("v", k[0]); await A.sube(); await asienta(sv, [A, B]);
   assert.equal(v(sv).saved, 320); await quieto(sv, [A, B]);
+});
+
+/* LA SUBIDA DE ESTE MÓVIL QUE LLEGÓ SIN RESPUESTA (26/12/2026). Al leerla entre dos al día pasaba por cosa de otro y tiraba lo escrito aquí
+   después: una meta se quedaba en 50.000,01 en vez de 50.000,21. Pero lo de otro no se puede tomar por propio ni una vez. */
+const pierdeSuma = async (m, n) => { m.suma("v", n); m.red.pierde = true; await m.sube(); m.red.pierde = false; };
+const dosAlDia = async () => { const sv = nube(semilla(), []), [A, B] = await varios(sv, [0, 0]); await asienta(sv, [A, B]); return { sv, A, B }; };
+test("sube 5 sin respuesta, fija 200 y suma 20: quedan los 220, sin aviso ni copia", async () => {
+  const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); assert.equal(v(sv).saved, 155, "llegó");
+  pon(B, 200); B.suma("v", 20); await asienta(sv, [B, A]);
+  for (const m of [A, B]) assert.deepEqual([m.estado().goals.find((g) => g.id === "v").saved, m.avisos, m.copias("v")], [220, [], []]);
+});
+test("sube 5 sin respuesta y el otro suma 7 encima antes de que este lea: los 7 no se pierden y lo de aquí queda en copia", async () => {
+  const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); await va(A); A.suma("v", 7); await va(A);
+  B.suma("v", 20); await asienta(sv, [B, A]); assert.equal(v(sv).saved, 162); assert.equal(B.avisos.length, 1); assert.deepEqual(B.copias("v").map((c) => c.n.map((x) => x[1])), [[20]]);
+});
+test("el otro reparte encima de la subida sin respuesta: están su reparto y lo de aquí", async () => {
+  const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); await va(A); reserva(A, 30); await va(A);
+  B.suma("v", 20); await asienta(sv, [B, A]); assert.equal(nubeDe(sv), "205/80"); assert.deepEqual(B.avisos, []);
+});
+test("el otro vuelve a una cifra de aquí ya superada: manda la suya", async () => {
+  const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); await va(A); const antes = copia(A.estado().goals.find((g) => g.id === "v"));
+  B.suma("v", 10); await B.lee(); B.red.pierde = true; await B.sube(); B.red.pierde = false; assert.equal(v(sv).saved, 165);
+  B.suma("v", 20); await B.lee(); await A.lee(); A.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === "v" ? antes : g) })); await A.sube(); assert.equal(v(sv).saved, 155);
+  await asienta(sv, [B, A]); assert.equal(v(sv).saved, 155); assert.equal(B.copias("v").length, 1);
+});
+test("con la marca en la cadena de aquí, pero pudiendo ser de otro, manda la nube", async () => {
+  const { c } = await movil(nube(semilla(), []), F), g = (saved, marca) => meta("v", saved, { marca });
+  const une = (nubeM, mas, local = g(180, { m: "+", s: 180, id: "l", a: [nubeM.id], n: [["l", 20]] })) => c.mergeGoalsThreeWay([g(150, { m: "=", s: 150, id: "b" })], [local], [g(160, nubeM)], Object.assign({ alDia: true }, mas)).goals[0].saved;
+  assert.equal(une({ m: "+", s: 160, id: "x" }), 180, "la propia");
+  assert.equal(une({ m: "=", s: 160, id: "smensual|x", por: "mensual|x" }), 160, "la automática del mes se llama igual en todos");
+  assert.equal(une({ m: "?", s: 160, id: "?b" }), 160, "la dudosa también");
+  assert.equal(une({ m: "+", s: 160, id: "x" }, { crudas: { v: {} } }), 160, "lleva sumado algo que otro dejó aparte");
+  assert.equal(une({ m: "+", s: 160, id: "x" }, null, g(150, { m: "=", s: 150, id: "b", a: ["x"] })), 160, "aquí no hay nada pendiente");
 });
