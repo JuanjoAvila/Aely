@@ -37,10 +37,11 @@ function suite(c){
     // La puso él y el banco corrige la cuenta mientras tanto: se nota contra lo de antes.
     assert.notEqual(foto(nube(con(libre,{date:dia(20)}),"T2",23)),foto(libre)); assert.notEqual(foto(nube(con(otro,{date:dia(20)}),"T3",24)),foto(otro));
   });
+  // Tras volver a la primera cuenta, otra corrección con otro día se rechaza, igual que ya hacía la app: avisa de más, no pierde nada.
   caso("el banco corrige la cuenta otra vez, con otro día o de vuelta: el acuse sigue valiendo",()=>{
-    const foto=e=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:[e]},uuid(1)), nube=(e,acc,n)=>lee([e],[fila(1,acc,{date:"2026-12-"+n+"T12:00:00.000Z"})]).list[0];
-    const pasos=[["T2",23],["T3",24],["T3",24],["T1",22],["T2",23],["T1",23]]; let e=fila(1,"T1"); const f=foto(e);
-    for(const [acc,n] of pasos){ e=nube(e,acc,n); assert.deepEqual([e.obAcc,e.date.slice(8,10)],[acc,String(n)]); assert.equal(foto(e),f,acc+" "+n); }
+    const foto=(e,era)=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:[e]},uuid(1),era), nube=(e,acc,n)=>lee([e],[fila(1,acc,{date:"2026-12-"+n+"T12:00:00.000Z"})]).list[0];
+    const pasos=[["T2",23],["T3",24],["T3",24],["T1",22]]; let e=fila(1,"T1"); const era={expenses:[e]}, f=foto(e);
+    for(const [acc,n] of pasos){ e=nube(e,acc,n); assert.deepEqual([e.obAcc,e.date.slice(8,10)],[acc,String(n)]); assert.equal(foto(e,era),f,acc+" "+n); }
   });
   // Grok, 26/12/2026: tras una corrección pone él la fecha, empieza otra acción y el banco corrige otra vez mientras se guarda. La rechazaba.
   caso("la fecha la puso él después de una corrección y el banco vuelve a corregir: el acuse sigue valiendo",()=>{
@@ -62,14 +63,28 @@ function suite(c){
       assert.equal(foto(lee(l,[n,fila(2,"T1")]).list),foto(l),"y vuelta a juntar, "+suyo);
     }
   });
-  // La unión de copias devuelve la fila al día 22 y el apunte se quedaba en [25,22]: rechazaba un acuse bueno con el mismo día a la vista.
-  // Lo apuntado a mano no lo corrige el banco: si cambia de día es que lo cambió él en el otro móvil, y eso sí invalida el acuse.
+  // Un gasto del banco también lo puede cambiar de día él, desde el otro móvil: solo se distingue por lo que ya aceptaba la app.
+  caso("el día de un gasto del banco cambiado en el otro móvil mientras se guarda: el acuse no vale",()=>{
+    const era={_historyOwner:"yo",expenses:[fila(1,"T1")]}, st={expenses:era.expenses,deleted:[]};
+    for(const date of ["2026-12-25","2026-12-25T12:00:00.000Z"]){
+      const suya=con(fila(1,"T1"),{date}), del=c.expenseDeletedSet({...st,...c.lapidasAlEditar(st,c.expenseDeletionKey(era.expenses[0]),c.expenseDeletionKey(suya),HORA)});
+      const k=c.keepCategoryChoices(era.expenses,[suya],HORA), l=c.mergeExpensesFromCloud(k.prev,k.incoming,HORA,del,undefined,[suya]).list;
+      assert.equal(l[0].date.slice(0,10),"2026-12-25"); assert.notEqual(c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1),era),c.expenseSourceActionSnapshot(era,uuid(1)));
+    }
+  });
+  // Lo devuelve al día de antes desde el otro móvil, después de que el banco lo moviera y de tomar la foto.
+  caso("el banco movió el día antes de la foto y él lo devuelve: el acuse no vale",()=>{
+    const foto=(l,era)=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1),era), l=lee([fila(1,"T1")],[fila(1,"T2",{date:"2026-12-25T12:00:00.000Z"})]).list;
+    const f=foto(l), vuelta=[con(l[0],{date:fila(1).date})];
+    assert.notEqual(foto(vuelta,{expenses:l}),f);
+  });
   caso("un gasto a mano con el día cambiado en el otro móvil mientras se guarda: el acuse no vale",()=>{
     const foto=l=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1)), g=con(fila(1),{source:"manual",obAcc:undefined,extId:undefined});
     const l=lee([g],[con(g,{date:"2026-12-25T12:00:00.000Z"})]).list;
     assert.deepEqual(copia(l).map(e=>[e.date.slice(8,10),e.obDia]),[["25",undefined]]); assert.notEqual(foto(l),foto([g]));
   });
-  caso("la unión de copias cambia la fecha y limpia el apunte del día: el acuse sigue valiendo",()=>{
+  // La unión de copias devuelve la fila al día 22 y el apunte se queda en [25,22]: rechazaba un acuse bueno con el mismo día a la vista.
+  caso("mismo día a la vista que al empezar, tras juntar copias: el acuse sigue valiendo",()=>{
     const foto=l=>c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1)), dia=n=>"2026-12-"+n+"T12:00:00.000Z";
     const leeCon=(rows,nube,d)=>{ const k=c.keepCategoryChoices(rows,copia(nube).filter(e=>!c.expenseIsTombstoned(e,d)),HORA); return c.mergeExpensesFromCloud(k.prev,k.incoming,HORA,d,undefined,copia(nube)).list; };
     let l=[fila(1,"T1")], nube=[fila(1,"T1")]; const f=foto(l);
@@ -81,7 +96,8 @@ function suite(c){
     banco("T3",22,[fila(2,"T2")]); l=leeCon(l,nube,del);
     const vis=copia(l).filter(e=>!c.expenseIsTombstoned(e,del));
     assert.deepEqual(vis.filter(e=>e.id===uuid(1)).map(e=>e.date.slice(0,10)),["2026-12-22","2026-12-22"],"mismo día a la vista");
-    assert.equal(foto(l),f,"obDia rancio: "+JSON.stringify(vis.filter(e=>e.id===uuid(1)).map(e=>e.obDia)));
+    assert.notEqual(foto(l),f,"sin el estado de partida no se puede saber");
+    assert.equal(c.expenseSourceActionSnapshot({_historyOwner:"yo",expenses:l},uuid(1),{expenses:[fila(1,"T1",{date:"2026-12-22"})]}).replace('"2026-12-22","2026-12-22"',JSON.stringify([dia(22),dia(22)]).slice(1,-1)),f);
   });
   // Se lee dos veces más: lo que queda no se mueve.
   const queda=(rows,nube,debe)=>{
@@ -542,7 +558,7 @@ for(const [de,a] of MUTANTES){
   const i=nucleo.indexOf(de,desde); if(desde<0||i<0){ vivos.push("sin ancla: "+de.slice(0,70)); continue; }
   if(!suite(cargar(s=>s.slice(0,i)+a+s.slice(i+de.length))).length) vivos.push(de.slice(0,90)+" → "+a.slice(0,50));
 }
-const DEL_BANCO=[["delete row.obAcc;",""],["delete row.obAccAntes;",""],["row.date=diaSinBanco(e);",""],["row.date=diaSinBanco(e);","row.date=diaSinBanco(e)[0];"],["delete row.obDia;",""],
+const DEL_BANCO=[["delete row.obAcc;",""],["delete row.obAccAntes;",""],["row.date=diaSinBanco(f).concat(","row.date=[].concat("],["row.date=diaSinBanco(f).concat(","row.date=diaSinBanco(f).slice(0,1).concat("],["const f=vio&&dia(vio)===dia(e)?vio:e;","const f=e;"],["const f=vio&&dia(vio)===dia(e)?vio:e;","const f=vio||e;"],["return String(x.date).slice(0,10);},vio","return x.date;},vio"],["||[0,0,f.date])[2]","||[0,0,0])[2]"],["delete row.obDia;",""],
   ["  s=separaConElBanco(s,txs,links);\n",""],
   ["const movidas=obReconcilePending(s.expenses,txs,links).expenses.filter(cambiada);","const movidas=s.expenses.filter(cambiada);"],
   ["if(!(txs||[]).length||","if("],
