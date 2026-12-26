@@ -266,6 +266,26 @@ test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros
     for(const [patch,mira] of [[{day:9},x=>x.value===d.value&&x.asOf===d.asOf&&x.day===9],[{monthly:100},x=>linea(x)===antes]]){ let st={debts:[d]};c.patchDebtFields(f=>{st=f(st);},"p",patch);assert.ok(mira(st.debts[0]),JSON.stringify(patch));assert.equal(c.debtBalance(st.debts[0]),0); }
     const viva=edita(d,{balance:"2500",monthly:"150"});assert.equal(cts(c.debtBalance(viva)),250000);assert.ok(c.debtTipoMes(viva)>0);
   });
+  /* DOS MÓVILES, UNO SIN ACTUALIZAR. Cada fila es lo que la 4.26.365 de verdad guarda al editar una deuda contestada en
+     esta versión, [cambio, campos que escribe, lo que ella enseña] (sacado de su código, reloj 15/11/2026). Al actualizarse,
+     los dos móviles dicen lo mismo y siempre una de las dos cifras que ya se veían. LÍMITE CONOCIDO: si el día nuevo cruza
+     el de hoy, o si se había amortizado, esa versión reescribe el saldo con su cuenta y queda la suya. */
+  test("lo que guarda un móvil sin actualizar, al actualizarlo: los dos iguales y nunca una tercera cifra",()=>{
+    const filas=[
+    ["con plazo, saldo escrito en la nueva",{"id":"p","name":"Inventado","value":13628.3587,"original":15000,"monthly":297.02,"apr":7,"months":54,"amort":252.38,"day":5,"asOf":24291,"account":"sabadell","restarPres":true,"cuadro":"1362836|29702|7|54|0","settledAt":null,"archivedAt":null},[["tipo",{"apr":5},5552.2],["cuota",{"value":13628.36,"monthly":317.02},5552.2],["día 1",{"value":13628.36,"day":1},5552.2],["día 9",{"value":13628.36,"day":9},5552.2],["día 15",{"value":13628.36,"day":15},5552.2],["día 16",{"value":13375.98,"months":53,"day":16},5552.2],["día 28",{"value":13375.98,"months":53,"day":28},5552.2],["saldo",{"value":13076.16,"months":52},5000],["nombre",{"name":"Otro"},5552.2]]],
+    ["con plazo, amortizada en la nueva",{"id":"p","name":"Inventado","value":14169.829,"original":15000,"monthly":297.02,"apr":7,"months":57,"amort":248.59,"day":5,"asOf":24291,"account":"sabadell","restarPres":true,"cuadro":"1416983|29702|7|57|0"},[["tipo",{"apr":5},6214.95],["cuota",{"value":14169.83,"monthly":317.02,"settledAt":null,"archivedAt":null},6214.95],["día 1",{"value":14169.83,"months":58,"day":1,"settledAt":null,"archivedAt":null},6214.95],["día 9",{"value":14169.83,"months":58,"day":9,"settledAt":null,"archivedAt":null},6214.95],["día 15",{"value":14169.83,"months":58,"day":15,"settledAt":null,"archivedAt":null},6214.95],["día 16",{"value":13921.24,"day":16,"settledAt":null,"archivedAt":null},6214.95],["día 28",{"value":13921.24,"day":28,"settledAt":null,"archivedAt":null},6214.95],["saldo",{"value":12954.88,"months":53,"settledAt":null,"archivedAt":null},5000],["nombre",{"name":"Otro"},6214.95]]]];
+    for(const [nombre,d,cambios] of filas){
+      const mia=cts(c.debtBalance(d)); assert.ok(c.debtPlazo(d),nombre+": con su cuadro");
+      for(const [que,campos,vieja] of cambios){
+        const y={...d,...campos},junto=[c.mergePlanThreeWay([d],[d],[y],"debts",[]),c.mergePlanThreeWay([d],[y],[d],"debts",[])];
+        for(const j of junto) assert.equal(j.conflicts.length,0,nombre+", "+que);
+        const [a,b]=junto.map(j=>cts(c.debtBalance(j.rows[0]))),donde=nombre+", "+que+": "+a/100;
+        assert.equal(a,b,donde); assert.ok(a===mia||a===cts(vieja),donde+" no es ninguna de las dos");
+        if(que==="saldo") assert.equal(a,500000,donde);
+        if(que==="nombre"||nombre.includes("escrito")&&["día 1","día 9","día 15"].includes(que)) assert.equal(a,mia,donde+": se pierde lo escrito");
+      }
+    }
+  });
   test("si la versión anterior cambia tipo, cuota, plazo o pago final de una deuda con cuadro, se ve lo que ella enseña",()=>{
     const lineal=d=>Math.max(0,cts(d.value-d.amort*c.debtPaidCount(d)));
     let a=99;const azar=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
