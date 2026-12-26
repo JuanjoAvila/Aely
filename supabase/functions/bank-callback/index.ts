@@ -237,14 +237,17 @@ Deno.serve(async (req) => {
     };
     // deno-lint-ignore no-explicit-any
     let patch: any;
+    const dado = Date.parse(session?.access?.valid_until || "");
     if (renueva) {
-      const dado = Date.parse(session?.access?.valid_until || "");
       const valid_until = new Date(isNaN(dado) ? issued + 89 * 24 * 3600 * 1000 : dado).toISOString();
       patch = token
         ? { state: huella, renov: { ...nuevo, valid_until, conserva: keep, para: huella, emitido }, updated_at: ahora }
         : { ...entra, valid_until, status: "active", state_issued_at: ahora, renov_issued_at: null, renov: null };
     } else {
       patch = { ...entra, status: uid ? (token ? "pending" : "active") : "error", ...(token ? { state: huella } : {}) };
+      // Manda la fecha que concede el banco: la que pidió bank-connect puede ser más larga y la app
+      // avisaría tarde de que caduca (26/12/2026). Si no la dice, se queda la pedida.
+      if (!isNaN(dado)) patch.valid_until = new Date(dado).toISOString();
     }
     // El canje puede tardar: bank-connect reutiliza esta misma fila para otra
     // autorización. Solo la generación que consumimos sigue siendo nuestra;
