@@ -3,6 +3,7 @@
   "e2e": [
     "banco-pasos",
     "bancos-reconnect",
+    "bancos-no-renovado",
     "compartir-perezoso",
     "revisar-beta",
     "smoke",
