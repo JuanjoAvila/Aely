@@ -5,13 +5,13 @@ import assert from "node:assert/strict";
 import { cifra, corre, dos, mov, noviembre } from "./helpers/banco-a-cifras.mjs";
 
 const DIA="2026-11-16", CAJERO="REINTEGRO CAJERO 4B AV. DEL MAR", COMISION="COMISION REINTEGRO CAJERO OTRA ENTIDAD";
-const sale=(eur,remit,cta="U")=>mov(cta,DIA,eur,remit), SOBRE={efectivo:45};
-// La comisión lleva su categoría y no toca el sobre, y la gráfica de Inicio baja ese día lo que cobra el banco. Los billetes solo bajan
-// si no hay sobre: con él siguen siendo suyos.
+const sale=(eur,remit,cta="U")=>mov(cta,DIA,eur,remit), SOBRE={efectivo:205};
+// La comisión lleva su categoría y no toca el sobre, y la gráfica de Inicio baja ese día lo que cobra el banco. Los billetes también
+// bajan si no han entrado en el sobre: aquí están dentro (205 €) o no hay sobre.
 const mirada=(eur,baja=eur,cat="comisiones")=>(A,s)=>{
   assert.equal(s.expenses.filter(e=>e.amount===eur).map(e=>e.category).join(),cat,"la categoría de la comisión");
   const sobre=s.accounts.find(a=>a.ent==="efectivo"), dia={};
-  if(sobre) assert.equal(sobre.value,45,"el sobre");
+  if(sobre) assert.equal(sobre.value,205,"el sobre");
   A.c.netWorthSeries(s,{today:"2026-11-21"}).forEach(p=>{ dia[p.day]=p.value; });
   assert.equal(dos(dia["2026-11-15"]-dia[DIA]),baja,"lo que baja la gráfica de Inicio");
   return s;

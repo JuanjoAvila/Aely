@@ -104,7 +104,7 @@ const LANG = {
     // INC-0810 es: patrimonio de ahora.
     v4_hist_empty:"Tu histórico empieza hoy", v4_net_first_acc:"Añade tu primera cuenta", v4_net_unknown:"El total actual no está disponible.",
     v42_net_info_title:"Cómo se calcula", v42_net_chart:"Evolución del patrimonio",
-    v42_net_i_flows:"Un traspaso resta sin entrada igual a otra cuenta propia en 3 días, enlace a bróker o aporte periódico coincidente. El cajero resta sin cuenta o bolsillo de efectivo.",
+    v42_net_i_flows:"Un traspaso resta sin entrada igual a otra cuenta propia en 3 días, enlace a bróker o aporte periódico coincidente. El cajero resta si el dinero no entra en tu efectivo.",
     v42_this_month:"Este mes", v42_remaining:"Te quedan", v42_cycle_under_one:"<1\u00a0%",
     v42_net_missing:"Todavía no hay gráfica: los datos empiezan hoy. Mañana ya aparecerá.", v42_net_falta:"Falta el saldo de {bank}.", v42_net_falta_n:"{n} bancos", v42_net_bien:"Añade tu piso o tu coche", v42_net_nobien:"No tengo",
     v42_net_i_accounts:"Cuentas", v42_net_i_accounts_v:"movimientos reales desde {day}", v42_net_i_accounts_later:" (alguna desde más tarde)",
@@ -461,7 +461,7 @@ const LANG = {
     // INC-0810 en: patrimonio de ahora.
     v4_hist_empty:"Your history starts today", v4_net_first_acc:"Add your first account", v4_net_unknown:"The current total is unavailable.",
     v42_net_info_title:"How it's worked out", v42_net_chart:"Net worth history",
-    v42_net_i_flows:"A transfer is an outflow without an equal inflow in another own account within three days, a broker link or a matching regular contribution. ATM withdrawals reduce net worth without a cash account or pocket.",
+    v42_net_i_flows:"A transfer is an outflow without an equal inflow in another own account within three days, a broker link or a matching regular contribution. ATM withdrawals reduce net worth if the money doesn't go into your cash.",
     v42_this_month:"This month", v42_remaining:"Left to spend", v42_cycle_under_one:"<1%",
     v42_net_missing:"No chart yet: your data starts today. It will appear tomorrow.", v42_net_falta:"Missing the balance from {bank}.", v42_net_falta_n:"{n} banks", v42_net_bien:"Add your home or your car", v42_net_nobien:"I don’t have any",
     v42_net_i_accounts:"Accounts", v42_net_i_accounts_v:"real transactions from {day}", v42_net_i_accounts_later:" (some from later)",
@@ -804,7 +804,7 @@ const LANG = {
     // INC-0810 ca: patrimonio de ahora.
     v4_hist_empty:"El teu històric comença avui", v4_net_first_acc:"Afegeix el teu primer compte", v4_net_unknown:"El total actual no està disponible.",
     v42_net_info_title:"Com es calcula", v42_net_chart:"Evolució del patrimoni",
-    v42_net_i_flows:"Un traspàs resta sense entrada igual en un altre compte propi en tres dies, enllaç a broker o aportació periòdica coincident. El caixer resta patrimoni sense compte o butxaca d'efectiu.",
+    v42_net_i_flows:"Un traspàs resta sense entrada igual en un altre compte propi en tres dies, enllaç a broker o aportació periòdica coincident. El caixer resta si els diners no entren al teu efectiu.",
     v42_this_month:"Aquest mes", v42_remaining:"Et queden", v42_cycle_under_one:"<1\u00a0%",
     v42_net_missing:"Encara no hi ha gràfica: les dades comencen avui. Demà ja apareixerà.", v42_net_falta:"Falta el saldo de {bank}.", v42_net_falta_n:"{n} bancs", v42_net_bien:"Afegeix el teu pis o el teu cotxe", v42_net_nobien:"No en tinc",
     v42_net_i_accounts:"Comptes", v42_net_i_accounts_v:"moviments reals des de {day}", v42_net_i_accounts_later:" (algun des de més tard)",

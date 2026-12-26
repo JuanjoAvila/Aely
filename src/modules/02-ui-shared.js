@@ -1617,7 +1617,7 @@ function netWorthSeries(state, options){
       // efectivo con un cierre de hace dos semanas recortaba toda la serie a esa fecha (13/10).
       // Los cierres guardan el saldo entero: pesan la misma parte que el de hoy.
       const part=shares[i]===1?points:points.map(function(p){ return Object.assign({},p,{value:p.value*shares[i]}); });
-      manual.push({kind:"manual",value:values[i],points:part,before:part.length?part[0].value:0});
+      manual.push({kind:"manual",item:r.item,value:values[i],points:part,before:part.length?part[0].value:0});
       if(points.length) gaps.push({day:points[0].day,kind:"manual",name:r.item.name||bank,constant:true,prior:true});
     }
     if(points.length&&(!first||points[0].day<first)) first=points[0].day;
@@ -1648,6 +1648,73 @@ function netWorthSeries(state, options){
     return /\byo mismo\b|\bmismo titular\b|\bcuenta propia\b/.test(text)||holder.length>=2&&holder.filter(function(w){ return text.indexOf(" "+w+" ")>=0; }).length>=2;
   };
   const daily={},contribs=[],hasCash=rows.some(r=>isEfectivoEnt(r.item));
+  /* EL CAJERO CON SOBRE (26/12/2026). La retirada no movía nada y el pasado se cuadra desde el saldo de hoy: sacar 100 €
+     sin subir el sobre bajaba 100 € todos los días de atrás. Lo que pasa hoy no cambia lo que tenía ayer: ahora sale del
+     banco (`sale`) el día en que un cierre del sobre la recoge, o su día si ninguno la recoge. ENTERA: 50 € que te dan dos
+     días después no son los 100 que sacaste. Sin subida que mirar sigue neutra, como siempre, si en lo que se pinta del
+     sobre cabe la mitad: ya puede llevarla dentro. Cada subida y cada billete valen para una sola retirada. */
+  if(hasCash){
+    const V=TRASPASO_VENTANA_DIAS,civil=d=>Date.parse(d)/864e5,hoy=civil(today),lleva=sobreDelGasto(state.accounts);
+    // Lo pagado en metálico entre dos días (sin el primero): 100 que entran y 30 que se gastan suben el sobre 70.
+    const pagos=entries.filter(x=>isEfectivoEnt(x.bank)&&expenseSaleDelSaldo(x.expense,state)).sort((a,b)=>a.civil-b.civil),suma=[0];
+    pagos.forEach(function(x,i){ suma.push(suma[i]+x.cents); });
+    // El primero de la lista con ese día o más; los días van en orden, así que se busca partiendo por la mitad.
+    const desde=function(l,d){ let lo=0,hi=l.length;while(lo<hi){const mid=(lo+hi)>>1;if(l[mid].civil<d)lo=mid+1;else hi=mid;}return lo; };
+    const gastado=(a,b)=>suma[desde(pagos,b+1)]-suma[desde(pagos,a+1)];
+    const sobres=[];
+    rows.forEach(function(r,i){
+      if(!isEfectivoEnt(r.item)) return;
+      const cierres=clean(hist[r.key],"day","value").filter(p=>p.day<today).concat({day:today,value:values[i]/(shares[i]||1)});
+      const s={parte:shares[i],manual:manual.find(m=>m.item===r.item),paga:!lleva||lleva===r.item,visto:cierres.length>1,subidas:[],dentro:0};
+      cierres.forEach(function(p,j){
+        const c={day:p.day,civil:civil(p.day),cents:Math.round(p.value*shares[i]*100)},a=s.subidas[j-1];
+        if(a){ c.antes=a.civil;c.room=c.cents-a.cents+(s.paga?gastado(a.civil,c.civil):0); }
+        s.subidas.push(c);
+      });
+      sobres.push(s);
+    });
+    const saques=entries.filter(r=>r.atm&&!r.ownTransfer&&flowBanks[r.bank]&&!isEfectivoEnt(r.bank)).sort((a,b)=>b.ms-a.ms);
+    // El «Cajero» del botón y la fila que luego trae el banco son la misma retirada: cuenta la del banco, el día del botón. La más cercana, en una semana.
+    const filas={},clave=(r,d)=>r.bank+"|"+Math.round(r.expense.amount*100)+"|"+d,botones=saques.filter(r=>isManualExpenseSource(r.expense.source));
+    saques.forEach(function(r){ if(esFilaDeBanco(r.expense)) (filas[clave(r,r.civil)]||(filas[clave(r,r.civil)]=[])).push(r); });
+    for(let i=0;i<15;i++) botones.forEach(function(r){
+      const l=r.sobra?null:filas[clave(r,r.civil+(i%2?(i+1)/2:-i/2))];
+      if(l&&l.length){ l.pop().boton=r;r.sobra=true; }
+    });
+    // Sin esa fila solo cuenta si el saldo de su banco la resta: ni el de una cuenta con IBAN que no es la diaria, ni el leído una semana después.
+    botones.forEach(function(r){
+      const suyas=byBank[r.bank].filter(x=>x.r.kind==="account").map(x=>x.r.item),cta=suyas.find(accDaily)||suyas.find(a=>!a.bankIban);
+      if(!cta||Date.parse(cta.balanceAt||0)/864e5>r.civil+8) r.sobra=true;
+    });
+    // De la más nueva a la más vieja: los billetes que hay hoy son los de la última.
+    saques.forEach(function(r){
+      if(r.sobra) return;
+      const dia=(r.boton||r).civil,pide=s=>Math.round(r.expense.amount*100*s.parte);
+      const recoge=function(){
+        let k=null,lejos=V+1;
+        sobres.forEach(function(s){
+          for(let i=Math.max(1,desde(s.subidas,dia-V));i<s.subidas.length&&s.subidas[i].antes<dia+V;i++){
+            const c=s.subidas[i],d=c.civil<dia?dia-c.civil:Math.max(0,c.antes+1-dia);
+            if(c.room>=pide(s)&&d<=lejos&&(d<lejos||!k)){ k={s:s,c:c};lejos=d; }
+          }
+        });
+        if(!k) return false;
+        k.c.room-=pide(k.s);
+        // Un sobre que se lleva por sus movimientos no tiene escalón que compensar.
+        if(k.s.manual){ r.sale=k.c.day;if(k.c.day===today) k.s.manual.saque=(k.s.manual.saque||0)+pide(k.s); }
+        return true;
+      };
+      const cabe=function(){
+        const s=sobres.find(function(s){
+          const p=s.subidas[0];
+          return p.civil>=dia-V&&(p.cents+(s.paga&&p.civil>=dia?gastado(dia-1,p.civil):0)-s.dentro)*2>=pide(s);
+        });
+        if(s) s.dentro+=pide(s);
+        return !!s;
+      };
+      if(!recoge()&&!cabe()) r.sale=r.day;
+    });
+  }
   entries.forEach(function(row){
     const e=row.expense,day=row.day;
     // Un cierre manual ya recoge su pata: sólo dos cuentas reconstruidas por flujos
@@ -1663,6 +1730,7 @@ function netWorthSeries(state, options){
     // elegida en Gastos no acredita que otra cuenta haya recibido esos billetes (14/10).
     if(!row.ownTransfer&&row.atm){
       if(!hasCash) daily[day]=(daily[day]||0)-row.cents;
+      else if(row.sale) daily[row.sale]=(daily[row.sale]||0)-row.cents;
       return;
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
@@ -1794,7 +1862,7 @@ function netWorthSeries(state, options){
     // hoy y se ve entero. Los cierres de una cuenta manual se apuntan cada vez que se abre Cartera,
     // cambie o no: el de hoy no dice cuándo cambió.
     const past=s.points.filter(function(p){ return p.day<today; }).pop(), dated=s.kind==="asset"&&s.points.some(function(p){ return p.day===today; });
-    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100),Math.round(s.value*100)):null;
+    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100)+(s.saque||0),Math.round(s.value*100)):null;
     if(s.bridge){ s.bridge.kind=s.kind;bridges.push(s.bridge); }
   });
   bridges.forEach(function(b){ gaps.push({kind:"bridge",of:b.kind,day:b.from}); });

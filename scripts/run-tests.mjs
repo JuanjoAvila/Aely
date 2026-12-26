@@ -340,6 +340,7 @@ const steps = [
   ["traspaso-conjunta", ["node", "tests/traspaso-conjunta.test.mjs"]],
   ["paga-extra-mes", ["node", "tests/paga-extra-mes.test.mjs"]],
   ["comision-cajero", ["node", "tests/comision-cajero.test.mjs"]],
+  ["grafica-cajero-sobre", ["node", "--test", "--test-concurrency=1", "tests/grafica-cajero-sobre.test.mjs"]],
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
   ["devolucion-de-cargo-que-no-cuenta", ["node", "tests/devolucion-de-cargo-que-no-cuenta.test.mjs"]],

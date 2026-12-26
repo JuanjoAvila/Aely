@@ -15,7 +15,11 @@
  * Si algún día cambia la REGLA de la serie a propósito, este test falla: se actualiza el oráculo
  * con la función nueva ya revisada (o se retira el test si las cachés desaparecen). Así se hizo el
  * 30/11/2026: el tramo sin datos hasta hoy va recto y el bien dado de alta se rellena hacia atrás
- * salvo que el banco enseñe su pago (gráfica 1M, `tests/grafica-1m-ultimo-dia.test.mjs`). */
+ * salvo que el banco enseñe su pago (gráfica 1M, `tests/grafica-1m-ultimo-dia.test.mjs`).
+ *
+ * El 26/12/2026 cambió otra regla: con sobre de efectivo, sacar del cajero ya no baja los días de
+ * antes. Aquí NO se copió la función nueva: el oráculo sigue siendo el de antes, que deja neutra la
+ * retirada, y lo que cambia lo pone `cajeroAMano`, escrita aparte y a lo bruto. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
@@ -32,15 +36,45 @@ const [va, vz] = corta(viejoSrc, INI, "\n//@@\n"), [wa] = corta(viejoSrc, MED_B,
 const viejaDeuda = viejoSrc.slice(va, vz), viejaSerie = viejoSrc.slice(wa);
 assert.ok(!/netWorthSeries\.rows|_nwDebtDays/.test(viejoSrc), "el oráculo es el código de antes: no puede llevar las cachés nuevas");
 assert.ok(/netWorthSeries\.rows/.test(html.slice(sa, sz)) && /_nwDebtDays/.test(html.slice(pa, pz)), "la serie de hoy ya no lleva las cachés: este test sobra o hay que rehacerlo");
-const viejo = loadPureLogic(html.slice(0, pa) + viejaDeuda + html.slice(pz, sa) + viejaSerie + html.slice(sz));
+// La de antes dice además qué retiradas dejaba neutras por haber sobre: qué filas cuentan lo decide ella.
+const NEUTRA = "if(!hasCash) daily[day]=(daily[day]||0)-row.cents;";
+assert.equal(viejaSerie.split(NEUTRA).length, 2, "no encuentro dónde dejaba neutra la retirada");
+const apunta = viejaSerie.replace(NEUTRA, NEUTRA + " else (netWorthSeries.neutras||(netWorthSeries.neutras=[])).push(row);");
+const viejo = loadPureLogic(html.slice(0, pa) + viejaDeuda + html.slice(pz, sa) + apunta + html.slice(sz));
 const nuevo = loadPureLogic(html);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
+/* LO QUE TIENE QUE SALIR DEL CAJERO, a mano. En estas carteras el sobre tiene cierres y no sube nunca, así
+ * que ninguno recoge una retirada. Quedan tres casos: el «Cajero» apuntado a mano en un banco que solo
+ * se lee por conexión, y que el banco no trae, no cuenta; de la más nueva a la más vieja, siguen neutras
+ * las que pueden estar ya en el primer saldo que se conoce del sobre (hasta tres días antes de él) si
+ * cabe al menos la mitad; y las demás salen del banco su día, o sea que los días de antes suben. */
+function cajeroAMano(state, hoy, neutras) {
+  const sobre = (state.accounts || []).find((a) => a.ent === "efectivo"), sube = [];
+  if (!sobre) { assert.equal(neutras.length, 0, "sin sobre no hay retirada neutra"); return () => 0; }
+  const cierres = ((state.accountBalanceHistory || {})["acc:" + sobre.id] || []).filter((p) => p.day < hoy).concat([{ day: hoy, value: sobre.value }]);
+  assert.ok(cierres.every((p) => p.value === sobre.value) && !(state.expenses || []).some((e) => e.ent === "efectivo" || e.source === "ob"), "esta cuenta a mano solo vale con el sobre quieto y sin filas del banco");
+  const sabe = Date.parse(cierres.map((p) => p.day).sort()[0]) + 3 * 864e5;
+  let libre = sobre.value;
+  for (const r of neutras.slice().sort((a, b) => b.ms - a.ms)) {
+    if (r.expense.source === "manual" && !state.accounts.some((a) => a.ent === r.bank)) continue;
+    if (Date.parse(r.day) <= sabe && libre * 2 >= r.expense.amount - 1e-9) { libre -= r.expense.amount; continue; }
+    sube.push(r);
+  }
+  return (day) => sube.reduce((t, r) => t + (r.day > day ? r.cents : 0), 0);
+}
+let bajadas = 0;
+function verdad(state, opts) {
+  viejo.netWorthSeries.cache = []; viejo.netWorthSeries.neutras = [];
+  const v = viejo.netWorthSeries(state, opts), antes = cajeroAMano(state, opts.today, viejo.netWorthSeries.neutras);
+  const out = Array.from(v, (p) => { const mas = antes(p.day); if (mas) bajadas++; return { ...p, value: Math.round(p.value * 100 + mas) / 100 }; });
+  out.coverage = v.coverage; out.fresh = v.fresh;
+  return out;
+}
 let comparadas = 0, puntos = 0;
 function igual(state, opts, que) {
-  viejo.netWorthSeries.cache = [];
   const antes = JSON.stringify(state);
-  const v = viejo.netWorthSeries(state, opts), n = nuevo.netWorthSeries(state, opts);
+  const v = verdad(state, opts), n = nuevo.netWorthSeries(state, opts);
   assert.equal(JSON.stringify(state), antes, que + ": la serie no escribe en el estado");
   assert.equal(n.length, v.length, que + ": número de puntos");
   for (let i = 0; i < v.length; i++) {
@@ -213,14 +247,12 @@ for (let semilla = 1; semilla <= 12; semilla++) {
   mut.netWorthSeries(s0, { today: HOY });
   const e = s0.expenses.find((x) => x.ent === "sabadell" && x.amount > 5 && !x.possibleDup && !x.status && /T/.test(x.date) && x.date < "2026-06"); e.date = "2026-09-20T08:00:00Z";
   const s1 = { ...s0, expenses: s0.expenses.slice() };
-  viejo.netWorthSeries.cache = [];
-  assert.notDeepEqual(plain(mut.netWorthSeries(s1, { today: HOY })), plain(viejo.netWorthSeries(s1, { today: HOY })), "sin la guardia, una fila cambiada en el sitio deja la serie vieja");
+  assert.notDeepEqual(plain(mut.netWorthSeries(s1, { today: HOY })), plain(verdad(s1, { today: HOY })), "sin la guardia, una fila cambiada en el sitio deja la serie vieja");
   const sinHoy = html.replace("if(!days||days.sig!==sig){", "if(!days){");
   assert.notEqual(sinHoy, html, "mutante sobre fuente real: la deuda por día mira qué día es hoy");
   const mut2 = loadPureLogic(sinHoy), s2 = cartera(historico(120, 32));
   mut2.netWorthSeries(s2, { today: HOY });
-  viejo.netWorthSeries.cache = [];
-  assert.notDeepEqual(plain(mut2.netWorthSeries(s2, { today: "2026-10-04" })), plain(viejo.netWorthSeries(s2, { today: "2026-10-04" })), "sin mirar hoy, la deuda de ayer se queda con la de la semana pasada");
+  assert.notDeepEqual(plain(mut2.netWorthSeries(s2, { today: "2026-10-04" })), plain(verdad(s2, { today: "2026-10-04" })), "sin mirar hoy, la deuda de ayer se queda con la de la semana pasada");
 }
 
 // 6) Una deuda cambiada EN EL SITIO (misma lista, mismo objeto). Hoy la app no lo hace en ningún
@@ -246,8 +278,7 @@ for (let semilla = 1; semilla <= 12; semilla++) {
   const mut = loadPureLogic(sinFirma); let m0 = cartera(historico(120, 42));
   mut.netWorthSeries(m0, { today: HOY });
   m0.debts[0].value -= 5000; m0 = { ...m0, expenses: m0.expenses.concat([gasto("d4")]) };
-  viejo.netWorthSeries.cache = [];
-  assert.notDeepEqual(plain(mut.netWorthSeries(m0, { today: HOY })), plain(viejo.netWorthSeries(m0, { today: HOY })), "sin la firma, una deuda cambiada en el sitio deja la gráfica con la deuda de antes");
+  assert.notDeepEqual(plain(mut.netWorthSeries(m0, { today: HOY })), plain(verdad(m0, { today: HOY })), "sin la firma, una deuda cambiada en el sitio deja la gráfica con la deuda de antes");
 }
 
 // 7) El móvil cambia de zona horaria con la app abierta (de viaje). Una fecha SIN zona se lee en la
@@ -285,9 +316,9 @@ for (let semilla = 1; semilla <= 12; semilla++) {
     mut.netWorthSeries(m0, { today: HOY });
     pon("America/New_York");
     m0 = { ...m0, expenses: m0.expenses.slice() };
-    viejo.netWorthSeries.cache = [];
-    assert.notDeepEqual(plain(mut.netWorthSeries(m0, { today: HOY })), plain(viejo.netWorthSeries(m0, { today: HOY })), "sin mirar la zona, una fecha sin zona se queda en el día de la zona anterior");
+    assert.notDeepEqual(plain(mut.netWorthSeries(m0, { today: HOY })), plain(verdad(m0, { today: HOY })), "sin mirar la zona, una fecha sin zona se queda en el día de la zona anterior");
   } finally { pon(zonaDeAntes); }
 }
 
-console.log("patrimonio-serie-oraculo: " + comparadas + " series (" + puntos + " puntos) idénticas a la función de antes, al céntimo, con las cachés llenas y en frío; 4 mutantes de caché muertos OK");
+assert.ok(bajadas > 1000, "casi ninguna retirada mueve la serie: la regla del cajero no se está probando");
+console.log("patrimonio-serie-oraculo: " + comparadas + " series (" + puntos + " puntos) idénticas a la función de antes y a la cuenta del cajero a mano (" + bajadas + " puntos cambian por él), al céntimo, con las cachés llenas y en frío; 4 mutantes de caché muertos OK");
