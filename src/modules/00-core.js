@@ -4744,6 +4744,10 @@ function subeEdicionesDeGasto(cola){
     if(!cloud.enabled()) return;
     const vivo=p.vivo&&p.vivo();
     const upd=vivo?Object.assign({},p.upd,{note:vivo.note,noteEdited:vivo.noteEdited,noteEditAt:vivo.noteEditAt,notePending:vivo.notePending}):p.upd;
+    /* En un reintento, si una lectura ya resolvió aquí con otro día o importe (la corrección de otro móvil) y no hay otra
+       detrás, esta quedó vencida: subirla ahora dejaba en la nube un día y en los móviles otro, para siempre (26/12/2026). */
+    if(p.pisa&&vivo&&!isManualExpenseSource(vivo.source)&&(Date.parse(vivo.date)!==Date.parse(p.upd.date)||Number(vivo.amount)!==Number(p.upd.amount))
+      &&!cola.pend.some(function(o){ return o!==p&&o.orig&&o.orig.id===p.orig.id; })){ cola.pend.shift(); return paso(); }
     p.pisa=p.pisa||{};
     return escribeEdicionNube(p.orig, upd, p.owner, p.subida, p.pisa).then(function(hecho){
       if(!hecho){

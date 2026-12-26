@@ -501,6 +501,16 @@ await test("B corrige y la petición se pierde, B lo borra sin red y A vuelve le
     assert.deepEqual(deTodos(w, A, B), Array(3).fill("nada"), [quienes(x), JSON.stringify(v), orden, cierra ? "cierra" : ""].join(" "));
   }
 });
+/* CORRECCIÓN DE UN CARGO DEL BANCO QUE ESPERA EN LA COLA (26/12/2026). A cambia el nombre sin red, B cambia el día y A, al volver, lee antes de
+ * subir: A ya enseña lo de B. Subir después lo suyo dejaba en la nube un día y en los dos móviles otro, para siempre. */
+await test("cargo del banco: A renombra sin red, B cambia el día y A vuelve leyendo antes de subir: la nube y los dos móviles acaban con el mismo día", async () => {
+  for (const que of ["del banco sin cuenta", "del banco con cuenta"]) for (const x of [[false, false], [false, true]]) for (const orden of ["lee,estado,sube", "estado,lee,sube"]) {
+    const [fila, gasto] = CARGOS[que], w = mundo(fila), A = w.movil(0, gasto, x[0]), B = w.movil(0, gasto, x[1]); await asienta(w, A, B);
+    A.red = false; await A.corrige({ merchant: "Bar" }); w.nube.t += 20 * MIN; await B.corrige(T19); await B.estado(); w.nube.t += 20 * MIN;
+    await A.vuelve(orden); w.nube.t += 12000; await B.vuelve(orden); await asienta(w, A, B);
+    const hay = deTodos(w, A, B); assert.equal(new Set(hay).size, 1, [que, quienes(x), orden, hay.join(" | ")].join(" ")); assert.notEqual(hay[0], "nada");
+  }
+});
 await test("borrar y deshacer enseguida: el gasto que otro móvil había cambiado vuelve a los dos", async () => {
   for (const x of COMBOS4) for (const orden of ORDENES) {
     const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
