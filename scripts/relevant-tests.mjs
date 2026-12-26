@@ -762,7 +762,7 @@ export const E2E_MAP = [
   // Lo que App no debe rehacer en cada gesto (24/12): Ajustes cerrado y la cifra del widget.
   ...["src/modules/11-app-main.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/gesto-ligero.spec.mjs"] })),
   // El carrusel va pegado al dedo (26/12): se mueve antes de soltar, un toque lo para, y ni pega tirones al soltar ni salta al llegar.
-  { file: "src/modules/11-app-main.js", specs: ["e2e/carrusel-al-dedo.spec.mjs", "e2e/carrusel-sin-temblor.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/carrusel-al-dedo.spec.mjs", "e2e/carrusel-sin-temblor.spec.mjs", "e2e/gestos-sin-temblor.spec.mjs"] },
   // La pantalla del viaje y su alta (23/12): aparte; las cuentas siguen en 19-viaje.js.
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
