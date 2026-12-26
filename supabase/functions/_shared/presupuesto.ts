@@ -565,7 +565,8 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     const q = Number(d.monthly) || 0, v = Number(d.value) || 0, fin = Number(d.balloon) || 0;
     if (!(d.months >= 1) || !(q > 0) || !(apr(d) > 0)) return null;
     if (d.amort != null && Math.abs(d.amort - q) > 0.005 && !(Math.abs(d.amort - (v - fin) / d.months) < 0.0051)) return null;
-    if (d.restoDe != null && cts(d.restoDe) === cts(d.value)) return null;
+    const es = (x: unknown) => x != null && cts(x) === cts(v);
+    if (es(d.restoDe) || !es(d.cuadro) && !es(d.original)) return null;
     const r = apr(d) / 1200;
     if (!(v > 0.005) || v * r >= q) return null;
     const u = frances(v, q, r, d.months - 1) * (1 + r) - fin;
