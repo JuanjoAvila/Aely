@@ -7,6 +7,8 @@ import { espera, saltar } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "es-ES" });
 
 async function puerta(page, cual) {
+  // Con el SDK de verdad y sin sesión, la app lee tablas al arrancar: vacías, y nunca las de producción.
+  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
   await page.goto("/");
   await espera(page);
   await saltar(page).click();
