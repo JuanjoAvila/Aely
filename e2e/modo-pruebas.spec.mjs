@@ -82,6 +82,8 @@ test("lo que haces en pruebas NO toca la cartera real", async ({ page }) => {
 });
 
 test("salir del modo pruebas devuelve la cartera real intacta", async ({ page }) => {
+  // Al salir arranca el SDK de verdad, sin sesión: sus tablas, vacías, y nunca las de producción.
+  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
   await entraEnPruebas(page, {
     real: { budget: 500, expenses: [], accounts: [], investments: [], assets: [], debts: [], fixed: [], flows: [], oneoffs: [], aportaciones: [], goals: [], shared: [], history: [], obAccounts: [], settings: {}, onboarded: true, _dataVer: 6 },
     pruebas: { budget: 9999, expenses: [], accounts: [], investments: [], assets: [], debts: [], fixed: [], flows: [], oneoffs: [], aportaciones: [], goals: [], shared: [], history: [], obAccounts: [], settings: {}, onboarded: true, _dataVer: 6 },
@@ -263,7 +265,7 @@ for(const action of ['activate','empty','deactivate']) test(`INC171001 window fe
       await page.evaluate(()=>cloud.pushState('e2e-user',slimForCloud(mcLoadRaw(mcStateKey())),null));
       expect((await snap()).events.filter(e=>e.kind==='write')).toHaveLength(n);
     }else if(action==='empty'){
-      expect(outcome.emptyPinned).toBe(true);expect(outcome.sandbox.budget).toBe(0);expect(outcome.sandbox.expenses).toEqual([]);await expect(page.locator('.v4-ob-title')).toBeVisible();
+      expect(outcome.emptyPinned).toBe(true);expect(outcome.sandbox.budget).toBe(0);expect(outcome.sandbox.expenses).toEqual([]);await expect(page.locator('.tt-hola .h-tx h1')).toBeVisible();
     }else{expect(outcome.pinned).toBe(false);expect(outcome.budget).toBe(500);await expect(page.locator('.sandbox-bar')).toHaveCount(0);}
     if(action!=='empty'){await open();await expect(page.getByRole('button',{name:/Banco de pruebas/})).toContainText(action==='activate'?'Banco de pruebas: DENTRO':'Banco de pruebas');await page.locator('.settings-push-h .back').click();await expect(page.locator('.settings-push.open')).toHaveCount(0);await open();}
     if(action==='activate'){

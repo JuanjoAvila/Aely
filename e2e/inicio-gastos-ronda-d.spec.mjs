@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, estadoHeredado } from "./fixtures.mjs";
 
 /* Ronda D (18/11/2026), lo que se ve y se toca en Inicio y Gastos:
-   · «Para revisar» de Inicio: cada fila lleva a Plan › Recibos (F-07; antes no hacía nada).
+   · «Por revisar» de Inicio: cada fila lleva a Plan › Recibos (F-07; antes no hacía nada).
    · Deslizar desde el buscador de Gastos cambia de pestaña si no se está escribiendo (R-12): con
      «Mi ciclo» el buscador cae justo a la altura donde se desliza y el gesto se perdía.
    · «Últimos movimientos» no corta el nombre con «…»: baja a una segunda línea (D-03).
@@ -50,7 +50,7 @@ async function deslizaDesde(page, cdp, x, y) {
   await delay(800);
 }
 
-test("«Para revisar» de Inicio: tocar una fila abre Plan › Recibos", async ({ page }) => {
+test("«Por revisar» de Inicio: tocar una fila abre Plan › Recibos", async ({ page }) => {
   await abre(page);
   const fila = page.locator('.page-scroll-host [data-testid="inicio-revisar-fila"]').first();
   await expect(fila).toBeVisible();

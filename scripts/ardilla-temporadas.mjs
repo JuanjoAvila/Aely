@@ -13,6 +13,7 @@
  */
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
+import { conFreno } from "./freno-red.mjs";
 
 const DIBUJOS = "scripts/recursos/ardilla-temporadas", ESCALA = 3.48; // píxeles por unidad del dibujo: el cuerpo mide 348
 const MARCO = { x: 0, y: -48, ancho: 348, alto: 396 };                // en esos píxeles, desde la esquina de la figura
@@ -76,7 +77,7 @@ function sinPerfil(b) {
 }
 
 const todas = fs.readdirSync(DIBUJOS).map((f) => f.replace(".svg", "")), cuales = process.argv.length > 2 ? process.argv.slice(2) : todas;
-const nav = await chromium.launch(), page = await nav.newPage();
+const nav = await chromium.launch(await conFreno()), page = await nav.newPage();
 let total = 0;
 try {
   for (const t of cuales) {

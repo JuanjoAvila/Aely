@@ -121,7 +121,7 @@ await assert.rejects(
 const ui = fs.readFileSync("src/modules/04-tab-gastos.js", "utf8");
 const bankSource = fs.readFileSync("src/modules/08-motor-bank.js", "utf8");
 const action = ui.match(/const runSourceAction=async function\(ex,write,apply,success\)\{[\s\S]*?\n  \};/)[0];
-const snap = bankSource.match(/function expenseSourceActionSnapshot\(s,id\)\{[\s\S]*?\n\}/)[0];
+const snap = bankSource.match(/function expenseSourceActionSnapshot\([^)]*\)\{[\s\S]*?\n\}/)[0];
 vm.runInContext(snap, ctx);
 const runEmptyAck = vm.runInContext(
   "(async function(){let state=globalThis.__ackState,withdrawalState={current:state},sourceActionPending={current:{}},"
@@ -166,5 +166,27 @@ const runFakeAckMutant = vm.runInContext(
 );
 ctx.__ackState = fixture();
 assert.equal(await runFakeAckMutant(), true, "sanity: mutante M3 sí aplicaría");
+
+// Mientras se guarda, la nube cambia el día y queda el apunte viejo: con el mismo día a la vista vale; si lo cambió él, no (26/12/2026).
+const conCambio = (accion, cambio) => vm.runInContext(
+  "(async function(cambio){let state=globalThis.__ackState,withdrawalState={current:state},sourceActionPending={current:{}},"
+  + "sourceActionMounted={current:true},withdrawalPending={current:{}};const sourceActionBusy=()=>false;"
+  + "const mcSandbox=()=>false;const ReactDOM={flushSync:f=>f()};const setSourceActionStatus=()=>{};"
+  + "const showToast=()=>{};const t=k=>k;const set=f=>{state=globalThis.__ackState=f(state);withdrawalState.current=state;};"
+  + "const cloud={enabled:()=>true,session:async()=>({user:{id:state._historyOwner}})};" + accion
+  + "const ex=state.expenses[0],cambia=m=>s=>Object.assign({},s,{expenses:s.expenses.map(e=>e.id===ex.id?Object.assign({},e,m):e)});"
+  + "return runSourceAction(ex,async()=>{set(cambia(cambio));return {acknowledged:true,rows:[ex]};},cambia({reciboId:null}));})",
+  ctx,
+)(cambio);
+ctx.__ackState = fixture();
+const elDia = ctx.__ackState.expenses[0].date, rancio = { obDia: ["2026-01-02T12:00:00.000Z", elDia] };
+assert.equal(await conCambio(action, rancio), true, "mismo día a la vista: el acuse vale aunque el apunte sea viejo");
+ctx.__ackState = fixture();
+assert.equal(await conCambio(action, { date: "2026-01-03T12:00:00.000Z" }), false, "si el día lo cambió él, no vale");
+const sinEra = action.replace("(s,ex.id,before)", "(s,ex.id)"); assert.notEqual(sinEra, action, "ancla era");
+ctx.__ackState = fixture();
+assert.equal(await conCambio(sinEra, rancio), false, "sanity: sin el estado de partida se rechazaba");
+assert.match(ui, /const era=withdrawalState\.current, antes=expenseSourceActionSnapshot\(era,ex\.id\);/);
+assert.match(ui, /if\(expenseSourceActionSnapshot\(s,ex\.id,era\)!==antes\) return s;/, "cambiar de banco compara con el mismo estado de partida");
 
 console.log("source-action-recibo-ack: M3/M4 oráculo OK");
