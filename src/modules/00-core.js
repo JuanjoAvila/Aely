@@ -7177,7 +7177,7 @@ function goalSyncActivate(key,owner){
    - LO GUARDADO SON DOS COSAS: lo suyo y los asientos de las reservas. Compararlo entero perdía el asiento de un móvil cuando el otro
      tocaba la cifra (50 € de menos). Cada parte se une por su lado y lo guardado se rehace con el registro que queda.
    - LO SUYO VA EN `marca`, con su signo: {m: "+" sumó o "=" fijó, s: lo suyo, id: una por escritura, de: la que había en la nube al
-     escribir, n: los aportes a mano aún sin confirmar, por: el asiento automático que la causó, a: las de aquí
+     escribir, n: los aportes a mano aún sin confirmar, f: el total puesto a mano sobre el que van ([id, cifra]), por: el asiento automático que la causó, a: las de aquí
      sin confirmar que deja atrás}. De `saved` solo no se puede sacar: está
      recortado a 0. Unir no la rehace nunca y su hora no existe a propósito: dos relojes no deciden dinero. */
 function goalSyncAsentado(log,id){
@@ -7188,6 +7188,8 @@ function goalSyncMarcaId(g){ return g&&g.marca&&g.marca.id||""; }
 // Vale si con los asientos de esa misma copia da lo que enseña. Si no, la tocó después un móvil que no la conoce.
 function goalSyncVale(g,asentado){ const m=g.marca; return !!m&&!!m.id&&typeof m.s==="number"&&goalSyncNum(Math.max(0,m.s+asentado))===goalSyncNum(g.saved); }
 function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goalSyncNum((Number(g.saved)||0)-asentado); }
+// El total que se puso con la marca `id`, sin los repartos que entraron después (`vio`): 200 y no 220 en «Habías puesto…».
+function goalSyncPuso(s,g,id,total){ return goalSyncNum(total-goalSyncAsentado((s&&s.reservaLog||[]).filter(x=>x&&x.vio===id),g.id)); }
 /* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
    de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
 function goalSyncEscribe(s,g,saved,modo,id,por){
@@ -7200,6 +7202,9 @@ function goalSyncEscribe(s,g,saved,modo,id,por){
   // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.
   const n=(modo==="+"||por)&&viva&&viva.n||[];
   if(modo==="+") m.n=n.concat([[id,goalSyncNum(saved-(g.saved||0))]]); else if(n.length) m.n=n;
+  // Ni borran el total puesto a mano sobre el que van: si se pierde, la copia de los aportes sola no decía cuál era (26/12/2026).
+  const f=(modo==="+"||por)&&viva&&(viva.f||viva.m==="="&&!viva.por&&[viva.id,goalSyncPuso(s,g,viva.id,g.saved)]);
+  if(f) m.f=f;
   // Las de aquí sin confirmar que esta deja atrás: si una llegó sin respuesta, la nube no la ha escrito nadie más.
   if(viva) m.a=(viva.a||[]).concat(viva.id).slice(-40);
   if(por){ m.por=por; if(viva&&(!viva.por||viva.mano)) m.mano=true; }

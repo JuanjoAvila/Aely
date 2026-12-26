@@ -133,6 +133,14 @@ function mergeGoalsThreeWay(base,local,remote,c){
       if(choca) c1.copia=goalSyncCopy(choca);
       if(vino==="?"&&fields.length<2&&!distinto) c1.duda=true; else c1.mano=true;
       conflicts.push(c1);
+      /* Debajo de esos aportes iba un total puesto a mano: copia aparte, porque la de los aportes se va al pulsar «Sumar» y con ella se iba la
+         única señal del total. Si llegó a la nube (`tras`: él o lo que se escribió aquí encima), quien vino después ya lo había leído. */
+      const f=n.length&&lm.f, tras=f?(lm.a||[]).slice(Math.max(0,(lm.a||[]).indexOf(f[0]))):[];
+      if(f&&f[1]!==queda&&![goalSyncMarcaId(g),(g.marca||{}).de,idB].some(x=>tras.includes(x))){
+        const c2={id:f[0],total:f[1],queda:queda}; if(vino==="?") c2.duda=true;
+        // El choque ya se avisa con la de arriba.
+        conflicts.push({code:c1.code,goalId:id,local:goalSyncCopy(left.g),copia:c2,notified:true});
+      }
     }
     // En las dos listas y con otra cifra (solo la deja un móvil sin actualizar): manda la de siempre y de la otra queda copia, si no la hay ya.
     const doble=(de("r").apartadas||[]).find(x=>x&&x.id===id);
@@ -432,9 +440,14 @@ function goalSyncCopiaReservas(prev,merged,b,r){
   (prev.goals||[]).concat(prev.metasQuitadas||[]).forEach(g=>{
     const n=(prev.reservaLog||[]).filter(x=>x&&x.id&&x.goalId===g.id&&x.amount>0&&!x.releaseOf&&String(x.id).indexOf("mensual|")!==0&&!hay(x)).map(x=>[x.id,typeof x.aportado==="number"?x.aportado:x.amount]);
     const queda=n.length&&merged.goals.concat(merged.apartadas).find(x=>x.id===g.id); if(!queda) return;
-    const i=out.findIndex(c=>c.goalId===g.id&&c.copia&&!c.duda&&!c.copia.duda&&!c.copia.dos);
-    if(i>=0) out[i]=Object.assign({},out[i],{copia:Object.assign({},out[i].copia,{n:(out[i].copia.n||[]).concat(n)})});
-    else out.push({code:"goals_reserve_lost",goalId:g.id,local:goalSyncCopy(g),copia:{id:"r"+n[n.length-1][0],total:goalSyncNum(g.saved),queda:goalSyncNum(queda.saved),n:n}});
+    const i=out.findIndex(c=>c.goalId===g.id&&c.copia&&!c.duda&&!c.copia.duda&&!c.copia.dos), c=out[i];
+    if(c){
+      // Un total puesto a mano se queda en su copia y con la cifra que se puso, sin los repartos de después: con ellos dentro no se veía (26/12/2026).
+      const puso=goalSyncPuso(prev,g,c.copia.id,c.copia.total), suyo=!c.copia.n&&(g.marca||{}).m==="="&&puso!==c.copia.queda;
+      out[i]=Object.assign({},c,{copia:Object.assign({},c.copia,suyo?{total:puso}:{n:(c.copia.n||[]).concat(n)})});
+      if(!suyo) return;
+    }
+    out.push(Object.assign({code:"goals_reserve_lost",goalId:g.id,local:goalSyncCopy(g),copia:{id:"r"+n[n.length-1][0],total:goalSyncNum(g.saved),queda:goalSyncNum(queda.saved),n:n}},c?{notified:true}:null));
   });
   return out;
 }
