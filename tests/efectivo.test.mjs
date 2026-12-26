@@ -471,6 +471,33 @@ for (const [rol, cuenta] of [["diaria", diariaTR()], ["ambos", banco("tr", "trad
   enFecha(FEB, () => { abreApp(a); assert.deepEqual(a.ve(), sale); });
 });
 
+t("pagado por la de recibos, pasado a la diaria y cerrado ahí: devolverlo a la de recibos no lo cobra otra vez", () => {
+  const a = app(Object.assign(partida([diariaTR(), recibosSB()]), { trAnchor: "2026-12" })), sale = ["sb:1000", "tr:950", "zz:150"];
+  enFecha(DIC, () => { a.saca("sabadell", 50); a.pon({ ent: "trade_republic" }); assert.deepEqual(a.ve(), sale); });
+  enFecha(ENE, () => {
+    abreApp(a); a.pon({ ent: "sabadell" }); assert.deepEqual(a.ve(), sale, "devuelto");
+    a.edita({ amount: "80" }); assert.deepEqual(a.ve(), sale, "corregido");
+    a.borra().deshace(); assert.deepEqual(a.ve(), sale, "deshecho"); a.borra(); assert.deepEqual(a.ve(), sale, "borrado");
+  });
+});
+t("cerrado en la diaria, pasado a enero y devuelto a la de recibos: tampoco lo cobra otra vez", () => {
+  const a = app(Object.assign(partida([diariaTR(), recibosSB()]), { trAnchor: "2026-12" }));
+  enFecha(DIC, () => { a.saca("sabadell", 50); a.pon({ ent: "trade_republic" }); });
+  enFecha(ENE, () => { abreApp(a); a.edita({ date: "2027-01-01" }); a.pon({ ent: "sabadell" }); assert.deepEqual(a.ve(), ["sb:1000", "tr:950", "zz:150"]); });
+});
+t("con el mes abierto, el saque que vuelve a la de recibos lo paga ella, esté el sobre antes o después", () => {
+  for (const alReves of [false, true]) {
+    const s = partida([diariaTR(), recibosSB()]); if (alReves) s.accounts.reverse();
+    const a = app(s); a.saca("sabadell", 50); a.pon({ ent: "trade_republic" }); a.pon({ ent: "sabadell" });
+    assert.deepEqual(a.ve(), ["sb:950", "tr:1000", "zz:150"]); a.borra(); assert.deepEqual(a.ve(), ["sb:1000", "tr:1000", "zz:100"]);
+  }
+});
+t("el que ya se había cobrado dos veces por esto se cura al borrarlo", () => {
+  const y = { v: 50, k: "", ent: "sabadell", d: "2026-12-30T11:00:00.000Z" }, e = ctx.saqueFila("x", y); y.k = ctx.expenseDeletionKey(e);
+  const a = app(Object.assign(partida([banco("tr", "trade_republic", 950, "diario"), Object.assign(recibosSB(), { value: 950, saques: { x: y } })], [Object.assign(sobre("zz", "Efectivo", 150), { saques: { x: Object.assign({ q: 1 }, y) } })]), { trAnchor: "2027-01", expenses: [e] }));
+  enFecha(ENE, () => { a.borra(); assert.deepEqual(a.ve(), ["sb:1000", "tr:950", "zz:150"]); });
+});
+
 t("con el mes del saque ya cerrado en la diaria, borrarlo no quita dinero: el banco no lo devuelve y el sobre tampoco baja", () => {
   const p = haceMeses(1), s = ctx.applySaqueCajero(partida([diariaTR()]), "trade_republic", 50);
   s.expenses[0].date = p.toISOString(); s.accounts.forEach((a) => { if (a.saques) Object.values(a.saques)[0].d = s.expenses[0].date; });

@@ -5215,16 +5215,18 @@ function saquesAlDia(state, prev){
       const y=a.saques[id], ent=fila?fila.ent||"":y.ent, suyas=foto.filter(function(b){ return b.ent===y.ent&&!isEfectivoEnt(b); }), diaria=suyas.find(accDaily);
       const solo=!!diaria&&restaba(diaria, y), e=fila||Object.assign(antes(y), {amount:0});
       const apunta=function(b){ return fila ? saqueApunta(b, e, n) : Object.assign({}, b, {saques:Object.assign({}, b.saques, {[id]:Object.assign({}, y, {v:0}, solo?{s:1}:null)})}); };
+      /* Mes ya cerrado en una cuenta a mano: el saque está dentro de su saldo y el banco no lo devuelve. Bajar el
+         sobre haría desaparecer el dinero, así que se queda (`q`, para que deshacer tampoco lo suba). */
+      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; });
+      const quieto=!!y.q||(y.v!==0&&!pagada&&!solo&&(diaria?!diaria.bankIban:suyas.some(function(b){ return !b.bankIban; })));
       if(!isEfectivoEnt(a)){
+        // Pasó de esta a la diaria, se cerró ahí y ahora vuelve: ya está pagado. Restarlo aquí otra vez lo perdía (27/12/2026).
+        if(quieto) return;
         // La cuenta que pagó, mientras el saque sea de su banco. Lo que ya baja el propio apunte (pasó a ser la diaria) no se devuelve otra vez, y con IBAN lo trae el banco.
         const tenia=a.ent!==y.ent||restaba(a, y)?0:y.v, debe=!fila||a.ent!==ent||saqueRestaSolo(state, a, fila)?0:n;
         cambia(a, apunta(a.bankIban?a:mas(a, tenia-debe)));
         return;
       }
-      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; });
-      /* Mes ya cerrado en una cuenta a mano: el saque está dentro de su saldo y el banco no lo devuelve. Bajar el
-         sobre haría desaparecer el dinero, así que se queda (`q`, para que deshacer tampoco lo suba). */
-      const quieto=!!y.q||(y.v!==0&&!pagada&&!solo&&(diaria?!diaria.bankIban:suyas.some(function(b){ return !b.bankIban; })));
       const b=apunta(quieto?a:mas(a, n-y.v));
       if(quieto) b.saques[id].q=1;
       cambia(a, b);
