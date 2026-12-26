@@ -5718,12 +5718,11 @@ function expenseSourceActionSnapshot(s,id,era){
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara lo que había sin eso, y también el que tenía en su primera cuenta. Que
-  // la fecha la cambie él sí invalida el acuse. `era` es el estado al empezar: con el mismo día a la vista no hay nada que
-  // avisar, haya venido como haya venido (26/12/2026).
-  const dia=function(x){return String(x.date).slice(0,10);},vio=era&&era.expenses.find(function(x){return x.id===id;});
-  const f=vio&&dia(vio)===dia(e)?vio:e;
-  row.date=diaSinBanco(f).concat(((f.obAccAntes||[]).find(function(a){ return a[2]; })||[0,0,f.date])[2]);delete row.obDia;
+  // Con la cuenta puede venir otro día: se compara con el que tenía en su primera cuenta.
+  // Y que la fecha la cambie él sí invalida el acuse: tiene que cuadrar además lo que había sin el banco. Si el día a la vista
+  // es el mismo que al empezar (`era`), lo segundo no se mira: juntar copias deja un apunte viejo (26/12/2026).
+  const vio=era&&era.expenses.find(function(x){return x.id===id;}),dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });
+  row.date=[dia?dia[2]:e.date].concat(diaSinBanco(vio&&diaMadrid(vio.date)===diaMadrid(e.date)?vio:e));delete row.obDia;
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
