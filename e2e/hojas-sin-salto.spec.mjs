@@ -127,6 +127,16 @@ test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", asyn
   await expect(root.getByTestId("gastos-desglose")).toHaveText("");
 });
 
+test("Te deben: marcar el último pago", async ({ page }) => {
+  await abre(page, "plan");
+  await page.locator('.page-live [data-testid="plan-deben"]').click();
+  const hoja = page.getByTestId("deben-sheet");
+  await lista(page, hoja);
+  const r = await sigue(page, hoja, () => hoja.locator('[data-act="deben-pagado"]').click());
+  await expect(hoja.getByTestId("deben-todos")).toBeVisible();
+  expect.soft(r.vuelve, "no baja para volver a subir").toBeLessThanOrEqual(2);
+});
+
 test("Metas: el icono de una nueva y las cuentas del colchón", async ({ page }) => {
   await abre(page, "plan");
   await page.locator('.v4-seg-btn[data-seg="metas"]:visible').click();

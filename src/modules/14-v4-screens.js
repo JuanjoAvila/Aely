@@ -1661,7 +1661,8 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
           React.createElement("div",{className:"pr6-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
             queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":"")},
+          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
+          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
             React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
               React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
           filas.map(function(p){
@@ -1683,8 +1684,9 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
                       "✓ "+via+" · "+t("f_undo"))
                     :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
                       parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              !p.pagado&&React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":"deben-pagado","aria-pressed":"false",
-                onClick:function(){ marcar(p); }}, t(parcial?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado")));
+              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
+              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
+                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
           }))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
