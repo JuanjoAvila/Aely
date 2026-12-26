@@ -742,7 +742,7 @@ La asignación de avisos y bancos vive en reconcileGemelosAutomaticos y se invoc
 
 ## InicioAhora y archivo109 · versión4.26.112 del canal beta
 
-Se retiran Ring, MiniPie y TabCoach sin consumidores, su CSS asociado y doce iconos sin uso. V4Ring sigue activo (SparklineInv y .spark se retiraron el 14/10/2026 con la ficha antigua de Inversiones); el flujo financiero, idiomas, notas e histórico se conservan. El presupuesto del paquete integrado y131 comprobaciones DOM propias pasan; el guardián conserva identidades111/106 y archivo109.
+Se retiran Ring, MiniPie y TabCoach sin consumidores, su CSS asociado y doce iconos sin uso. V4Ring y Tour siguen activos (SparklineInv y .spark se retiraron el 14/10/2026 con la ficha antigua de Inversiones); el flujo financiero, idiomas, notas e histórico se conservan. El presupuesto del paquete integrado y131 comprobaciones DOM propias pasan; el guardián conserva identidades111/106 y archivo109.
 
 Dashboard pasa `tt.netWorth` y el `shownNet` existente a `NetWorthNow`. La animación, idioma/divisa, total financiero e histórico persistido conservan su comportamiento; una entrada no numérica/finita se presenta como «—» y se explica. Sparkline se retira y los snapshots no se tratan como observaciones fechadas. El cuerpo de seedFlows es exactamente el de111, preservando Nómina. Recientes106 se reancla a la misma expresión sin cambiar su identidad ni recibo.
 
@@ -879,20 +879,6 @@ con menos margen y la respuesta local no pueden discrepar. Una deuda sin día si
 pendiente, pero nunca se convierte en una fecha visible inventada. Un saldo ausente conserva el
 estado desconocido; no se normaliza a cero.
 
-Inicio, el saldo y «Puedes gastar» del widget siguen esa misma regla con una deuda sin día (`debtSinDia`, 07):
-está pendiente hasta que se marca a mano su cargo o se le pone día. También la paga el cargo que enlazó la app, si el mes
-anterior tiene ya el suyo y el saldo se leyó otro día posterior al cargo (`cuotaSinDiaProbada`, 08). El `value` de las cuentas se sigue anclando
-con el día 1, como en las versiones anteriores; `cuotasSinDiaEnElSaldo` suma al pintar lo que aún no ha salido,
-solo si el `value` viene de antes de este mes. Al cerrar el mes la cuota se resta, como un recibo sin día.
-Si el mes en que se ancló sigue sin cerrar, el `value` lleva aún aquella cuota y se descuenta (`cuotasSinDiaSinCerrar`):
-pasa entre el cambio de mes y el cierre, y al actualizar sin cuenta diaria, porque el cierre salta esos meses (`cierreDesde`).
-Con qué mes se ancló cada cuenta lo dice `anclaReglas.ap`, la hora en que se aplicó su saldo, y no `lastBankSync`, que se sella al leer cualquier banco.
-Una cuenta del banco sin `ap` la ancló una versión anterior a la 4.26.372 y no se deduce cuándo: hasta que se aplica una lectura suya,
-saldo, previsto, «Puedes gastar», estado de la cuota y cierre de mes dan lo mismo que antes (pagada desde el día 1 en Inicio, salvo
-Recibos, que la espera). Lo decide solo `cuotaSinDiaComoAntes` (07). El cargo marcado a mano la paga también ahí.
-`saldoLeidoAt` no vale en su lugar: conectar una cuenta que se tecleó conserva la hora vieja con el `value` nuevo. El puente de TR (`applyTrCash`, 00) guarda su `ap`;
-una cuenta sin banco sigue con la hora de lo tecleado.
-
 Inicio y la clasificación de fijos de Plan usan `fixedPaymentState` para separar fecha prevista
 y evidencia de pago (INC-3009-01). Un cargo BOOK hasta hoy, del banco y mes, con nombre/importe
 compatibles solo acredita pago si hay un único cargo y recibo/cuenta compatible. El importe puede
@@ -922,7 +908,7 @@ banco del movimiento ni cargan una librería o servicio externo.
 
 ## Pregúntame híbrido (4.26.3)
 
-`16-help-assistant.js` y `src/lazy/ayuda.js` son una ayuda de una pregunta y una respuesta corta. La capa local funciona
+`16-help-assistant.js` es una ayuda de una pregunta y una respuesta corta. La capa local funciona
 sin red y es la única que calcula cifras: reutiliza `monthBudgetStats`, `pendingBillsSummary`,
 `saldoCuentaMostrada` y la proyección de la cuenta marcada para recibos. Las acciones pertenecen
 a un catálogo cerrado y solo navegan a pantallas existentes; no escriben dinero ni disparan
@@ -942,57 +928,6 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
-### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
-
-La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cifras.js` (las cuentas, puras), `chat-ardilla.js`
-(ella: el vuelo del círculo a la cabecera, mirar, asomarse), `chat.js` (hoja, hilo y `window.MC_CHAT`, cuyo contrato va en su
-cabecera) y `chat-preguntas.js` (las tres preguntas). **Ninguna cifra se calcula en el chat:** salen de `dashboardBudgetStats`,
-`cycleTiming` y `cyclePaceState` (Inicio), `planChargesMonth` (Recibos) y `categorySpentByMonth` (Categorías de Gastos); si una
-pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» compara meses naturales cerrados: el mes en curso y un
-primer mes a medias no sirven para decir que algo ha subido. Sin ningún mes cerrado ni gastos en este, enseña el último mes con
-gastos y lo nombra. Lo que no se sabe sale «—» con el porqué.
-
-`HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
-lo que se pregunta con los botones no sale del móvil. `chat.js` se pide al posar el dedo, no al arrancar; si no llega, se
-espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Mientras espera, «atrás», cambiar de pestaña o
-de cuenta lo anulan. Las respuestas leen los datos de ahora (`helpSnapAhora`), no los de cuando se abrió la hoja. Ampliar el chat es llamar a `MC_CHAT` desde
-otro fichero, sin tocar estos.
-
-**Las que han subido: `public/chat-bajas.js`** (24/12/2026). `chat-bajas.js` (cuentas, vigilancia, aviso) y `chat-bajas-hoja.js`
-(sus hojas); la puerta, `chat-bajas-puerta.js`, va al final de `chat.js`. Aparte porque el aviso tiene que llegar sin abrir el
-chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de leer la nube. Los cobros son los de `csModelo`
-(calendario). Guarda dos listas en el estado, unidas por `id` en `fusionarEstado3`: `subsVigila` (qué se vigila y desde qué
-día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
-mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
-
-### La primera apertura y los tutoriales: `public/tutoriales.js`, fuera del bundle (24/12/2026)
-
-Seis ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mirar; y su CSS), `tutoriales-guia.js` (el velo, la luz, el
-bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
-entrar dentro), `tutoriales-plan.js` (los de «Tu plan»), `tutoriales-dinero.js` (los de «Tu dinero») y `tutoriales.js`
-(Ajustes → Tutoriales). «Tus inversiones» no se monta de verdad: lee precios de la red; se pinta con sus clases y datos inventados. El chat
-tampoco: de `chat.js` solo se usa el estilo, y la respuesta es inventada. «Conoce Fuvy» es una guía más y también la primera vez: App lo abre solo tras la bienvenida (`tourSeen:false`, `tutOpen` en `"primera"`), con un saludo y un cierre que ofrece conectar el banco. En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
-
-`Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
-da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.
-
-**Un guiado enseña, no hace.** «Conecta tu banco» usa pantallas de prueba con bancos inventados (leer uno de verdad gastaría una de las
-pocas lecturas al día que da PSD2). «Apunta un gasto» monta la hoja real, `ApuntarSheet`, con `ensayo` y un estado inventado, y la guía
-nunca pulsa su botón. «Cada gasto en su sitio» pinta Gastos, la ficha y el límite con las clases y los nombres de la app, sin montar
-sus pantallas: esas guardan. «Tu presupuesto y la despensa» hace lo mismo con la tarjeta del mes, sin `despensa.js`. «Tus suscripciones» monta el calendario de verdad con recibos inventados y un `set` que no hace
-nada. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
-(solo en ese móvil); ninguna otra cosa se escribe.
-
-«Tu plan» enseña las piezas de verdad: la lista (`PlanRecibos`, `RptDeudasVista`, `RptMetasVista`), la hoja del recibo y «¿Te llega?», con
-estado inventado, `set` vacío y `ensayo`. Las que cogen el candado y el Atrás (altas, fichas, aportar) se pintan con sus clases. Su página
-cuelga del `body` y no de `.tt`, porque las hojas de verdad también, y la lista «Todos» va `inert`: su «Añadir» abriría la hoja de verdad.
-Los tutoriales pequeños van en `mas`, al pie de la hoja del suyo, y no cuentan en «n de m».
-
-Para añadir uno: su línea en `ttLista` (textos `tt_*` en 01, en los tres idiomas), su dibujo en `TT_DIB`, sus pasos en `JUEGO` y su
-celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto; con
-`manten`, dejar el dedo puesto también es tocar. Sin
-pasos en `JUEGO`, la tarjeta abre solo su hoja con la explicación.
-
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
@@ -1008,35 +943,17 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
-Desde el 26/12/2026, la unión de las metas con la nube (`cloud.pullState` → `src/lazy/metas-nube.js` → `public/metas-nube.js`).
-No es una pantalla: si no llega, la lectura falla como sin red y no se sube nada hasta la siguiente.
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
-`public/paneles.js`).
+`public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
 Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
 lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
 `src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
 Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
-hogar y las cuentas siguen en 08, 10 y 13. La hoja de «Pregúntame» (`HelpAssistant` → `src/lazy/ayuda.js` →
-`public/ayuda.js`): el botón, la foto de sus cifras y `HelpHost`, en 16. Y la proyección que se despliega al pie de
-Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js`). Desde el 25/12/2026, los paneles de
-bróker de «Mis bancos» (`TRSync`, `MyInvestorSync`, `BrokerImport`, `BrokerApiCard` y su alta → `src/lazy/brokers.js` →
-`public/brokers.js`): los puentes, las sesiones, la lectura sola y lo que aplica posiciones siguen en 05 y 06, porque
-corren sin abrirlos; la puerta es `PanelBroker` (06). La hoja de añadir y editar un recibo por pasos (`ReciboPasos` →
-`src/lazy/recibo-pasos.js` → `public/recibo-pasos.js`): se pide al ver Recibos y al abrir «Tus recibos»; la puerta es
-`PuertaReciboPasos` (14). Y el informe del
-mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
-Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
+hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
-(`detectSubscriptions`) sigue en 01. Y qué marca es cada nombre: `src/lazy/marcas.js` (la única tabla nombre → marca, nombre
-limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`; los que no traen los paquetes, con su origen y licencia, en `scripts/marcas-cuadro.mjs`) → `public/marcas.js`. Quien lo pinta es
-`IconoDe` (02), con el icono de la categoría si no llega.
-`trozosCalienta` los deja leídos en
-reposo, ya arrancada la app (al premontar Ajustes o al montar `HelpHost`), para que abrirlo no tarde más que antes.
-
-La Ayuda y el informe pasan por `trozoToque` (15): se dibujan con cifras, así que lo que llega tarde se abre solo si siguen
-la misma cartera y la misma pantalla, con el estado de entonces; el informe es siempre el del mes en que se tocó. Vive un
-toque, el último, y si tarda se ve `EsperaToque` con su «Cancelar» (`tests/toque-que-espera`, `e2e/toque-que-espera`).
+(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
+ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
 fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage`, cada uno en su clave
@@ -1048,9 +965,6 @@ Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, 
 `mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
 «Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
 `build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
-Las demás respuestas van en el mismo fichero como `[{id, e}]` (nunca `e` y `v` en la misma fila), con `e` de:
-`dato`, `sabido`, `ayuda`, `apuntada`, `no`, `banco`, `borrar`, `fuera`. Frases fijas y aprobadas, sin servidor:
-el arreglo gana a la respuesta, manda la última y una `e` desconocida (o una app anterior) enseña «Enviado».
 
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
@@ -1216,11 +1130,6 @@ acepta lo anterior a su margen desde ahí, por banco, con el día del suelo incl
 es lo que pinta «Saldo actualizado»: `last_sync` puede ir por detrás). En `importObExpenses` lo
 anterior al margen se apunta con su fecha real pero no compra participaciones, y casa contra todo
 lo modelado, toque o no este mes.
-
-**Cerrar el mes sin cuenta de gasto diario** (24/12/2026). `reconcileTR` cierra las demás cuentas aunque no haya ninguna diaria.
-`cierreSinDiaria` guarda hasta qué mes cerró esta regla y solo vale si coincide con `trAnchor`: si no, no se cierra lo de antes y
-se cuenta desde el mes en curso, porque las versiones anteriores dejaban el ancla parada y los saldos se corregían a mano.
-En ese caso `cierreDesde` guarda los meses saltados («primero/siguiente al último»): quedaron sin restar del `value`; los de antes sí se cerraron.
 
 **El cargo de un recibo entra en Gastos, sin contar (12/10/2026).** El cargo del banco que
 casa con un recibo o un puntual del Plan ya no se descarta: entra con `reciboId`, en el sync

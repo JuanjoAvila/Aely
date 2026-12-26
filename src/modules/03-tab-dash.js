@@ -292,12 +292,13 @@ function despensaArco(pct,parte){
    «-50 € + 80 € de la despensa». */
 function despensaLinea(limite, despensa){ const b=+(limite-despensa).toFixed(2); return despensa>0&&b>0?{b:b,x:despensa}:null; }
 // La franja, la cuenta de la oferta y la animación bajan juntas (public/despensa.js) y solo con el límite agotado: el index va
-// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando; con la actualización a medias se dice ahí mismo.
+// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando.
 function DespensaPuerta(p){
-  const [e,va,otra]=useTrozo("despensa.js","mcDespensa",p.agotado);
-  if(e==="medias"&&p.agotado) return React.createElement("div",{className:"hint",role:"status","data-testid":"despensa-falta"},mediasTxt(0)+". "+mediasTxt(1)+" ",
-    React.createElement("button",{type:"button",className:"btn btn-ghost",disabled:va,onClick:otra},mediasTxt(2)));
-  return e==="ok"?React.createElement(Despensa,p):null;
+  const [esta,setEsta]=useState(!!window.mcDespensa);
+  useEffect(function(){
+    if(!esta&&p.agotado) trozoCarga("despensa.js","mcDespensa").then(function(){ setEsta(true); },function(){});
+  },[esta,p.agotado]);
+  return esta?React.createElement(Despensa,p):null;
 }
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
@@ -416,7 +417,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).
       // A trozos, lo que falta (`debtCuotaPartes`): 465 de 660, la cifra de Recibos.
       const desc=deudaDescuentoMes(state,d,tt.curYear,cm,today).amt, q=cp.falta;
-      rows.push({rid:"debt_"+d.id, day:debtSinDia(d)?null:debtChargeDay(d,tt.curYear,cm,state), name:d.name, sub:t("fj_debt_tag"), amount:desc>0?Math.round((q+desc)*100)/100:q, pos:false});
+      rows.push({rid:"debt_"+d.id, day:debtChargeDay(d,tt.curYear,cm,state), name:d.name, sub:t("fj_debt_tag"), amount:desc>0?Math.round((q+desc)*100)/100:q, pos:false});
     });
     (state.flows||[]).forEach(function(f){
       if(!(f.amount>0) || f.kind==="transfer") return;
@@ -525,12 +526,12 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           ajusta({helpAiOk:!!ok,helpAiAsked:true});
         })})); }catch(e){}
       }}),
-      globito && React.createElement(GlobitoArdilla,{dueno:state._historyOwner,onClick:function(){ ajusta({globito:true}); }}),
+      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
       React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
         onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
-    React.createElement(AvisoBancoFranja,{issues:state.bankIssues,dueno:state._historyOwner}),
+    React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),
 
     /* B4 — entre splash fuera y nube lista: siluetas, no ceros. Si se pintan detrás del splash
        nadie las ve (misma trampa que el count-up). prefers-reduced-motion: sin brillo (CSS). */

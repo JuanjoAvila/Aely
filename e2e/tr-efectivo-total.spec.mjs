@@ -73,20 +73,6 @@ for (const [donde, puente] of [["iPhone o web, sin el puente del bróker", false
   });
 }
 
-/* Su captura del 24/12 con la 355: el banco tardó y no dio el saldo, el bróker sí, y salía «al día» y el aviso rojo a la vez. */
-const SIN_SALDO = { ...LEE(0), accounts: [{ uid: "t1", ok: true, balanceOk: false, balanceError: "timeout", balances: [], transactions: [], count: 0 }] };
-const ROJO = "! Trade Republic: no se ha podido actualizar algún saldo. Se conserva el anterior.";
-for (const [que, lee, filas, liquidez] of [
-  ["el bróker lo lee: sin aviso rojo, y se ve el recién leído", { ok: true, cash: 900, positions: [] }, ["✓ 📈 Trade Republic al día", "✓ Trade Republic al día · su saldo llega con el bróker"], "1.400 €"],
-  ["el bróker tampoco: el aviso se queda", { ok: true, positions: [] }, [ROJO], "1.200 €"],
-]) test(`el banco no da el saldo de Trade Republic y ${que}`, async ({ page }) => {
-  await page.addInitScript((r) => { window.MiCarteraTR = { status: async () => ({ connected: true }), sync: async () => r }; }, lee);
-  await abre(page, SIN_SALDO, leidoHace(1));
-  const salen = await sincroniza(page, liquidez);
-  for (const f of filas) expect(salen).toContain(f);
-  expect(salen.includes(ROJO)).toBe(filas.includes(ROJO));
-});
-
 test("el bróker lee el mismo efectivo con el permiso del banco caducado: cuenta una vez", async ({ page }) => {
   await page.addInitScript(() => { window.MiCarteraTR = { status: async () => ({ connected: true }), sync: async () => ({ ok: true, cash: 1000, positions: [] }) }; });
   await abre(page, CADUCADO);

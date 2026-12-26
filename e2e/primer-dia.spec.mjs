@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { aCrear, crea, espera, hola, principal, saltaPaseo, saltar, titulo, yaTengo } from "./helpers/bienvenida.mjs";
 
 /* PRIMER DÍA de una persona ajena (13/12/2026): alta real contra una nube simulada por red, sin estado
  * sembrado. Lo que aquí falla no lo ve `seedLoggedInDashboard`, que arranca con la cuenta ya hecha. */
@@ -10,12 +9,19 @@ test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }
 
 async function alta(page) {
   await page.goto("/");
-  await espera(page);
-  await crea(page, "nueva@example.invalid", "una-clave-de-prueba-larga");
+  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator(".v4-ob-link").nth(1).click();
+  await page.locator('input[type="email"]').fill("nueva@example.invalid");
+  await page.locator('input[type="password"]').fill("una-clave-de-prueba-larga");
+  await page.getByTestId("auth-accept").locator("input").check();
+  await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
 }
 async function empieza(page) {
-  await saltar(page).click();
-  await saltaPaseo(page);
+  await page.locator(".v4-ob-skip").click();
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 }); // saltar el tour
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
 const pestana = (page, tour) => page.locator('.botnav-tab[data-tour="' + tour + '"]').click();
 const raiz = (page) => page.locator(".page-scroll-host");
@@ -24,12 +30,8 @@ const cuentas = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem("
 test("recién creada la cuenta, la bienvenida no vuelve a pedir entrar ni crearla", async ({ page, context }) => {
   await nubeFalsa(context);
   await alta(page);
-  // Quedan las otras cuatro, y la de crear la cuenta ya no sale: del tope se pasa a la app.
-  await expect(yaTengo(page)).toHaveCount(0);
-  await principal(page).click(); await principal(page).click();
-  await expect(page.locator(".tt-hola .paso")).toBeVisible();
-  await principal(page).click();
-  await expect(hola(page)).toHaveCount(0);
+  await expect(page.locator(".v4-ob-title")).toBeVisible();
+  await expect(page.locator(".v4-ob-link")).toHaveCount(0);
 });
 
 test("el primer gasto no convierte el patrimonio en 0,00 €: sigue pidiendo la primera cuenta", async ({ page, context }) => {
@@ -68,16 +70,15 @@ test("lo apuntado en la primera sesión aguanta cerrar la app antes de que suba 
 });
 
 test("la muestra de la bienvenida sale en el idioma elegido", async ({ browser }) => {
-  for (const [lang, banco, tu] of [["en", "comes in from your bank", "you log it"], ["ca", "entra sol del banc", "l'apuntes tu"]]) {
+  for (const [lang, hoy, ayer] of [["en", "Today", "Yesterday"], ["ca", "Avui", "Ahir"]]) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
     await nubeFalsa(context);
     await context.addInitScript((lang) => localStorage.setItem("micartera_v3", JSON.stringify({ accounts: [], investments: [], assets: [], debts: [], expenses: [], fixed: [], flows: [], oneoffs: [], goals: [], history: [0],
       onboarded: false, _dataVer: 6, settings: { lang } })), lang);
     const page = await context.newPage();
     await page.goto("/");
-    await espera(page);
-    await principal(page).click(); await principal(page).click();
-    await expect(page.locator(".tt-hola .ti .nm > span")).toHaveText([banco, tu]);
+    await page.locator(".v4-ob-foot > button").click({ timeout: 20_000 });
+    await expect(page.locator(".v4-ob .v4-mov .meta")).toHaveText([hoy, ayer]);
     await context.close();
   }
 });
@@ -221,8 +222,7 @@ test("en inglés y catalán, la cuenta «Familia» de la deuda sale traducida", 
 
 // Un mismo recorrido en los tres idiomas. Salvo al probar la detección, fijamos la
 // preferencia antes del alta para poder distinguir fallos de idioma y de pantalla.
-const bienvenidas = { es: "¡Hola! Soy la ardilla de Fuvy.", en: "Hi! I'm the Fuvy squirrel.", ca: "Hola! Soc l'esquirol de Fuvy." };
-const trasElAlta = { es: "Todo tu dinero, junto", en: "All your money, together", ca: "Tots els teus diners, junts" };
+const bienvenidas = { es: "Bienvenido/a", en: "Welcome", ca: "Benvingut/da" };
 function enMovil(caso, prueba) {
   for (const [lg, locale] of Object.entries({ es: "es-ES", en: "en-GB", ca: "ca-ES" })) {
     test.describe(caso + " · " + lg, () => {
@@ -255,25 +255,27 @@ async function idiomaGuardado(page, lg) {
 }
 async function bienvenida(page) {
   await page.goto("/");
-  await espera(page);
+  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
 }
 async function primerDia(page, lg) {
   await idiomaGuardado(page, lg);
   await alta(page);
-  await expect(titulo(page)).toHaveText(trasElAlta[lg]);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
   await empieza(page);
 }
 
 enMovil("PD1 · idioma del móvil sin preferencias", async (page, lg) => {
   await bienvenida(page);
   await captura(page, "01-idioma", lg);
-  await expect(titulo(page)).toHaveText(bienvenidas[lg]);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
   await expect(page.locator("html")).toHaveAttribute("lang", lg);
-  await aCrear(page);
+  await page.locator(".v4-ob-link").nth(1).click();
+  await expect(page.getByTestId("auth-title")).toBeVisible();
   await page.reload();
-  await expect(titulo(page)).toHaveText(bienvenidas[lg]);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
   await alta(page);
-  await expect(titulo(page)).toHaveText(trasElAlta[lg]);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
 });
 
 test.describe("PD1 · el móvil no sustituye la elección", () => {
@@ -282,7 +284,7 @@ test.describe("PD1 · el móvil no sustituye la elección", () => {
     await nubeFalsa(context);
     await idiomaGuardado(page, lg);
     await bienvenida(page);
-    await expect(titulo(page)).toHaveText(bienvenidas[lg]);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
     await expect(page.locator("html")).toHaveAttribute("lang", lg);
   });
 });
@@ -292,7 +294,7 @@ test.describe("PD1 · idioma no disponible", () => {
   test("respaldo en español", async ({ page, context }) => {
     await nubeFalsa(context);
     await bienvenida(page);
-    await expect(titulo(page)).toHaveText(bienvenidas.es);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.es);
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
   });
 });
@@ -305,13 +307,13 @@ test.describe("PD1 · la primera descarga del idioma se corta", () => {
     let intentos = 0;
     await page.route(paquete, (r) => { intentos++; return r.abort(); });
     await bienvenida(page);
-    await expect(titulo(page)).toHaveText(bienvenidas.es);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.es);
     expect(intentos).toBeGreaterThan(0);
     expect((await estado(page)).settings.lang).toBe("ca");
     await page.unroute(paquete);
     await context.setOffline(true);
     await context.setOffline(false);
-    await expect(titulo(page)).toHaveText(bienvenidas.ca);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.ca);
     await expect(page.locator("html")).toHaveAttribute("lang", "ca");
   });
 });
@@ -598,7 +600,7 @@ enMovil("PD4 · cuota de este mes antes de guardar", async (page, lg) => {
   await hoja.locator('[data-act="hoja-guardar"]').scrollIntoViewIfNeeded();
   await captura(page, "04-deuda", lg);
   await expect.soft(hoja.getByTestId("debt-this-month")).toContainText({
-    es: "la cuota de este mes", en: "this month's instalment", ca: "la quota d’aquest mes"
+    es: "la cuota de este mes", en: "this month’s payment", ca: "la quota d’aquest mes"
   }[lg]);
   await hoja.locator('[data-act="hoja-guardar"]').click();
   // La fila da la cuota. La cabecera indica el saldo pendiente.
@@ -669,7 +671,8 @@ enMovil("PD5 · gasto sin concepto y gasto con concepto", async (page, lg) => {
 enMovil("PD6 · dos Intro en la contraseña, una sola entrada", async (page, lg, nube) => {
   await idiomaGuardado(page, lg);
   await bienvenida(page);
-  await yaTengo(page).click();
+  await page.locator(".v4-ob-link").first().click();
+  await expect(page.getByTestId("auth-title")).toBeVisible();
   const id = crypto.randomUUID(), email = id + "@example.invalid", clave = crypto.randomUUID();
   nube.usuarios.set(email, { id, email, clave });
   const peticiones = [];
@@ -693,7 +696,7 @@ enMovil("PD6 · dos Intro en la contraseña, una sola entrada", async (page, lg,
     await captura(page, "06-entrada", lg);
     soltar();
   }
-  await expect(page.locator(".tt-hola .c-pa")).toHaveCount(0);
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length)).toBe(1);
   expect(peticiones).toEqual(["POST"]);
 });
@@ -701,21 +704,21 @@ enMovil("PD6 · dos Intro en la contraseña, una sola entrada", async (page, lg,
 test("PD6 · Intro respeta el consentimiento y la composición del teclado", async ({ page, context }) => {
   const nube = await nubeFalsa(context);
   await bienvenida(page);
-  await aCrear(page);
+  await page.locator(".v4-ob-link").nth(1).click();
   const campo = page.locator('input[autocomplete="new-password"]');
   await page.locator('input[type="email"]').fill(crypto.randomUUID() + "@example.invalid");
   await campo.fill(crypto.randomUUID());
   let altas = 0;
   page.on("request", (r) => { if (/\/auth\/v1\/signup/.test(r.url()) && r.method() === "POST") altas++; });
   await campo.press("Enter");
-  await expect(page.locator(".tt-hola .h-ok")).toHaveAttribute("aria-checked", "false");
-  await page.locator(".tt-hola .h-ok").click();
+  await expect(page.getByTestId("auth-accept").locator("input")).not.toBeChecked();
+  await page.getByTestId("auth-accept").locator("input").check();
   await campo.dispatchEvent("keydown", { key: "Enter", isComposing: true });
   await campo.dispatchEvent("keydown", { key: "Enter", repeat: true });
-  await expect(principal(page)).toBeEnabled();
+  await expect(page.locator('button:visible').filter({ hasText: /^(Crear cuenta|Create account|Crea un compte)$/ }).last()).toBeEnabled();
   expect(altas).toBe(0);
   await campo.press("Enter");
-  await expect(page.locator(".tt-hola .c-pa")).toHaveCount(0);
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
   expect(altas).toBe(1);
   expect(nube.usuarios.size).toBe(1);
 });
@@ -723,7 +726,7 @@ test("PD6 · Intro respeta el consentimiento y la composición del teclado", asy
 test("PD6 · tras un error se puede corregir y reintentar", async ({ page, context }) => {
   const nube = await nubeFalsa(context);
   await bienvenida(page);
-  await yaTengo(page).click();
+  await page.locator(".v4-ob-link").first().click();
   const id = crypto.randomUUID(), email = id + "@example.invalid", clave = crypto.randomUUID();
   nube.usuarios.set(email, { id, email, clave });
   const campo = page.locator('input[autocomplete="current-password"]');
@@ -732,10 +735,10 @@ test("PD6 · tras un error se puede corregir y reintentar", async ({ page, conte
   const error = page.waitForResponse((r) => /\/auth\/v1\/token/.test(r.url()) && r.status() === 400);
   await campo.press("Enter");
   await error;
-  await expect(principal(page)).toBeEnabled();
+  await expect(page.locator('input[type="password"] ~ button').first()).toBeEnabled();
   await campo.fill(clave);
   await campo.press("Enter");
-  await expect(page.locator(".tt-hola .c-pa")).toHaveCount(0);
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
 });
 
 enMovil("PD7 · terminología de inversiones en la lista y la ficha", async (page, lg) => {

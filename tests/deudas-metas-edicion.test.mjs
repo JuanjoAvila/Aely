@@ -50,8 +50,12 @@ for(const d of debts){
   const changed=ctx.debtEditResult(d,{...draft,apr:raw});
   if(raw==="") assert.equal(changed.item.apr==null,true);
   else assert.equal(changed.item.apr,raw==="0"?0:1.05);
-  for(const key of ["value","asOf","amort","months","original","monthly","day","balloon","downPayment"])
-   assert.equal(changed.item[key],d[key],"Cambiar solo TAE no altera "+key);
+  // Sin plazo, poner un interés cuenta la deuda desde hoy con el saldo que se veía (26/12/2026): con el
+  // ancla vieja cambiarían también los meses ya pasados. Con plazo o cuota propia el tipo no mueve nada.
+  const ancla=d.months==null&&changed.item.apr>0?{value:ctx.debtBalance(d),asOf:month}:d;
+  for(const key of ["value","asOf"])assert.equal(changed.item[key],ancla[key],"Cambiar solo el interés: "+key);
+  for(const key of ["amort","months","original","monthly","day","balloon","downPayment"])
+   assert.equal(changed.item[key],d[key],"Cambiar solo el interés no altera "+key);
   assert.equal(cents(ctx.debtBalance(changed.item)),cents(ctx.debtBalance(d)));
  }
  const corrected=ctx.debtEditResult(d,{...draft,balance:"750,25"}).item;
@@ -111,7 +115,9 @@ async function queuedEditGuard({field,queued=false,transition=false,strict=false
  const runtime={console,setTimeout,clearTimeout,performance,document,navigator:{userAgent:"node"},HTMLElement:Element,HTMLIFrameElement:class extends Element{},addEventListener(){},removeEventListener(){}};
  runtime.window=runtime;runtime.self=runtime;document.defaultView=runtime;vm.createContext(runtime);vm.runInContext(react,runtime);vm.runInContext(dom,runtime);
  const start=hookSource.indexOf("function planEditSame("),end=hookSource.indexOf("function PlanEditSheet(",start);assert.ok(start>=0&&end>start);
- vm.runInContext("const {useState,useRef,useLayoutEffect}=React;function t(s){return s;}\n"+hookSource.slice(start,end),runtime);
+ // La guardia del interés usa los dos lectores de 07, que quedan fuera del trozo recortado.
+ const interes=["debtAprNum","debtTieneInteres"].map(n=>(html.match(new RegExp("^function "+n+"\\(.*$","m"))||[""])[0]).join("\n");
+ vm.runInContext("const {useState,useRef,useLayoutEffect}=React;function t(s){return s;}\n"+interes+"\n"+hookSource.slice(start,end),runtime);
  const isDebt=field==="debts",item=isDebt?{id:"debt",value:176714.8,apr:2,unknown:{keep:7}}:{id:"goal",saved:1500.25,target:4000.55,unknown:{keep:8}},amount=isDebt?"value":"saved",changed=isDebt?"apr":"target";
  const next=unchanged?item:{...item,[changed]:isDebt?1.05:4200.55},correction=isDebt?99999.25:2222.25,toasts=[],commits=[];let control;
  function Sheet({state,set,onClose}){

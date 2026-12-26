@@ -52,18 +52,9 @@ t("public/i18n/en.json y ca.json tienen las mismas claves que la fuente", () => 
 // recorte-lang (12/12): es también sale; en el index solo las claves de la pantalla de error.
 t("el index no arrastra el diccionario grande en castellano", () => {
   assert.equal(/Object\.assign\(LANG\.es,/.test(html), false);
-  assert.equal(html.includes(srcLang.es.tt_con_hola), false);
+  assert.equal(html.includes(srcLang.es.tour_1), false);
   assert.match(html, /var LANG_ES_PARCIAL=true;/);
   assert.ok(html.includes(JSON.stringify(srcLang.es.eb_title).slice(1, -1)), "falta eb_title de arranque");
-});
-
-// Con el worker publicado, una actualización cortada abre este index con los textos de antes (23/12/2026).
-t("las claves nuevas de PESO 3, de la nómina y del calendario de suscripciones van en el index: con textos viejos salen en castellano, no crudas", () => {
-  const nomina = Object.keys(srcLang.es).filter((k) => k.startsWith("nq_"));
-  const calendario = Object.keys(srcLang.es).filter((k) => k.startsWith("cs_"));
-  assert.ok(calendario.length >= 53, "claves del calendario: " + calendario.length);
-  assert.ok(nomina.length >= 19, "claves de la nómina: " + nomina.length);
-  for (const k of ["tq_abriendo", "rp_otra"].concat(nomina, calendario)) assert.ok(html.includes(JSON.stringify(k) + ":" + JSON.stringify(srcLang.es[k])), k);
 });
 
 t("public/i18n/es.json tiene las mismas claves y textos que la fuente", () => {
