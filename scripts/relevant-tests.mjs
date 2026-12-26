@@ -815,6 +815,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   // El toque de llegar abajo al entrar en Suscripciones: el borde vive en 02, el cambio de sección en 04 y el alto lo pone el calendario.
   ...["src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-borde.spec.mjs"] })),
+  // Las vibraciones de borde de las hojas (empujar ya abajo, poco recorrido, tras cambiar de segmento): el motor vive en 02.
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/hojas-borde.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },

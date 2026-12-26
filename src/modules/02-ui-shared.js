@@ -1012,17 +1012,26 @@ function mcBindEdgeHaptics(root, blocked){
      Plan corta la propagación de su touchmove (para que el swipe de pestañas no se lo quede) y
      el tirón contra el borde nunca llegaba aquí; la llegada sí, porque esa va por `scroll`. Lo
      que vive bajo [data-edge-capture] se mira en la fase de captura, antes de que Plan lo corte. */
-  const moveCapture=function(e){
-    if(!e.target||!e.target.closest||!e.target.closest("[data-edge-capture]")) return;
-    e.mcEdgeSeen=true; move(e);
+  /* Las hojas cortan sus toques igual (que el swipe de pestañas no se los quede): allí el arrastre no se veía y empujar abajo
+     no vibraba nunca; con poco recorrido («Nueva meta», 29 px), ni llegar (barrido del 26/12/2026). */
+  const HOJA=".v4-sheet,.bx-sheet,.mc-panel";
+  const cerca=function(e,sel){ return e.target&&e.target.closest?e.target.closest(sel):null; };
+  const startCapture=function(e){
+    const hoja=cerca(e,HOJA);
+    if(!hoja) return;
+    e.mcEdgeSeen=true; start(e);
+    if(g&&!hoja.contains(g.el)) g=null;                   // cabe entera: lo que se desliza es lo de detrás
+    // Tirar hacia abajo desde arriba del todo es bajar la hoja, no un choque.
+    if(g&&!hoja.matches(".mc-panel")) g.segPull=true;
   };
+  const startBubble=function(e){ if(!e.mcEdgeSeen) start(e); };
+  const moveCapture=function(e){ if(cerca(e,"[data-edge-capture],"+HOJA)){ e.mcEdgeSeen=true; move(e); } };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
-  root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
-  const listeners={touchstart:start,touchmove:moveBubble,touchend:suelta,touchcancel:suelta,visibilitychange:end};
-  Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
-  root.addEventListener("scroll",scroll,{passive:true,capture:true});
-  return function(){ end(); states=new WeakMap(); root.removeEventListener("scroll",scroll,true); root.removeEventListener("touchmove",moveCapture,true); Object.keys(listeners).forEach(function(type){ root.removeEventListener(type,listeners[type]); }); };
+  const captura={touchstart:startCapture,touchmove:moveCapture,touchend:suelta,touchcancel:suelta,scroll:scroll};
+  const burbuja={touchstart:startBubble,touchmove:moveBubble,visibilitychange:end};
+  [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.addEventListener(type,l[0][type],{passive:true,capture:l[1]}); }); });
+  return function(){ end(); states=new WeakMap(); [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.removeEventListener(type,l[0][type],l[1]); }); }); };
 }
 // Un solo objetivo: cambiar esta línea selecciona otra animación sin multiplicar disparos.
 const MC_INICIO_HAPTIC={selector:".v42-cycle-draw",animation:"v42-cycle-draw"};
