@@ -6,18 +6,18 @@
    ponerse rojo en las pruebas que dice cada línea. */
 import assert from "node:assert/strict";
 import { test as prueba } from "node:test";
-import { DUENO, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 const MUT = [
   // R1, la cuenta: filas 7, 10 y 23; cumplida.
   ["goalSyncNum(suyo+af)", "goalSyncNum(suyo+ar)"],
   ["out.done=saved>=g.target&&(g.kind!==\"emergencia\"||g.target>0);", "out.done=saved>=g.target;"],
   // R2, los campos: filas 23, 26 y 24.
-  ["sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar);", "sl=(left.g.saved||0), sr=(right.g.saved||0);"],
+  ["sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar), w=", "sl=(left.g.saved||0), sr=(right.g.saved||0), w="],
   ["suyo=rw?sr:sl;", "suyo=lw?sl:sr;"],
   ["if(goalSyncMismo(right.g,old.g,k)) source=left.g;", "if(false) source=left.g;"],
   // R3, apartada: filas 5 y 6, 27, y 60 (la que ya había vuelto).
-  ["left.q?!(ru||(sube||c.tira)&&!c.otroNuevo&&!c.alDia):right.q?!(lu||viejo):false", "left.q||right.q"],
+  ["left.q?!ru:right.q?!lu:false", "left.q||right.q"],
   ["const nuevo=(X,Y,id)=>", "const nuevo=(X,Y,id)=>false&&"],
   ["q=old.q?!!(left.q&&right.q)", "q=old.q?!!(left.q||right.q)"],
   // R4, el choque: filas 31 y 33, y la 34 en la misma lectura.
@@ -26,7 +26,7 @@ const MUT = [
   // R5, da igual el orden: filas 13 y 14, el mismo asiento con otra hora.
   ["delete y.date;", ""],
   // R6, sin confirmada: filas 45 y 50.
-  ["if(!goalSyncEscrita(left.g,right.g,al,ar)){ enUno(right,ar); q=!!(left.q&&!(!c.alDia&&(c.devueltas||[]).includes(id))||right.q); }", "if(false){}"],
+  ["if(!goalSyncEscrita(left.g,right.g,al,ar)){ enUno(right,ar); q=!!(left.q||right.q); }", "if(false){}"],
   ["else if(right.q && !left.q) enUno(left,al);", ""],
   // R7, sin nada confirmado: fila 61.
   ["apartadas:goalSyncCopy(de.metasQuitadas||[])", "apartadas:goalSyncCopy(prev.metasQuitadas||[])"],
@@ -67,12 +67,12 @@ const OPS = {
   mes: (m, sv) => { if (sv.ahora < DICIEMBRE) sv.ahora = DICIEMBRE; m.set((s) => m.c.applyReservaMensual(s, sv.ahora)); },
 };
 const nubeDe = (sv, id = "v") => {
-  const g = leida(sv).goals.find((x) => x.id === id); if (!g) return "no";
-  return g.saved + "/" + leida(sv).reservaLog.filter((x) => x.goalId === id && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + (x.aportado ?? x.amount), 0);
+  const g = sv.fila.data.goals.find((x) => x.id === id); if (!g) return "no";
+  return g.saved + "/" + sv.fila.data.reservaLog.filter((x) => x.goalId === id && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + (x.aportado ?? x.amount), 0);
 };
 const ordena = (l) => copia(l || []).sort((a, b) => a.id < b.id ? -1 : 1);
 function iguales(sv, ms) {
-  const d = leida(sv);
+  const d = sv.fila.data;
   for (const m of ms) {
     const s = m.estado();
     assert.deepEqual(ordena(s.goals), ordena(d.goals), "cada móvil dice lo que la nube");
@@ -118,7 +118,7 @@ for (const [n, a, b, c, primero, sale, campos] of FILAS) test("fila " + n + ": A
     for (const [k, l] of [["A", a], ["B", b], ["C", c]]) for (const op of l.split(" ").filter(Boolean)) OPS[op](T[k], sv, "v");
     const ms = await sincroniza(sv, T, o, sinLeer);
     assert.equal(nubeDe(sv), sale, "fila " + n + " " + tag);
-    if (campos) for (const k of Object.keys(campos)) assert.equal(leida(sv).goals.find((g) => g.id === "v")[k], campos[k]);
+    if (campos) for (const k of Object.keys(campos)) assert.equal(sv.fila.data.goals.find((g) => g.id === "v")[k], campos[k]);
     // La meta de al lado no se entera, salvo de su propia reserva.
     assert.equal(nubeDe(sv, "o"), a.includes("otra") ? "170/50" : "120/0");
     await quieto(sv, ms);
@@ -164,8 +164,6 @@ test("fila 3: aporta y lo retira antes de que haya vuelto: sigue quitada", async
   }
   // El aporte ya tenía acuse y otro móvil lo ha retirado: la lectura del estado no puede devolver la meta por un gasto que ya no es suyo.
   const sv = nube(semilla(), GASTOS), T = await tres(sv);
-  // Los tres se conocen ya. Recién abiertos, la subida de A choca con la de presentarse los otros, relee y ve el aporte: vuelve, y en la 377 igual si otro ha subido algo.
-  for (const m of [T.A, T.B, T.C]) await m.lee();
   OPS.aporta(T.B, sv, "v"); await T.B.subeMarcas(); OPS.quita(T.A, sv, "v"); await T.A.sube(); sv.gastos = copia(GASTOS);
   const ms = await sincroniza(sv, T, "BAC"); assert.equal(nubeDe(sv), "no"); await quieto(sv, ms);
 });
@@ -216,10 +214,10 @@ for (const cuantas of [21, 50]) test("fila 63: con " + cuantas + " apartadas no 
   T.C.red.corta = true; OPS.aporta(T.C, sv, "x0");
   for (let i = 0; i < cuantas; i++) OPS.quita(i % 2 ? T.A : T.B, sv, "x" + i);
   const ms = await sincroniza(sv, { A: T.A, B: T.B }, "AB"); await asienta(sv, ms);
-  assert.deepEqual(leida(sv).metasQuitadas.map((g) => g.id + ":" + g.saved).sort(), Array.from({ length: cuantas }, (_, i) => "x" + i + ":" + (i + 1)).sort());
-  assert.deepEqual(leida(sv).goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150"]);
+  assert.deepEqual(sv.fila.data.metasQuitadas.map((g) => g.id + ":" + g.saved).sort(), Array.from({ length: cuantas }, (_, i) => "x" + i + ":" + (i + 1)).sort());
+  assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150"]);
   T.C.red.corta = false; const todos = [T.C, T.A, T.B]; await asienta(sv, todos);
-  assert.deepEqual(leida(sv).goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150", "x0:1"]); assert.equal(leida(sv).metasQuitadas.length, cuantas - 1);
+  assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150", "x0:1"]); assert.equal(sv.fila.data.metasQuitadas.length, cuantas - 1);
   // Abrir sin novedades no estrena la lista de apartadas y no cambia las metas; que su lista se conserve lo decide la hora (`nube-igual-conserva`).
   const antes = todos.map((m) => m.estado()); await quieto(sv, todos);
   todos.forEach((m, i) => { assert.equal(m.estado().metasQuitadas, antes[i].metasQuitadas); assert.deepEqual(m.estado().goals, antes[i].goals); });
@@ -227,31 +225,31 @@ for (const cuantas of [21, 50]) test("fila 63: con " + cuantas + " apartadas no 
 test("fila 65: en las dos listas manda la normal, y se borra de la otra", async () => {
   for (const o of ["ABC", "BAC"]) {
     const sv = nube(semilla(), GASTOS), T = await tres(sv); OPS.quita(T.B, sv, "v"); await T.B.sube();
-    viejo(sv, (d) => { d.goals.push(meta("v", 80)); }); assert.equal(leida(sv).metasQuitadas.length, 1);
+    viejo(sv, (d) => { d.goals.push(meta("v", 80)); }); assert.equal(sv.fila.data.metasQuitadas.length, 1);
     const ms = await sincroniza(sv, T, o); assert.equal(nubeDe(sv), "80/50");
     // De la apartada queda copia, una sola, en quien la quitó y en quien ha visto las dos.
     for (const k of ["B", o[0]]) assert.deepEqual(T[k].copias("v").map((x) => [x.total, x.queda]), [[150, 80]], k + " " + o);
-    assert.deepEqual(leida(sv).metasQuitadas, [], "una vez usada, la lista se escribe aunque quede vacía"); await quieto(sv, ms);
+    assert.deepEqual(sv.fila.data.metasQuitadas, [], "una vez usada, la lista se escribe aunque quede vacía"); await quieto(sv, ms);
   }
 });
 test("fila 67: vuelve un colchón y ya se había creado otro: se quedan los dos", async () => {
   const sv = nube(semilla([meta("v", 150, { kind: "emergencia", target: null }), meta("o", 120)]), GASTOS), T = await tres(sv);
   OPS.quita(T.A, sv, "v"); T.A.set((s) => Object.assign({}, s, { goals: s.goals.concat(meta("n", 0, { kind: "emergencia" })) })); OPS.aporta(T.B, sv, "v");
-  const ms = await sincroniza(sv, T, "ABC"); assert.deepEqual(leida(sv).goals.map((g) => g.id).sort(), ["n", "o", "v"]); assert.equal(nubeDe(sv), "150/50");
-  assert.equal(leida(sv).goals.find((g) => g.id === "v").done, false, "sin objetivo no se cumple"); await quieto(sv, ms);
+  const ms = await sincroniza(sv, T, "ABC"); assert.deepEqual(sv.fila.data.goals.map((g) => g.id).sort(), ["n", "o", "v"]); assert.equal(nubeDe(sv), "150/50");
+  assert.equal(sv.fila.data.goals.find((g) => g.id === "v").done, false, "sin objetivo no se cumple"); await quieto(sv, ms);
 });
 test("filas 68 y 69: apartada, su regla no asienta; al volver, solo el mes en curso y una vez", async () => {
   const sv = nube(semillaMes(), GASTOS), T = await tres(sv); OPS.quita(T.A, sv, "v"); await asienta(sv, [T.A, T.B, T.C]);
-  for (let i = 0; i < 3; i++) { sv.pasa(31 * DIA); await asienta(sv, [T.A, T.B, T.C]); assert.equal(leida(sv).reservaLog.length, 1, "ningún asiento mientras está apartada"); }
+  for (let i = 0; i < 3; i++) { sv.pasa(31 * DIA); await asienta(sv, [T.A, T.B, T.C]); assert.equal(sv.fila.data.reservaLog.length, 1, "ningún asiento mientras está apartada"); }
   // Un gasto que el servidor ya da por aportado: la devuelve quien lo lea.
   const ms = [T.B, T.A, T.C]; const antes = T.B.estado(); T.B.set((s) => Object.assign({}, s, { expenses: s.expenses.map((e) => e.id === uuid(1) ? Object.assign({}, e, { goalId: "v", metaPend: true }) : e) })); assert.notEqual(T.B.estado(), antes);
-  await asienta(sv, ms); assert.equal(nubeDe(sv), "200/100"); assert.deepEqual(leida(sv).reservaLog.map((x) => x.mensual), ["2026-11", "2027-02"]); await quieto(sv, ms);
+  await asienta(sv, ms); assert.equal(nubeDe(sv), "200/100"); assert.deepEqual(sv.fila.data.reservaLog.map((x) => x.mensual), ["2026-11", "2027-02"]); await quieto(sv, ms);
 });
 test("cumplida: la dice cada tipo de meta", async () => {
   const sv = nube(semilla([meta("v", 150, { target: 200 }), meta("o", 120, { kind: "libertad", target: 100 })]), GASTOS), T = await tres(sv);
   OPS.asi(T.A, sv, "v"); cambia(T.B, "v", { name: "Otro nombre" }); cambia(T.A, "o", { saved: 130 }); cambia(T.B, "o", { target: 90 });
   // Este arnés no recalcula `done` al escribir, igual que un asiento hecho por otra versión: lo pone la fusión si la cifra no la enseñaba nadie.
-  await sincroniza(sv, T, "BAC"); const [v, o] = ["v", "o"].map((id) => leida(sv).goals.find((g) => g.id === id));
+  await sincroniza(sv, T, "BAC"); const [v, o] = ["v", "o"].map((id) => sv.fila.data.goals.find((g) => g.id === id));
   assert.equal(v.saved, 200); assert.equal(o.saved, 130); assert.equal(o.done, false, "Libertad nunca se cumple por lo apartado");
   const c = T.A.c, m = (x) => c.goalSyncConGuardado(x, 300, []);
   assert.equal(m(meta("a", 0, { target: 300 })).done, true); assert.equal(m(meta("a", 0, { target: 301 })).done, false); assert.equal(m(meta("a", 0, { kind: "emergencia", target: null })).done, false); assert.equal(m(meta("a", 0, { kind: "libertad", target: 1 })).done, false);
@@ -285,7 +283,7 @@ test("aviso 70: los dos cambian el nombre y A ponía además una regla: se dice 
     const sv = nube(semilla(), GASTOS), T = await tres(sv), regla = Object.assign({}, REGLA, { mensual: false });
     cambia(T.A, "v", { name: "Uno" }); T.A.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [regla] }) })); cambia(T.B, "v", { name: "Dos" });
     const ms = await sincroniza(sv, T, o), pierde = o[1];
-    assert.equal(leida(sv).goals.find((g) => g.id === "v").name, o[0] === "A" ? "Uno" : "Dos"); assert.deepEqual(leida(sv).settings.reservaRules, [regla]);
+    assert.equal(sv.fila.data.goals.find((g) => g.id === "v").name, o[0] === "A" ? "Uno" : "Dos"); assert.deepEqual(sv.fila.data.settings.reservaRules, [regla]);
     for (const k of "ABC") assert.equal(veces(T[k]), k === pierde ? 1 : 0, k + " " + o); assert.equal(dice(T[pierde]), "70"); await quieto(sv, ms);
   }
 });
@@ -313,7 +311,7 @@ for (let i = 0; i < cuantas; i++) test("mezcla " + (semillaAzar + i), async () =
       pasos.push(k + ":" + op); const x = suyoDe(T[k].estado()); if (x !== undefined) puestas.add(x);
     }
     const ms = [T.A, T.B, T.C]; await asienta(sv, ms, 8); await quieto(sv, ms);
-    const x = suyoDe(leida(sv));
+    const x = suyoDe(sv.fila.data);
     if (!VIEJOS.length && x !== undefined) assert.ok(puestas.has(x) || x === 0 && [...puestas].some((y) => y < 0), "lo suyo, " + x + ", no lo puso nadie: " + [...puestas]);
   } catch (e) { e.message = pasos.join(" · ") + "\n" + e.message; throw e; }
 });
