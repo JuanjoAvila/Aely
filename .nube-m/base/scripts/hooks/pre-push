@@ -1,0 +1,42 @@
+#!/bin/sh
+# Guarda pre-push del historial reescrito (30/11/2026).
+#
+# El 29-30/11 se reescribió TODO el historial para sacar docs/memoria (llevaba cifras reales de la
+# familia en un repo PÚBLICO) y se forzó en GitHub. Las copias locales conservan ramas y worktrees
+# del historial viejo: un push despistado de cualquiera de ellas (nuestro, de un obrero o de
+# Cursor) volvería a subir esos datos. Esta guarda rechaza el push si lo que se empuja:
+#   1. lleva (en cualquier punto de su ascendencia) un commit del historial viejo, o
+#   2. añade un objeto que era un fichero de docs/memoria anterior a la reescritura.
+#
+# Las listas viven en el .git común (no en el repo) porque solo existen en las máquinas que
+# tuvieron el historial viejo; en un clon nuevo no hay nada viejo que empujar y la guarda calla.
+# Instalación y por qué no se salta con --no-verify: AGENTS.md §6 quater.
+
+G=$(git rev-parse --git-common-dir)
+SHAS="$G/aely-shas-viejos.txt"
+BLOBS="$G/aely-blobs-memoria-viejos.txt"
+if [ ! -s "$SHAS" ]; then
+  echo "pre-push: sin lista de commits viejos ($SHAS); clon posterior a la reescritura, nada que vigilar." >&2
+  exit 0
+fi
+
+Z=0000000000000000000000000000000000000000
+fallo=0
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$Z" ] && continue   # borrar una rama remota no sube nada
+  viejo=$(git rev-list "$lsha" 2>/dev/null | grep -m1 -F -x -f "$SHAS")
+  if [ -n "$viejo" ]; then
+    echo "pre-push RECHAZADO: $lref -> $rref lleva el commit $viejo del historial VIEJO (anterior a la reescritura del 30/11)." >&2
+    echo "  Rehaz el trabajo sobre la rama nueva (git rebase --onto / cherry-pick sobre origin/beta). Nunca --no-verify." >&2
+    fallo=1
+    continue
+  fi
+  if [ -s "$BLOBS" ]; then
+    blob=$(git rev-list --objects "$lsha" --not --remotes 2>/dev/null | cut -d' ' -f1 | grep -m1 -F -x -f "$BLOBS")
+    if [ -n "$blob" ]; then
+      echo "pre-push RECHAZADO: $lref -> $rref añade el objeto $blob, un fichero de docs/memoria anterior a la reescritura." >&2
+      fallo=1
+    fi
+  fi
+done
+exit $fallo
