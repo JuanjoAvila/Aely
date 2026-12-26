@@ -18,6 +18,14 @@ function askDialog(o){
   });
 }
 function askText(o){ return askDialog(Object.assign({input:true},o)); }
+// Un importe en euros: null = canceló, NaN = vacío. Lo que no se lee bien no se adivina: se dice y se vuelve a pedir.
+function askImporte(o){
+  return askText(o).then(function(raw){
+    if(raw==null) return null;
+    if(importeMalEscrito(raw)) return askImporte(Object.assign({},o,{value:raw,sub:"⚠ "+t("g_invalid")}));
+    const n=importeLeido(raw); return n==null?NaN:n;
+  });
+}
 function askConfirm(o){ return askDialog(Object.assign({input:false},o)); }
 /* ACCESO A NOTIFICACIONES CON AVISO DESTACADO (col.1 #8, política de Play de datos sensibles).
    Antes de mandar a Ajustes de Android se dice qué lee, para qué y qué sale del móvil, y se pide un
@@ -1299,7 +1307,7 @@ function BrokerImport({state, set, fetchPrices}){
   // Coste efectivo de una posición: el del CSV si viniera, y para los metales el que teclees tú
   // (así el «sube/baja» sale — sin coste no hay % contra el que comparar, feedback 2026-07-17).
   const costOf=function(po){
-    if(po.metal){ const raw=mcost[po.ticker]; if(raw!=null && String(raw).trim()!==""){ const n=revoAmt(String(raw)); if(n!=null && n>0) return n; } }
+    if(po.metal){ const raw=mcost[po.ticker]; const n=importeLeido(raw); if(n>0) return n; }
     return po.cost;
   };
   // Cada fichero es O acciones O materias primas (formatos que no se parecen en nada, ver
@@ -1422,7 +1430,8 @@ function BrokerImport({state, set, fetchPrices}){
           // (feedback 2026-07-17). Solo se pide si vas a tocar la posición (mapeada o nueva).
           po.metal && map[po.ticker] && React.createElement("input",{className:"af-in num",inputMode:"decimal",
             placeholder:t("bi_metal_cost_ph"), value:mcost[po.ticker]||"",
-            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }})
+            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }}),
+          po.metal && map[po.ticker] && importeMalEscrito(mcost[po.ticker]) && React.createElement("div",{className:"hint",role:"alert"},t("g_invalid"))
         );
       }),
       // Si el coste ha salido solo (extracto en € cruzado) hay que DECIRLO: si no, el usuario ve

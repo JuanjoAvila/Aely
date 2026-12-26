@@ -225,6 +225,8 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
   // «¿Es la misma nómina?» (23/12/2026): se pregunta en Gastos con el motor de 08; textos en 01 y estilo en el shell.
   ...["src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/shell.html"].map(function (f) { return { file: f, specs: ["e2e/gastos-misma-nomina.spec.mjs"] }; }),
+  // «¿Es tu nómina del día 31, que ha llegado antes?» (26/12/2026): el sí se descuenta en 07 y se ve en las cuatro pantallas.
+  ...["01-i18n", "04-tab-gastos", "07-tab-patri-fijos", "08-motor-bank"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/gastos-nomina-adelantada.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».
@@ -739,6 +741,8 @@ export const E2E_MAP = [
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
   { file: "src/lazy/compartido.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/hogar-endurecido.spec.mjs", "e2e/recibos-gestionar-v6.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // El cajón de Ajustes (26/12/2026) va aparte: `ajustes-perezoso` lo abre con red, sin red y con el trozo cortado.
+  ...["src/lazy/ajustes.js", "public/ajustes.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/ajustes-perezoso.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.

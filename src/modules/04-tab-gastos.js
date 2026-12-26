@@ -859,13 +859,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return function(){ clearTimeout(id); };
   },[undoNomina]);
   const diceNomina=function(q,v,msg){
-    const k=nominaPreguntaClave(q), sigue=function(s){ return nominaPreguntas(s,Date.now()).some(function(o){ return nominaPreguntaClave(o)===k; }); };
+    const k=nominaPreguntaClave(q), sigue=function(s){ return gastosPreguntas(s,Date.now()).some(function(o){ return nominaPreguntaClave(o)===k; }); };
     if(!sigue(state)) return;
-    set(function(s){ return sigue(s)?Object.assign({},s,nominaDice(s,q.e,v,Date.now())):s; });
-    setUndoNomina({e:q.e,msg:msg});
+    set(function(s){
+      if(!sigue(s)) return s;
+      const n=new Date();
+      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,n.getFullYear()*12+n.getMonth()+1,n.getTime()):nominaDice(s,q.e,v,n.getTime()));
+    });
+    setUndoNomina({e:q.e,msg:msg,ad:!!q.f});
   };
-  const deshaceNomina=function(e){
-    set(function(s){ const r=nominaDeshace(s,e,Date.now()); return r?Object.assign({},s,r):s; });
+  const deshaceNomina=function(e,ad){
+    set(function(s){ const r=(ad?adelantoDeshace:nominaDeshace)(s,e,Date.now()); return r?Object.assign({},s,r):s; });
     setUndoNomina(null);
   };
   /* «Es la cuota de…» desde la ficha (4.22.2, su rechazo: «no la puedo cambiar manualmente?»).
@@ -1555,14 +1559,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set]);
   const editCatBudget=useCallback(function(id){
     const cur=Number((state.categoryBudgets||{})[id])||0;
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const chips=[{v:100,label:"100 €"},{v:200,label:"200 €"},{v:300,label:"300 €"}];
     if(cur>0) chips.push({v:0,label:t("g_cat_budget_clear")});
-    askText({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
+    askImporte({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
       ph:cur>0?String(cur).replace(".",numDecSep()):"200", ok:t("save"), chips:chips })
-      .then(function(raw){
-        if(raw==null) return;
-        const amt=parseAmt(raw);
+      .then(function(amt){
+        if(amt==null) return;
         set(function(s){
           const next=Object.assign({}, s.categoryBudgets||{});
           if(!(amt>0)) delete next[id];
@@ -1573,7 +1575,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set, state.categoryBudgets]);
   const subs=useMemo(function(){ return heavyOk?detectSubscriptions(expensesDef):[]; },[heavyOk,expensesDef]);
   // Con el estado de ahora y no con el diferido: contestada, la pregunta se va en el acto. La respuesta va en caché dentro.
-  const nomPreg=heavyOk?nominaPreguntas(state,Date.now()):[];
+  const nomPreg=heavyOk?gastosPreguntas(state,Date.now()):[];
   /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
      arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada.
      Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
@@ -2313,6 +2315,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Encima de la lista porque es justo lo que falta en ella: gastos de TR que no entraron
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
+      React.createElement(ComprasSinCambio,{state:state}),
       nomPreg.length>0&&React.createElement(NominaPregunta,{key:nominaPreguntaClave(nomPreg[0]),q:nomPreg[0],state:state,onDice:diceNomina}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
@@ -2359,7 +2362,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     undoNomina && !undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"nomina-undo"},
         React.createElement("span",null,undoNomina.msg),
-        React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e); }},t("f_undo"))),document.body),
+        React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e,undoNomina.ad); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
@@ -2370,12 +2373,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
 // Qué se le está preguntando y qué respuestas había: si algo de esto cambia, es otra pregunta.
 function nominaPreguntaClave(q){
   const ids=function(l){ return l.map(function(x){ return x.id; }).join(","); };
-  return [q.tipo,q.e.id,ids(q.ns),ids(q.ss),q.g?q.g.cab.map(function(d){ return d.h; }).sort().join(","):""].join("|");
+  return [q.tipo,q.f?q.f.id+"·"+q.dia:"",q.e.id,ids(q.ns),ids(q.ss),q.g?q.g.cab.map(function(d){ return d.h; }).sort().join(","):""].join("|");
 }
 /* «POR REVISAR»: ¿ES LA MISMA NÓMINA? (23/12/2026). Encima de la lista, de una en una, con todos los apuntes de los que se habla
    a la vista. Si hay varias nóminas o varias salidas no se marca ninguna: elegir por él sería contestar por él. */
 function NominaPregunta({q,state,onDice}){
-  const tarde=q.tipo==="salida";
+  const tarde=q.tipo==="salida", ad=q.tipo==="adelanto", corta=tarde||ad;
   const [n,setN]=useState(q.ns.length===1?q.ns[0]:null), [sal,setSal]=useState(q.ss.length===1?q.ss[0]:null);
   const fila=function(x,elegida,elige){
     const ent=expenseBankOf(x), cta=ownTransferAccount(state,x), entra=x.amount<0;
@@ -2396,26 +2399,29 @@ function NominaPregunta({q,state,onDice}){
       varias&&elige===setSal&&!tarde&&React.createElement("button",{type:"button",role:"radio","aria-checked":elegida==="ninguna","data-testid":"nomina-ninguna",
         className:"nq-f nq-elige"+(elegida==="ninguna"?" on":""),onClick:function(){ setSal("ninguna"); }},t("nq_ninguna")));
   };
-  const lista=!!n&&(!q.ss.length||!!sal);
+  const lista=ad||!!n&&(!q.ss.length||!!sal);
   const si=function(){
+    if(ad) return onDice(q,{r:"si"},t("nq_ok_si"));
     if(tarde) return onDice(q,{r:"si",n:n,s:sal,x:q.g.x},t("nq_ok_sal"));
     const no=sal==="ninguna";
     onDice(q,{r:"si",n:n,s:no?null:sal,x:no?q.ss:[]},t("nq_ok_si"));
   };
   const no=function(){
+    if(ad) return onDice(q,{r:"no"},tf("nq_ok_ad",{d:q.dia}));
     if(tarde) return onDice(q,{r:"si",n:n,s:null,x:q.g.x.concat(q.ss)},t("nq_ok_sal_no"));
     onDice(q,{r:"no"},t("nq_ok_no"));
   };
   return React.createElement("section",{className:"v4-card nq","data-testid":"nomina-pregunta","data-tipo":q.conflicto?"conflicto":q.tipo,"aria-label":t("nq_t")},
     React.createElement("div",{className:"nq-k"},t("nq_t")),
-    React.createElement("h3",null,t(tarde?"nq_q_sal":"nq_q")),
+    // Por su nombre si la previsión no se llama nómina: puede ser un alquiler.
+    React.createElement("h3",null,ad?tf(NOMINA_RE.test(recNorm(q.f.name))?"nq_q_ad":"nq_q_ad_n",{d:q.dia,n:q.f.name||"—"}):t(tarde?"nq_q_sal":"nq_q")),
     q.conflicto&&React.createElement("p",{"data-testid":"nomina-conflicto"},t("nq_conf")),
     grupo("nq_h_e",[q.e]),
     grupo("nq_h_n",q.ns,n,setN),
     grupo("nq_h_s",q.ss,sal,setSal),
     React.createElement("div",{className:"nq-b"},
-      React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"nomina-si",disabled:!lista,onClick:si},t(tarde?"nq_si_sal":"nq_si")),
-      React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"nomina-no",onClick:no},t(tarde?"nq_no_sal":"nq_no"))));
+      React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"nomina-si",disabled:!lista,onClick:si},t(corta?"nq_si_sal":"nq_si")),
+      React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"nomina-no",onClick:no},t(corta?"nq_no_sal":"nq_no"))));
 }
 
 /* Secciones de Gastos v5 en el orden del tirón (fijo: ver `useTironSeccion`) y su nombre. */
@@ -2457,6 +2463,16 @@ function mcSinSeleccionHastaSoltar(){
   document.addEventListener("touchcancel",fin,true);
   document.addEventListener("pointerup",fin,true);
   document.addEventListener("pointercancel",fin,true);
+}
+/* Compras de una cuenta en otra moneda sin cambio conocido (26/12/2026): no se inventa el importe en
+   euros, así que no están en la lista ni en el total. Se dice cuáles son y por qué (`obConversor`). */
+function ComprasSinCambio({state}){
+  const l=useMemo(function(){ return (state.bankTx||[]).filter(function(x){ return x.origCur&&!x.amount; }); },[state.bankTx]);
+  if(!l.length) return null;
+  return React.createElement("div",{className:"v4-card","data-testid":"gastos-sin-cambio"},
+    l.slice(0,3).map(function(x,i){ return React.createElement("div",{key:i,className:"hint"},(x.merchant||"—")+" · "+(DISP.oculto?"••••":NF.format(x.origAmount))+" "+x.origCur+" · —"); }),
+    l.length>3&&React.createElement("div",{className:"hint"},"+"+(l.length-3)),
+    React.createElement(FxNotice,{missing:l.length}));
 }
 /* LA LISTA DE MOVIMIENTOS, EN SU PROPIO MEMO (Gastos v5, tanda 2, 24/10/2026). Cambiar de sección
    (Movimientos / Categorías / Suscripciones) es estado de Expenses, y sin esto cada cambio volvía a
@@ -3693,7 +3709,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const parDerivado=!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   // Lo que contestó de esta nómina, con su vuelta atrás. En la salida se queda «No es un traspaso»: la nómina puede ser la misma y la salida, otra.
   const nomDicha=nominaDicha(state,exp), nomEs=nomDicha&&(nomDicha.r==="no"?"nq_f_no":String(nomDicha.e.id)===String(exp.id)?"nq_f_e":"nq_f_s");
+  const adDicha=adelantoDicha(state,exp);
   const afterMeta=React.createElement(React.Fragment,null,
+    adDicha&&React.createElement("div",{className:"hint","data-testid":"exp-adelanto"},tf(adDicha.r==="si"?"nq_f_ad":"nq_f_ad_no",{d:adDicha.dia})),
+    adDicha&&adDicha.viva&&deshaceNomina&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-adelanto-deshacer",style:{marginBottom:16},onClick:function(){ deshaceNomina(exp,true); }},t("f_undo")),
     nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-nomina"},tf(nomEs,{d:nomDicha.n?gxFecha(parseDate(nomDicha.n.date),"dia").replace(/,/g,""):""})),
     nomDicha&&deshaceNomina&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-nomina-deshacer",style:{marginBottom:16},onClick:function(){ deshaceNomina(nomDicha.e); }},t("f_undo")),
     parDerivado&&!nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),

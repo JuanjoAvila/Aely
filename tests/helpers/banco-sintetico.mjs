@@ -274,7 +274,7 @@ export const K1 = "L1.0";
 const mBody = main.match(/cloud\.bankSync\((\{recoverGaps:true[^;]*?\})(?:, solo&&solo\.aspsps)?\), pDb\]/);
 // La importación ahora se llama `imported`: el plan mensual transforma después esas filas.
 // Este tramo sigue probando el importador real y el suelo recibido, antes de ese plan.
-const mImport = main.match(/const txs=flattenBankTx\(links(?:, prev\.bankTx)?\);[\s\S]*?const imported=importObExpenses\([^;]*\);/);
+const mImport = main.match(/const txs=flattenBankTx\(links(?:, prev\.bankTx(?:, prev)?)?\);[\s\S]*?const imported=importObExpenses\([^;]*\);/);
 const mAck = main.match(/const at=Date\.now\(\), ack=\{\};\s*links\.forEach\(function\(l\)\{[^}]*\}\);/);
 // El efecto que guarda el acuse cuando el estado con sus filas ya está comprometido.
 const mEfecto = main.match(/useEffect\(function\(\)\{\s*(const p=obAckPend\.current;[\s\S]*?)\},\[state\.lastBankSync\]\);/);

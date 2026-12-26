@@ -363,8 +363,13 @@ const recorte312=u=>{
 const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|BetaReviewPanel",{file:"src/lazy/panel-beta.js",function:"BetaReviewHoja"}],
   ["src/modules/13-hogar.js|HogarSection",{file:"src/lazy/compartido.js",function:"HogarSection"}],
+  // El cajón de Ajustes (26/12/2026): la función entera, y tres citas por texto que caían dentro de ella.
+  ["src/modules/10-app-components.js|SettingsPanel",{file:"src/lazy/ajustes.js",function:"SettingsHoja"}],
+  ["src/modules/10-app-components.js|            beta && (function(){",{file:"src/lazy/ajustes.js",from:"            beta && (function(){",to:"            (function(){\n              // La bandera CRUDA:"}],
+  ["src/modules/10-app-components.js|    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",{file:"src/lazy/ajustes.js",from:"    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",to:"    natPlugin() && grp(\"updates\",\"⬇️\","}],
+  ["src/modules/10-app-components.js|[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",{file:"src/lazy/ajustes.js",from:"[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",to:"          }))",includeTo:true}],
 ]);
-const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+u.function)||u;
+const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.data||u.from))||u;
 const limpieza129=u=>{
   if(!u||typeof u==="string")return u;
   if(u.function==="freqLabel"||u.data==="FREQ_LABEL"||u.data==="FREQ_OPTS"||(u.function==="Fijos"&&u.file==="src/modules/08-motor-bank.js"))return null;

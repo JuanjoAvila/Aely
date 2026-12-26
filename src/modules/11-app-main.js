@@ -569,6 +569,9 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      /* Los «no es este» también: `reciboNoUnion` pone delante lo de cada móvil, y uno que dice sí y otro que no a la
+         nómina adelantada se reescribían la misma lista sin parar (26/12/2026). */
+      if(value.reciboNo) value.reciboNo=value.reciboNo.slice().sort();
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -1338,6 +1341,8 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
+        // Solo las retenciones que acaba de soltar el banco: los demás borrados tienen su propio reintento.
+        borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
         // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
@@ -1345,7 +1350,7 @@ function App(){
       };
       obAckPend.current=pend;
       set(function(prev){
-        const txs=flattenBankTx(links, prev.bankTx);
+        const txs=flattenBankTx(links, prev.bankTx, prev);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
@@ -1393,8 +1398,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
-        const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map()};
+        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at, pend.altas);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
@@ -3205,7 +3211,7 @@ function App(){
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
     const fijosVar=state.fixed.reduce((a,e)=>a+fixedMonthlyOf(e),0);
-    const cuotas=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d,curYear,curMonth):0),0);
+    const cuotas=state.debts.reduce((a,d)=>a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0),0);
     const fijosMensual=fijosVar+cuotas;
     const ahorroMensual=state.aportaciones.reduce((a,x)=>a+x.amount,0);
     // --- MOTOR DINÁMICO: cargos de fijos que tocan ESTE mes, por banco ---
@@ -3250,7 +3256,7 @@ function App(){
     // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
     // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
     state.debts.forEach(d=>{
-      if(!debtActive(d)) return;
+      if(!debtCuentaEnMes(d,curYear,curMonth)) return;
       const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
       if(cp.paid) acc(cp.pagado+bl,b,true);
       else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
@@ -3686,7 +3692,7 @@ function App(){
         charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm)||!(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
@@ -3766,7 +3772,7 @@ function App(){
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d) || !(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm,state)-today!==1) return;
@@ -3796,7 +3802,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
+        if(!debtCuentaEnMes(d,ny,nm)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;

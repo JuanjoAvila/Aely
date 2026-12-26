@@ -1,0 +1,37 @@
+# TEMPORAL: pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pieza: [hot3, base, cola]
+        parte: [0, 1]
+        include:
+          - {pieza: hot3, sha: 98b9287e3ddaec0979eefa7631a210b00a63a5d5}
+          - {pieza: base, sha: 51067f0ba0c35af046989b84973085e2e04d749a}
+          - {pieza: cola, sha: 7468d21ebaef60259ea127372648b92179b40e72}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Pruebas
+        run: |
+          set +e; git checkout -q ${{ matrix.sha }}; echo "SHA $(git rev-parse HEAD)"; npm ci >/dev/null 2>&1; npm run build >/dev/null 2>&1; echo "EXIT build $?"
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1; mkdir -p /tmp/s
+          if [ ${{ matrix.parte }} = 0 ]; then for t in cuenta-parte-mia datos-p2c-cliente; do node tests/$t.test.mjs > /tmp/s/o 2>&1; echo "RES EXIT $? $t"; tail -4 /tmp/s/o | cut -c1-300; done; fi
+          uno(){ node tests/puerta-trozo.test.mjs > /tmp/s/p$1 2>&1; echo "PUERTA EXIT $? $1"; }; export -f uno
+          seq 40 | xargs -P $((1+7*${{ matrix.parte }})) -I{} bash -c 'uno {}' | cut -d' ' -f1-3 | sort | uniq -c
+          grep -hE '^not ok' /tmp/s/p* | sort | uniq -c | cut -c1-300; f=$(grep -lE '^not ok' /tmp/s/p* | head -1); [ "$f" ] && grep -A25 -E '^not ok' $f | cut -c1-500; echo TOTAL FIN

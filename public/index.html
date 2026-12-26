@@ -8056,6 +8056,16 @@ function fechaConOrdinal(iso, ord){
   const ms=Date.parse(iso);
   return isFinite(ms) ? new Date(ms+(n-1)).toISOString() : iso;
 }
+/* EL MISMO CARGO EN OTRA MONEDA (26/12/2026). Cada móvil convierte con el cambio de su día, así que el
+   importe en euros no dice si dos filas son la misma compra: lo dicen el importe y la moneda del banco.
+   Una versión anterior guardó ese importe sin convertir y sin moneda. Solo decide entre un pendiente y el
+   cargo que ya lo nombra como suyo (misma cuenta y referencia); dos compras iguales no comparten eso. */
+function mismoCargoOriginal(a,b){
+  if(keyOfExpenseLegacy(a)===keyOfExpenseLegacy(b)) return true;
+  if(!(a.origCur||b.origCur)||(a.origCur&&b.origCur&&a.origCur!==b.origCur)) return false;
+  const clave=function(e){return keyOfExpenseLegacy({date:e.date,merchant:e.merchant,amount:Math.abs(e.origCur?e.origAmount:e.amount)});};
+  return clave(a)===clave(b);
+}
 /* Dos referencias distintas no pueden compartir ranura: además de fundirse al bajar la nube,
    chocarían con su índice único al subir. Se reutiliza el ordinal de TR, conservando las
    ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026). */
@@ -8068,7 +8078,7 @@ function expenseBankIdOrdinals(list,reserved,identityScope){
   (list||[]).forEach(function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
   (list||[]).forEach(function(e,i){
     if(!e||!e.obPending||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&mismoCargoOriginal(alias,e)?alias:versions.get(scope(e)+"|"+e.id);
     if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   (out||[]).forEach(function(e,i){
@@ -8261,6 +8271,7 @@ function obAbsorptionMatches(e,delSet){
 function expenseIsTombstoned(e, delSet){
   if(e&&esFilaDeBanco(e)&&e.amount===0)return true; // Una preautorización a cero no es un movimiento.
   if(!delSet) return false;
+  if(e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
   const confirmed=expenseConfirmedSets.get(delSet);
   if(confirmed&&obConfirmedMatches(e,confirmed.list,confirmed.owner))return true;
   if(obAbsorptionMatches(e,delSet))return true;
@@ -12943,8 +12954,9 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
-  const acc=s.accounts.find(a=>a.spendFrom);
-  if(!acc) return s;
+  // Puede no haberla: las demás cuentas cierran igual. Al salir aquí, el efectivo y los recibos de cada mes
+  // cerrado dejaban de restar el día 1 y los saldos subían solos (24/12/2026).
+  const acc=s.accounts.find(a=>a.spendFrom)||null;
   // Las que llegan con la marca de anclaje válida (`anclaConReglas`, 07) la conservan tras cerrar: el
   // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
   const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
@@ -12953,16 +12965,19 @@ function reconcileTR(s){
      (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
      lectura; los demás meses que se cierren de golpe no lo llevan. */
   const devuelto=new Map();
+  // Sin cuenta diaria se cierra con lo que ya se veía el último día: un recibo, puntual o traspaso SIN DÍA no se ha
+  // restado en todo el mes, y restarlo (o sumarlo) el 1 volvería a mover el saldo solo (26/12/2026).
+  const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, null)});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
   });
   const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
      restarlo. */
-  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
+  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=acc?saldoLeidoDelBanco(s, acc.ent, acc):0;
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
   const now=new Date();
   const cmKey=mkOf(now);
@@ -12971,85 +12986,99 @@ function reconcileTR(s){
      sin mover lo que se pinta. Si no, el primer arranque tras cambiar de mes saltaba. */
   const cargaNeto=function(a){ return !s._netoUnaCuenta || llevaNetoDeBanco(s.accounts, a); };
   let anchor=s.trAnchor || cmKey;
+  /* Sin cuenta diaria, las versiones de antes no movían `trAnchor`: puede llevar meses parado mientras él corregía
+     los saldos a mano. `cierreSinDiaria` dice hasta qué mes cerró ESTA regla y solo vale si coincide con el ancla.
+     Sin ella no se cierra lo de antes, se empieza a contar desde hoy: restar de golpe meses que quizá ya corrigió
+     sería inventar, y actualizar la app no puede mover ningún saldo (`tr-open-banking`).
+     Y una cuenta leída o tecleada después del mes que se cierra ya lo lleva dentro. */
+  const leidaMes=new Map();
+  if(!acc){
+    if(s.cierreSinDiaria!==anchor) anchor=cmKey;
+    s.accounts.forEach(function(a){ const t=saldoLeidoDelBanco(s, a.ent, a); if(t>0) leidaMes.set(a, mkOf(new Date(t))); });
+  }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
-    const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
-    const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
-    acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
-    /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
-       repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
-       entrada lo cerró un cliente anterior (no conoce el mapa) o la regla vieja: se trata como viejo.
-       Los últimos 12: más atrás nadie resuelve repetidos. */
-    if(!viejo){
-      const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
-      const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
-      acc.cierreReglas=m;
-    }
-    // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
-    // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
-    // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
-    // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
-    // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-    if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
-    // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
-    // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
-      const ru = cierre.ru, sb = cierre.sb;
-      if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
-      const contrib = ru + sb;                                       // total que entra a la inversión (€)
-      /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
-         después con el dinero de este mismo mes, `aplicarRecompensasTR` lo deshace con estas cifras
-         exactas y lo paga el aviso, en vez de contarlo dos veces. */
-      const est = { ym:key, at:+now };
-      if(ru>0) est.roundup = { eur:ru, inv:null, c:0, sh:0 };
-      if(sb>0) est.saveback = { eur:sb, inv:null, c:0, sh:0 };
-      if(contrib>0 && acc.rewardInv){
-        const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
-        if(inv){
-          const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
-          inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
-          ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
-        }
-        s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
+    let efectivo=0;
+    if(acc){
+      const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
+      const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
+      efectivo=cierre.porBanco["efectivo"]||0;
+      acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
+      /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
+         repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
+         entrada lo cerró un cliente anterior (no conoce el mapa) o la regla vieja: se trata como viejo.
+         Los últimos 12: más atrás nadie resuelve repetidos. */
+      if(!viejo){
+        const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
+        const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
+        acc.cierreReglas=m;
       }
-      if(est.roundup || est.saveback) acc.trCierreEstimado = est; else delete acc.trCierreEstimado;
-      // Aporte periódico a inversión (plan de ahorro, p.ej. 50€/mes al FTSE): sale del efectivo y
-      // compra participaciones en su destino (por defecto el mismo del round-up).
-      const mi = acc.monthlyInvest||0;
-      if(mi>0){
-        const dest = acc.monthlyInvestTo || acc.rewardInv;
-        const inv2 = s.investments && s.investments.find(function(i){ return i.id===dest; });
-        if(inv2){
-          acc.value = +(acc.value - mi).toFixed(2);
-          const cInv2 = inv2.cur==="USD" ? mi/(s.fx||1) : mi;
-          if(inv2.shares>0 && inv2.value>0) inv2.shares = +(inv2.shares + cInv2/(inv2.value/inv2.shares)).toFixed(6);
-          inv2.value = +((inv2.value||0)+cInv2).toFixed(2);
-          inv2.cost  = +((inv2.cost||0)+cInv2).toFixed(2);
+      // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
+      // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
+      // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
+      // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
+      // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+      // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
+      // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
+      // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
+      if(!cierre.obFed){
+        const ru = cierre.ru, sb = cierre.sb;
+        if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
+        const contrib = ru + sb;                                       // total que entra a la inversión (€)
+        /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
+           después con el dinero de este mismo mes, `aplicarRecompensasTR` lo deshace con estas cifras
+           exactas y lo paga el aviso, en vez de contarlo dos veces. */
+        const est = { ym:key, at:+now };
+        if(ru>0) est.roundup = { eur:ru, inv:null, c:0, sh:0 };
+        if(sb>0) est.saveback = { eur:sb, inv:null, c:0, sh:0 };
+        if(contrib>0 && acc.rewardInv){
+          const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
+          if(inv){
+            const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
+            inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
+            ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
+          }
+          s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
+        }
+        if(est.roundup || est.saveback) acc.trCierreEstimado = est; else delete acc.trCierreEstimado;
+        // Aporte periódico a inversión (plan de ahorro, p.ej. 50€/mes al FTSE): sale del efectivo y
+        // compra participaciones en su destino (por defecto el mismo del round-up).
+        const mi = acc.monthlyInvest||0;
+        if(mi>0){
+          const dest = acc.monthlyInvestTo || acc.rewardInv;
+          const inv2 = s.investments && s.investments.find(function(i){ return i.id===dest; });
+          if(inv2){
+            acc.value = +(acc.value - mi).toFixed(2);
+            const cInv2 = inv2.cur==="USD" ? mi/(s.fx||1) : mi;
+            if(inv2.shares>0 && inv2.value>0) inv2.shares = +(inv2.shares + cInv2/(inv2.value/inv2.shares)).toFixed(6);
+            inv2.value = +((inv2.value||0)+cInv2).toFixed(2);
+            inv2.cost  = +((inv2.cost||0)+cInv2).toFixed(2);
+          }
         }
       }
-    }
-    // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
-    // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
-    if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
-    // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
-    if(acc.roundupManual!=null) delete acc.roundupManual;
-    if(acc.savebackManual!=null) delete acc.savebackManual;
+      // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
+      // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
+      if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
+      // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
+      if(acc.roundupManual!=null) delete acc.roundupManual;
+      if(acc.savebackManual!=null) delete acc.savebackManual;
+    } else efectivo=gastoDelSobre(s.expenses.filter(function(e){ return mkOf(parseDate(e.date))===key; }), s);
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
     const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
-      if(a2.spendFrom) return;
+      if(a2.spendFrom || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
-      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) + devueltoEn(a2, key) : 0);
+      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, tope(ay, am+1)) + devueltoEn(a2, key) : 0);
       // El sobre de efectivo SÍ arrastra sus propias compras al cerrar: durante el mes
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
       // Con dos sobres, solo el que lo resta al pintar (`sobreDelGasto`).
-      if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
+      if(a2===sobre) v -= efectivo;
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}
@@ -13060,6 +13089,7 @@ function reconcileTR(s){
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
+  s.cierreSinDiaria=s.trAnchor;   // también con diaria: puede dejar de tenerla antes del próximo cierre
   return s;
 }
 
@@ -13705,7 +13735,7 @@ function buildEmpty(){
     settings: { autoPrices:false },
     categoryBudgets: {},
     lastSync: null, lastPriceSync: null,
-    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()),
+    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()), cierreSinDiaria: mkOf(new Date()),
     _netoUnaCuenta: true,   // nace con la regla de una cuenta por banco: nada que migrar (238)
   };
 }
@@ -18206,7 +18236,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       (pr6RevisarVencido({id:row.rid,day:status.day,overdue:status.overdue},today,pospuesto)?overdue:rows).push(row);
     });
     (state.debts||[]).forEach(function(d){
-      if(!debtActive(d) || !(d.monthly>0)) return;
+      if(!debtCuentaEnMes(d,tt.curYear,cm) || !(d.monthly>0)) return;
       const cp=debtCuotaPartes(state,d,tt.curYear,cm,today);
       if(cp.paid) return;
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).
@@ -19431,13 +19461,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return function(){ clearTimeout(id); };
   },[undoNomina]);
   const diceNomina=function(q,v,msg){
-    const k=nominaPreguntaClave(q), sigue=function(s){ return nominaPreguntas(s,Date.now()).some(function(o){ return nominaPreguntaClave(o)===k; }); };
+    const k=nominaPreguntaClave(q), sigue=function(s){ return gastosPreguntas(s,Date.now()).some(function(o){ return nominaPreguntaClave(o)===k; }); };
     if(!sigue(state)) return;
-    set(function(s){ return sigue(s)?Object.assign({},s,nominaDice(s,q.e,v,Date.now())):s; });
-    setUndoNomina({e:q.e,msg:msg});
+    set(function(s){
+      if(!sigue(s)) return s;
+      const n=new Date();
+      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,n.getFullYear()*12+n.getMonth()+1,n.getTime()):nominaDice(s,q.e,v,n.getTime()));
+    });
+    setUndoNomina({e:q.e,msg:msg,ad:!!q.f});
   };
-  const deshaceNomina=function(e){
-    set(function(s){ const r=nominaDeshace(s,e,Date.now()); return r?Object.assign({},s,r):s; });
+  const deshaceNomina=function(e,ad){
+    set(function(s){ const r=(ad?adelantoDeshace:nominaDeshace)(s,e,Date.now()); return r?Object.assign({},s,r):s; });
     setUndoNomina(null);
   };
   /* «Es la cuota de…» desde la ficha (4.22.2, su rechazo: «no la puedo cambiar manualmente?»).
@@ -20127,14 +20161,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set]);
   const editCatBudget=useCallback(function(id){
     const cur=Number((state.categoryBudgets||{})[id])||0;
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const chips=[{v:100,label:"100 €"},{v:200,label:"200 €"},{v:300,label:"300 €"}];
     if(cur>0) chips.push({v:0,label:t("g_cat_budget_clear")});
-    askText({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
+    askImporte({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
       ph:cur>0?String(cur).replace(".",numDecSep()):"200", ok:t("save"), chips:chips })
-      .then(function(raw){
-        if(raw==null) return;
-        const amt=parseAmt(raw);
+      .then(function(amt){
+        if(amt==null) return;
         set(function(s){
           const next=Object.assign({}, s.categoryBudgets||{});
           if(!(amt>0)) delete next[id];
@@ -20145,7 +20177,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set, state.categoryBudgets]);
   const subs=useMemo(function(){ return heavyOk?detectSubscriptions(expensesDef):[]; },[heavyOk,expensesDef]);
   // Con el estado de ahora y no con el diferido: contestada, la pregunta se va en el acto. La respuesta va en caché dentro.
-  const nomPreg=heavyOk?nominaPreguntas(state,Date.now()):[];
+  const nomPreg=heavyOk?gastosPreguntas(state,Date.now()):[];
   /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
      arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada.
      Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
@@ -20885,6 +20917,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Encima de la lista porque es justo lo que falta en ella: gastos de TR que no entraron
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
+      React.createElement(ComprasSinCambio,{state:state}),
       nomPreg.length>0&&React.createElement(NominaPregunta,{key:nominaPreguntaClave(nomPreg[0]),q:nomPreg[0],state:state,onDice:diceNomina}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
@@ -20931,7 +20964,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     undoNomina && !undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"nomina-undo"},
         React.createElement("span",null,undoNomina.msg),
-        React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e); }},t("f_undo"))),document.body),
+        React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e,undoNomina.ad); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
@@ -20942,12 +20975,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
 // Qué se le está preguntando y qué respuestas había: si algo de esto cambia, es otra pregunta.
 function nominaPreguntaClave(q){
   const ids=function(l){ return l.map(function(x){ return x.id; }).join(","); };
-  return [q.tipo,q.e.id,ids(q.ns),ids(q.ss),q.g?q.g.cab.map(function(d){ return d.h; }).sort().join(","):""].join("|");
+  return [q.tipo,q.f?q.f.id+"·"+q.dia:"",q.e.id,ids(q.ns),ids(q.ss),q.g?q.g.cab.map(function(d){ return d.h; }).sort().join(","):""].join("|");
 }
 /* «POR REVISAR»: ¿ES LA MISMA NÓMINA? (23/12/2026). Encima de la lista, de una en una, con todos los apuntes de los que se habla
    a la vista. Si hay varias nóminas o varias salidas no se marca ninguna: elegir por él sería contestar por él. */
 function NominaPregunta({q,state,onDice}){
-  const tarde=q.tipo==="salida";
+  const tarde=q.tipo==="salida", ad=q.tipo==="adelanto", corta=tarde||ad;
   const [n,setN]=useState(q.ns.length===1?q.ns[0]:null), [sal,setSal]=useState(q.ss.length===1?q.ss[0]:null);
   const fila=function(x,elegida,elige){
     const ent=expenseBankOf(x), cta=ownTransferAccount(state,x), entra=x.amount<0;
@@ -20968,26 +21001,29 @@ function NominaPregunta({q,state,onDice}){
       varias&&elige===setSal&&!tarde&&React.createElement("button",{type:"button",role:"radio","aria-checked":elegida==="ninguna","data-testid":"nomina-ninguna",
         className:"nq-f nq-elige"+(elegida==="ninguna"?" on":""),onClick:function(){ setSal("ninguna"); }},t("nq_ninguna")));
   };
-  const lista=!!n&&(!q.ss.length||!!sal);
+  const lista=ad||!!n&&(!q.ss.length||!!sal);
   const si=function(){
+    if(ad) return onDice(q,{r:"si"},t("nq_ok_si"));
     if(tarde) return onDice(q,{r:"si",n:n,s:sal,x:q.g.x},t("nq_ok_sal"));
     const no=sal==="ninguna";
     onDice(q,{r:"si",n:n,s:no?null:sal,x:no?q.ss:[]},t("nq_ok_si"));
   };
   const no=function(){
+    if(ad) return onDice(q,{r:"no"},tf("nq_ok_ad",{d:q.dia}));
     if(tarde) return onDice(q,{r:"si",n:n,s:null,x:q.g.x.concat(q.ss)},t("nq_ok_sal_no"));
     onDice(q,{r:"no"},t("nq_ok_no"));
   };
   return React.createElement("section",{className:"v4-card nq","data-testid":"nomina-pregunta","data-tipo":q.conflicto?"conflicto":q.tipo,"aria-label":t("nq_t")},
     React.createElement("div",{className:"nq-k"},t("nq_t")),
-    React.createElement("h3",null,t(tarde?"nq_q_sal":"nq_q")),
+    // Por su nombre si la previsión no se llama nómina: puede ser un alquiler.
+    React.createElement("h3",null,ad?tf(NOMINA_RE.test(recNorm(q.f.name))?"nq_q_ad":"nq_q_ad_n",{d:q.dia,n:q.f.name||"—"}):t(tarde?"nq_q_sal":"nq_q")),
     q.conflicto&&React.createElement("p",{"data-testid":"nomina-conflicto"},t("nq_conf")),
     grupo("nq_h_e",[q.e]),
     grupo("nq_h_n",q.ns,n,setN),
     grupo("nq_h_s",q.ss,sal,setSal),
     React.createElement("div",{className:"nq-b"},
-      React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"nomina-si",disabled:!lista,onClick:si},t(tarde?"nq_si_sal":"nq_si")),
-      React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"nomina-no",onClick:no},t(tarde?"nq_no_sal":"nq_no"))));
+      React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"nomina-si",disabled:!lista,onClick:si},t(corta?"nq_si_sal":"nq_si")),
+      React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"nomina-no",onClick:no},t(corta?"nq_no_sal":"nq_no"))));
 }
 
 /* Secciones de Gastos v5 en el orden del tirón (fijo: ver `useTironSeccion`) y su nombre. */
@@ -21029,6 +21065,16 @@ function mcSinSeleccionHastaSoltar(){
   document.addEventListener("touchcancel",fin,true);
   document.addEventListener("pointerup",fin,true);
   document.addEventListener("pointercancel",fin,true);
+}
+/* Compras de una cuenta en otra moneda sin cambio conocido (26/12/2026): no se inventa el importe en
+   euros, así que no están en la lista ni en el total. Se dice cuáles son y por qué (`obConversor`). */
+function ComprasSinCambio({state}){
+  const l=useMemo(function(){ return (state.bankTx||[]).filter(function(x){ return x.origCur&&!x.amount; }); },[state.bankTx]);
+  if(!l.length) return null;
+  return React.createElement("div",{className:"v4-card","data-testid":"gastos-sin-cambio"},
+    l.slice(0,3).map(function(x,i){ return React.createElement("div",{key:i,className:"hint"},(x.merchant||"—")+" · "+(DISP.oculto?"••••":NF.format(x.origAmount))+" "+x.origCur+" · —"); }),
+    l.length>3&&React.createElement("div",{className:"hint"},"+"+(l.length-3)),
+    React.createElement(FxNotice,{missing:l.length}));
 }
 /* LA LISTA DE MOVIMIENTOS, EN SU PROPIO MEMO (Gastos v5, tanda 2, 24/10/2026). Cambiar de sección
    (Movimientos / Categorías / Suscripciones) es estado de Expenses, y sin esto cada cambio volvía a
@@ -22265,7 +22311,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const parDerivado=!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   // Lo que contestó de esta nómina, con su vuelta atrás. En la salida se queda «No es un traspaso»: la nómina puede ser la misma y la salida, otra.
   const nomDicha=nominaDicha(state,exp), nomEs=nomDicha&&(nomDicha.r==="no"?"nq_f_no":String(nomDicha.e.id)===String(exp.id)?"nq_f_e":"nq_f_s");
+  const adDicha=adelantoDicha(state,exp);
   const afterMeta=React.createElement(React.Fragment,null,
+    adDicha&&React.createElement("div",{className:"hint","data-testid":"exp-adelanto"},tf(adDicha.r==="si"?"nq_f_ad":"nq_f_ad_no",{d:adDicha.dia})),
+    adDicha&&adDicha.viva&&deshaceNomina&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-adelanto-deshacer",style:{marginBottom:16},onClick:function(){ deshaceNomina(exp,true); }},t("f_undo")),
     nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-nomina"},tf(nomEs,{d:nomDicha.n?gxFecha(parseDate(nomDicha.n.date),"dia").replace(/,/g,""):""})),
     nomDicha&&deshaceNomina&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-nomina-deshacer",style:{marginBottom:16},onClick:function(){ deshaceNomina(nomDicha.e); }},t("f_undo")),
     parDerivado&&!nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),
@@ -22553,6 +22602,14 @@ function askDialog(o){
   });
 }
 function askText(o){ return askDialog(Object.assign({input:true},o)); }
+// Un importe en euros: null = canceló, NaN = vacío. Lo que no se lee bien no se adivina: se dice y se vuelve a pedir.
+function askImporte(o){
+  return askText(o).then(function(raw){
+    if(raw==null) return null;
+    if(importeMalEscrito(raw)) return askImporte(Object.assign({},o,{value:raw,sub:"⚠ "+t("g_invalid")}));
+    const n=importeLeido(raw); return n==null?NaN:n;
+  });
+}
 function askConfirm(o){ return askDialog(Object.assign({input:false},o)); }
 /* ACCESO A NOTIFICACIONES CON AVISO DESTACADO (col.1 #8, política de Play de datos sensibles).
    Antes de mandar a Ajustes de Android se dice qué lee, para qué y qué sale del móvil, y se pide un
@@ -23834,7 +23891,7 @@ function BrokerImport({state, set, fetchPrices}){
   // Coste efectivo de una posición: el del CSV si viniera, y para los metales el que teclees tú
   // (así el «sube/baja» sale — sin coste no hay % contra el que comparar, feedback 2026-07-17).
   const costOf=function(po){
-    if(po.metal){ const raw=mcost[po.ticker]; if(raw!=null && String(raw).trim()!==""){ const n=revoAmt(String(raw)); if(n!=null && n>0) return n; } }
+    if(po.metal){ const raw=mcost[po.ticker]; const n=importeLeido(raw); if(n>0) return n; }
     return po.cost;
   };
   // Cada fichero es O acciones O materias primas (formatos que no se parecen en nada, ver
@@ -23957,7 +24014,8 @@ function BrokerImport({state, set, fetchPrices}){
           // (feedback 2026-07-17). Solo se pide si vas a tocar la posición (mapeada o nueva).
           po.metal && map[po.ticker] && React.createElement("input",{className:"af-in num",inputMode:"decimal",
             placeholder:t("bi_metal_cost_ph"), value:mcost[po.ticker]||"",
-            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }})
+            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }}),
+          po.metal && map[po.ticker] && importeMalEscrito(mcost[po.ticker]) && React.createElement("div",{className:"hint",role:"alert"},t("g_invalid"))
         );
       }),
       // Si el coste ha salido solo (extracto en € cruzado) hay que DECIRLO: si no, el usuario ve
@@ -25382,6 +25440,18 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
+/* Un importe que se guarda según se teclea. El texto es de quien escribe: con el número guardado dentro del campo se
+   perdía la coma a media cifra («12,50» acababa en 1250). Si no se lee bien, se queda lo que había y se dice. */
+function CampoEuros({value,onValue,placeholder}){
+  const [txt,setTxt]=useState(null), antes=useRef(null), mal=importeMalEscrito(txt);
+  return React.createElement("div",{style:{textAlign:"right"}},
+    React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:placeholder,"aria-invalid":mal,
+      value:txt!=null?txt:value==null?"":ahorroEditable(+value),
+      onFocus:function(){ antes.current=value==null?null:value; },
+      onChange:function(e){ const v=e.target.value; setTxt(v); onValue(importeMalEscrito(v)?antes.current:importeLeido(v)); },
+      onBlur:function(){ if(!mal) setTxt(null); }}),
+    mal&&React.createElement("div",{className:"hint",role:"alert"},t("g_invalid")));
+}
 /* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
    cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
    total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
@@ -25428,7 +25498,7 @@ function InvestmentRewards({state,set,ent}){
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:trAcc.monthlyInvest!=null?trAcc.monthlyInvest:"",onChange:function(e){ setTr({monthlyInvest:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:trAcc.monthlyInvest,onValue:function(v){ setTr({monthlyInvest:v}); }})),
     (trAcc.monthlyInvest>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_plan_hint",{x:eur0(trAcc.monthlyInvest),inv:invName})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_interest")),
@@ -25436,13 +25506,13 @@ function InvestmentRewards({state,set,ent}){
     (trAcc.interestApr>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_interest_hint",{p:trAcc.interestApr})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_month_ru")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(ruAuto),value:trAcc.roundupManual!=null?trAcc.roundupManual:"",onChange:function(e){ setTr({roundupManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(ruAuto),value:trAcc.roundupManual,onValue:function(v){ setTr({roundupManual:v}); }})),
     trAcc.saveback && React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_month_sb")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(sbAuto),value:trAcc.savebackManual!=null?trAcc.savebackManual:"",onChange:function(e){ setTr({savebackManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(sbAuto),value:trAcc.savebackManual,onValue:function(v){ setTr({savebackManual:v}); }})),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_total")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:tot||null,onValue:function(v){ setTot(v||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
     React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
@@ -25491,24 +25561,26 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const d=brokerDrag.drag;
     return "v4-mov"+(d&&d.from===id?" dragging":"")+(d&&d.to===id&&d.from!==id?" drag-over":"");
   };
-  const start=()=>{ const d={}; state.investments.forEach(i=>d[i.id]={value:i.value,cost:i.cost}); setDraft(d); setEditing(true); };
+  // `v0`/`c0`: lo que se pintó al abrir. Lo que no se toca no se relee, y se queda con todos sus decimales.
+  const start=()=>{ const d={},tx=function(n){ return n==null?"":ahorroEditable(+n); };
+    state.investments.forEach(i=>d[i.id]={value:tx(i.value),v0:tx(i.value),cost:tx(i.cost),c0:tx(i.cost)}); setDraft(d); setEditing(true); };
   const cancel=()=>{ setEditing(false); setShowCost(false); };
   const save=()=>{
+    const escrito=(raw,de)=>raw==null||raw===de||!String(raw).trim()?null:raw;
+    if(state.investments.some(function(i){ const dd=draft[i.id]||{}; return importeMalEscrito(escrito(dd.value,dd.v0))||showCost&&importeMalEscrito(escrito(dd.cost,dd.c0)); })){
+      if(showToast) showToast("⚠ "+t("g_invalid")); return false; }
     const editedAt=new Date().toISOString();
     set(s=>Object.assign({},s,{investments:s.investments.map(i=>{
       const dd=draft[i.id]||{};
-      const value=(dd.value!=null&&dd.value!=="")?(parseFloat(String(dd.value).replace(',','.'))||0):i.value;
-      const cost=(showCost&&dd.cost!=null&&dd.cost!=="")?(parseFloat(String(dd.cost).replace(',','.'))||i.cost):i.cost;
+      const nv=importeLeido(escrito(dd.value,dd.v0)), nc=showCost?importeLeido(escrito(dd.cost,dd.c0)):null;
+      const value=nv==null?i.value:nv, cost=nc==null?i.cost:nc;
       const patch={value:value,cost:cost};
       if(value!==i.value || cost!==i.cost) patch.manualUpdatedAt=editedAt;
       // Al editar el coste, anclamos el € contable al tipo de hoy (no se recalcula al cambiar FX).
-      if(showCost&&dd.cost!=null&&dd.cost!==""){
-        const newCost=parseFloat(String(dd.cost).replace(',','.'));
-        if(isFinite(newCost)&&newCost!==i.cost) patch.costEur=toEurAmt(newCost, i.cur||"EUR", s);
-      }
+      if(cost!==i.cost) patch.costEur=toEurAmt(cost, i.cur||"EUR", s);
       return Object.assign({},i,patch);
     })}));
-    setEditing(false); setShowCost(false);
+    setEditing(false); setShowCost(false); return true;
   };
   const setF=(id,field,v)=> setDraft(d=>Object.assign({},d,{[id]:Object.assign({},d[id],{[field]:v})}));
   // Borrar una posición del todo (duplicados de un import, valores liquidados…). Antes NO se
@@ -25674,11 +25746,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     return function(){ cancelAnimationFrame(id); };
   },[!!manualAdd]);
   const setManualField=function(k,v){ setManualAdd(function(x){ return Object.assign({},x,{[k]:v}); }); };
-  const manualValue=manualAdd&&parseFloat(String(manualAdd.value).replace(',','.'));
-  const manualCostRaw=manualAdd?String(manualAdd.cost).trim():"";
-  const manualCost=manualCostRaw===""?null:parseFloat(manualCostRaw.replace(',','.'));
-  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&isFinite(manualValue)&&manualValue>=0
-    && (manualCost===null||(isFinite(manualCost)&&manualCost>=0)));
+  const manualValue=manualAdd&&importeLeido(manualAdd.value), manualCost=manualAdd&&importeLeido(manualAdd.cost);
+  const manualMal=!!manualAdd&&(importeMalEscrito(manualAdd.value)||importeMalEscrito(manualAdd.cost));
+  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&manualValue!=null&&!manualMal);
   const saveManualAdd=function(){
     if(!manualReady) return;
     const now=new Date().toISOString();
@@ -25708,7 +25778,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     setBrokerOpen(function(o){ return Object.assign({},o,{[gid]:true}); });
   };
   const cancelBrokerEdit=function(){ cancel(); setEditBroker(null); };
-  const saveBrokerEdit=function(){ save(); setEditBroker(null); };
+  const saveBrokerEdit=function(){ if(save()) setEditBroker(null); };
 
   if(fullMode){
     const lastTime=lastPriceMs?new Date(lastPriceMs).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}):t("iv_never");
@@ -25770,6 +25840,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-value",value:manualAdd.value,onChange:function(e){ setManualField("value",e.target.value); }})),
           React.createElement("label",{className:"v4-field-label"},t("iv_cost_field"),
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-cost",value:manualAdd.cost,onChange:function(e){ setManualField("cost",e.target.value); }}))),
+        manualMal&&React.createElement("div",{className:"hint",role:"alert",style:{marginTop:8}},t("g_invalid")),
         React.createElement("div",{className:"curtoggle",style:{marginTop:12},"aria-label":t("iv_currency")},
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="EUR"?" on":""),"aria-pressed":manualAdd.cur==="EUR",onClick:function(){ setManualField("cur","EUR"); }},"€"),
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="USD"?" on":""),"aria-pressed":manualAdd.cur==="USD",onClick:function(){ setManualField("cur","USD"); }},"$")),
@@ -25861,14 +25932,11 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
      escribe lo que vale hoy. Vender una parte, borrar o tocar lo invertido siguen en «Ver todo»,
      en la ficha de cada bróker. */
   const pedirValor=function(it){
-    askText({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
+    askImporte({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
       value:it.value==null?"":Number(it.value).toLocaleString(loc(),{useGrouping:false,maximumFractionDigits:2}) })
-      .then(function(raw){
-        if(raw==null) return;   // null = canceló
-        // «1.350,50» es mil trescientos: con coma decimal, los puntos son de miles.
-        const txt=String(raw).replace(/\s/g,""), v=parseFloat(txt.indexOf(",")>=0?txt.replace(/\./g,"").replace(",","."):txt);
-        if(!isFinite(v)||v<0){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
-        const value=+v.toFixed(2);
+      .then(function(value){
+        if(value==null) return;   // null = canceló
+        if(!(value>=0)){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
         set(function(s){
           const cur=(s.investments||[]).find(function(i){ return i.id===it.id; });
           if(!cur||cur.value===value) return s;
@@ -26654,7 +26722,6 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       );
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
@@ -26663,11 +26730,10 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         .then(function(entRaw){
           if(entRaw==null) return;
           const ent=banks.some(function(b){ return b.ent===entRaw; }) ? entRaw : banks[0].ent;
-          askText({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
+          askImporte({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
             chips:[{v:50,label:"50 €"},{v:100,label:"100 €"},{v:200,label:"200 €"}] })
-            .then(function(raw){
-              if(raw==null) return;
-              const amt=parseAmt(raw);
+            .then(function(amt){
+              if(amt==null) return;
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
               set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
@@ -26675,23 +26741,20 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         });
     };
     const doEntradaEfectivo=function(id){
-      askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
+      askImporte({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=parseAmt(raw);
+        .then(function(amt){
+          if(amt==null) return;
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
           set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
     const doAddEfectivo=function(){
-      askText({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=raw===""?0:parseAmt(raw);
-          if(raw!=="" && !(amt>=0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return ensureEfectivoAccount(s, amt); });
+      askImporte({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
+        .then(function(amt){
+          if(amt==null) return;
+          set(function(s){ return ensureEfectivoAccount(s, amt||0); });
           toast(t("ef_create_done"));
         });
     };
@@ -27088,12 +27151,13 @@ function ponValor(a, v){
   if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t, a.anclaReglas);
 }
 // Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
-function lecturaDeSusRecibos(s, ent){
+function lecturaDeSusRecibos(s, ent, rancia){
   const c=cuentaDelNetoDeBanco(s.accounts, ent);
   /* Rancia (su saldo falló en la última sincronización): no se devuelve nada. Su `value` sigue siendo
      el de la marca, pero se prefiere lo prudente: pinta como siempre (970 con el banco en 1.000, H3
-     de la base, de menos) hasta la próxima lectura buena. */
-  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||c.balanceStale||!anclaConReglas(c)) return 0;
+     de la base, de menos) hasta la próxima lectura buena. Con `rancia` se da igual: para la nómina que
+     llegó antes (`flowAdelantado`, 08), fallar no quita que ese `value` ya la traiga (26/12/2026). */
+  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||c.balanceStale&&!rancia||!anclaConReglas(c)) return 0;
   const t=Date.parse(c.anclaReglas.t);
   return isFinite(t)&&t>0?t:0;
 }
@@ -27171,8 +27235,11 @@ function diaDelCargoQuePaga(s,e,y,m,t){
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
 function cobrosLeidosDelMes(s, ent, y, m, t){
-  const r=lecturaDeSusRecibos(s, ent);
-  if(!(r>0)) return 0;
+  // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
+  const antes=(s.flows||[]).reduce(function(n,f){
+    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
+  },0), r=lecturaDeSusRecibos(s, ent);
+  if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
   if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
   let nodo=_devueltoMemo;
@@ -27184,7 +27251,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   // El casado mira cuántas cuentas de recibos tiene el banco: va en la clave, como la lectura.
   const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
   const clave=[ent,y,m,t,r,fijas].join("|");
-  if(porClave.has(clave)) return porClave.get(clave);
+  if(porClave.has(clave)) return porClave.get(clave)-antes;
   const rd=l.getDate();
   let bp, conBp=false, devuelve=0;
   (s.fixed||[]).forEach(function(e){
@@ -27200,7 +27267,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
     devuelve+=occAmountIn(e,m,y);
   });
   porClave.set(clave, devuelve);
-  return devuelve;
+  return devuelve-antes;
 }
 /* ¿El «Tienes hoy» de su banco lleva ya restado este recibo (TU parte, `occAmountIn`)? Solo en un
    banco con cuenta de recibos (las de gasto diario no llevan `paidNet`) y con `fixedRestaDelSaldo`.
@@ -27330,6 +27397,12 @@ function debtBalanceAfter(d, n){
   if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
+/* Mes de la última cuota. null = no se sabe. Sin plazo no se sabe nunca: el ancla guarda el mes en que se apuntó el
+   saldo y no si la cuota de ese mes ya estaba cobrada, así que anunciarla podía sacar un cobro de más (26/12/2026). */
+function debtFin(d){
+  if(!d||!(Number(d.monthly)>0)) return null;
+  return d.months!=null&&d.months>=1?((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1:null;
+}
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,
    que lleva el ajuste. Solo cuando la cuota ES lo que amortiza (financiación al 0 %): si difieren
    (intereses, préstamo familiar que paga 197 y baja 250) lo que el banco cobre el último mes no lo
@@ -27352,9 +27425,7 @@ function debtBalance(d){ if(!d || d.value==null) return 0; return debtBalanceAft
 /* ¿Es (y, m 1-12) el mes de la ÚLTIMA cuota de un plazo? Pagada la última, el saldo es 0 y la deuda
    deja de estar activa; pero el cargo de ese mes sigue siendo su cuota (revisión de dinero 234, H-A2). */
 function debtUltimaCuotaEn(d, y, m){
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
-  return y*12+(m-1)===anchor+d.months-1;
+  return debtFin(d)===y*12+(m-1);
 }
 /* Para el motor que reconoce cuotas en lo que trae el banco: la deuda activa, o una cuya última cuota
    cae este mes o el anterior hace pocos días (el banco a veces apunta el cargo con retraso). Sin esto el
@@ -27363,9 +27434,9 @@ function debtUltimaCuotaEn(d, y, m){
 const DEBT_GRACIA_DIAS=10;
 function debtCuotaReciente(d){
   if(debtActive(d)) return true;
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1), last=((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1;
-  return now===last||(now===last+1&&p.d<=DEBT_GRACIA_DIAS);
+  const f=debtFin(d); if(f==null) return false;
+  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1);
+  return now===f||(now===f+1&&p.d<=DEBT_GRACIA_DIAS);
 }
 // ¿La clave «id|año-mes» de una cuota cae dentro del plazo? (sin plazo, siempre).
 function debtCuotaDelPlazo(d, key){
@@ -27377,13 +27448,13 @@ function debtCuotaDelPlazo(d, key){
 }
 function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance(d); if(d.months!=null){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); return ymNow()>=anchor && (ymNow()-anchor) < d.months && bal>0.005; } return bal>0.005; }
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
-   tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
-   «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
+   (mira hoy), y nunca pasada la última: la vista del mes que viene sacaba otra cuota más. Solo una
+   compra a plazos que aún no ha empezado (ancla futura, «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
    de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
   const ym=y*12+(m-1);
+  if(!d||!d.monthly||d.months==null||anchor<=ymNow()){ if(!debtActive(d)) return false; const f=ym>ymNow()?debtFin(d):null; return f==null||ym<=f; }
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
@@ -27393,6 +27464,9 @@ function debtActiveIn(d, y, m){
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
 function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
+/* ¿Resta la cuota de (y, m) del saldo del banco? La última no: la deuda queda a 0 al llegar su día. Restarla también
+   (prueba del 26/12/2026) descontaba dos veces su cargo enlazado en una cuenta de gasto y recibos a la vez. */
+function debtNetoDelMes(d, y, m){ return debtActive(d)?debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m):0; }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -27405,7 +27479,7 @@ function monthNetForAccount(s, ent, y, m, t){
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(d && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtNetoDelMes(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){
@@ -27505,7 +27579,7 @@ function flowPaidIn(s,f,y,m,today){
 function flowLlegoIn(s,f,y,m,today){
   const confirmed=flowConfirmedDay(f,y,m);
   return flowPaid(f,y,m,today) || confirmed!=null&&confirmed<=today
-    || flowBankPaid(s,f,y,m,today);
+    || flowAdelantado(s,f,y,m)!=null || flowBankPaid(s,f,y,m,today);
 }
 /* El saldo guardado se calculó con la fecha PREVISTA. Al guardar una confirmación anterior,
    desplazamos la base exactamente lo que cambia el saldo pintado: instalar la actualización o
@@ -27513,6 +27587,10 @@ function flowLlegoIn(s,f,y,m,today){
    Solo guarda la fecha mínima confirmada; el extracto bancario no viaja a la nube. */
 function keepShownAcrossFlows(s,flows){
   if(flows===(s.flows||[])) return s;
+  /* Enlazar o soltar un movimiento sin tocar el ancla es una respuesta (`flowAdelantado`): cambia la cifra a propósito. Conservar la
+     de antes dejaba la nómina contada dos veces dentro del `value`. */
+  const sin=function(l){ return JSON.stringify(l,function(k,v){ return k==="llegadas"?undefined:v; }); };
+  if(sin(flows)===sin(s.flows||[])) return Object.assign({},s,{flows:flows});
   const before=insumosSaldoGasto(s), marked=Object.assign({},s,{flows:flows});
   const after=insumosSaldoGasto(marked);
   const inputs=function(x){ return {injTR:x.injTR,spentByBank:x.spentByBank,
@@ -27660,6 +27738,8 @@ function flowFilasElegibles(s,f,y,m,today){
     if(!o) return;
     if(o!==f&&o.id!==f.id){ const l=flowLlegadaFila(o,y,m); if(l) usadas.add(l.expenseId); }
     [antes,despues].forEach(function(v){ const l=flowLlegadaFila(o,v[0],v[1]); if(l) usadas.add(l.expenseId); });
+    // Lo que dijo que era otra entrada adelantada tampoco paga esta.
+    const ad=o.id!==f.id&&adelantoSi(s,o,y,m), ax=ad&&adelantoFila(s,ad); if(ax) usadas.add(ax.id);
   });
   flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
     const d=recDay(x.date);
@@ -27758,6 +27838,8 @@ function flowEstadoMes(s,f,y,m,today){
   if(enlazada) return fila(enlazada,false);
   const mano=flowLlegadaAMano(f,y,m);
   if(mano!=null&&mano<=today) return {llego:cuenta,day:cuenta?mano:planned,aMano:true};
+  const ad=adelantoSi(s,f,y,m), ax=ad&&adelantoFila(s,ad);
+  if(ax) return fila(ax,true);
   /* Si esta entrada ES la parte de alguien de «Te deben» y «Te deben» ya casó su pago (también uno a
      medias, que el casado de la entrada no acepta por importe), es el mismo hecho: se enseña ese. */
   const gem=flowGemelaDe(s,f,y,m,today), pago=gem&&flowPagoGemela(s,f,y,m,today,gem);
@@ -27767,6 +27849,8 @@ function flowEstadoMes(s,f,y,m,today){
   // El abono del extracto sin fila en Gastos (aún no importada): llega igual, como hoy.
   const cd=flowConfirmedDay(f,y,m), tx=cd==null?flowEarlyBankTx(s,f,y,m,today):null;
   if(cd!=null&&cd<=today||tx) return {llego:true,day:cd!=null?cd:recDay(tx.date),bank:flowBancoEntra(f),amount:Number(f.amount),extracto:true};
+  // Borrada la fila de la que dijo que sí (o la que enlazó), el día sigue siendo el de su llegada.
+  const da=flowAdelantado(s,f,y,m); if(da) return {llego:true,day:da,sinMov:true};
   if(cuenta) return {llego:true,day:planned,sinMov:true};
   return {llego:false,day:planned,overdue:planned!=null&&planned<today};
 }
@@ -27778,7 +27862,7 @@ function flowEnlazar(s,flowId,expenseId,y,m,today,ahora){
   const x=(s.expenses||[]).find(function(r){ return r&&r.id===expenseId; });
   if(!f||!x||!flowOccursIn(f,m,y)||!flowFilasElegibles(s,f,y,m,today).some(function(r){ return r.id===x.id; })) return s;
   const ym=y*12+m, d=recDay(x.date), bank=expenseBankOf(x), planned=flowDay(f,y,m);
-  const n=Object.assign({},f,{llegadas:flowLlegadasCon(f.llegadas,ym,{expenseId:x.id,identity:fixedPaymentIdentity(bank,x),date:String(x.date).slice(0,10),bank:bank,amount:Math.abs(Number(x.amount))})});
+  const n=Object.assign({},f,{llegadas:flowLlegadasCon(f.llegadas,ym,{expenseId:x.id,identity:fixedPaymentIdentity(bank,x),date:String(x.date).slice(0,10),bank:bank,amount:Math.abs(Number(x.amount)),ob:esFilaDeBanco(x)})});
   const entra=f.kind==="income"?(f.to||"sabadell"):flowAbonaEn(s,f,y,m);
   /* Las mismas vallas que el extracto (`flowEarlyBankMatches`): importe parecido, como mucho 7 días
      antes y una sola cuenta de recibos en ese banco. Un movimiento de otra cifra (un adelanto de 150 €,
@@ -30603,6 +30687,13 @@ function ningunSaldoLeido(s){
 function pendingWalkEvents(state, y, m, today){
   const evs=[], leido={}, bp=fixedSaldoBp(state,y,m,today);
   const hoy=function(d){ return d!=null&&d>0&&d<today?today:(d||0); };
+  const lee=function(b){
+    if(!(b in leido)){
+      const c=cuentaDelNetoDeBanco(state.accounts,b);
+      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
+    }
+    return leido[b];
+  };
   (state.fixed||[]).forEach(function(e){
     const a=occAmountIn(e,m,y);
     if(!(a>0)||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)) return;
@@ -30620,10 +30711,7 @@ function pendingWalkEvents(state, y, m, today){
        se ancló su `value` (`lecturaDeSusRecibos`, 07, la de la marca; la misma que usa el saldo para lo
        cobrado antes de su día). Solo si la marca no lo dice —a mano, el puente de TR, o un `value` que
        escribió otro cliente— el sello de esa cuenta (`saldoLeidoDelBanco` con la cuenta). */
-    if(!(b in leido)){
-      const c=cuentaDelNetoDeBanco(state.accounts,b);
-      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
-    }
+    lee(b);
     // Pagado por otro lado: este banco ya no lo va a cobrar (misma regla que el saldo y los totales).
     if(fixedPagadoFuera(state,e,y,m,today)) return;
     const st=fixedPaymentState(state,e,y,m,today);
@@ -30665,6 +30753,10 @@ function pendingWalkEvents(state, y, m, today){
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
     if(bl>0) evs.push({bank:b, day:hoy(st.day), amt:-bl});
+    // Con un trozo cobrado y su día pasado, el saldo ya la resta entera por calendario: se devuelve, como el recibo de arriba.
+    const dc=debtChargeDay(d,y,m,state), l=lee(b);
+    if(dc<=today&&qf+bl>0&&debtNetoDelMes(d,y,m)>0&&(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); })&&
+      !(l>=new Date(y,m-1,dc).getTime())) evs.push({bank:b, day:-1, amt:qf+bl, yaRestado:true});
   });
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
   // Traspasos y entradas llevan su id: «¿Te llega?» enseña (y deja editar) justo los recorridos.
@@ -30870,7 +30962,7 @@ function reconcileBank(state, y, m, today){
   // cargos modelados de este mes por entidad
   const modeled=[];
   (state.fixed||[]).forEach(function(e){ const ent=accOf(e); if(!obEnts[ent]||!occursIn(e,m,y)) return; const amt=occAmountIn(e,m,y),day=dayIn(e,m,y); if(amt<=0) return; const corte=repartoCorteIn(e,y,m)&&!fixedSoloMes(e,y,m)?repartoCorteIn(e,y,m):null; modeled.push({name:e.name,amount:amt,day:day,ent:ent,id:e.id,kind:"fixed",bankAmount:corte?corte.bank:(typeof e.bankAmount==="number"?e.bankAmount:null)}); if(feedCovers(ent,day)) res.covered[e.id]=1; });
-  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtActive(d)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
+  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtCuentaEnMes(d,y,m)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
   (state.oneoffs||[]).forEach(function(o){ const ent=o.account||"sabadell"; if(!obEnts[ent]||!oneoffOccurs(o,y,m)||(o.amount||0)<=0) return; modeled.push({name:o.name||"Cargo",amount:o.amount,day:o.day||null,ent:ent,id:o.id,kind:"oneoff",bankAmount:(typeof o.bankAmount==="number"?o.bankAmount:null)}); });
 
   const debits=month.filter(function(t){ return (t.amount||0)>0; }).map(function(t){ return Object.assign({},t,{_used:false}); });
@@ -30981,8 +31073,43 @@ const obPendingResponses=new WeakMap();
 const obSoloResponses=new WeakMap();
 function obSoloMarca(links, solo){ if(solo&&links&&typeof links==="object") obSoloResponses.set(links, solo); return links; }
 function obSoloDe(links){ return (links&&typeof links==="object"&&obSoloResponses.get(links))||null; }
-function flattenBankTx(links, previous){
+/* COMPRA DESDE UNA CUENTA EN OTRA MONEDA (26/12/2026). El banco da el importe en la moneda de SU
+   cuenta y aquí se guardaba tal cual: 80 £ contaban como 80 €. Se pasa a euros y se deja al lado lo
+   que cobró el banco (`origAmount`, con su signo, y `origCur`), como en un gasto apuntado en libras.
+   Sin cambio conocido el importe es 0, que no entra en Gastos: allí se enseña con «—» y se dice por qué.
+   EL EURO SE CALCULA UNA VEZ, que el cambio se mueve cada día: manda la fila guardada, luego el extracto
+   anterior y luego el aviso del móvil (así casan como gemelos). Lo que una versión anterior guardó o borró
+   sin convertir se queda como estaba. Y sin referencia del banco no se convierte: la identidad es entonces
+   día|importe|nombre, y dos móviles con distinto cambio lo apuntarían dos veces. */
+function obConversor(previous, s){
+  const del=expenseDeletedSet(s)||{}, porEnt={};
+  return function(x, cur){
+    const n=x.amount, nombre=x.merchant||(n<0?"Ingreso":"Compra");
+    if(!n||!x.id) return x;
+    const filas=porEnt[x.ent]=porEnt[x.ent]||(s.expenses||[]).filter(function(e){ return e&&expenseBankOf(e)===x.ent; });
+    const mismo=function(e){ return (!x.acc||!e.obAcc||e.obAcc===x.acc)&&(e.extId===x.id||String(e.date).slice(0,10)===x.date&&(e.obName!=null?e.obName:e.merchant)===nombre); };
+    const igual=function(e){ return e.origCur===cur&&e.amount&&Math.abs(e.origAmount)===Math.abs(n)&&(e.amount<0)===(n<0); };
+    if(filas.some(function(e){ return esFilaDeBanco(e)&&!e.origCur&&e.amount===n&&mismo(e); })||
+      expenseIsTombstoned({source:"ob",date:x.date,amount:n,merchant:nombre,obName:nombre,ent:x.ent,obAcc:x.acc,extId:x.id},del)) return x;
+    const ancla=filas.find(function(e){ return esFilaDeBanco(e)&&igual(e)&&mismo(e); })||
+      previous.find(function(p){ return p&&p.ent===x.ent&&igual(p)&&(p.id===x.id||p.date===x.date&&p.merchant===x.merchant); })||
+      filas.find(function(e){ return !esFilaDeBanco(e)&&igual(e)&&Math.abs(dateMs(e.date)-dateMs(x.date))<=DUP_DIAS_MS; });
+    return Object.assign(x,{amount:(ancla?ancla.amount:toEurAmt(n,cur,s))||0,origAmount:n,origCur:cur});
+  };
+}
+/* La moneda de una cuenta: la suya o, si no la dice, la de sus saldos cuando es una sola. "" = no se sabe
+   (o «XXX», varias monedas), y entonces el importe se queda como viene. */
+function obMonedaDe(a){
+  const l=(a.currency?[a.currency]:(a.balances||[]).map(function(b){ return b&&b.currency; })).map(function(c){ return String(c||"").trim().toUpperCase(); });
+  return l.length&&/^(?!XXX)[A-Z]{3}$/.test(l[0])&&l.every(function(c){ return c===l[0]; })?l[0]:"";
+}
+// `s`: el estado, para el cambio. Sin él no se convierte nada.
+function flattenBankTx(links, previous, s){
   previous=Array.isArray(previous)?previous:[];
+  let conv=null;
+  const enEuros=function(x, cur){ return (conv=conv||obConversor(previous, s))(x, cur); };
+  // Lo que se quedó sin cambio en una lectura anterior y no vuelve en esta (banco a medias) lo recibe ahora.
+  if(s) previous=previous.map(function(x){ return x&&x.origCur&&!x.amount?enEuros(Object.assign({},x,{amount:x.origAmount}),x.origCur):x; });
   const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
@@ -31007,15 +31134,21 @@ function flattenBankTx(links, previous){
     // Cada movimiento se queda con SU cuenta (IBAN, o el uid si el banco no da IBAN): con dos
     // cuentas en el mismo banco y una conjunta a medias, es lo que deja contar en el patrimonio
     // solo la parte de cada una (14/10/2026). El servidor ya lo mandaba; aquí se perdía.
-    let txs=[], accs=[];
+    let txs=[], accs=[], curs=[];
     const accountTx=(lk.accounts||[]).filter(function(a){ return a&&Array.isArray(a.transactions); });
-    if(accountTx.length) accountTx.forEach(function(a){ txs=txs.concat(a.transactions); a.transactions.forEach(function(){ accs.push(a.iban||a.uid||null); }); });
+    if(accountTx.length) accountTx.forEach(function(a){
+      const acc=a.iban||a.uid||null;
+      // Un día sin moneda ni saldo en la respuesta no convierte la cuenta en euros: vale la de la última vez.
+      const cur=s&&(obMonedaDe(a)||(!a.currency&&(previous.find(function(p){ return p&&p.origCur&&acc&&p.acc===String(acc); })||{}).origCur));
+      txs=txs.concat(a.transactions); a.transactions.forEach(function(){ accs.push(acc); curs.push(cur); });
+    });
     else txs=(lk.transactions||[]).slice();   // shape antiguo: una sola cuenta en top-level
     txs.forEach(function(t,i){
       if(partial[ent]&&(!t||t.amount==null||String(t.amount).trim()===""||!isFinite(Number(t.amount)))) return;
       // `note` = concepto del extracto (remittance_information): lo que hace que el histórico se
       // entienda sin abrir la app del banco (2026-07-24).
-      out.push({ ent:ent, id:t.ext_id||null, date:String(t.date||"").slice(0,10), amount:Number(t.amount)||0, merchant:t.merchant||"", note:t.note||"", card:!!t.card, status:t.status||"", ...(t.mcc?{mcc:t.mcc}:{}), ...(t.concept?{concept:t.concept}:{}), ...(accs[i]?{acc:String(accs[i])}:{}) });
+      const x={ ent:ent, id:t.ext_id||null, date:String(t.date||"").slice(0,10), amount:Number(t.amount)||0, merchant:t.merchant||"", note:t.note||"", card:!!t.card, status:t.status||"", ...(t.mcc?{mcc:t.mcc}:{}), ...(t.concept?{concept:t.concept}:{}), ...(accs[i]?{acc:String(accs[i])}:{}) };
+      out.push(curs[i]&&curs[i]!=="EUR"?enEuros(x,curs[i]):x);
     });
   });
   if(Object.keys(partial).length||Object.keys(expired).length){
@@ -31023,9 +31156,10 @@ function flattenBankTx(links, previous){
     // Un trozo antiguo ya sellado mantiene su lectura completa, aunque falle el siguiente.
     const kept=previous.filter(function(x){ return x&&!expired[x.ent]&&(partial[x.ent]||!reported[x.ent]); }), seen={}, counts={}, oldNoId={}, freshNoId={};
     const noIdKey=function(x){ const st=String(x.status||"").trim().toUpperCase(); return JSON.stringify([x.ent,String(x.date||"").slice(0,10),x.amount,x.merchant||"",!st||/book|post/i.test(st)?"BOOK":st]); };
+    const clave=function(x){ return obReferenceKey(x.ent,x.id,x.amount||x.origAmount); };   // sin cambio conocido va a 0
     const today=madridYmdParts(Date.now()), todayYmd=today.y+"-"+String(today.m).padStart(2,"0")+"-"+String(today.d).padStart(2,"0"), days=[31,28,31,30,31,30,31,31,30,31,30,31];
-    kept.forEach(function(x){ if(x.id) seen[obReferenceKey(x.ent,x.id,x.amount)]=1; else { const k=noIdKey(x); oldNoId[k]=(oldNoId[k]||0)+1; } });
-    out.forEach(function(x){ if(x.id){ const k=obReferenceKey(x.ent,x.id,x.amount); counts[k]=(counts[k]||0)+1; } });
+    kept.forEach(function(x){ if(x.id) seen[clave(x)]=1; else { const k=noIdKey(x); oldNoId[k]=(oldNoId[k]||0)+1; } });
+    out.forEach(function(x){ if(x.id){ const k=clave(x); counts[k]=(counts[k]||0)+1; } });
     const fresh=out.filter(function(x){
       if(!partial[x.ent]) return true;
       const p=x.date.match(/^(\d{4})-(\d{2})-(\d{2})$/), y=p&&+p[1], m=p&&+p[2], d=p&&+p[3];
@@ -31034,7 +31168,7 @@ function flattenBankTx(links, previous){
       // Un prefijo completo o la excepción119 acreditan multiplicidad sin id. Se conserva
       // el máximo, no la suma; las fechas futuras tampoco se admiten por este camino.
       if(sealed[x.ent]&&!x.id){ const k=noIdKey(x); freshNoId[k]=(freshNoId[k]||0)+1; return freshNoId[k]>(oldNoId[k]||0); }
-      const k=obReferenceKey(x.ent,x.id,x.amount);
+      const k=clave(x);
       return typeof x.id==="string"&&x.id.trim()&&counts[k]===1&&!seen[k]&&x.status==="BOOK";
     });
     out.length=0; kept.concat(fresh).forEach(function(x){ out.push(x); });
@@ -31584,18 +31718,38 @@ function obCoveredPending(txs){
   });
   return covered;
 }
-function obReconcilePending(expenses,txs,links){
+/* LA RETENCIÓN QUE SE SUELTA, O QUE SE COBRA POR OTRO IMPORTE, DÍA O NOMBRE (26/12/2026). El banco deja de
+   enseñar el pendiente y no hay cobro igual que lo adopte: la fila seguía contando para siempre, sola o
+   sumada al cobro de verdad. Con una respuesta completa que cubre su día se esconde: la fila se queda aquí
+   con su categoría y su nota, tapada por una lápida de SU id y de la referencia que tenía. Hay bancos que
+   dejan de enseñarla un día y la confirman al siguiente: ese cobro la adopta, cambia la referencia y vuelve a
+   contar tal como él la dejó. Nunca por día, importe y nombre: taparía otra compra igual.
+   `ret`: del (lápidas), fuera y vuelve (clave → fila, lo que decide esta pasada). */
+function obRetiradaKey(e){ return "expense-id|"+e.id+"|"+e.extId; }
+function obAplicaRetiradas(s,ret,at,altas){
+  let out=s;
+  ret.fuera.forEach(function(e,k){
+    out=Object.assign({},out,lapidaPon(out,k,at));
+    // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
+    if(cloud.enabled()&&isExpenseUuid(e.id)) out.borradosPend=borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})]);
+  });
+  // La que vuelve se sube otra vez: su fila de la nube ya se había borrado.
+  ret.vuelve.forEach(function(e,k){
+    out=Object.assign({},out,lapidaLevanta(out,k,at),{borradosPend:borradosPendQuita(out.borradosPend,[{id:e.id,lapida:k}])});
+    altas[e.id]=1;
+  });
+  return out;
+}
+function obReconcilePending(expenses,txs,links,ret){
   const response=obPendingResponses.get(txs)||{};
   links=links||response.links||[];
-  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
+  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), sinCobrar=new Map(), del=ret&&ret.del||{}, used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
   (response.previous||[]).forEach(function(tx){if(tx.id&&obIsPending(tx))prior.set(obReferenceKey(tx.ent,tx.id,tx.amount),tx);});
   (expenses||[]).forEach(function(e){if(e&&esFilaDeBanco(e)&&e.extId){const k=obReferenceKey(expenseBankOf(e),e.extId,e.amount);used.add(k);existing.set(k,e);if(!e.obPending&&!e.obPendingRef&&!prior.has(k)&&(!response.expenseIds||response.expenseIds.has(e.id)))unclaimed.add(k);}});
   (txs||[]).forEach(function(tx){
     if(!tx.id||!(tx.amount>0))return;
     const k=obReferenceKey(tx.ent,tx.id,tx.amount), old=refs.get(k);if(!old||obIsBooked(tx))refs.set(k,tx);
-    if(obIsBooked(tx)){
-      const group=obPendingGroup(tx);if(!books.has(group))books.set(group,new Map());books.get(group).set(String(tx.id),tx);
-    }
+    const group=obPendingGroup(tx), by=obIsBooked(tx)?books:sinCobrar;if(!by.has(group))by.set(group,new Map());by.get(group).set(String(tx.id),tx);
   });
   links.forEach(function(l){
     const ent=entFromAspsp(l&&l.aspsp);if(!ent)return;
@@ -31605,18 +31759,32 @@ function obReconcilePending(expenses,txs,links){
   const covered=function(e){const bank=expenseBankOf(e),day=String(e.date).slice(0,10);return links.some(function(l){
     return l&&entFromAspsp(l.aspsp)===bank&&l.syncFrom&&l.syncFrom<=day&&!l.expired&&l.ok!==false&&!l.truncated&&!l.readReason&&!(l.accounts||[]).some(function(a){return !a||a.ok===false||a.truncated||a.transactionError||a.readReason;});
   });};
+  // Un banco que contesta vacío, o sin la cuenta de esa compra, no ha dicho que la soltara.
+  const leida=function(e){return links.some(function(l){return l&&entFromAspsp(l.aspsp)===expenseBankOf(e)&&(l.accounts||[l]).some(function(a){return (a.transactions||[]).length&&(!e.obAcc||e.obAcc===(a.iban||a.uid));});});};
+  // Un cobro igual de un día posterior puede ser esta compra u otra: sin referencia común siguen las dos
+  // (límite aprobado de FIN-15, 16/10/2026). Se compara en euros a propósito: por el importe original, en otra moneda contaría dos veces.
+  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date}))===obPendingGroup(e);});};
   let out=expenses;
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
-    const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key);
+    const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key), clave=obRetiradaKey(e), oculta=!!del[clave];
+    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida.
+    if(oculta&&Date.now()-dateMs(e.date)>30*86400000){removed.add(e);return;}
     const previous=prior.get(key),wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e));
     let next=wasPending&&!e.obPending?Object.assign({},e,{obPending:true}):e;
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
     else if(same&&obIsPending(same)&&fresh.has(key)&&!e.obPending)next=Object.assign({},e,{obPending:true});
     if(wasPending&&!(same&&obIsBooked(same))){
-      const group=books.get(obPendingGroup(e)), present=fresh.has(key);
-      const tx=group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});
-      if(tx&&(present||(!same&&covered(e)))){
+      // Si el cargo ya lo apuntó sin convertir un móvil sin actualizar, llega con el importe de su moneda (26/12/2026).
+      const present=fresh.has(key), libre=function(by){const group=by.get(obPendingGroup(e))||(e.origCur&&by.get(obPendingGroup(Object.assign({},e,{amount:e.origAmount}))));return group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});};
+      const tx=libre(books), otra=!tx&&!present&&!same&&libre(sinCobrar);
+      // Sigue pendiente con otra referencia: es la misma, y el importador no la vuelve a apuntar.
+      if(otra){
+        used.add(obReferenceKey(otra.ent,otra.id,otra.amount));
+        if(oculta)next=Object.assign({},next,{extId:otra.id});
+      }
+      else if(!tx&&!present&&!same&&!oculta&&ret&&ret.fuera&&!e.debtId&&!e.goalId&&!e.investInvId&&covered(e)&&leida(e)&&!dudosa(e))ret.fuera.set(clave,e);
+      if(tx&&(present||(!same&&covered(e))||(!same&&oculta))){
         used.add(obReferenceKey(tx.ent,tx.id,tx.amount));
         unclaimed.delete(obReferenceKey(tx.ent,tx.id,tx.amount));
         if(existing.has(obReferenceKey(tx.ent,tx.id,tx.amount)))removed.add(existing.get(obReferenceKey(tx.ent,tx.id,tx.amount)));
@@ -31624,6 +31792,7 @@ function obReconcilePending(expenses,txs,links){
         else{next=Object.assign({},e,{extId:tx.id});next.obPendingRef=e.extId;delete next.obPending;}
       }
     }
+    if(oculta&&ret.vuelve&&(same||next.extId!==e.extId))ret.vuelve.set(clave,e);
     if(next!==e){if(out===expenses)out=expenses.slice();out[item.i]=next;}
   });
   if(removed.size)out=out.filter(function(e){return !removed.has(e);});
@@ -31769,7 +31938,7 @@ function importObExpenses(s, txs, links){
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
   // en esta respuesta. Solo se pueden reconciliar filas que existían ANTES de importarla.
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
-  const settled=obReconcilePending(s.expenses||[],txs,links), coveredPending=obCoveredPending(txs);
+  const settled=obReconcilePending(s.expenses||[],txs,links,{del:expenseDeletedSet(s)}), coveredPending=obCoveredPending(txs);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
@@ -31919,6 +32088,7 @@ function importObExpenses(s, txs, links){
         merchant:tx.merchant||"Ingreso", amount:tx.amount,
         category: esTraspasoPropio(s, tx) ? TRASPASO_CAT.id : INGRESO_CAT.id, source:"ob", ent:tx.ent };
       if(tx.acc) e.obAcc=tx.acc;
+      if(tx.origCur){ e.origAmount=Math.abs(tx.origAmount); e.origCur=tx.origCur; }
       // La aportación fija del hogar (convivencia activa): ni ingreso ni nómina (01/12/2026).
       const ahogar=aporteHogarMarca(s, e, e.category);
       if(ahogar) Object.assign(e, ahogar);
@@ -31941,6 +32111,7 @@ function importObExpenses(s, txs, links){
       merchant:tx.merchant||"Compra", amount:tx.amount,
       category: esAporteInv ? "inversion" : categoryOfBankTx(tx), source:"ob", ent:tx.ent };
     if(tx.acc) e.obAcc=tx.acc;
+    if(tx.origCur){ e.origAmount=Math.abs(tx.origAmount); e.origCur=tx.origCur; }
     e.obName=e.merchant;   // lo que dijo el banco: el dedup se queda con esto aunque él lo renombre
     if(tx.ent && !allow[tx.ent]) e.budgetSkip=true;
     // Un recibo sin id (sembrado antes de tenerlos) no tiene a qué enlazarse: se sigue tirando.
@@ -32590,6 +32761,36 @@ function cuotaEsTrozo(importe, amount){ return amount>0 && Math.round(amount*100
 function cuotaNumeros(e){
   return String([e&&e.obName, e&&e.merchant, e&&e.concept, e&&e.note].filter(Boolean).join(" ")).match(/\d{5,}/g)||[];
 }
+/* UNA PALABRA EN COMÚN NO BASTA (26/12/2026). Con «Préstamo Roble» de 210 €, un café de 40,11 en «CAFE
+   ROBLE» se tomaba por un trozo de la cuota y desaparecía de lo gastado. Las palabras de una deuda que no
+   dicen quién cobra son de dos clases: las del TRÁMITE, que acompañan al nombre en un cargo de verdad
+   («PAGO ROBLE»), y las de LO financiado, que si no están también en la deuda son un comercio («CASA ROBLE»). */
+const listaDePalabras=function(x){ return new Set(x.split(" ")); };
+const DEUDA_TRAMITE=listaDePalabras("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
+  "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion banco cuenta cta transferencia");
+const DEUDA_FINANCIADO=listaDePalabras("sintetico sintetica otro otra otros otras compra coche moto casa piso hipoteca vivienda muebles reforma estudios");
+// Lo que cuelga del nombre de una empresa sin cambiar quién es: forma jurídica («S.A.U.» llega como «s a u»), país, número, el «R/» de recibo.
+const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|[aceflnrsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
+// Solo prestan: su nombre ya dice que el cargo es una financiación. Ni bancos (también son una ciudad o un seguro) ni PayPal (cobra por otros).
+const DEUDA_FINANCIERA_RE=/^(cetelem|cofidis|wizink|sequra|klarna|oney)$/;
+// Con las abreviaturas del banco, «PTMO» y «RCBO.», y «EFC», que solo lo lleva una financiera. El «R/» no: «R. FARMACIA ROBLE» es una tienda.
+const DEUDA_LO_DICE_RE=/\b(prest(amo|ec)|ptmos?\b|rcbos?\b|efc\b|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
+/* ¿Qué más dice, aparte del nombre, que `e` es de la deuda `d`? `clave`: las palabras de quién cobra, que ya
+   están todas en el cargo. Vale una de estas: comparten dos palabras; quien cobra es una financiera; el cargo dice
+   préstamo, cuota, recibo… (o es una transferencia o un bizum: no es un comercio); el cargo se llama
+   SOLO así, sin otra palabra que apunte a otro sitio ni categoría de compra; o ese mismo comercio ya cobró
+   una cuota entera. Un trozo anterior no vale: un café mal atado arrastraría a los siguientes. */
+function cuotaNombreSeguro(d, e, clave, merchant, importe, suyas){
+  const n=recNorm(merchant), del=n.split(" "), suyo=recNorm(d.name).split(" ");
+  let texto=recNorm([n, e.merchant, e.concept, e.note].join(" "));
+  const compra=e.card || /\b(compra|tarj|targeta|tpv)/.test(texto), dePago={otros:1,deudas:1,recibos:1};
+  if(compra) texto=texto.replace(/\bcredit(o?s?)\b/g,""); // «compra tarjeta crédito» es cómo se paga, no un préstamo
+  return clave.length>1 || DEUDA_FINANCIERA_RE.test(clave[0]) || DEUDA_LO_DICE_RE.test(texto) || RECIBO_ADEUDO_RE.test(texto) ||
+    suyo.some(function(w){ return w!==clave[0] && w!=="compra" && DEUDA_FINANCIADO.has(w) && del.indexOf(w)>=0; }) ||
+    !compra && dePago[e.category||"otros"] && dePago[autoCategoryKw(n)] &&
+      del.every(function(w){ return suyo.indexOf(w)>=0 || DEUDA_TRAMITE.has(w) || DEUDA_COLETILLA_RE.test(w); }) ||
+    suyas.some(function(x){ return (x.debtManual || !cuotaEsTrozo(importe, Number(x.amount))) && recNorm(x.obName!=null?x.obName:x.merchant)===n; });
+}
 /* ¿Este cargo suelto es un trozo de la cuota de `d`? Lo identifica el nombre de la deuda, el comercio
    aprendido para ella (`cuotaAlias`) o el número de préstamo de un cargo que ya era suyo. Y entre todos
    los trozos de ese mes no pueden pasar de la cuota: lo que sobre es otra cosa (una amortización, un
@@ -32600,9 +32801,13 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
   if(!c || !debtCuotaDelPlazo(d, d.id+"|"+c.key) || !cuotaEsTrozo(c.importe, e.amount)) return null;
   const merchant=e.obName!=null?e.obName:(e.merchant||"");
   const ak=cuotaAliasKey(e), alias=(s&&s.cuotaAlias)||{};
+  const clave=recTokens(d.name||"").filter(function(w){ return !/\d/.test(w) && !DEUDA_TRAMITE.has(w) && !DEUDA_FINANCIADO.has(w); }), tm=recTokens(merchant);
+  const aprendido=!!(ak && alias[ak]===d.id), nums=cuotaNumeros(e);
+  const nombrada=clave.length>0 && clave.every(function(w){ return tm.indexOf(w)>=0; });
+  // Casi ningún cargo del mes nombra la deuda ni trae un número: fuera antes de recorrer los gastos por él.
+  if(!aprendido && !nums.length && !nombrada) return null;
   const suyas=((s&&s.expenses)||[]).filter(function(x){ return x && x!==e && x.debtId===d.id; });
-  const nums=cuotaNumeros(e);
-  const fuerte=!!(ak && alias[ak]===d.id) ||
+  const fuerte=aprendido ||
     nums.length>0 && suyas.some(function(x){ return cuotaNumeros(x).some(function(n){ return nums.indexOf(n)>=0; }); });
   /* Por el nombre solo: TODAS las palabras de la deuda que dicen QUIÉN cobra, y que el cargo no se llame
      también como un recibo del Plan. Fuera las del trámite (préstamo, cuota, adeudo…) y las de LO
@@ -32613,15 +32818,12 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
      identifica; una deuda sin palabras así solo se ata por número de préstamo o alias aprendido.
      Y un mínimo frente a la cuota, 5 % o 10 € (lo que sea menos): el banco parte la cuota cuando no llega
      el saldo, en trozos de peso (195 de 660, un 30 %); 1 € contra una cuota de 210 es una comisión o un
-     redondeo, no un trozo. El «o 10 €» deja pasar trozos normales de cuotas grandes. */
-  const vacias=("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
-    "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion sintetico sintetica "+
-    "otro otra otros otras banco cuenta transferencia compra coche moto casa piso hipoteca vivienda muebles reforma "+
-    "estudios").split(" ");
-  const clave=recTokens(d.name||"").filter(function(w){ return !/\d/.test(w) && vacias.indexOf(w)<0; }), tm=recTokens(merchant);
-  const porNombre=!fuerte && clave.length>0 && clave.every(function(w){ return tm.indexOf(w)>=0; }) &&
+     redondeo, no un trozo. El «o 10 €» deja pasar trozos normales de cuotas grandes.
+     Y algo más que esa palabra en común (`cuotaNombreSeguro`): «CAFE ROBLE» no es «Préstamo Roble». */
+  const porNombre=!fuerte && nombrada &&
     e.amount>=Math.min(10, 0.05*c.importe) &&
-    !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); });
+    !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); }) &&
+    cuotaNombreSeguro(d, e, clave, merchant, c.importe, suyas);
   if(!fuerte && !porNombre) return null;
   // Con la cuota ya cobrada entera ese mes, otro cargo menor no es un trozo suyo.
   if(suyas.some(function(x){ const xm=dateMs(x.date); return isFinite(xm) && (x.debtManual || !cuotaEsTrozo(c.importe, Number(x.amount))) && cuotaCargoCercano(d, xm).key===c.key; })) return null;
@@ -34227,6 +34429,142 @@ function nominaDeshace(s,e,ahora){
   const deSalida=a&&v.r==="si"&&a.r==="si"&&!a.s&&nominaIgual(a.e,e)&&JSON.stringify(a.n)===JSON.stringify(v.n)&&(v.s||v.x.length>a.x.length);
   return nominaDice(s,e,deSalida?{r:"si",n:a.n,x:a.x}:{r:"nada"},ahora);
 }
+/* ¿ES TU NÓMINA DEL DÍA 31, QUE HA LLEGADO ANTES? (26/12/2026). La de diciembre entra hacia el 22: el banco ya la trae y su
+   día la sumaba otra vez hasta volver a leer. Hasta 7 días se reconoce sola (`flowEarlyBankMatches`); más allá, adivinarla
+   confundía un alquiler, un Bizum o el sueldo de otra empresa y quitaba dinero que sí iba a entrar. Se pregunta.
+   La respuesta viaja como las de arriba (misma fila, `p` = las que ya conocía) con otro prefijo, que una versión anterior
+   conserva sin leerlo. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
+   inmediato, dos móviles dan lo mismo, y si cambia el día, el importe o el banco de la previsión se recalcula solo. */
+const ADELANTO_DICHO=TRASPASO_NO+"|adelanto|", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
+// Ni un anticipo, ni la extra, ni lo que manda una persona es la nómina del mes, aunque el importe se parezca.
+const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion)\b/;
+function adelantoDichos(s){
+  const no=s&&s.reciboNo;
+  if(!no||!no.length) return [];
+  let l=adelantoCache.get(no);
+  if(l) return l;
+  const citados=new Set(); l=[];
+  no.forEach(function(k){
+    if(String(k).indexOf(ADELANTO_DICHO)!==0) return;
+    try{ const v=JSON.parse(k.slice(ADELANTO_DICHO.length)); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),v:v}); }catch(_){}
+  });
+  l=l.filter(function(d){ return !citados.has(d.h); });
+  adelantoCache.set(no,l);
+  return l;
+}
+/* La misma fila: por su id, por la referencia del banco o por el apunte con su cuenta. Aquí el importe no cuenta: que el banco lo
+   corrija, o que quite la fila, no quita que aquella nómina ya esté en el saldo. */
+function adelantoMisma(a,b){ return a[0]===b[0]||!!a[3]&&a[3]===b[3]&&nominaApunte(a)[0]===nominaApunte(b)[0]||a[1]===b[1]&&dividendoMisma(a,b)===true; }
+// → lo último dicho de esa fila (`r`: «si», «no», «nada» o, si dos móviles dijeron cosas distintas, «conflicto»), o null.
+function adelantoDe(s,q){
+  const cab=adelantoDichos(s).filter(function(d){ return adelantoMisma(d.v.e,q); }), v=cab[0]&&cab[0].v;
+  return v?{cab:cab,v:v,r:cab.some(function(d){ return d.v.r!==v.r||d.v.r!=="nada"&&(d.v.f!==v.f||d.v.m!==v.m); })?"conflicto":v.r}:null;
+}
+/* ¿La borró ÉL a mano? Un Bizum enlazado por error seguía restando después de borrarlo, y ya no quedaba dónde soltarlo (26/12/2026).
+   Si es el banco quien la quita o la relee no hay rastro de borrado a mano (`bankDeletionLink`) y lo dicho sigue; deshacer el borrado
+   levanta su lápida. `q`: la fila que contestó o enlazó. Vale si consta borrado ESE apunte y él borró uno de ese importe en su cuenta:
+   si antes le cambió el día, el suyo quedó retirado al editarlo. Si queda otra del mismo día e importe, o con el mismo nombre a pocos
+   días y casi igual de importe, lo que borró era la repetida. */
+function adelantoBorrada(s,q){
+  const del=expenseDeletedSet(s), a=nominaApunte(q), ord=q[1].slice(q[1].lastIndexOf("]")+1);
+  return !!del&&(s.gemelos||[]).some(function(g){
+    const b=bankDeletionScope(g,true), k=bankDeletionLegacyKey(g), p=k.split("|");
+    return g.aviso===""&&del[g.banco]&&(!b||b.indexOf(a[0])>=0)&&Number(p[1])===a[2]
+      &&[p[2],a[3]].some(function(n){ return del[g.banco.slice(0,-k.length)+[a[1],p[1],n].join("|")+ord]; });
+  })&&!flowFilasDelMes(s,a[1].slice(0,7)).some(function(x){
+    const f=nominaFila(x), o=nominaApunte(f);
+    return flowFilaLibre(x,del)&&o[0]===a[0]&&(o[1]===a[1]&&o[2]===a[2]
+      ||o[3]===a[3]&&Math.abs(nominaDia(f)-nominaDia(q))<=TRASPASO_VENTANA_DIAS&&flowImporteCasiExacto({kind:"income"},-a[2],-o[2]));
+  });
+}
+// El «sí» que vale para esa entrada ese mes. «No es este», dicho luego en Plan, lo quita.
+function adelantoSi(s,f,y,m){
+  const d=adelantoDichos(s).find(function(d){
+    const v=d.v;
+    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&(!adelantoBorrada(s,v.e)||!!adelantoFila(s,v));
+  });
+  return d?d.v:null;
+}
+function adelantoFila(s,v){
+  const del=expenseDeletedSet(s);
+  return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
+}
+/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
+   importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
+   que ya esté en el saldo; que la borre él, sí (`adelantoBorrada`). Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
+function adelantoAMano(s,f,y,m){
+  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), want=Number(f.amount), ym=flowYm(y,m);
+  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym||!(Math.abs(l.amount-want)<=want*0.1)) return null;
+  if((s.accounts||[]).filter(function(a){ return a.ent===ent&&accFixed(a); }).length>1) return null;
+  if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
+  const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
+  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
+}
+/* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
+   nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
+function flowAdelantado(s,f,y,m){
+  const v=adelantoSi(s,f,y,m), f0=v?v.a[1]:adelantoAMano(s,f,y,m);
+  if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
+  const d=recDay(f0), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), r=l.getDate();
+  return l.getFullYear()*12+l.getMonth()+1===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;
+}
+/* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, de 8 a 15 días antes (del
+   18 al 31 van 13). Diciendo «nómina» o con su nombre, hasta un 10 % de diferencia (la de diciembre lleva la regularización); sin
+   nada de eso, casi al céntimo y que no sea quien ya pagaba por esas fechas el mes pasado (un inquilino). Se va sola al cobrarse la
+   previsión, al llegar otra que casa con ella o al leer el banco ya en su día: entonces la cifra es buena sin preguntar. */
+function adelantoPreguntas(s,nowMs){
+  const now=new Date(nowMs!=null?nowMs:Date.now()), y=now.getFullYear(), m=now.getMonth()+1, hoy=now.getDate(), out=[];
+  if(!Array.isArray(s&&s.expenses)) return out;
+  const texto=function(x){ return recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")); };
+  const casa=function(f,x){ return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant); };
+  const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName), del=expenseDeletedSet(s);
+  let ps=null;
+  (s.flows||[]).forEach(function(f){
+    if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)||!flowOccursIn(f,m,y)) return;
+    const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=Number(f.amount);
+    if(pl==null||l.getFullYear()!==y||l.getMonth()+1!==m||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;
+    if(s.accounts.filter(function(a){ return a.ent===flowBancoEntra(f)&&accFixed(a); }).length!==1) return;   // con dos no se sabe en cuál entró
+    flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
+      const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
+      if(!(antes>FLOW_ADELANTO&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)) return;
+      if(!nominaAsentada(x)||!nominaLibre(x)||!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+      const g=adelantoDe(s,nominaFila(x)), txt=texto(x), suyo=casa(f,x);
+      if(g&&(g.r==="si"||g.r==="no")||ADELANTO_NO_RE.test(txt)) return;
+      if(suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*0.1:!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
+      // Lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
+      const reg=nominaRegistro(s), id=String(x.id);
+      if(reg.fuera.has(id)||traspasosPropiosDe(s).has(id)) return;
+      if(!reg.suyas.has(id)&&nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length>1) return;
+      // Otra entrada que la reconoce sola, la parte de alguien de «Te deben», o la de verdad, que ya ha llegado.
+      if((s.flows||[]).some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m)); })) return;
+      ps=ps||teDebenPersonasMes(s,y,m,hoy);
+      if(flowGemelaDe(s,f,y,m,hoy,ps)||flowNombraPersona(s,x,null,ps)) return;
+      if(flowFilasElegibles(s,f,y,m,hoy).some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m); })) return;
+      out.push({tipo:"adelanto",e:x,f:f,dia:pl,ns:[],ss:[],g:g,conflicto:!!g&&g.r==="conflicto",ord:[suyo?0:1,Math.abs(amt-want),antes]});
+    });
+  });
+  function otroMes(x){
+    const a=flowMesAntes(y,m), quien=recNorm(x.obName||x.merchant), d=recDay(x.date);
+    return flowFilasDelMes(s,flowYm(a[0],a[1])).some(function(o){ return Number(o.amount)<0&&recNorm(o.obName||o.merchant)===quien&&Math.abs(recDay(o.date)-d)<=3; });
+  }
+  return out.sort(function(a,b){ return a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||a.ord[2]-b.ord[2]||(String(a.e.id)<String(b.e.id)?-1:1); });
+}
+/* Lo que pregunta Gastos, de una en una. Primero «¿es la misma?»: con su «sí» esa llegada es un traspaso suyo y ya no hay
+   adelanto del que hablar; al revés se le preguntaría por el día de algo que quizá no es ni nómina. */
+function gastosPreguntas(s,nowMs){ const l=nominaPreguntas(s,nowMs); return l.length?l:adelantoPreguntas(s,nowMs); }
+function adelantoDice(s,e,r,f,ym,ahora){
+  const q=nominaFila(e), g=adelantoDe(s,q);
+  return reciboNoPon(s,[ADELANTO_DICHO+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
+}
+function adelantoDeshace(s,e,ahora){ const g=adelantoDe(s,nominaFila(e)); return g?adelantoDice(s,e,"nada",g.v.f,g.v.m,ahora):null; }
+// Para la ficha: lo que contestó de esta fila y el día de esa previsión. `viva`: aún se puede cambiar (un mes cerrado no se mueve).
+function adelantoDicha(s,x,nowMs){
+  const g=x&&Number(x.amount)<0?adelantoDe(s,nominaFila(x)):null, f=g&&(g.r==="si"||g.r==="no")&&(s.flows||[]).find(function(o){ return o&&String(o.id)===g.v.f; });
+  if(!f) return null;
+  const m=(g.v.m-1)%12+1, y=(g.v.m-m)/12, d=new Date(nowMs!=null?nowMs:Date.now());
+  // Si dijo que no y luego la enlazó a mano, manda el enlace: la ficha no puede seguir diciendo que no.
+  return (g.r==="si"?!adelantoSi(s,f,y,m):(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1===g.v.m};
+}
 // → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
 function nominaDicha(s,x){
   const es=function(o){ return !!o&&String(o.id)===String(x.id)&&ownTransferCents(o)===ownTransferCents(x); };
@@ -35208,8 +35546,8 @@ function trasQuitarBanco(s, name, elige){
    Reglas: solo rellena huecos (nunca pisa un concepto que ya hay) y NUNCA toca los que el usuario
    escribió a mano (noteEdited). Devuelve el MISMO array si no hay nada que cambiar, para no
    provocar un render de más. */
-function enrichNotesFromBankTx(expenses, txs){
-  expenses=obReconcilePending(expenses,txs).expenses;
+function enrichNotesFromBankTx(expenses, txs, ret){
+  expenses=obReconcilePending(expenses,txs,null,ret).expenses;
   if(!expenses || !expenses.length || !txs || !txs.length) return expenses;
   const byExt={}, byKey={};
   const kOf=function(d,a,m){ return String(d).slice(0,10)+"|"+Math.abs(Number(a)||0).toFixed(2)+"|"+String(m||"").toLowerCase(); };
@@ -35479,11 +35817,11 @@ function billsHeroTotal(state, totals, curMonth, curYear){
      que publica el Hogar (13), que es otra conversación. Sin los pausados (`billsPausado`). */
   if(curMonth==null||curYear==null){ const d=new Date(); curMonth=d.getMonth()+1; curYear=d.getFullYear(); }
   const enPausa=function(e){ return billsPausado(e,curMonth,curYear); };
-  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
+  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
   const pausado=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?fixedMonthlyOf(e):0); },0);
   if(totals&&Number.isFinite(totals.fijosMensual)) return totals.fijosMensual-pausado+desc;
   const serv=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?0:fixedMonthlyOf(e)); },0);
-  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
+  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
 function billsGroupRows(state, group, curMonth, curYear){
@@ -35492,7 +35830,7 @@ function billsGroupRows(state, group, curMonth, curYear){
       .map(function(e){ return {kind:"fixed",id:e.id,item:e,name:e.name,monthly:fixedMonthlyOf(e),anual:billsAnualDe(e,curMonth,curYear,state),bank:accOf(e),paused:billsPausado(e,curMonth,curYear)}; });
   }
   if(group==="debt"){
-    return (state.debts||[]).filter(debtActive)
+    return (state.debts||[]).filter(function(d){ return debtCuentaEnMes(d,curYear,curMonth); })
       .map(function(d){ const desc=billsDescuentoSin(state,d,function(e){ return billsPausado(e,curMonth,curYear); }),q=debtCuotaIn(d,curYear,curMonth);
         return {kind:"debt",id:d.id,item:d,name:d.name,monthly:desc>0?Math.round((q+desc)*100)/100:q,anual:billsCuotaAnualDe(state,d,curMonth,curYear),cash:q,descuento:desc,bank:d.account||"sabadell",locked:true}; });
   }
@@ -36061,12 +36399,11 @@ function debtEditResult(d,form){
     // por la cuenta de arriba, así que se guardaba sin aviso (revisión d139c: 1.000 € y cuota 0).
     if(quotaChanged&&!(next.monthly>0)&&balance>0.005) return {error:"db_edit_quota_zero"};
     if(termChanged&&months!=null&&balance>0.005&&months<=paid) return {error:"db_err_paid"};
-    if(conInteres){
-      Object.assign(next,debtReancla(next,balance));
+    if(conInteres||amountChanged&&next.months==null){
+      Object.assign(next,debtReancla(next,balance)); if(!conInteres) next.asOf=ymNow();
       // Reabrir una que estaba a cero no la hace pagada en los meses de en medio.
       if(oldBalance<=0.005) delete next.cuotaDesde;
     }
-    else if(amountChanged&&next.months==null){ next.asOf=ymNow(); next.value=+balance.toFixed(2); }
     else if(next.months!=null&&paid>=next.months&&!termChanged){
       /* Plazo ya VENCIDO (dato heredado con pendiente): se corrige lo que se debe y el plazo se queda.
          Alargarlo desde las cuotas sin tope la reactivaba y, con el día de cargo pasado, Recibos daba
@@ -36529,7 +36866,7 @@ function AmortAdvisor({state, onEdit}){
   const d=debts.find(function(x){ return x.id===selId; })||debts[0];
   const bal=debtBalance(d);
   const apr=d.apr!=null?d.apr:null;
-  const amt=Math.min(Math.max(0,parseFloat(String(amtStr).replace(',','.'))||0), bal);
+  const amt=Math.min(importeLeido(amtStr)||0, bal);
   const rc=amortRecorte(d,amt), leftNow=rc?rc.leftNow:null, leftNew=rc?rc.leftNew:null, cut=rc?rc.cut:null;
   // El mes mostrado parte de Madrid, también cuando el dispositivo aún está en otro mes.
   const inMonths=function(k){ const p=madridYmdParts(Date.now()), m=p.m-1+k; return monthLong(m%12)+" "+(p.y+Math.floor(m/12)); };
@@ -36568,6 +36905,7 @@ function AmortAdvisor({state, onEdit}){
           React.createElement("span",null,t("da_amount")),
           React.createElement("div",{className:"dbx-amt"},React.createElement("input",{className:"serif num",inputMode:"decimal",value:amtStr,onChange:function(e){ setAmtStr(e.target.value); }}),
             React.createElement("b",{className:"serif"},"€")))),
+      importeMalEscrito(amtStr) && React.createElement("div",{className:"dbx-help",role:"alert"}, t("g_invalid")),
       apr==null && React.createElement("div",{className:"dbx-help"}, t("da_rate_hint")),
       React.createElement("div",{className:"chips dbx-quick"},
         [100,250,500].filter(function(v){ return v<=bal; }).map(function(v){
@@ -36735,7 +37073,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // `hecho`: lo que sigue a una amortización aplicada (la ficha se cierra); cancelar o un 0 no lo llaman.
   const amortize=(d,hecho)=>{
     const bal=debtBalance(d);
-    askText({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
+    askImporte({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
       ph:NF.format(0)+" €", ok:t("db_amortize"),
       // atajos: los importes redondos que quepan + «todo» para liquidarla de un toque
       chips:[100,250,500].filter(function(v){ return v<bal; }).map(function(v){ return {v:v,label:eur0(v)}; })
@@ -36745,14 +37083,14 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       // en crudo («2500»); aquí va con formato lo que de verdad se amortiza, ya topado al pendiente
       // (filtro de diseño 242). En euros como el campo, no con eur(), que pasa a la moneda de pantalla.
       live:function(raw){
-        const a=Math.min(parseFloat(String(raw).replace(',','.'))||0, bal);
+        const a=Math.min(importeLeido(raw)||0, bal);
         if(!(a>0)) return null;
         const rc=amortRecorte(d,a), cifra=NF.format(a)+" €";
         return rc&&rc.cut>0?"📆 "+cifra+" · "+tf("db_amortize_cut",{n:rc.cut}):cifra;
       }
-    }).then(function(raw){
-      if(raw==null) return;
-      if(doAmort(d, parseFloat(String(raw).replace(',','.'))||0)&&hecho) hecho();
+    }).then(function(amt){
+      if(amt==null) return;
+      if(doAmort(d, amt)&&hecho) hecho();
     });
   };
   const leftInfo=debtLeftInfo;
@@ -37235,12 +37573,13 @@ function mesesCerradosConDatos(state, nowMs, cuantos){
 }
 // Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
 // sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`), y desde `cuotaDesde` si
-// una edición movió el ancla a hoy (`debtReancla`).
-function grmCuotaEn(d, y, m){
+// una edición movió el ancla a hoy (`debtReancla`). Antes de eso solo cuenta lo que un pago enlazado prueba
+// (`pagado`, céntimos del mes): quien corrigió el saldo sin ese campo no dejó escrito desde cuándo pagaba.
+function grmCuotaEn(d, y, m, pagado){
   if(!d||!(Number(d.monthly)>0)) return 0;
   const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
   const desde=anchor!=null&&d.months==null&&typeof d.cuotaDesde==="number"?Math.min(anchor,d.cuotaDesde):anchor;
-  if(desde!=null&&ym<desde) return 0;
+  if(desde!=null&&ym<desde) return pagado>0&&d.months==null&&debtActive(d)?Math.min(debtCuotaIn(d,y,m),pagado/100):0;
   if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
   return debtActive(d)?debtCuotaIn(d,y,m):0;
 }
@@ -37267,10 +37606,12 @@ function gastoRealMedio(state, nowMs){
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-    const diario=bruto;
+    const diario=bruto, pagado={};
     exps.forEach(function(e,i){
       const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      if(e.debtId!=null&&e.category==="deudas"&&!e.possibleDup&&(!e.status||String(e.status).toUpperCase()==="BOOK")&&!expenseIsTombstoned(e,del))
+        pagado[e.debtId]=(pagado[e.debtId]||0)+Math.round(e.amount*100);
       /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
          cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
          «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
@@ -37286,7 +37627,7 @@ function gastoRealMedio(state, nowMs){
     if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
     let cuotas=0, fin=0;
     debts.forEach(function(d){
-      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      const c=Math.round(grmCuotaEn(d,w.y,w.m,pagado[d.id])*100);
       cuotas+=c; if(d.months!=null) fin+=c;
     });
     filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});
@@ -38548,20 +38889,24 @@ function rptPie(principal,onEditar,onEliminar){
 // Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
 // Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
 function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
-// Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
-function debtSaldoLeido(raw){
+// Euros tecleados con el teclado del móvil o copiados del banco (88.339,65). null = vacío o no se sabe leer: no se guarda y se dice.
+function importeLeido(raw){
   const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
   // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
   const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
   if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
   const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
-  return n>0?n:null;
+  return n>=0?n:null;
 }
+function importeMalEscrito(raw){ return importeLeido(raw)==null&&String(raw==null?"":raw).trim()!==""; }
+// Un saldo a 0 no: para eso está liquidarla.
+function debtSaldoLeido(raw){ return importeLeido(raw)||null; }
 // La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
 function debtContestaSaldo(d,saldo){
   if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
   const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
-  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
+  // También si confirma la cifra que ya veía: con el ancla vieja, un móvil sin actualizar que cambiara el tipo o la cuota la movía.
+  return r.error?null:Object.assign({},debtReancla(r.item,saldo),{saldoBanco:true});
 }
 function DebtSaldoBanco({d,h,nombre}){
   const [txt,setTxt]=useState(""),[err,setErr]=useState("");
@@ -40595,7 +40940,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="a7468920544d2b60047525a18bb704a947585375b19e21096fbcbf10fb7f2cb8";
+var _rnSha="3a8317ac47efe6585b05fb0bced76813364cedfc2d80ff8807ce64541b050b93";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40814,817 +41159,34 @@ function setIco(k, fallback){
     d.map(function(e,i){ return React.createElement(e[0],Object.assign({key:i},e[1])); }));
 }
 
-/* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
-  const cap=typeof window!=="undefined"&&window.Capacitor;
-  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
-  const adminCacheKey="_mcAdminProfile";
-  const adminCached=function(id){
-    if(!id) return false;
-    try{
-      const x=JSON.parse(localStorage.getItem(adminCacheKey)||"null");
-      return !!(x&&x.uid===id&&x.isAdmin===true);
-    }catch(e){ return false; }
-  };
-  const saveAdminCached=function(id,on){
-    try{
-      if(id&&on) localStorage.setItem(adminCacheKey,JSON.stringify({uid:id,isAdmin:true}));
-      else localStorage.removeItem(adminCacheKey);
-    }catch(e){}
-  };
-  const [expand,setExpand]=useState(null);   // fila-acordeón abierta: "lang" | "gview" | "tabs" | "cur" | null
-  const [newsOpen,setNewsOpen]=useState(false);   // histórico de Novedades (WhatsNew reabierto a mano)
-  const [privOpen,setPrivOpen]=useState(false);    // política de privacidad DENTRO de la app (no _blank)
-  const [avisoOpen,setAvisoOpen]=useState(false);   // «Contar un problema» (orden 69)
-  const [fbOpen,setFbOpen]=useState(false);        // sugerencias (mudadas fuera de Novedades, 2026-07-18)
-  const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
-  const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
-  const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(ios?"ios_au_bio_dis":"au_bio_dis")); return; }
-    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t(ios?"ios_au_bio_en":"au_bio_en")); })
-      .catch(function(e){ showToast(errTxt(e)); });
-  };
-  const doSignOut=function(){
-    askConfirm({ title:t("au_signout"), ok:t("au_signout"), danger:true }).then(function(yes){
-      if(!yes) return;
-      cloud.signOut().then(function(){ saveAdminCached(null,false); showToast(t("au_signedout")); onClose(); });
-    });
-  };
-  // Telemetría: el panel «Actividad» SOLO existe para el admin (gate por email de la sesión;
-  // la RLS de app_events lo re-valida en servidor — sin sesión de admin no devuelve filas).
-  // El último sí se guarda por UID: offline no se puede consultar profiles, pero tampoco debe
-  // desaparecer toda la zona Dev. Es una puerta visual, no un permiso de servidor.
-  const [meEmail,setMeEmail]=useState(null);
-  const [isAdmin,setIsAdmin]=useState(function(){ return adminCached(uid); });
+/* Contenido del cajón de Ajustes: la PUERTA. El panel vive en src/lazy/ajustes.js → public/ajustes.js (26/12/2026), fuera del
+   index. Se pide al premontar Ajustes en reposo, así que al abrirlo ya está. Si no llega, lo dice en el cajón y deja
+   reintentar, sin escribir nada. Lo que se le pide a Ajustes por evento antes de que llegue (reabrir «Revisar la beta»,
+   importar el histórico) se guarda y se le entrega en cuanto está. */
+var AJUSTES_EVENTOS=["mc-open-beta-review","mc-open-history"], _ajustesPend=[];
+/* El histórico del banco lo abre Ajustes, que ya va aparte: su nombre sigue en la portada para que sw.js lo guarde al instalarse y abra sin red (26/12/2026). */
+var AJUSTES_PIEZAS=["import-banco.js"];
+function SettingsPanel(props){
+  const [e,va,otra]=useTrozo("ajustes.js","SettingsHoja",true);
+  const listo=e==="ok";
   useEffect(function(){
-    const cached=adminCached(uid);
-    setIsAdmin(cached);
-    if(!cloud.enabled()||!uid){ return; }
-    // Ajustes se monta cerrado al arrancar: lo que le contesta la nube no se pinta con la ardilla de la carga en el aire.
-    cloud.session().then(mcEnTierra).then(function(s){ setMeEmail((s&&s.user&&s.user.email)||null); }).catch(function(){});
-    cloud.fetchProfile().then(mcEnTierra).then(function(p){
-      const on=!!(p&&p.is_admin);
-      saveAdminCached(uid,on);
-      setIsAdmin(on);
-    }).catch(function(){ setIsAdmin(cached); });
-  },[uid]);
-  // «Buscar actualización» a mano (feedback 2026-07-10: «no me sale ningún botón para actualizar
-  // manualmente»): consulta apk.json (APK) y version.json (web) al momento, sin esperar al arranque.
-  const checkUpdates=function(){
-    const nat=natPlugin();
-    if(!nat||!nat.appInfo){ showToast(t("apk_why_noapp")); return; }
-    // «Estás a la última» a secas no distingue «no hay nada nuevo» de «he mirado donde no era»:
-    // con la 35 publicada en la beta y el móvil leyendo el manifiesto de producción, la respuesta
-    // era la misma frase de siempre (2026-07-26). Ahora el resumen dice qué canal se ha mirado,
-    // qué APK ofrece y cuál llevas puesta, que es lo que hacía falta para no adivinar.
-    Promise.resolve(window._mcCheckApkUpdate?window._mcCheckApkUpdate({manual:true, showToast:showToast}):false)
-      .then(function(apkDone){
-        if(apkDone) return;
-        const cierre=function(){
-          var por=window._mcApkWhy?" · "+window._mcApkWhy:"";
-          showToast(t("st_up_ok")+" · web v"+CONFIG.APP_VERSION+por);
-        };
-        if(window._mcCheckOtaUpdates){
-          return window._mcCheckOtaUpdates({manual:true, showToast:showToast}).then(function(otaDone){
-            if(otaDone) return;
-            cierre();
-          });
-        }
-        cierre();
-      });
-  };
-  const [events,setEvents]=useState(null);
-  const [actOpen,setActOpen]=useState(false);   // pantalla «Actividad» (antes acordeón: crecía sin fin)
-  const [betaOpen,setBetaOpen]=useState(false);  // pantalla «Revisar la beta» (solo en canal beta)
-  /* El arranque pide reabrir el panel cuando salió de la app para probar un punto y Android le
-     mató la WebView (ver BETA_ABIERTO_KEY). Se hace por evento y no por prop porque Ajustes se
-     monta al abrir el cajón, así que quien arranca no puede pasarle nada todavía. */
+    if(listo) return undefined;
+    const guarda=function(ev){ _ajustesPend.push([ev.type,ev.detail]); };
+    AJUSTES_EVENTOS.forEach(function(n){ window.addEventListener(n,guarda); });
+    return function(){ AJUSTES_EVENTOS.forEach(function(n){ window.removeEventListener(n,guarda); }); };
+  },[listo]);
   useEffect(function(){
-    const h=function(){ setBetaOpen(true); };
-    window.addEventListener("mc-open-beta-review",h);
-    return function(){ window.removeEventListener("mc-open-beta-review",h); };
-  },[]);
-  const [hojaOpen,setHojaOpen]=useState(false);  // importar una hoja de gastos (Excel/CSV)
-  const [histOpen,setHistOpen]=useState(false);  // importar histórico del banco (Ajustes → Importaciones)
-  useEffect(function(){
-    const h=function(){ setHistOpen(true); };
-    window.addEventListener("mc-open-history", h);
-    return function(){ window.removeEventListener("mc-open-history", h); };
-  },[]);
-  const [autoBackOpen,setAutoBackOpen]=useState(false);  // copias automáticas diarias (state_backups)
-  useEffect(function(){ trozosCalienta([["compartido.js","Shared"],["viaje.js","ViajeHoja"]].concat(!ios&&mcChannel()==="beta"?[["panel-beta.js","BetaReviewHoja"]]:[])); },[]);
-  const prodVer=useProdVersion();                // Pages ahora (cruda); null mientras pregunta
-  const loadEvents=function(){
-    cloud.adminEvents(200).then(function(rows){
-      setEvents(rows||[]);
-      try{ localStorage.setItem("_evSeen", String(Date.now())); }catch(e){}   // el aviso de "errores nuevos" se resetea
-      // feedback visible: sin esto, recargar con los mismos datos parecía "no hacer nada" (2026-07-11)
-      const nErr=(rows||[]).filter(function(r){ return r.kind==="error"; }).length;
-      showToast("↻ "+(rows||[]).length+" eventos · "+nErr+" error(es)");
-    }).catch(function(e){ setEvents([]); showToast(errTxt(e)); });
-  };
-  // ¿El lector de gastos TR tiene acceso a notificaciones? (se pierde al reinstalar la app).
-  // Se re-chequea al volver a la app (visibilitychange): al activar el permiso y volver, el aviso se quita solo.
-  // null = aún no se sabe: la fila de Notificaciones no pinta «Activo» antes de preguntar al móvil.
-  const [notifOk,setNotifOk]=useState(null);
-  useEffect(function(){
-    const check=function(){
-      const nat=natPlugin();
-      if(nat&&nat.notifAccess){ try{ nat.notifAccess().then(function(r){ setNotifOk(!(r&&r.granted===false)); }).catch(function(){}); }catch(e){} }
-    };
-    check();
-    document.addEventListener("visibilitychange",check);
-    return function(){ document.removeEventListener("visibilitychange",check); };
-  },[]);
-  // --- Banco (Open Banking) ---
-  const [bankLinks,setBankLinks]=useState(null);   // null = cargando, [] = ninguno (resumen)
-  const [trConn,setTrConn]=useState(false);        // TR también cuenta como banco conectado (feedback 2026-07-10)
-  const [trKnown,setTrKnown]=useState(false);      // tuvo TR alguna vez (mc_tr_phone) → puede estar «caído»
-  const [trExpired,setTrExpired]=useState(false);  // solo authExpired firme, no un status frío vacío
-  // Versión nativa del APK (hueco 2026-07-26): sin esto Ajustes solo mostraba la OTA y no
-  // sabías si el icono/splash nuevos estaban puestos o seguías en la 34.
-  const [apkVer,setApkVer]=useState(null);
-  useEffect(function(){
-    const refreshTr=function(){
-      const known=!!(typeof trPhoneSaved==="function"&&trPhoneSaved());
-      setTrKnown(known);
-      if(!known){ setTrConn(false); setTrExpired(false); }
-      const b=trBridge(); if(!b||!b.status) return;
-      Promise.resolve(b.status()).then(function(r){
-        setTrConn(!!(r&&r.connected));
-        setTrExpired(!!(r&&r.authExpired) || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved()));
-      }).catch(function(){});
-    };
-    refreshTr();
-    const onTr=function(e){
-      if(e&&e.detail&&typeof e.detail.connected==="boolean"){
-        setTrConn(!!e.detail.connected);
-        setTrKnown(!!e.detail.connected || !!(typeof trPhoneSaved==="function"&&trPhoneSaved()));
-        setTrExpired(!!e.detail.authExpired || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved()));
-        // Solo si la acción MANUAL acabó bien (detalle.ack). Status/poll no tosta — rechazo TR.
-        if(e.detail.ack && e.detail.connected) showToast(t("tr_connected"));
-        return;
-      }
-      refreshTr();
-    };
-    window.addEventListener("mc-tr-status", onTr);
-    return function(){ window.removeEventListener("mc-tr-status", onTr); };
-  },[uid]);
-  useEffect(function(){
-    const nat=natPlugin();
-    if(!nat||!nat.appInfo) return;
-    /* EL NÚMERO QUE HACE FALTA ES EL versionCode, NO EL versionName (feedback 2026-07-26, tercera
-       vez que lo pide): «sale la versión web y la versión de la app pero no sale la interesante,
-       la de la APK, no sé si está en 34 o 35 o vete tú a saber». Y tenía razón — `versionName` es
-       "4.12.0", O SEA EXACTAMENTE LO MISMO que la versión web, así que la fila no le decía nada
-       nuevo. Lo que distingue una APK de otra es el `versionCode` (34, 35…), que es además lo que
-       compara `apk.json` para ofrecerle la instalación. Sin ese número no puede saber si un fallo
-       nativo —el icono, por ejemplo— es un bug o es que no ha instalado la APK nueva. */
-    Promise.resolve(nat.appInfo()).then(function(info){
-      if(!info) return;
-      var nombre=info.versionName?String(info.versionName):"";
-      var codigo=info.versionCode!=null?String(info.versionCode):"";
-      if(codigo) setApkVer(nombre?nombre+" ("+codigo+")":"("+codigo+")");
-      else if(nombre) setApkVer(nombre);
-    }).catch(function(){});
-  },[]);
-  // Conexiones la monta App (ver `BankPanel`); su lista llega aquí por evento al cargarse.
-  useEffect(function(){
-    const h=function(e){ if(e&&Array.isArray(e.detail)) setBankLinks(e.detail); };
-    window.addEventListener("mc-bank-links",h);
-    return function(){ window.removeEventListener("mc-bank-links",h); };
-  },[]);
-  useEffect(function(){
-    // Sin sesión no hay bancos que leer: la lectura no llegaba a contestar y el resumen se quedaba
-    // en «…» para siempre, como si cargara (app vacía, 08/12/2026).
-    if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
-    // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
-    // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
-    let vez=0;
-    const lee=function(e){ const n=++vez; if(e&&e.detail==="cartera") setBankLinks(null); cloud.bankLinks().then(function(rows){
-      if(n!==vez) return;
-      setBankLinks(rows||[]);
-      if((rows||[]).some(function(r){ return r.status==='active'||r.status==='pending'; })){
-        set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
-      }
-    }).catch(function(){ setBankLinks(function(v){ return v||[]; }); }); };
-    lee();
-    window.addEventListener("mc-bank-links-changed",lee);
-    return function(){ window.removeEventListener("mc-bank-links-changed",lee); };
-  },[uid]);
-  // Botones de opción de los desplegables (tema, moneda, letra…). Los demás controles usan el
-  // sistema de filas .set-row/.swx. Bajan de tamaño para no parecer listones (feedback 2026-07-18).
-  const btn={width:"100%",padding:"10px 12px",borderRadius:"12px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"14px",marginTop:"10px",cursor:"pointer"};
-  /* Presupuesto mensual: se edita en Resumen (BudgetSheet). Bancos de gasto diario: en Cartera.
-     Quitados de aquí el 2026-08-05 — eran duplicados muertos / confusos (feedback suyo). */
-  /* `doExport`/`doImport` (copia manual a fichero JSON) retirados el 2026-08-04 a petición suya:
-     la copia automática diaria en la nube ya cubre el caso y se restaura desde Ajustes → Copia de
-     seguridad. El importar a mano además sobrescribía el estado ENTERO de golpe, que es la clase de
-     botón que no quieres al lado de nada. El <input type=file> que lo disparaba también se fue. */
-  // --- Rediseño Claude Design (2026-07-10): tarjetas con filas agrupadas (.set-card/.set-row),
-  // valores a la derecha, acordeones para las opciones y switches iOS (.sw). El contenido y la
-  // lógica son los mismos de siempre; solo cambia la presentación.
-  const setS=function(patch){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,patch)}); }); };
-  const toggleExp=function(k){ setExpand(expand===k?null:k); };
-  const row=function(k,icon,label,value,onClick,right){
-    return React.createElement("button",{key:k,className:"set-row",onClick:onClick},
-      React.createElement("span",{className:"sr-ic"},setIco(k,icon)),
-      React.createElement("span",{className:"sr-lb"},label),
-      value!=null && React.createElement("span",{className:"sr-val"},value),
-      right!==undefined ? right : React.createElement("span",{className:"sr-chev"+(expand===k?" open":"")},"›")
-    );
-  };
-  const sw=function(on){ return React.createElement("span",{className:"swx"+(on?" on":"")}); };
-  const curLang=(state.settings&&state.settings.lang)||"es";
-  const langRequest=useRef(0);
-  // Dos descargas pueden terminar al revés: solo la última elección conserva permiso para
-  // guardarse. Cambiar de idioma desde nube o desmontar Ajustes invalida también la anterior.
-  useEffect(function(){ return function(){ langRequest.current++; }; },[curLang]);
-  const curTheme=(state.settings&&state.settings.theme)||"green";
-  const curCur=(state.settings&&state.settings.currency)||"EUR";
-  const curSeason=(state.settings&&state.settings.season)||"none";
-  const curTextSize=textSizeOf(state);
-  const simOn=!!(state.settings&&state.settings.simpleMode);
-  // Conversor de monedas: pantalla propia (CurConverterPanel), no acordeón — ver su comentario.
-  const [convOpen,setConvOpen]=useState(false);
-  const [cdOpen,setCdOpen]=useState(false);   // compartir la cartera con otro correo (19-compartir-datos.js)
-  const segBtn=function(on){ return Object.assign({},btn,{flex:"1 1 30%",marginTop:0,background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)"}); };
-  // ── Secciones colapsables + buscador (feedback 2026-07-13: «Ajustes se está haciendo
-  // kilométrico»). Cada tarjeta es ahora un grupo plegado (estado en localStorage); el
-  // buscador filtra grupos por título y palabras clave y los abre de golpe. ──
-  const [q,setQ]=useState("");
-  const normQ=function(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); };
-  const [grps,setGrps]=useState({});
-  // Al abrir la app TODAS las secciones arrancan encogidas (petición 2026-07-18): ya no se
-  // recuerda el estado abierto entre sesiones — solo dentro de la sesión actual (grps en memoria).
-  const isOpen=function(id){ const v=grps[id]; return v!=null ? v : false; };
-  const toggleGrp=function(id){ const v=!isOpen(id); setGrps(function(g){ const n=Object.assign({},g); n[id]=v; return n; }); };
-  let grpMatches=0;   // cuántos grupos pasan el filtro del buscador (para el «sin resultados»)
-  const grp=function(id,icon,title,keywords,val){
-    const kids=Array.prototype.slice.call(arguments,5);
-    const nq=normQ(q).trim();
-    if(nq && normQ(title+" "+(keywords||"")).indexOf(nq)<0) return null;
-    grpMatches++;
-    const open=nq!==""?true:isOpen(id);
-    // Despliegue ANIMADO con el patrón .collapsible (grid-rows): montar/desmontar en seco se
-    // sentía «robótico» (feedback 2026-07-18). El contenido queda siempre montado (solo Ajustes,
-    // coste asumible) y la altura transiciona suave en ambos sentidos.
-    // Es una fila de la tarjeta de su `seccion`, no una tarjeta propia (DIS-40).
-    return React.createElement("div",{className:"set-sub"},
-      React.createElement("button",{className:"set-row",onClick:function(){ toggleGrp(id); }},
-        React.createElement("span",{className:"sr-ic"},setIco(id,icon)),
-        React.createElement("span",{className:"sr-lb",style:{fontWeight:800}},title),
-        val!=null && React.createElement("span",{className:"sr-val"},val),
-        React.createElement("span",{className:"sr-chev"+(open?" open":"")},"›")),
-      React.createElement("div",{className:"collapsible"+(open?" open":"")},
-        React.createElement("div",null, React.createElement.apply(null,[React.Fragment,null].concat(kids)))
-      )
-    );
-  };
-  // Una fila suelta (sin desplegable) en la tarjeta de su grupo; el buscador la ve como a un grupo.
-  const suelta=function(k,icon,label,keywords,onClick){
-    const nq=normQ(q).trim();
-    if(nq && normQ(label+" "+(keywords||"")).indexOf(nq)<0) return null;
-    grpMatches++;
-    return React.createElement("div",{className:"set-sub"}, row(k,icon,label,null,onClick));
-  };
-  // Cabecera + UNA tarjeta con lo que quede tras el buscador; si no queda nada, ni la cabecera.
-  const seccion=function(titulo){
-    const kids=Array.prototype.slice.call(arguments,1).filter(Boolean);
-    if(!kids.length) return null;
-    return React.createElement(React.Fragment,null,
-      React.createElement("div",{className:"v4-set-sec"},titulo),
-      React.createElement.apply(null,["div",{className:"set-card"}].concat(kids)));
-  };
-  const avisoFila=mcAvisosDe()&&suelta("aviso","💬",t("av_title"),t("av_kw"),function(){ setAvisoOpen(true); });
-  return React.createElement(React.Fragment,null,
-    React.createElement("div",{className:"v4-set-profile"},
-      React.createElement("div",{className:"v4-set-av"}, avatarIniciales(profileOf(state).fullName, meEmail)),
-      React.createElement("div",{style:{minWidth:0,flex:1}},
-        React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Fuvy"),
-        React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
-        // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
-        // dos veces seguidas (captura del iPad, 4/12/2026).
-        (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
-      )
-    ),
-    /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, el ojo de los importes, que ocupa
-       el sitio del «?» (dueño, 22/12/2026): «Pregúntame» queda solo en Inicio. En una cuenta vacía no
-       hay nada que tapar y no sale, salvo que ya estuviera tapado: es la única vuelta atrás. */
-    React.createElement("div",{className:"set-search"},
-      React.createElement("label",{className:"set-search-box"},
-        React.createElement("svg",{className:"set-search-ic",viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round","aria-hidden":"true"},
-          React.createElement("circle",{cx:11,cy:11,r:6.5}),React.createElement("path",{d:"M16 16l4.5 4.5"})),
-        React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
-      (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
-    avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
-    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
-
-    /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
-       sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
-       tocaban (la ayuda con IA en «Tu cuenta» junto a cerrar sesión, el informe del mes en
-       «Avanzado»). Ahora cada grupo es UNA tarjeta y cada desplegable de siempre es una fila suya.
-       Los ids de desplegables y filas no cambian. «Borrar mi cuenta» sigue la última de la suya. */
-    seccion(t("v4_set_g_look"),
-    grp("general","🎨",t("v4_set_appear"),"idioma language tema theme color temática temporada mundial halloween navidad verano invierno pascua otoño otono primavera cyberpunk neon apariencia look",null,
-      React.createElement("div",{className:"v4-theme-row","aria-label":t("theme")},
-        THEMES.map(function(th){
-          return React.createElement("button",{key:th[0],type:"button",title:t("th_"+th[0]),"aria-label":t("th_"+th[0]),"aria-pressed":curTheme===th[0],"data-theme-id":th[0],
-            className:"v4-theme-sw"+(curTheme===th[0]?" on":""),
-            style:{background:th[2]},
-            onClick:function(){ applyTheme(th[0]); setS({theme:th[0]}); }});
-        })
-      ),
-      // Temáticas de temporada (Mundial/Halloween/Navidad…): color de acento + animación ambiental.
-      row("season","🎉",t("st_theme_season"),t("th_"+(curSeason==="none"?"none":curSeason)),function(){ toggleExp("season"); }),
-      expand==="season" && React.createElement("div",{className:"set-exp"},
-        React.createElement("div",{style:{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}},
-          SEASONS.map(function(se){
-            return React.createElement("button",{key:se[0],onClick:function(){ applySeason(se[0]); setS({season:se[0]}); },style:segBtn(curSeason===se[0])}, se[1]+" "+t("th_"+se[0]));
-          })),
-        React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.5,margin:"8px 2px 0"}}, t("st_theme_season_hint"))),
-      row("lang","🌐",t("language"),(LANGS.find(function(L){return L[0]===curLang;})||LANGS[0])[1],function(){ toggleExp("lang"); }),
-      expand==="lang" && React.createElement("div",{className:"set-exp"},
-        React.createElement("div",{style:{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}},
-          LANGS.map(function(L){
-            return React.createElement("button",{key:L[0],onClick:function(){
-              var lg=L[0];
-              var request=++langRequest.current;
-              // en/ca pueden no estar en el bundle: carga el JSON antes de cambiar CURLANG
-              // para no pintar un frame a medias en español (A/B idiomas, 4.19.103).
-              var go=function(){ if(request!==langRequest.current) return; CURLANG=lg; setS({lang:lg}); };
-              if(typeof ensureLangPack==="function") ensureLangPack(lg).then(go, go); else go();
-            },style:segBtn(curLang===L[0])}, L[1]);
-          })))
-    ),
-    grp("a11y","♿",t("v4_set_a11y"),"accesibilidad letra grande tamaño texto contraste animaciones reduce motion accessibility",t("ts_"+curTextSize),
-      // Sin subtítulos: el nombre ya lo dice (auditoría 237, P1-7), tampoco bajo el tamaño de letra; el
-      // bloque de los botones de letra se vigila en beta-sources hasta su cierre (reanclado en la 240).
-      React.createElement("div",{style:{padding:"6px 14px 4px"}},
-        React.createElement("div",{style:{fontSize:13,fontWeight:700,marginBottom:6}}, t("st_textsize")),
-        React.createElement("div",{style:{display:"flex",gap:8,flexWrap:"wrap"}},
-          [["small","ts_small"],["normal","ts_normal"],["big","ts_big"],["huge","ts_huge"]].map(function(ts){
-            return React.createElement("button",{key:ts[0],type:"button","data-ts":ts[0],"aria-pressed":curTextSize===ts[0],onClick:function(){ applyTextSize(ts[0]); setS({textSize:ts[0]}); },style:Object.assign({},segBtn(curTextSize===ts[0]),{flex:"1 1 40%"})}, t(ts[1]));
-          }))
-      ),
-      (function(){ const on=!!(state.settings&&state.settings.reduceMotion);
-        return row("redmo",on?"🐢":"🎞️",t("st_reduce_motion"),null,function(){ applyReduceMotion(!on); setS({reduceMotion:!on}); }, sw(on)); })(),
-      (function(){ const on=!!(state.settings&&state.settings.hiContrast);
-        return row("hicon",on?"🌗":"🌓",t("st_contrast"),null,function(){ applyContrast(!on); setS({hiContrast:!on}); }, sw(on)); })()
-    )),
-    seccion(t("v4_set_g_money"),
-    // Dinero: moneda de visualización (ahora SÍ convierte) + comparativa + cómo se ve el total
-    // de gastos. Presupuesto y bancos de gasto diario viven en Resumen / Cartera (2026-08-05).
-    // La moneda se ve en la cabecera solo con el grupo plegado: abierto, la fila de dentro ya la dice
-    // y salía «€ Euro» dos veces seguidas (auditoría 237, P2-11).
-    grp("money","💱",t("v4_set_money"),"moneda divisa currency euro dolar lira try conversor convertir comparar dinero plan recibos bills rebuts presupuesto nòmina nómina salario cobro ciclo payday budget",
-      (isOpen("money")||normQ(q).trim())?null:t("cur_"+curCur.toLowerCase()),
-      row("cur","💱",t("currency"),t("cur_"+curCur.toLowerCase()),function(){ toggleExp("cur"); }),
-      expand==="cur" && React.createElement("div",{className:"set-exp"},
-        React.createElement("div",{style:{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}},
-          CUR_LIST.map(function(c){
-            return React.createElement("button",{key:c,onClick:function(){
-              // Sin tipo la app se quedaba en € en silencio. Pedimos FX y aplicamos con los
-              // rates DEVUELTOS (no solo con state): el set() de refreshFx puede ir un tick
-              // detrás y applyCur(s) vería todavía el estado viejo.
-              const applyCur=function(s, rates){
-                const tbl=rates?Object.assign({},fxTableOf(s),rates):fxTableOf(s);
-                const r=c==="EUR"?1:tbl[c];
-                if(c!=="EUR"&&!(r>0)) return null;
-                const patch={settings:Object.assign({},s.settings,{currency:c})};
-                if(rates){
-                  patch.fxRates=Object.assign({},fxTableOf(s),rates);
-                  if(rates.USD>0) patch.fx=+(rates.USD.toFixed(4));
-                }
-                return Object.assign({},s,patch);
-              };
-              if(applyCur(state)){
-                set(function(s){ return applyCur(s)||s; });
-                showToast(t("cur_"+c.toLowerCase()));
-                return;
-              }
-              showToast(t("fx_waiting"));
-              Promise.resolve(refreshFx&&refreshFx()).then(function(rates){
-                set(function(s){
-                  const next=applyCur(s, rates);
-                  if(!next){ showToast(t("fx_no_rate")); return s; }
-                  showToast(t("cur_"+c.toLowerCase()));
-                  return next;
-                });
-              });
-            },style:Object.assign({},segBtn(curCur===c),{flex:"1 1 44%"})}, t("cur_"+c.toLowerCase()));
-          })),
-        React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.5,margin:"8px 2px 0"}}, t("currency_hint"))),
-      // Conversor: pantalla propia (CurConverterPanel) — ya NO es un acordeón aquí dentro.
-      // Con 16 monedas (×2 listas, origen y destino) Ajustes se hacía interminable en el móvil
-      // (feedback 2026-08-05). La fila solo abre la pantalla; el buscador vive allí.
-      row("curcmp","🔁",t("st_cur_convert"),null,function(){ setConvOpen(true); }),
-      (function(){
-        const gm=(state.settings&&state.settings.gTotalMode)||"split";
-        return React.createElement(React.Fragment,null,
-          row("gview","🧮",t("st_gview"),t(gm==="net"?"st_gview_net":"st_gview_split"),function(){ toggleExp("gview"); }),
-          expand==="gview" && React.createElement("div",{className:"set-exp"},
-            [["split","st_gview_split","st_gview_split_d"],["net","st_gview_net","st_gview_net_d"]].map(function(op){
-              return React.createElement("div",{key:op[0],style:{marginTop:8}},
-                React.createElement("button",{onClick:function(){ setS({gTotalMode:op[0]}); },style:segBtn(gm===op[0])}, (gm===op[0]?"✓ ":"")+t(op[1])),
-                React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.5,margin:"5px 2px 0"}}, t(op[2]))
-              );
-            })
-          )
-        );
-      })(),
-      // Su mes de gasto puede empezar con el cobro real, no con el día 1. La elección queda
-      // en su perfil y se puede deshacer sin tocar los movimientos (feedback pareja 28/9).
-      // Solo el interruptor: «Mi ciclo» al lado y el párrafo de debajo partían la etiqueta en tres
-      // renglones y repetían lo que ya dice el interruptor (auditoría 237, P1-4).
-      row("budgetcycle","📅",t("st_budget_cycle"),null,function(){
-        setS({budgetCycle:!(state.settings&&state.settings.budgetCycle)});
-      },sw(!!(state.settings&&state.settings.budgetCycle))),
-      // «Cambiar mis recibos» salió de Ajustes (14/10/2026: se gestionan desde Plan › Recibos › Gestionar).
-      // Solo se queda en modo sencillo, donde Plan no enseña «Gestionar» (NO-GO §5bis.2) y esta era la
-      // ÚNICA puerta. Plan/Dinero: flag pendiente + click Plan + evento (sin setTimeout; cold start idle).
-      simOn && row("bills","📋",t("v4s_change_bills"),null,function(){
-        try{ window.__mcOpenBillsPending=true; }catch(e){}
-        if(typeof onClose==="function") onClose();
-        var ptab=document.querySelector('.botnav-tab[data-tour="plan"]');
-        if(ptab) ptab.click();
-        try{ window.dispatchEvent(new CustomEvent("mc-open-bills")); }catch(e){}
-      })
-    ),
-    cloud.enabled() && (function(){
-      const links=bankLinks;
-      // Issues de la última sync también cuentan: si no, el resumen decía «3 conectados» con
-      // uno caído en Cartera (rechazo 4.12.0.18). TR desconectado (tuvo teléfono, no conectado)
-      // entra en nDead por su propio camino — no es Open Banking.
-      const issueAsp={};
-      (state.bankIssues||[]).forEach(function(is){ if(is&&is.aspsp) issueAsp[String(is.aspsp).toLowerCase()]=1; });
-      // ⚠ En el banco de pruebas NO cuentes el TR nativo del móvil (11/9). La sesión de TR vive
-      // en el aparato (plugin + mc_tr_phone), fuera de la cartera de pruebas. Con modo vacío
-      // bankLinks ya viene cortado, pero trConn seguía sumando +1 → «1 conectado» con Mis bancos
-      // vacío. En producción se sigue contando (feedback 2026-07-10).
-      const enPruebas=typeof mcSandbox==="function" && mcSandbox();
-      const nActive=(links||[]).filter(function(r){
-        if(r.status!=='active') return false;
-        return !issueAsp[String(r.aspsp_name||"").toLowerCase()];
-      }).length + (!enPruebas && trConn?1:0);
-      const nDeadDb=(links||[]).filter(function(r){ return r.status==='expired'||r.status==='error'||issueAsp[String(r.aspsp_name||"").toLowerCase()]; }).length;
-      const trDead=!enPruebas && trKnown&&trExpired;
-      const nDead=nDeadDb + (trDead?1:0);
-      // Plural de verdad y sin «⚠ … — reconéctalo»: con letra Enorme el resumen ocupaba tres
-      // renglones (filtro de diseño 19/11, textos mínimos).
-      const nC=function(n){ return n===1?t("bp_summary_n_one"):tf("bp_summary_n",{n:n}); };
-      const nX=function(n){ return n===1?t("bp_summary_exp_one"):tf("bp_summary_exp",{n:n}); };
-      let summary = links===null ? "…"
-        : nActive>0 ? (nC(nActive) + (nDead?" · "+nX(nDead):""))
-        : nDead>0 ? nX(nDead)
-        : ((links||[]).some(function(r){return r.status==='pending';}) ? t("bank_pending") : t("bp_summary_none"));
-      if(trDead && summary.indexOf("Trade Republic")<0) summary += (summary&&summary!=="…"?" · ":"") + t("bp_summary_tr_dead");
-      /* La entrada vuelve a ser la de siempre: el grupo «Bancos» con «Gestionar mis bancos» dentro
-         (petición suya del 19/11, «dejarlo como antes»). De la R2 se queda cómo entra y sale la
-         pantalla —deslizando y montada por App—, así que la fila no la abre aquí: se lo pide a App.
-         `data-bank-grp` es a quien resalta App al volver con algo hecho: la cabecera del grupo, que
-         es la que enseña el resumen y se ve también con el grupo plegado. */
-      const g=grp("banks","🏦",t("bank_section"),"banco bancos bank conectar caixabank revolut sabadell trade republic myinvestor broker open banking sincronizar",summary,
-        React.cloneElement(row("bankmanage","🏦",t("bp_manage"),null,function(){
-          try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null,origin:"settings"}})); }catch(e){}
-        }),{"data-bank-manage":""})
-      );
-      return g && React.cloneElement(g,{"data-bank-grp":""});
-    })(),
-    /* ATAJO DE IPHONE (aely-ios, 03/12). En Android el lector nativo recibe la URL de `ingest` sin
-       que nadie la vea; en la PWA no hay puente y la URL no salía en ningún sitio, así que en un
-       iPhone era imposible montar el Atajo que apunta las compras de Apple Pay (docs/ios/ATAJOS.md).
-       Misma clave y misma URL que usa Android (`mcIngestUrl`): se reutiliza la de su tabla y solo
-       si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
-    /* Y solo en iPhone/iPad: en el Chrome de Android también falta el puente y salía «Atajo de iPhone»
-       a quien no tiene iPhone (08/12, app vacía). En la app de Android no sale porque hay plugin. */
-    (ios||(!natPlugin()&&mcIsIOS())) && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
-      React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
-        const urlP=cloud.getIngestToken().then(function(enNube){
-          const tok=enNube||mcRandomToken();
-          if(!tok) throw new Error(t("st_tring_nornd"));
-          return Promise.resolve(enNube?null:cloud.setIngestToken(tok)).then(function(){ return mcIngestUrl(tok); });
-        });
-        const aviso=function(m){ showToast(m===t("hv_copied")?t("st_ios_copied"):m); };
-        const aMano=function(){ urlP.then(function(u){ copiarTexto(u,aviso); }).catch(function(e){ showToast(errTxt(e)); }); };
-        // Safari solo deja escribir en el portapapeles dentro del toque: tras esperar a la nube,
-        // `writeText` falla. Con un ClipboardItem que recibe la PROMESA el permiso se pide ya.
-        if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
-          try{
-            navigator.clipboard.write([new ClipboardItem({"text/plain":urlP.then(function(u){ return new Blob([u],{type:"text/plain"}); })})])
-              .then(function(){ showToast(t("st_ios_copied")); },aMano);
-            return;
-          }catch(e){}
-        }
-        aMano();
-      }),{"data-ios":"url"}),
-      React.createElement("div",{className:"hint",style:{padding:"0 14px 12px"}},t("st_ios_hint"))
-    ),
-    (function(){
-      const nat=natPlugin();
-      if(!nat || (!nat.setNotifPrefs && !nat.notifAccess)) return null;
-      const on=!(state.settings&&state.settings.trNotifyConfirm===false);
-      const bankSyncOn=!!(state.settings&&state.settings.bankSyncOnNotif===true);
-      const ingOn=!!(state.settings&&state.settings.trIngest);
-      const toggleIng=function(){
-        if(!ingOn){
-          try{ if(nat.ensureNotifPerm) nat.ensureNotifPerm().catch(function(){}); }catch(e){}
-          // El token ya no se guarda en `settings` (SEG-08): se reutiliza el de su tabla, o el que
-          // dejó ahí una versión anterior, y solo si no hay ninguno se crea uno.
-          const viejo=(state.settings&&state.settings.ingestToken)||"";
-          cloud.getIngestToken().then(function(enNube){
-            const tok=enNube||viejo||mcRandomToken();
-            if(!tok){ showToast(t("st_tring_nornd")); return; }
-            return Promise.resolve(enNube?null:cloud.setIngestToken(tok)).then(function(){
-              try{ if(nat.setIngestUrl) return nat.setIngestUrl({url:mcIngestUrl(tok)}); }catch(e){}
-            }).then(function(){
-              set(function(s){ const st=Object.assign({},s.settings,{trIngest:true}); delete st.ingestToken; return Object.assign({},s,{settings:st}); });
-              showToast(t("st_tring_on"));
-            });
-          }).catch(function(e){ showToast(errTxt(e)); });
-        } else {
-          try{ if(nat.setIngestUrl) nat.setIngestUrl({url:""}).catch(function(){}); }catch(e){}
-          cloud.clearIngestToken();
-          setS({trIngest:false}); showToast(t("st_tring_off"));
-        }
-      };
-      /* NOTIFICACIONES, rehecha el 16/11 («hiper cutre», suyo): eran cuatro interruptores iguales con
-         un párrafo debajo de cada uno y el permiso, que es lo que decide si algo funciona, en una caja
-         roja FUERA del grupo, entre secciones. Ahora el permiso es la primera fila y se ve sin abrir
-         (valor del grupo); debajo, lo que se lee y lo que te avisa, una línea por fila como mucho.
-         Mismas claves de ajustes y mismas llamadas nativas que antes. */
-      const permiso=notifOk==null?null:React.createElement("span",{className:"nt-st"+(notifOk?" ok":" ko")},t(notifOk?"nt_on":"nt_off"));
-      const abrirAcceso=function(){ pedirAccesoNotis(nat); };   // aviso + «Aceptar» antes de Android (col.1 #8)
-      // Logos de los bancos que se sincronizan al llegar su aviso: los conectados por Open Banking.
-      const bancos=[];
-      (bankLinks||[]).forEach(function(l){
-        const e=typeof entFromAspsp==="function"?entFromAspsp(l&&l.aspsp_name):null;
-        if(e && bancos.indexOf(e)<0) bancos.push(e);
-      });
-      const logos=function(ents){
-        return React.createElement("span",{className:"nt-logos"}, ents.slice(0,4).map(function(e){ return React.createElement(Mono,{key:e,ent:e,size:16}); }));
-      };
-      // Fila con una línea de apoyo bajo el título (sin párrafos: una línea útil o nada).
-      const fila=function(k,icon,label,sub,onClick,right){
-        return React.createElement("button",{key:k,type:"button",className:"set-row nt-row","data-nt":k,onClick:onClick},
-          React.createElement("span",{className:"sr-ic"},setIco(k,icon)),
-          React.createElement("span",{className:"sr-tx"},
-            React.createElement("span",{className:"sr-lb"},label),
-            sub && React.createElement("span",{className:"sr-sub"},sub)),
-          right);
-      };
-      return grp("notifs","🔔",t("st_notifs"),"notificaciones notifications permiso acceso apunte automatico gastos trade republic google wallet avisos banco sync caixabank sabadell",permiso,
-        nat.notifAccess && fila("access","📲",t("nt_access"),null,abrirAcceso,
-          // El estado ya lo dice la cabecera del grupo; aquí, sin permiso, lo que toca: activarlo.
-          React.createElement(React.Fragment,null,
-            notifOk===false?React.createElement("span",{className:"nt-fix"},t("nt_fix")):permiso,
-            React.createElement("span",{className:"sr-chev"},"›"))),
-        notifOk===false && row("narestr","❔",t("nt_restricted_q"),null,function(){ toggleExp("narestr"); }),
-        notifOk===false && expand==="narestr" && React.createElement("div",{className:"set-exp hint"}, t("na_restricted")),
-        React.createElement("div",{className:"sc-title"},t("nt_sec_read")),
-        fila("tring",React.createElement(Mono,{ent:"trade_republic",size:24}),t("st_tring"),t("st_tring_hint"),toggleIng,sw(ingOn)),
-        nat.setNotifPrefs && fila("banksync","🏦",t("st_banksync_notif"),
-          React.createElement(React.Fragment,null,bancos.length?logos(bancos):null,t("st_banksync_notif_hint")),function(){ setS({bankSyncOnNotif:!bankSyncOn}); },sw(bankSyncOn)),
-        nat.setNotifPrefs && React.createElement("div",{className:"sc-title"},t("nt_sec_tell")),
-        nat.setNotifPrefs && fila("trnotif","🔔",t("st_trnotif"),t("st_trnotif_hint"),function(){ setS({trNotifyConfirm:!on}); },sw(on))
-      );
-    })(),
-    !ios &&
-    natPlugin() && grp("widget","💳",t("st_widget_bank"),"widget banco bank cuenta tarjeta puedes gastar",null,
-      React.createElement("select",{className:"af-in","aria-label":t("st_widget_bank"),value:widgetBankAccounts(state).some(function(a){ return a.ent===(state.settings||{}).widgetBank; })?(state.settings||{}).widgetBank:"",onChange:function(e){ setS({widgetBank:e.target.value}); }},
-        [""].concat(Array.from(new Set(widgetBankAccounts(state).map(function(a){ return a.ent; })))).map(function(e){ return React.createElement("option",{key:e,value:e},e?entOf(e).label:t("st_widget_auto")); })
-      ),
-      React.createElement("div",{className:"hint",style:{padding:12}},t("st_widget_bank_hint"))
-    ),
-    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tour empezar fácil easy start",null,
-      row("simple","🍃",t("st_simple_lbl"),null,function(){
-        const sim=!simOn;
-        setS({simpleMode:sim});
-      }, sw(simOn)),
-      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
-      onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
-    )),
-    // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
-    //  la app, no un ajuste. Ahora se abre desde Cartera → «Hogar y gastos compartidos».)
-    seccion(t("v4_set_g_data"),
-    /* IMPORTACIONES, todas juntas (2026-08-04). Desde tanda 4 el histórico vive SOLO aquí: se
-       quitó el botón duplicado de «Mis bancos» (plan puertas + K). */
-    grp("import","📥",t("st_imports"),"importar import excel hoja csv gastos historico banco extracto",null,
-      row("imphoja","📗",t("ih_title"),null,function(){ setHojaOpen(true); }),
-      row("imphist","🏦",t("bp_hist_btn"),null,function(){ setHistOpen(true); })
-    ),
-    /* COPIA DE SEGURIDAD: solo la automática. El exportar/importar JSON a mano se retiró
-       (2026-08-04, petición suya: «quítame lo de importar y exportar datos dado que ya hay el
-       automático») — la copia diaria se guarda sola en la nube y se restaura desde aquí, así que el
-       fichero manual era una vía paralela que además podía sobrescribir el estado entero de golpe. */
-    cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
-      row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
-    ),
-    grp("userdata","📤",t(ios?"ios_export":"st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
-      row("exportdata","📤",t(ios?"ios_export":"st_export_data_row"),null,function(){
-        askConfirm({title:t(ios?"ios_export":"st_export_data"),sub:t(ios?"st_export_data_hint":"st_export_data_confirm"),ok:t(ios?"rp_share":"st_export_data_ok"),cancel:t("au_close")})
-          .then(function(ok){
-            if(!ok) return;
-            try{
-              const pack=mcBuildUserExport();
-              const data=JSON.stringify(pack,null,2);
-              const fname="aely-datos-"+new Date().toISOString().slice(0,10)+".json";
-              mcDownloadJsonFile(data,fname,showToast);
-              try{ cloud.enabled()&&cloud.logUso("export_backup"); }catch(e){}
-            }catch(e){ showToast(errTxt(e)); }
-          });
-      }),
-      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
-    ),
-      // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
-    grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
-      row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
-      row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
-    ),
-    !ios &&
-    natPlugin() && grp("updates","⬇️",t("st_updates"),"actualizar update version apk buscar widget",
-      apkVer ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer}) : tf("st_ver_web",{v:CONFIG.APP_VERSION}),
-      row("upd","⬇️",t("st_update"),
-        apkVer ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer}) : ("v"+CONFIG.APP_VERSION),
-        checkUpdates),
-      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_widget_hint"))
-    )),
-    newsOpen && React.createElement(WhatsNew,{onClose:function(){ setNewsOpen(false); },showToast:showToast,set:set,state:state}),
-    fbOpen && ReactDOM.createPortal(React.createElement(FeedbackPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setFbOpen(false); }}), document.body),
-    seccion(t("v4_set_g_account"),
-    // Sin sesión esta sección no enseñaba nada y Ajustes no tenía por dónde entrar: el login solo
-    // se abría desde la bienvenida, y quien la pasó sin cuenta se quedaba atrapado (iPad, 08/12:
-    // «en ajustes no hay manera de conectar lo de las cuentas»). App abre AuthPanel encima.
-    cloud.enabled() && !uid && suelta("signin","🔑",t("au_signin"),"entrar iniciar sesion login sign in cuenta correo email",function(){
-      try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
-    }),
-    cloud.enabled() && uid && suelta("datosshare","👥",t("cd_title"),"compartir cartera share wallet compartida pareja padres invitar codigo unirse",function(){ setCdOpen(true); }),
-    cloud.enabled() && uid && grp("account","👤",t("st_account"),"cuenta privacidad borrar delete privacy huella biometria fingerprint cerrar sesion logout salir",null,
-      meEmail && React.createElement("div",{style:{padding:"0 16px 10px",fontSize:12.5,color:"var(--muted)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}, meEmail),
-      // Huella y cerrar sesión volvieron aquí (2026-07-18): con el rediseño solo existían
-      // dentro del AuthPanel, al que ya no se llegaba estando logueado.
-      bio.supported()
-        ? row("biolock","◎",bioOn?t(ios?"ios_au_bio_off":"au_bio_off"):t(ios?"ios_au_bio_on":"au_bio_on"),null,toggleBio, sw(bioOn))
-        : React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}}, t("au_nobio")),
-      row("helpai","✨",t("help_remote_setting"),null,function(){
-        var enabled=!!(state.settings&&state.settings.helpAiOk);
-        if(enabled){ setS({helpAiOk:false,helpAiAsked:true}); return; }
-        askConfirm({title:t("help_consent_title"),sub:t("help_consent_body"),ok:t("help_consent_yes"),cancel:t("help_consent_no")})
-          .then(function(ok){ setS({helpAiOk:!!ok,helpAiAsked:true}); });
-      },sw(!!(state.settings&&state.settings.helpAiOk))),
-      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},t("help_remote_setting_hint")),
-      // Oponerse a la telemetría sin escribir a nadie (#826 fila 19): apagarla no pregunta nada,
-      // porque quitar un envío nunca puede salir mal.
-      row("telemetria","📈",t("st_telemetry"),null,function(){
-        const on=!telOn;
-        try{ if(on) localStorage.removeItem("aely_telemetria_off"); else localStorage.setItem("aely_telemetria_off","1"); }catch(e){}
-        setTelOn(on);
-      },sw(telOn)),
-      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},t("st_telemetry_hint")),
-      row("priv","🛡️",t("st_privacy"),null,function(){ setPrivOpen(true); }),
-      row("signout","🚪",t("au_signout"),null,doSignOut),
-      row("delacc","🗑️",t("st_delete_acc"),null,function(){
-        askConfirm({ title:t("st_delete_acc"), sub:t("st_delete_acc_sub"), ok:t("st_delete_acc_ok"), danger:true })
-          .then(function(ok){
-            if(!ok) return;
-            askText({ title:t("st_delete_acc_pwd"), sub:t("st_delete_acc_pwd_sub"), ph:"••••••••", ok:t("st_delete_acc_ok"), secret:true })
-              .then(function(pwd){
-                if(pwd==null) return;
-                const borrada=uid;
-                cloud.deleteAccount(String(pwd)).then(function(){
-                  mcOlvidaCuenta(borrada);
-                  showToast(t("st_delete_acc_done"));
-                  onClose();
-                }).catch(function(e){ showToast(e&&e.message==="titular_con_miembros"?t("st_delete_acc_members"):errTxt(e)); });
-              });
-          });
-      })
-    )),
-    // Admin al FINAL (fuera del flujo diario). Sentry de prueba quitado: no aporta en móvil.
-    // Sin traducir a propósito: es la consola privada del dueño, como «Actividad».
-    isAdmin && React.createElement(React.Fragment,null,
-      React.createElement("div",{className:"v4-set-sec"}, "Dev"),
-      React.createElement("div",{className:"set-card",style:{borderColor:"var(--blue)"}},
-        React.createElement("div",{className:"sc-title"},"👁 Actividad"),
-        row("act","📡","Quién usa la app y sus errores",events?String(events.length):null,function(){ setActOpen(true); if(events===null) loadEvents(); })
-      ),
-      /* ── ENTORNO DE PRUEBAS (petición 2026-07-24) ──────────────────────────────────────────
-         Dos cosas distintas, a propósito:
-           · Canal beta  → QUÉ versión recibe ESTE móvil. En beta te llegan las versiones antes de
-             publicarlas en Pages, así puedes probarlas antes de que le lleguen a tu padre y a tu
-             pareja (ellos siguen en estable, que sale de `main` y no se toca).
-           · Banco de pruebas → CON QUÉ DATOS trabajas. Copia de tu cartera en otra clave local y
-             cero escrituras en la nube: rompe lo que quieras, no sale de este móvil.
-         Solo lo ve el dueño (profiles.is_admin), que es lo que pedía: «solamente para mí». */
-      React.createElement("div",{className:"set-card",style:{borderColor:"var(--blue)"}},
-        React.createElement("div",{className:"sc-title"},"🧪 Pruebas"),
-        (function(){
-          const canal=typeof mcOtaApagado!=="function"||!mcOtaApagado();
-          const beta=canal && (typeof mcChannel==="function") && mcChannel()==="beta";
-          return React.createElement(React.Fragment,null,
-            canal && row("chan", beta?"🚧":"📦", beta?"Canal: BETA (pruebas)":"Canal: estable", null, function(){
-              askConfirm({
-                title: beta?"¿Volver al canal estable?":"¿Pasar este móvil al canal beta?",
-                sub: beta
-                  ? "Dejarás de recibir las versiones de prueba. La próxima actualización será la publicada para todos."
-                  : "Solo ESTE móvil recibirá las versiones de prueba (bundle.zip / apk.json de la release «beta»). Tu padre y tu pareja se quedan en la estable. Si aún no hay ninguna beta publicada, se sigue actualizando con la estable.",
-                ok: beta?"Volver a estable":"Activar beta",
-              }).then(function(yes){
-                if(!yes) return;
-                mcSetChannel(beta?"stable":"beta");
-                showToast(beta?"📦 Canal estable":"🚧 Canal beta activado");
-                setS({});   // repinta Ajustes para que la fila refleje el canal nuevo
-                // Y se instala YA lo que toque en el canal nuevo, arriba o abajo: apagar la beta
-                // tiene que devolver el móvil a lo que usa el resto (feedback 2026-07-26).
-                if(window._mcApplyChannelBundle) window._mcApplyChannelBundle({showToast:showToast});
-              });
-            }, sw(beta)),
-            canal && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
-              // El canal SOLO manda en la app Android: en el navegador la versión la sirve Pages
-              // (= main = producción) y el OTA de Capgo ni existe. Decirlo aquí evita quedarse
-              // esperando una beta que no puede llegar (confusión real del 2026-07-24).
-              (typeof _mcNative!=="undefined" && !_mcNative)
-                ? "⚠ Estás en el navegador: aquí el canal no hace nada, la beta solo llega a la app Android."
-                : (beta?"Este móvil recibe las versiones antes que nadie.":"Este móvil recibe lo mismo que el resto de la familia.")),
-            // «Code review» pero probando la app: la checklist sale de las notas de esta versión.
-            // Solo tiene sentido estando en beta — en estable no hay nada que aprobar.
-            beta && (function(){
-              const missing=window._mcProdDeliveryChecked===false;
-              const pack=missing?{tandas:[],items:[]}:betaChecklist(CONFIG.APP_VERSION, prodVer, window._mcProdApk);
-              const c=betaMarksCount(pack);
-              // Con la versión ya subida a producción la fila deja de cantar «3/8» — ese contador
-              // se leía como trabajo pendiente cada vez que abría Ajustes, y no lo era (2026-07-28).
-              if(!missing&&!pack.tandas.length) return null;
-              return row("betarev","🔍","Revisar esta beta", missing?"—":c.tot?(c.n+"/"+c.tot):null, function(){ betaMarcarAbierto(); setBetaOpen(true); });
-            })(),
-            (function(){
-              // La bandera CRUDA: Ajustes pinta el estado que tendrá la PRÓXIMA sesión, que es lo
-              // que el interruptor cambia. El resto de la app usa mcSandbox() (fijado al arrancar).
-              const sandbox=(typeof mcSandboxFlag==="function") && mcSandboxFlag();
-              return React.createElement(React.Fragment,null,
-                row("sbx", sandbox?"🧪":"🏦", sandbox?"Banco de pruebas: DENTRO":"Banco de pruebas", null, function(){
-                  if(sandbox){
-                    askConfirm({ title:"¿Salir del banco de pruebas?", sub:"Vuelves a tu cartera real. La de pruebas se queda guardada por si quieres seguir otro día.", ok:"Salir a mi cartera real", terminal:true })
-                      .then(function(yes){ if(!yes) return; mcExitSandbox(); mcSandboxReload(); });
-                  }else{
-                    askConfirm({ title:"¿Entrar al banco de pruebas?", sub:"Se copia tu cartera actual a un espacio aparte. Dentro NO se escribe nada en la nube: puedes trastear a gusto y tu cartera real (y la de tu padre y tu pareja) no se entera.", ok:"Entrar a probar", terminal:true })
-                      .then(function(yes){ if(!yes) return; mcEnterSandbox(state); mcSandboxReload(); });
-                  }
-                }, sw(sandbox)),
-                // MODO INICIAL: la app como recien instalada, dentro del banco de pruebas. Sin esto
-                // no habia manera de mirar las pantallas vacias sin vaciarse la cartera de verdad.
-                !sandbox && row("sbx0","🌱","Probar con la app vacía",null,function(){
-                  askConfirm({ title:"¿Ver la app como recién instalada?", sub:"Entras al banco de pruebas con una cartera VACÍA y el onboarding de la primera vez. Tu cartera real no se toca y sigue esperándote al salir.", ok:"Entrar vacío", terminal:true })
-                    .then(function(yes){ if(!yes) return; mcSeedSandboxVacio(); mcEnterSandbox(); mcRecargarSinVolcar(); });
-                }),
-                sandbox && row("sbx0d","🌱","Vaciar la cartera de pruebas",null,function(){
-                  askConfirm({ title:"¿Dejarla como recién instalada?", sub:"La cartera de pruebas se queda vacía y vuelve el onboarding. Tu cartera real no se toca.", ok:"Vaciar", danger:true, terminal:true })
-                    .then(function(yes){ if(!yes) return; mcSeedSandboxVacio(); mcRecargarSinVolcar(); });
-                }),
-                sandbox && row("sbxr","♻️","Volver a copiar mi cartera real",null,function(){
-                  askConfirm({ title:"¿Empezar las pruebas de cero?", sub:"Se tira la cartera de pruebas actual y se copia otra vez la real. Tu cartera real no se toca.", ok:"Copiar de nuevo", danger:true, terminal:true })
-                    .then(function(yes){ if(!yes) return; mcExitSandbox(); mcResetSandbox(); mcRecargarSinVolcar(); });
-                }),
-                React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
-                  sandbox?"Estás en datos de prueba. Nada de lo que hagas aquí sale de este móvil.":"Copia tu cartera a un espacio aparte para probar sin miedo.")
-              );
-            })()
-          );
-        })()
-      )
-    ),
-    !ios && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
-    hojaOpen && ReactDOM.createPortal(React.createElement(SheetImport,{state:state,set:set,showToast:showToast,goGastos:goGastos,onClose:function(){ setHojaOpen(false); }}), document.body),
-    // Allow-list = bancos OB conectados (misma regla que antes desde Mis bancos).
-    // La pantalla va aparte (src/lazy/import-banco.js, recorte-312): la puerta la pide al abrirla.
-    histOpen && ReactDOM.createPortal(React.createElement(PuertaTrozo,{src:"import-banco.js",comp:"BankHistoryImport",p:{
-      state:state,set:set,showToast:showToast,onClose:function(){ setHistOpen(false); },
-      bankLinks:bankLinks,goGastos:goGastos,
-      linkEnts:(function(){
-        const ents=[];
-        (bankLinks||[]).forEach(function(l){
-          if(!l) return;
-          const e=entFromAspsp(l.aspsp_name||l.aspsp); if(e&&ents.indexOf(e)<0) ents.push(e);
-        });
-        return ents.length?ents:null;
-      })()
-    }}), document.body),
-    autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
-    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{showToast:showToast,events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
-    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{showToast:showToast,onClose:function(){ setPrivOpen(false); }}), document.body),
-    cdOpen && React.createElement(CompartirDatosSheet,{uid:uid,state:state,showToast:showToast,onClose:function(){ setCdOpen(false); }}),
-    convOpen && ReactDOM.createPortal(React.createElement(CurConverterPanel,{state:state,refreshFx:refreshFx,onClose:function(){ setConvOpen(false); }}), document.body),
-
-    (function(){ const nq=normQ(q).trim(); return (nq&&grpMatches===0)?React.createElement("div",{className:"hint",style:{marginTop:14,textAlign:"center"}},t("st_search_none")):null; })(),
-    // El canal y las DOS versiones (OTA + APK) se cantan en el pie: si el icono no cambia,
-    // aquí se ve al momento si sigues en una APK vieja aunque la web ya esté al día (2026-07-26).
-    React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
-      "Fuvy · "+(apkVer
-        ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
-        : ("v"+CONFIG.APP_VERSION))+((!ios&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
-  );
-
+    if(!listo||!_ajustesPend.length) return;
+    const pend=_ajustesPend.splice(0);
+    pend.forEach(function(x){ window.dispatchEvent(new CustomEvent(x[0],{detail:x[1]})); });
+  },[listo]);
+  if(listo) return React.createElement(window.SettingsHoja,props);
+  if(!e) return null;
+  const i=e==="medias"?0:e==="tarda"?6:4;
+  return React.createElement("div",{className:"empty",role:"status","data-testid":"ajustes-falta"},
+    React.createElement("div",{className:"ttl"},mediasTxt(i)),
+    i<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(i+1)),
+    i<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2)));
 }
 
 /* ============================================================
@@ -45575,7 +45137,7 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
   const [day,setDay]=React.useState(item.day?String(item.day):"");
   const [when,setWhen]=React.useState(item.when||"");
   const [account,setAccount]=React.useState(review?item.account||row.bank||banks[0]||"sabadell":row.bank||banks[0]||"sabadell");
-  const [amort,setAmort]=React.useState(item.amort!=null?String(item.amort):"");
+  const [amort,setAmort]=React.useState(item.amort!=null?ahorroEditable(+item.amort):"");
   const hasSched=hasSchedule(item);
   // La fila del hub es una foto: la pausa se lee del recibo vivo para que «Reanudar» se vaya al tocarlo.
   const vivo=row.kind==="fixed"?(state.fixed||[]).find(function(e){ return e.id===row.id; }):null;
@@ -45694,10 +45256,11 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
         React.createElement("div",{className:"v4-ficha-k"}, gbTxt("gb_step_account")),
         bankListButtons(banks, account, function(b){ setAccount(b); const p=row.kind==="flow"?(item.kind==="income"?{to:b}:{from:b}):{account:b}; saveMeta(p); })),
       row.kind==="debt"&&simple && React.createElement("input",{className:"v4-bills-search",style:{marginTop:8},value:amort,placeholder:t("fj_amort"),
-        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=parseFloat(String(amort).replace(",",".")); if(!isFinite(n)) return;
+        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=importeLeido(amort); if(n==null) return;
           // Tocar el campo sin cambiar nada no escribe (rev. 237 R1): lo guardado se queda tal cual.
           if(item.amort!=null&&Math.round(item.amort*100)===Math.round(n*100)) return;
-          const c=Math.round(n*100)/100; setAmort(String(c)); saveMeta({amort:c}); }}),
+          setAmort(ahorroEditable(n)); saveMeta({amort:n}); }}),
+      row.kind==="debt"&&simple && importeMalEscrito(amort) && React.createElement("div",{role:"alert",className:"hint"},t("g_invalid")),
       review&&["cat","category"].filter(function(k){return review.fields.indexOf(k)>=0;}).map(function(k){return React.createElement("label",{key:k},t("plan_conflict_category"),React.createElement("input",{className:"v4-bills-search",value:reviewPatch[k]==null?"":String(reviewPatch[k]),onChange:function(e){saveMeta({[k]:e.target.value});}}));}),
       (reviewError||reviewCommit.error)&&React.createElement("div",{role:"alert",className:"hint"},t(reviewError||reviewCommit.error)),
       review&&React.createElement("button",{type:"button",className:"btn btn-primary btn-block",disabled:reviewCommit.pending,onClick:saveReview},t("db_savechanges")),
@@ -45738,9 +45301,8 @@ function rp4Cent(n){ return Math.round((Number(n)||0)*100); }
    preguntar o no quiere tocarla: el recibo se guarda igual y la deuda se queda como estaba.
    En euros como el campo, no con eur(), que pasa a la moneda de visualización (revisión d139d). */
 function descuentoBajaPregunta(q){
-  return askText({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
-    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(raw){
-    const baja=raw==null?0:parseNumPadRaw(raw);
+  return askImporte({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
+    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(baja){
     return baja>0?{id:q.id,paga:q.paga,baja:baja}:null;
   });
 }
@@ -45765,8 +45327,7 @@ function conDescuentoFijado(fixes,s){ return (fixes||[]).reduce(function(o,f){ r
 function descuentoAjustarGuardado(state,set,d){
   const q=descuentoDescuadreGuardado(state,d);
   if(!q) return;
-  askText({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(raw){
-    const paga=raw==null?0:parseNumPadRaw(raw);
+  askImporte({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(paga){
     if(!(paga>0)) return;
     descuentoBajaPregunta({id:q.id,name:q.name,paga:paga,baja:Math.round((paga+q.descuento)*100)/100}).then(function(f){
       if(f) set(function(s){ return conDescuentoFijado([f],s); });
@@ -48880,6 +48441,9 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      /* Los «no es este» también: `reciboNoUnion` pone delante lo de cada móvil, y uno que dice sí y otro que no a la
+         nómina adelantada se reescribían la misma lista sin parar (26/12/2026). */
+      if(value.reciboNo) value.reciboNo=value.reciboNo.slice().sort();
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -49649,6 +49213,8 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
+        // Solo las retenciones que acaba de soltar el banco: los demás borrados tienen su propio reintento.
+        borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
         // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
@@ -49656,7 +49222,7 @@ function App(){
       };
       obAckPend.current=pend;
       set(function(prev){
-        const txs=flattenBankTx(links, prev.bankTx);
+        const txs=flattenBankTx(links, prev.bankTx, prev);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
@@ -49704,8 +49270,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
-        const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map()};
+        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at, pend.altas);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
@@ -51516,7 +51083,7 @@ function App(){
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
     const fijosVar=state.fixed.reduce((a,e)=>a+fixedMonthlyOf(e),0);
-    const cuotas=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d,curYear,curMonth):0),0);
+    const cuotas=state.debts.reduce((a,d)=>a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0),0);
     const fijosMensual=fijosVar+cuotas;
     const ahorroMensual=state.aportaciones.reduce((a,x)=>a+x.amount,0);
     // --- MOTOR DINÁMICO: cargos de fijos que tocan ESTE mes, por banco ---
@@ -51561,7 +51128,7 @@ function App(){
     // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
     // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
     state.debts.forEach(d=>{
-      if(!debtActive(d)) return;
+      if(!debtCuentaEnMes(d,curYear,curMonth)) return;
       const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
       if(cp.paid) acc(cp.pagado+bl,b,true);
       else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
@@ -51997,7 +51564,7 @@ function App(){
         charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm)||!(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
@@ -52077,7 +51644,7 @@ function App(){
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d) || !(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm,state)-today!==1) return;
@@ -52107,7 +51674,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
+        if(!debtCuentaEnMes(d,ny,nm)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;
