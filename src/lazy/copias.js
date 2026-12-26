@@ -20,7 +20,8 @@ function CopiasHoja({state, showToast, uid, onClose}){
       if(!mounted.current) return;
       const check=validateBackupSnapshot(data);
       if(!check.ok){ showToast("✕ "+tf("bk_invalid_reason",{reason:t("bk_invalid_"+check.reason)})); return; }
-      setPreview({day:day,data:data});
+      // La copia guarda la nube tal cual: sin unir lo `apartado` enseñaría el dinero viejo de una meta (26/12/2026).
+      setPreview({day:day,data:goalNubeLee(data).data});
     }).catch(function(e){ if(mounted.current) showToast(errTxt(e)); })
       .finally(function(){ if(mounted.current) setBusy(""); });
   };
