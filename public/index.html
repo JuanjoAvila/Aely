@@ -33390,6 +33390,7 @@ function budgetRowSigned(e, state, period, delSet){
        tampoco suma aquí: si sumara, la cabecera de Gastos y los días saldrían «+496 € a tu favor» con
        un margen que lo aparta (fallo 01/12/2026, 600 € de TR). UNA regla para el margen y la cifra. */
     if(esIngresoGrandeDeCiclo(e,state,period.cycle.inc)) return 0;
+    if(deshaceCargoQueNoCuenta(e,state)) return 0;
     return e.amount;
   }
   // El gasto conserva la selección de bancos diarios; el mes natural y el widget no cambian.
@@ -33441,7 +33442,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
   // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
   // y los grandes genéricos, que no devuelven margen).
-  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc);
+  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
 }
@@ -33498,6 +33499,9 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, rel
     if(period.cycle && e!==period.cycle.inc && esNominaDelCiclo(e,period.cycle) && !expenseIsTombstoned(e,delSet)){ grandes.push(keyOfExpense(e)); return; }
     if(period.cycle && e.amount<0 && e!==period.cycle.inc && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
       && !traspasoPropioDerivado(e,state) && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ grandes.push(keyOfExpense(e)); return; }
+    // La devolución de un cargo que no cuenta: el servidor no ve la pareja, así que viaja como los traspasos.
+    if(period.cycle && e.amount<0 && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
+      && !traspasoPropioDerivado(e,state) && deshaceCargoQueNoCuenta(e,state)){ traspasos.push(keyOfExpense(e)); return; }
     const v=budgetRowSigned(e, state, period, delSet);
     if(v>0) spent+=v;
     else if(v<0){
@@ -33602,6 +33606,44 @@ function esDevolucionDeCompra(e,state){
   const c=e.category;
   if(c&&c!=="ingreso"&&c!=="bizum"&&c!=="otros"&&!CAT_NEUTRAS[c]&&!CAT_HOGAR_IN[c]&&CAT[c]) return true;
   return DEVOLUCION_CONCEPTO_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].filter(Boolean).join(" ")));
+}
+/* LA COMISIÓN QUE EL BANCO DEVUELVE NO DA MARGEN SI SU COBRO NO CONTÓ (fallo real, 26/12/2026). El banco de los recibos cobró
+   una comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de cualquier
+   banco, y «Te quedan» enseñaba un dinero que no había. SOLO comisiones: los dos textos tienen que decirlo, la entrada que
+   devuelve, y su cargo estar (mismo banco, mismo importe, antes, sin contar). Se probó a casar cualquier devolución por sus
+   palabras y se llevaba por delante dinero de verdad: Hacienda, la tienda, el reembolso del seguro médico. Un recibo
+   devuelto se queda como estaba. Cada cargo explica una sola devolución. */
+const DEVUELVE_CARGO_RE=/\b(bonific|devoluc|retroces|anulac|extorno)[a-z]*\b/;
+function deshaceCargoQueNoCuenta(e,state){
+  const texto=function(x){ return recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" ")); };
+  const comis=/\bcomis(ion|iones)?\b/, movido=/\b(transferencias?|transfer|traspasos?|bizum|recargas?|cajeros?|reintegros?|retirada|efectivo|ahorros?|inversion|fondos?)\b/;
+  const dice=function(x){ const q=texto(x); return x.category!=="bizum"&&comis.test(q)&&!movido.test(q)&&DEVUELVE_CARGO_RE.test(q); };
+  // Lo que puede decir la comisión de un banco. Otra palabra que el cargo no lleve (ventas, referidos, inmobiliaria) es otra comisión.
+  const deBanco=/^(intereses|mant|mantenimiento|admin|administracion|cta|cuenta|tarjetas?|descubierto|custodia|mensual|trimestral|semestral|anual|banco|cargos?|cobros?|abonos?|del|los|las|por|con|una|para|ref)$/;
+  const palabras=function(q){ return q.split(/[^a-z0-9]+/).filter(function(w){ return w.length>2&&!/\d/.test(w); }); };
+  const suyo=function(v,x){
+    const b=texto(x), pb=palabras(b);
+    return !CAT_NEUTRAS[x.category]&&comis.test(b)&&!movido.test(b)&&palabras(texto(v)).every(function(w){
+      return comis.test(w)||deBanco.test(w)||DEVUELVE_CARGO_RE.test(w)||pb.indexOf(w)>=0;
+    });
+  };
+  const cuenta=function(x){ return expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state); };
+  if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
+  const banco=expenseBankOf(e), importe=Math.round(-e.amount*100), del=expenseDeletedSet(state);
+  const mismos=(state.expenses||[]).filter(function(x){
+    return !!x&&Math.abs(Math.round(x.amount*100))===importe&&!x.possibleDup&&expenseBankOf(x)===banco&&!expenseIsTombstoned(x,del);
+  }).sort(function(a,b){ return dateMs(a.date)-dateMs(b.date)||(String(a.id)<String(b.id)?-1:1); });
+  const cargos=mismos.filter(function(x){ return x.amount>0; });
+  const vueltas=mismos.filter(function(x){ return x.amount<0&&dice(x); });
+  for(let i=0;i<vueltas.length;i++){
+    const v=vueltas[i], dia=diaMadrid(v.date), desde=dateMs(v.date)-(RECIBO_DEVUELTO_DIAS+1)*864e5;
+    const antes=cargos.filter(function(x){ return diaMadrid(x.date)<=dia&&dateMs(x.date)>=desde; });
+    // Con una compra que sí contó y es igual, puede ser la suya: se deja como estaba.
+    const x=antes.some(cuenta)?null:antes.filter(function(x){ return suyo(v,x); }).pop();
+    if(x) cargos.splice(cargos.indexOf(x),1);
+    if(v===e) return !!x;
+  }
+  return false;
 }
 function dashboardBudgetStats(state){
   return monthBudgetStats(state,null,null,"mes");
@@ -41838,7 +41880,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f85c2e2764cb54a79cfe8737ff8995ba925debc34d199e96a181e9de18924806";
+var _rnSha="5685357de23f6aa90ac7960a8f495c74617c2cb112caddaec6f7edc4616dbf1f";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

@@ -6509,31 +6509,25 @@ function esDevolucionDeCompra(e,state){
   if(c&&c!=="ingreso"&&c!=="bizum"&&c!=="otros"&&!CAT_NEUTRAS[c]&&!CAT_HOGAR_IN[c]&&CAT[c]) return true;
   return DEVOLUCION_CONCEPTO_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].filter(Boolean).join(" ")));
 }
-/* LA DEVOLUCIÓN DE UN CARGO QUE NO CUENTA TAMPOCO CUENTA (fallo real, 26/12/2026). El banco de los recibos cobró una
-   comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de
-   cualquier banco, y «Te quedan» enseñaba un dinero que no había. Hace falta que la entrada DIGA que devuelve algo y
-   que su cargo esté (mismo banco, mismo importe y antes) y que no quepa otra lectura: ante la duda, como estaba.
-   Una palabra en común no basta: «Madrid», «online» o el nombre del titular salen en apuntes que no tienen que ver.
-   Una transferencia, un traspaso o el cajero tampoco son un cargo del banco. Un Bizum o un ingreso de verdad en otro
-   banco sigue dando margen (decisión del dueño, 28/9). Cada cargo explica una sola devolución. */
-const DEVUELVE_CARGO_RE=/\b(devolucion|devoluciones|devuelt[oa]|reembolso|retroces[a-z]*|anulacion|extorno|bonific[a-z]*|refund|reversal|chargeback)\b/;
+/* LA COMISIÓN QUE EL BANCO DEVUELVE NO DA MARGEN SI SU COBRO NO CONTÓ (fallo real, 26/12/2026). El banco de los recibos cobró
+   una comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de cualquier
+   banco, y «Te quedan» enseñaba un dinero que no había. SOLO comisiones: los dos textos tienen que decirlo, la entrada que
+   devuelve, y su cargo estar (mismo banco, mismo importe, antes, sin contar). Se probó a casar cualquier devolución por sus
+   palabras y se llevaba por delante dinero de verdad: Hacienda, la tienda, el reembolso del seguro médico. Un recibo
+   devuelto se queda como estaba. Cada cargo explica una sola devolución. */
+const DEVUELVE_CARGO_RE=/\b(bonific|devoluc|retroces|anulac|extorno)[a-z]*\b/;
 function deshaceCargoQueNoCuenta(e,state){
   const texto=function(x){ return recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" ")); };
-  const comis=/\bcomision(es)?\b/, movido=/\b(transferencias?|transfer|traspasos?|bizum|recargas?|cajeros?|reintegros?|retirada|efectivo|ahorros?|inversion|fondos?)\b/;
-  const dice=function(x){ const q=texto(x); return x.category!=="bizum"&&!movido.test(q)&&DEVUELVE_CARGO_RE.test(q); };
-  // Las palabras que dicen de quién es: ni las de cualquier apunte del banco, ni meses, ni referencias.
-  const propias=function(q){
-    return q.split(/[^a-z0-9]+/).filter(function(w){
-      return w.length>2&&!/\d/.test(w)&&!DEVUELVE_CARGO_RE.test(w)&&!/^(recibos?|adeudos?|cargos?|cobros?|pagos?|abonos?|cuenta|compras?|tarjeta|banco|intereses|del|los|las|por|con|una|para|sepa|ref|slu?|sau?|espana|spain|madrid|barcelona|online|web|www|com|servicios?|clientes?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/.test(w);
-    });
-  };
-  // El cargo es SUYO si los dos son la comisión del banco, o si la devolución no nombra nada que el cargo no nombre.
+  const comis=/\bcomis(ion|iones)?\b/, movido=/\b(transferencias?|transfer|traspasos?|bizum|recargas?|cajeros?|reintegros?|retirada|efectivo|ahorros?|inversion|fondos?)\b/;
+  const dice=function(x){ const q=texto(x); return x.category!=="bizum"&&comis.test(q)&&!movido.test(q)&&DEVUELVE_CARGO_RE.test(q); };
+  // Lo que puede decir la comisión de un banco. Otra palabra que el cargo no lleve (ventas, referidos, inmobiliaria) es otra comisión.
+  const deBanco=/^(intereses|mant|mantenimiento|admin|administracion|cta|cuenta|tarjetas?|descubierto|custodia|mensual|trimestral|semestral|anual|banco|cargos?|cobros?|abonos?|del|los|las|por|con|una|para|ref)$/;
+  const palabras=function(q){ return q.split(/[^a-z0-9]+/).filter(function(w){ return w.length>2&&!/\d/.test(w); }); };
   const suyo=function(v,x){
-    const a=texto(v), b=texto(x);
-    if(CAT_NEUTRAS[x.category]||movido.test(b)) return false;
-    if(comis.test(a)||comis.test(b)) return comis.test(a)&&comis.test(b)&&!/\b(ventas?|comercial|agente|liquidacion|nomina|factura)\b/.test(a);
-    const pa=propias(a), pb=propias(b);
-    return pa.length>0&&pa.every(function(w){ return pb.indexOf(w)>=0; });
+    const b=texto(x), pb=palabras(b);
+    return !CAT_NEUTRAS[x.category]&&comis.test(b)&&!movido.test(b)&&palabras(texto(v)).every(function(w){
+      return comis.test(w)||deBanco.test(w)||DEVUELVE_CARGO_RE.test(w)||pb.indexOf(w)>=0;
+    });
   };
   const cuenta=function(x){ return expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state); };
   if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
