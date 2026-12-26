@@ -5,6 +5,9 @@ import { seedLoggedInDashboard } from "./fixtures.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 }, serviceWorkers: "block", locale: "es-ES" });
 
+// Fichero largo: cada prueba monta su estado, así que se reparten entre los workers (E2E_PARALELOS).
+test.describe.configure({ mode: "parallel" });
+
 const boc = (page) => page.locator(".tt .boc");
 // Mientras ella cambia de sitio, los toques no pasan de paso: se espera a que llegue, como quien lee.
 const sigue = async (page) => { await page.waitForTimeout(1200); await boc(page).getByRole("button", { name: /^(Siguiente|Listo)$/ }).click(); };
