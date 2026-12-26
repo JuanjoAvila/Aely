@@ -53,8 +53,8 @@ const cerrado = (s) => { pon("2027-01-02T12:00:00Z"); return c.planRecibosMesCer
   assert.equal(cerrado(dic.s).cent, 2300, "tu parte más lo que cobró de más");
 }
 /* 3 · El recibo que pasa a ser deuda: mismo cargo de 95,00 el día 8. La foto lo tenía como recibo pagado. */
-const comoDeuda = (extra, bankTx) => {
-  let s = estado({ fixed: [recibo("sofa", "Sofa Azul", 95, 8)], expenses: [cargo("x1", "SOFA AZUL", "2026-12-08", 95), cargo("z", "MERCADO", "2026-12-30", 9)].concat(extra || []), bankTx: bankTx || [] });
+const comoDeuda = (extra, bankTx, previsto) => {
+  let s = estado({ fixed: [recibo("sofa", "Sofa Azul", previsto || 95, 8)], expenses: [cargo("x1", "SOFA AZUL", "2026-12-08", 95), cargo("z", "MERCADO", "2026-12-30", 9)].concat(extra || []), bankTx: bankTx || [] });
   pon("2026-12-31T12:00:00Z");
   s = c.linkFixedPayment(s, "x1", "sofa", 2026, 12, 31);
   s = ultimoDia(s, 2026, 12).s;
@@ -73,6 +73,12 @@ const comoDeuda = (extra, bankTx) => {
 {
   const dic = ultimoDia(comoDeuda([cargo("x2", "TALLER RUEDA", "2026-12-08", 95)]), 2026, 12);
   assert.equal(cerrado(dic.s).cent, 19000, "dos cargos: no se quita ninguno");
+}
+// 4 bis · Ahí no se sabe si uno sobra: el mes suma lo previsto (90 + 95), como antes, y no lo cobrado dos veces (190).
+{
+  const dos = ultimoDia(comoDeuda([cargo("x2", "TALLER RUEDA", "2026-12-08", 95)], [], 90), 2026, 12);
+  assert.equal(cerrado(dos.s).cent, 18500, "con la duda, no se aleja más que antes");
+  assert.equal(cerrado(ultimoDia(comoDeuda([], [], 90), 2026, 12).s).cent, 9500, "con un solo cargo, lo cobrado");
 }
 // 5 · Un recibo pagado y borrado, sin deuda: el dinero salió y se queda.
 {

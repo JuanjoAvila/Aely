@@ -2546,7 +2546,8 @@ function planRecibosMesFoto(s,y,m){
 /* UN CARGO NO PAGA DOS COSAS. La foto conserva el recibo pagado que luego se borró (el dinero salió), pero si se
    borró para apuntarlo como deuda, el mismo cargo salía dos veces: como recibo y como cuota (26/12/2026). Se quita
    solo con prueba: el recibo ya no está, otra línea pagada tiene su mismo día y sus céntimos, y ese día hay UN
-   cargo así. Con dos cargos iguales, o sin la fila, se queda como estaba. */
+   cargo así. Con dos cargos iguales, o sin la fila, no se sabe: se queda y se marca con `rep`, y ese mes suma como
+   antes. Contar dos veces lo cobrado podía alejarse más que contar dos veces lo previsto. */
 function pr6SinCargoRepetido(s,y,m,items){
   var vivos={}, ym=y+"-"+String(m).padStart(2,"0"), borrados=expenseDeletedSet(s);
   (s.fixed||[]).forEach(function(f){ vivos["fixed_"+f.id]=1; });
@@ -2555,11 +2556,11 @@ function pr6SinCargoRepetido(s,y,m,items){
       return r&&!r.possibleDup&&Number(r.amount)>0&&pr6Cent(r.amount)===x.pa&&String(r.date||"").slice(0,10)===ym+"-"+String(x.d).padStart(2,"0")&&!expenseIsTombstoned(r,borrados);
     }).length;
   };
-  return items.filter(function(x){
-    if(!/^fixed_/.test(x.id)||vivos[x.id]||x.st!=="p"||!(x.pa>0)||x.d==null) return true;
-    if(!items.some(function(o){ return o.st==="p"&&o.pa===x.pa&&o.d===x.d&&(vivos[o.id]||/^debt_/.test(o.id)); })) return true;
-    return cargos(s.expenses,x)!==1||cargos(s.bankTx,x)>1;
-  });
+  return items.map(function(x){
+    if(!/^fixed_/.test(x.id)||vivos[x.id]||x.st!=="p"||!(x.pa>0)||x.d==null) return x;
+    if(!items.some(function(o){ return o.st==="p"&&o.pa===x.pa&&o.d===x.d&&(vivos[o.id]||/^debt_/.test(o.id)); })) return x;
+    return cargos(s.expenses,x)!==1||cargos(s.bankTx,x)>1?Object.assign({},x,{rep:1}):null;
+  }).filter(Boolean);
 }
 /* UN MES SIN FOTO TAMBIÉN SE PUEDE ACREDITAR (rechazo de la beta 206, 1/11/2026: «salía pero no
    salía el vs»). Septiembre no tiene foto (la foto llegó con la 205) y la comparación salía «—»,
@@ -2607,7 +2608,11 @@ function planRecibosMesCerrado(s,y,m){
   var p=planRecibosMesFoto(s,py,pm);
   // Lo cobrado, con la regla de «Ya pagados» (`planChargeChanged`): tu parte más lo que el banco cobró de más o de
   // menos. `pa` a secas no vale: en un compartido es el cargo entero. Con lo previsto, dos cifras del mismo mes (26/12/2026).
-  var suma=function(r){ return r.items.reduce(function(t,x){ return x.st==="p"?t+x.a+(x.pa>0&&x.pb>0?x.pa-x.pb:0):t; },0); };
+  // Con un cargo que puede estar repetido (`rep`), el mes entero suma lo previsto, como antes.
+  var suma=function(r){
+    var duda=r.items.some(function(x){ return x.rep; });
+    return r.items.reduce(function(t,x){ return x.st==="p"?t+x.a+(!duda&&x.pa>0&&x.pb>0?x.pa-x.pb:0):t; },0);
+  };
   var antes={};
   p.items.forEach(function(x){ if(x.st==="p"&&x.pa>0) antes[x.id]=x.pa; });
   var sube=null, cambia=null;
