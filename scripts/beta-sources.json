@@ -5445,6 +5445,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -8022,6 +8030,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -11804,6 +11820,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -14381,6 +14405,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -17694,6 +17726,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "unidades": true
@@ -22537,6 +22577,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "unidades": true
@@ -27570,6 +27618,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -57207,6 +57263,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
@@ -62258,6 +62322,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_PRONTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceCargoQueNoCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVUELVE_CARGO_RE"
       }
     ],
     "native": [
