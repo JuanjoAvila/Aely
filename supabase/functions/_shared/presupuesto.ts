@@ -563,7 +563,7 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   // deno-lint-ignore no-explicit-any
   const plazo = (d: any): { r: number; ultima: number } | null => {
     const q = Number(d.monthly) || 0, v = Number(d.value) || 0, fin = Number(d.balloon) || 0;
-    if (!(d.months >= 1) || !(q > 0) || !(apr(d) > 0)) return null;
+    if (d.settledAt || d.archivedAt || !(d.months >= 1) || !(q > 0) || !(apr(d) > 0)) return null;
     if (d.amort != null && Math.abs(d.amort - q) > 0.005 && !(Math.abs(d.amort - (v - fin) / d.months) < 0.0051)) return null;
     const es = (x: unknown) => x != null && cts(x) === cts(v);
     if (es(d.restoDe) || !es(d.cuadro) && !es(d.original)) return null;
