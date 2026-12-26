@@ -400,25 +400,12 @@ window._mcSignalOtaPending=function(version){
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
 };
 
-/* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
-   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta o que falla. */
-function mcTrasRelogin(){
-  var p=typeof _miRelogin!=="undefined"&&_miRelogin;
-  return p?Promise.race([p.catch(function(){}),new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
-}
-
 window._mcSignalOtaReady=function(id, version, opts){
   if(!id||!version) return;
   var silent=opts&&opts.silent;
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   window._mcOtaReady={id:id, version:version};
-  var yendo=false;   // tocar otra vez durante la espera no la pone dos veces
-  window.__mcApplyOta=function(toast){
-    if(yendo) return;
-    yendo=true;
-    if(toast&&typeof _miRelogin!=="undefined"&&_miRelogin) toast(tf("st_up_applying",{v:version}));
-    mcTrasRelogin().then(function(){ yendo=false; if(up) return up.set({id:id}); }).catch(function(){});
-  };
+  window.__mcApplyOta=function(){ try{ if(up) up.set({id:id}); }catch(e){} };
   try{ localStorage.setItem("_otaPending", version); }catch(e){}
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
   var lastN=null; try{ lastN=localStorage.getItem("_otaNotifVer"); }catch(e){}
@@ -454,7 +441,7 @@ window._mcDownloadOta=function(up, v, opts){
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
-        return mcTrasRelogin().then(function(){ return up.set({id:b.id}); }).then(function(){ return true; });
+        return up.set({id:b.id}).then(function(){ return true; });
       }
       return up.next({id:b.id}).then(function(){
         window._mcSignalOtaReady(b.id, v.version, {silent:false});
@@ -487,14 +474,14 @@ window._mcCheckOtaUpdates=function(opts){
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
-          if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+          if(manual&&window.__mcApplyOta) window.__mcApplyOta();
           return true;
         }
         if(up.getNext){
           return up.getNext().then(function(next){
             if(next&&next.id){
               window._mcSignalOtaReady(next.id, v.version, {silent:!manual});
-              if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+              if(manual&&window.__mcApplyOta) window.__mcApplyOta();
               return true;
             }
             return window._mcDownloadOta(up, v, opts);
@@ -657,7 +644,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
         if(!_mcReg) return;
         if(_mcReg.waiting&&!_mcWaiting) _mcSignalUpdate(_mcReg.waiting); else _mcReg.update().catch(function(){});
       });
-      if(!window.mcMedias&&_mcPara){ _mcPara(); _mcPara=null; langPackNuevos(); }
+      if(!window.mcMedias&&_mcPara){ _mcPara(); _mcPara=null; }
       return window.mcMedias&&vs[vs.length-1]===CONFIG.APP_VERSION;
     }).catch(function(){ return false; });
   }
@@ -778,14 +765,7 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
   };
   var trasSplash=function(){
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
-    var faltan=2, va=function(){ if(!--faltan) montar(); };
-    requestAnimationFrame(function(){ requestAnimationFrame(va); });
-    /* Solo en la beta y hasta que esta versión tenga su apertura apuntada: el apuntador de tirones (src/lazy/panel-beta.js)
-       tiene que estar antes del primer dibujo. Viene de la copia del móvil a la vez que esos dos fotogramas; si tarda, sin él. */
-    if(mcChannel()!=="beta"||localStorage.getItem("_mcTironesV")===CONFIG.APP_VERSION) return va();
-    var pon=function(){ pon=null; try{ mcApunta(); }catch(e){} va(); };
-    setTimeout(function(){ if(pon) pon(); },400);
-    trozoCarga("panel-beta.js","mcApunta").then(function(){ if(pon) pon(); },function(){});
+    requestAnimationFrame(function(){ requestAnimationFrame(montar); });
   };
   mcVersionEntera(function(){
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";

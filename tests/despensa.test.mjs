@@ -11,9 +11,9 @@ import {cargarMotor,base,mov,dia,NOV,AHORA} from "./helpers/plan-reparto-fixture
 // `--mutante=<n>`: rompe una regla a propósito; la prueba tiene que ponerse roja (npm no lo usa).
 const MUT=[
   ["return r.contra<r.presupuesto?null:Math.max(0,r.libre+r.contra-r.presupuestoRaw)","return r.contra<r.presupuesto?null:Math.max(0,r.libre-(r.contra-r.presupuestoRaw))"],
-  ["if(!of||of.n!==o.n||!despensaMismo(of.inicio,o.inicio)) return guardado;","if(!of) return guardado;"],
+  ["if(!of||of.n!==o.n||!despensaMismo(of.inicio,o.inicio)) return state;","if(!of) return state;"],
   ["const c=Math.min(of.c,o.c);","const c=o.c;"],
-  ["else extra.amount=Math.min(g.amount,x.amount);","else extra.amount=Math.max(g.amount,x.amount);","00-core.js"],
+  ["extra.amount=Math.max(g.amount,x.amount);","extra.amount=Math.min(g.amount,x.amount);","00-core.js"],
   ["if(a.n!==b.n||despensaVisto(a,b)) return false;","return false;","00-core.js"],
   ["mismo?null:{cerrada:true}","null"],
   ["const baja=Math.min(","const baja=0*Math.min("],
@@ -33,20 +33,13 @@ const MUT=[
   ["despensaMes(f(x))===hoy?","true?"],
   ["if(vio.length) x.vio=vio;",""],
   ["mg!==mx?mx<mg:","","00-core.js"],
-  ["if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);","if(vg!==vx) return Object.assign({},vx>vg?g:x,extra);","00-core.js"],
-  ["if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]);","q[k]=g.q[k];","00-core.js"],
+  ["{amount:Math.max(queda.amount,baja.amount)}","null","00-core.js"],
+  ["q[k]=Math.max(q[k]||0,x.q[k]);","q[k]=(q[k]||0)+x.q[k];","00-core.js"],
   ["return despensa>0&&b>0?","return despensa>0?","03-tab-dash.js"],
-  ["return c-mas;","return c;"],
-  ["const puesto=hecho?despensaMetido(state,hecho):0,","const puesto=hecho?hecho.c:0,","despensa-oferta.js"],
+  ["return c-mas;","return c;","despensa-oferta.js"],
+  ["const puesto=hecho?despensaMetido(state,hecho):0;","const puesto=hecho?hecho.c:0;","despensa-oferta.js"],
   ["Math.min(puesto,planReparto(state,{}).libre)","puesto","despensa-oferta.js"],
   ["Math.min(puesto,planReparto(state,{}).libre)","planReparto(state,{}).libre","despensa-oferta.js"],
-  // Nada se baja, se vacía ni se cierra solo.
-  ["if(x.deshecha||g.deshecha){","if(false){","00-core.js"],
-  ["if(!x.cerrada) delete out.cerrada;","","00-core.js"],
-  ["f(x)>f(g)):!!g.cerrada","f(x)>f(g)):!!x.cerrada","00-core.js"],
-  ["{amount:0,deshecha:true}","{amount:0}"],
-  ["const state=despensaOrden(guardado,o.ms||Date.now())","const state=despensaAlDia(guardado,o.ms||Date.now())"],
-  ["return cambia?Object.assign({},state,{reservaLog:despensaCon(log)}):state;","return state;"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 const mutar=nMut===""?null:t=>{ const [a,b]=MUT[+nMut]; assert.ok(t.includes(a),"el mutante "+nMut+" no encuentra su línea"); return t.split(a).join(b); };
@@ -171,7 +164,7 @@ caso("Llega un recibo después de usarlo: lo añadido baja a lo que sigue respal
   assert.deepEqual(al(8),[2200,1200,1200]); assert.deepEqual(al(20),[1000,0,0]); assert.deepEqual(al(45),[0,-1000,-2500],"sin respaldo no queda nada añadido");
   const f=c.despensaAlDia(con(8),c.Date.now()); assert.equal(c.despensaAlDia(f,c.Date.now()),f,"una vez al día, no reescribe");
   assert.equal(c.despensaAlDia(u,c.Date.now()),u);
-  assert.equal(metido(con(8)),3000,"lo guardado no se mueve"); assert.equal(metido(c.despensaAlDia(Object.assign({},con(8),{fixed:[]}),c.Date.now())),3000,"si el recibo se va, vuelve a estar entero");
+  assert.equal(metido(c.despensaAlDia(Object.assign({},f,{fixed:[]}),c.Date.now())),2200,"no sube sola: se vuelve a ofrecer");
   const gast=usar(st(950)); assert.equal(c.despensaAlDia(gast,c.Date.now()),gast,"con todo gastado no quita nada");
 });
 
@@ -239,8 +232,8 @@ caso("5. La nómina se adelanta al mismo día o a antes de usarlo: se queda en e
     assert.equal(ct(b.budget),90000,"el ciclo nuevo empieza sin él"); assert.equal(ct(b.despensa),0); assert.equal(m.despensaAlDia(f,m.Date.now()),f);
     const ms=Date.parse(f.reservaLog[0].date); assert.ok(ms<b.periodStart&&ms>=T2(d-2),"y se queda en el que acaba");
     // El otro móvil, aún con la fecha vieja, no lo devuelve al ciclo nuevo.
-    for(const j of [c.despensaJunta(u.reservaLog,u.reservaLog,f.reservaLog),c.despensaJunta(f.reservaLog,f.reservaLog,u.reservaLog)])
-      assert.deepEqual(copia(m.despensaAlDia(Object.assign({},sig,{reservaLog:j}),m.Date.now()).reservaLog),copia(f.reservaLog));
+    assert.deepEqual(copia(c.despensaJunta(u.reservaLog,u.reservaLog,f.reservaLog)),copia(f.reservaLog));
+    assert.deepEqual(copia(c.despensaJunta(f.reservaLog,f.reservaLog,u.reservaLog)),copia(f.reservaLog));
   }
 });
 caso("5. El mismo ciclo cambia de día de inicio: sigue contando, y dos móviles con inicios distintos lo suman una vez",()=>{
@@ -367,9 +360,9 @@ caso("9. Usar, deshacer y volver a usar sin red mientras el otro móvil usa dos 
     assert.deepEqual([metido(A),metido(B)],[3000,8000]);
     for(const j of [mezcla(A,B),mezcla(B,A),mezcla(mezcla(A,B),B)]){ const m=Object.assign(j,{fixed:B.fixed}), f=k2.despensaAlDia(m,k2.Date.now()); assert.equal(metido(f),8000); assert.equal(limite(k2,f),98000); }
   }
-  // Vuelta a usar tras deshacerla, manda la última, aunque en el otro móvil la anterior siguiera puesta con menos.
+  // La vuelta a usar con más no pasa de lo que el otro móvil tenía puesto.
   const x={id:"despensa|1|1",amount:-10,date:dia(21),despensa:T2(1),n:1}, y=Object.assign({},x,{id:"despensa|1|1|2",v:2,amount:-30});
-  for(const [a,b] of [[x,y],[y,x]]){ const j=c.despensaJunta([],[a],[b]); assert.equal(j.length,1); assert.equal(j[0].amount,-30); }
+  for(const [a,b] of [[x,y],[y,x]]){ const j=c.despensaJunta([],[a],[b]); assert.equal(j.length,1); assert.equal(j[0].amount,-10); }
   const cero=c.despensaJunta([],[Object.assign({},x,{amount:0})],[y]); assert.deepEqual(cero.map(z=>z.amount),[-30],"deshecha sí deja volver a usarla");
 });
 caso("10. Dos toques de verdad no se funden aunque los dos sean el primero de su periodo",()=>{
@@ -414,31 +407,6 @@ caso("11. Dos ciclos de verdad en el mismo mes siguen siendo dos toques, en «Mi
   assert.deepEqual([metido(A),metido(B)],[3000,3000]);
   for(const [a,b] of [[A,B],[B,A]]) for(const v of [true,false]){ const f=c.despensaAlDia(modo(Object.assign(mezcla(a,b),{expenses:n.concat(g)}),v),c.Date.now()); assert.equal(f.reservaLog.length,2); assert.equal(metido(f),6000); }
 });
-/* ---- Solo un toque cambia lo guardado (23/12/2026) ---- */
-const hiela=x=>{ if(x&&typeof x==="object"&&!Object.isFrozen(x)){ Object.freeze(x); Object.values(x).forEach(hiela); } return x; };
-caso("14. Abrir en un aparato al que le faltan datos no toca lo guardado: solo cambia lo que se pinta",()=>{
-  const u=usar(st(910)), corto=hiela(Object.assign(copia(u),{aportaciones:fondo(30)})), v=c.despensaVista(corto,null);
-  assert.equal(metido(corto),3000); assert.equal(metido({reservaLog:v.log}),0,"aquí no sobra nada y no se enseña"); assert.equal(v.de,corto.reservaLog);
-  assert.equal(c.despensaVista(corto,v),v,"y no repinta si no cambia"); assert.equal(c.despensaVista(u,null),null,"con todos los datos no hace falta");
-  assert.equal(metido(mezcla(corto,u)),3000); assert.equal(metido(mezcla(u,corto)),3000);
-  const m=cargarMotor(mutar,T2(23)), ant=ciclo([mov("n1",3,-930,{merchant:"Nómina Empresa SL",date:dia(25,10)}),mov("g1",5,910,{category:"super"})]), a=usar(ant,null,T2(21));
-  const sig=hiela(Object.assign(copia(a),{expenses:copia(a.expenses).concat([mov("n2",20,-930,{merchant:"Nómina Empresa SL"})])}));
-  assert.ok(m.despensaVista(sig,null).log[0].cerrada,"el ciclo que acaba sí se cierra al pintar"); assert.ok(!sig.reservaLog[0].cerrada);
-});
-caso("14. La rebaja, el vaciado o el cierre que guardaba solo un aparato sin actualizar no se aceptan, en los dos órdenes",()=>{
-  const x=usar(st(910)).reservaLog[0], otra=o=>Object.assign({},x,o);
-  for(const [n,o] of [["vaciada",{amount:0}],["rebajada",{amount:-10}],["cerrada",{cerrada:true,date:new Date(T2(20)).toISOString()}],["cerrada y vacía",{cerrada:true,amount:0}],["con baja de otro mes",{q:{"2026-11":800}}]])
-    for(const [a,b] of [[x,otra(o)],[otra(o),x]]) assert.deepEqual(copia(c.despensaJunta([],[a],[b])),[copia(x)],n);
-  // Con las dos ya rebajadas no hay de dónde saberlo: se queda la que más tenga.
-  assert.equal(c.despensaJunta([],[otra({amount:-10})],[otra({amount:-20})])[0].amount,-20);
-});
-caso("14. Deshacer sí la quita, venga de donde venga, y solo toca la suya",()=>{
-  const u=usar(st(910)), x=u.reservaLog[0], d=quita(u,x).reservaLog[0]; assert.equal(d.deshecha,true);
-  for(const o of [{},{amount:0},{amount:-10},{cerrada:true}]) for(const par of [[d,Object.assign({},x,o)],[Object.assign({},x,o),d]]){ const j=c.despensaJunta([],[par[0]],[par[1]]); assert.deepEqual([j.length,ct(j[0].amount),j[0].deshecha],[1,0,true]); }
-  // Quitar la segunda con un recibo de por medio no guarda la rebaja de la primera.
-  const dos=Object.assign({},u,{reservaLog:[x,Object.assign({},x,{id:x.id.replace(/1$/,"2"),n:2,amount:-20})],fixed:[{id:"r9",name:"Seguro sintético",amount:25,day:25,freq:"mes",account:"sabadell"}]});
-  assert.equal(metido(c.despensaAlDia(dos,c.Date.now())),500); assert.deepEqual(copia(quita(dos,dos.reservaLog[1]).reservaLog.map(y=>ct(y.amount))),[-3000,0]);
-});
 /* ---- Lo que se lee en Inicio ---- */
 caso("12. Con el límite por debajo de lo añadido no se parte la línea",()=>{
   assert.deepEqual(copia(c.despensaLinea(930,30)),{b:900,x:30}); assert.deepEqual(copia(c.despensaLinea(80.07,80)),{b:.07,x:80});
@@ -468,7 +436,7 @@ caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
     const dobles={React:{createElement:(t,p,...h)=>({t,p:p||{},h}),Fragment:"f"},ReactDOM:{createPortal:x=>x},document:{body:{}},useMemo:fn=>fn(),useState:v=>{ const k=h(v); return [ranuras[k],n=>{ ranuras[k]=n; }]; },
       useRef:v=>ranuras[h({current:v})],useEffect:()=>{},useLayoutEffect:()=>{},trozoCarga:()=>Promise.resolve(),t:k=>k==="desp_t"?"{x}":k,tf:(k,o)=>k+" "+o.x};
     const Des=new Function(...Object.keys(dobles),"despensaOferta","despensaMetido","usarDespensa","deshacerDespensa","despensaLibre","planReparto","RPT_DEPS_REPARTO","eur","cycleMoney","Date",trozo+";return Despensa;")(...Object.values(dobles),c.despensaOferta,c.despensaMetido,c.usarDespensa,c.deshacerDespensa,c.despensaLibre,c.planReparto,()=>[],x=>String(x),x=>String(x),c.Date);
-    const ve=()=>c.despensaAlDia(s,c.Date.now()), set=fn=>{ s=fn(s); }, pinta=()=>{ i=0; return Des({state:ve(),set,agotado:true,hoy:21}); };
+    const set=fn=>{ s=c.despensaAlDia(fn(s),c.Date.now()); }, pinta=()=>{ i=0; return Des({state:s,set,agotado:true,hoy:21}); };
     const nodos=(n,f)=>Array.isArray(n)?n.flatMap(x=>nodos(x,f)):n&&typeof n==="object"?(f(n)?[n]:[]).concat(nodos(n.h,f)):[], texto=n=>Array.isArray(n)?n.map(texto).join(""):n&&typeof n==="object"?texto(n.h):n==null||n===false?"":String(n);
     const boton=nodos(pinta(),n=>n.t==="button")[0];
     if(recibo&&antes) set(RECIBO(recibo));
@@ -476,7 +444,7 @@ caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
     if(luego) set(GASTO(luego));
     ranuras[ranuras.findIndex(v=>v===false)]=true;
     const aviso=nodos(pinta(),n=>n.p["data-testid"]==="despensa-deshacer")[0], x=aviso?texto(aviso.h[0]):null;
-    assert.equal(x===null?null:x.replace(/[^0-9,.]/g,"").replace(/[,.]00$/,""),dice,"recibo "+recibo+(antes?" antes":" después")); if(gastado){ assert.equal(x.split(" ")[0],clave||"desp_hecho",gastado+"+"+luego); assert.equal(metido(ve()),3000); } else assert.equal(metido(ve()),ct(+(dice||0)));
+    assert.equal(x===null?null:x.replace(/[^0-9,.]/g,"").replace(/[,.]00$/,""),dice,"recibo "+recibo+(antes?" antes":" después")); if(gastado){ assert.equal(x.split(" ")[0],clave||"desp_hecho",gastado+"+"+luego); assert.equal(metido(s),3000); } else assert.equal(metido(s),ct(+(dice||0)));
   }
 });
 if(fallos){ console.log("\n"+fallos+" en rojo"); process.exit(1); }

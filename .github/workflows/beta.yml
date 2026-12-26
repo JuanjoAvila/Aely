@@ -287,9 +287,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.unit == 'true' && needs.plan.outputs.unit_shards != '[]' && needs.plan.outputs.unit_shards != ''
     runs-on: ubuntu-latest
-    # Vía rápida: el reloj no para una beta (Juanjo, 25/12/2026). Estos cortes son solo para lo que se ha
-    # quedado colgado: 30 min el trabajo y TOPE_S las pruebas. Si se pasa de 7 min, sale un aviso.
-    timeout-minutes: ${{ github.event_name == 'push' && 30 || 45 }}
+    # Vía rápida: 12 min para el trabajo entero, que un montaje lento no lo mate (run 51158290732). El tope
+    # de las pruebas es otro, TOPE_S, y si se pasa de 7 min sale un aviso.
+    timeout-minutes: ${{ github.event_name == 'push' && 12 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -314,7 +314,7 @@ jobs:
           deno-version: v2.x
       - name: Unitarios y Deno (sin beta-sources), un trozo
         env:
-          TOPE_S: "900"
+          TOPE_S: "330"
           PLAN: ${{ needs.plan.outputs.plan }}
         run: |
           printf '%s' "$PLAN" > relevant-plan.json
@@ -325,7 +325,7 @@ jobs:
           for vez in 1 2; do
             e=0; MC_E2E_PORT=$([ $vez = 1 ] || echo 4302) timeout -k 10 "$TOPE_S" node scripts/run-tests.mjs --plan relevant-plan.json --part unit --shard ${{ matrix.shard }} 2>&1 | tee trozo.log || e=$?
             [ $e = 124 ] || [ $e = 137 ] || exit $e
-            node scripts/trozo-cortado.mjs --vez "$vez" --parte unit trozo.log || exit 1
+            ! grep -qE "FAILED|✘|✗|✕|✖|^ *not ok" trozo.log || exit 1
             echo "::warning::trozo cortado a los $TOPE_S s (vez $vez de 2)"
             pkill -9 -f ms-playwright || true
           done
@@ -340,9 +340,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.beta_sources != '[]' && needs.plan.outputs.beta_sources != ''
     runs-on: ubuntu-latest
-    # Vía rápida: el reloj no para una beta (Juanjo, 25/12/2026). Estos cortes son solo para lo que se ha
-    # quedado colgado: 30 min el trabajo y TOPE_S las pruebas. Si se pasa de 7 min, sale un aviso.
-    timeout-minutes: ${{ github.event_name == 'push' && 30 || 45 }}
+    # Vía rápida: 12 min para el trabajo entero, que un montaje lento no lo mate (run 51158290732). El tope
+    # de las pruebas es otro, TOPE_S, y si se pasa de 7 min sale un aviso.
+    timeout-minutes: ${{ github.event_name == 'push' && 12 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -371,9 +371,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.e2e != '[]' && needs.plan.outputs.e2e != ''
     runs-on: ubuntu-latest
-    # Vía rápida: el reloj no para una beta (Juanjo, 25/12/2026). Estos cortes son solo para lo que se ha
-    # quedado colgado: 30 min el trabajo y TOPE_S las pruebas. Si se pasa de 7 min, sale un aviso.
-    timeout-minutes: ${{ github.event_name == 'push' && 30 || 45 }}
+    # Vía rápida: 12 min para el trabajo entero, que un montaje lento no lo mate (run 51158290732). El tope
+    # de las pruebas es otro, TOPE_S, y si se pasa de 7 min sale un aviso.
+    timeout-minutes: ${{ github.event_name == 'push' && 12 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -413,7 +413,7 @@ jobs:
           timeout 60 node -e "$ABRE" || { npx playwright install-deps chromium; node -e "$ABRE"; }
       - name: e2e, un trozo
         env:
-          TOPE_S: "1500"
+          TOPE_S: "600"
           PLAN: ${{ needs.plan.outputs.plan }}
           PART: ${{ matrix.part }}
           SHARD: ${{ matrix.shard }}
@@ -429,7 +429,7 @@ jobs:
           for vez in 1 2; do
             e=0; MC_E2E_PORT=$([ $vez = 1 ] || echo 4302) timeout -k 10 "$TOPE_S" node scripts/run-tests.mjs --plan relevant-plan.json --part "$PART" ${SHARD:+--shard "$SHARD"} 2>&1 | tee trozo.log || e=$?
             [ $e = 124 ] || [ $e = 137 ] || exit $e
-            node scripts/trozo-cortado.mjs --vez "$vez" --parte e2e trozo.log || exit 1
+            ! grep -qE "FAILED|✘|✗|✕|✖|^ *not ok" trozo.log || exit 1
             echo "::warning::trozo cortado a los $TOPE_S s (vez $vez de 2)"
             pkill -9 -f ms-playwright || true
           done

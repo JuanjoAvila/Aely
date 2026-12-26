@@ -1,7 +1,7 @@
 // Igual que banco3 pero midiendo SOLO la ventana del desliz de vuelta a Gastos (1,4 s),
 // que es donde él nota el tirón. Fuera de esa ventana todo es scroll y diluye la señal.
 import { execFileSync } from 'node:child_process';
-const ADB = process.env.LOCALAPPDATA + '/Android/Sdk/platform-tools/adb.exe';
+const ADB = 'C:/Users/juanj/AppData/Local/Android/Sdk/platform-tools/adb.exe';
 const adb = (...a) => { try { execFileSync(ADB, a, { stdio: 'pipe' }); } catch (e) {} };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
