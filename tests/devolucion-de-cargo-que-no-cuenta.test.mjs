@@ -75,6 +75,24 @@ caso("un cargo solo tapa una devolución: la segunda sigue contando",()=>{
   const r=mira([NOM,gasto,CENA,COBRO,VUELTA,Object.assign({},VUELTA,{id:"bon2",date:"2026-12-25T11:00:00.000Z"})]);
   assert.equal(r.quedan,437); assert.equal(r.entra,45);
 });
+caso("la devolución de una tienda no se queda con un traspaso o una comisión del mismo importe",()=>{
+  // Grok, 26/12/2026: con el cargo más reciente a secas, la devolución dejaba de restar y el margen bajaba 45.
+  const compra=fila("g","bancod","2026-12-10T13:00:00.000Z",45,"Tienda Ejemplo","compras"), dev=fila("gd","bancod","2026-12-20T11:00:00.000Z",-45,"Devolucion Tienda Ejemplo","ingreso");
+  for(const x of [fila("t","bancod","2026-12-15T11:00:00.000Z",45,"Traspaso a ahorro","traspaso"),fila("t","bancod","2026-12-15T11:00:00.000Z",45,"Comision tarjeta","comisiones")]){
+    const con=mira([NOM,CENA,compra,x,dev]), sin=mira([NOM,CENA,compra,dev]);
+    assert.equal(con.entra,45,x.merchant); assert.deepEqual([...con.fuera],[],x.merchant); assert.equal(sin.entra,45);
+  }
+  // Cruzadas: cada devolución, con lo suyo.
+  const tras=fila("t","bancod","2026-12-05T11:00:00.000Z",45,"Traspaso a ahorro","traspaso"), devT=fila("td","bancod","2026-12-12T11:00:00.000Z",-45,"Devolucion traspaso","ingreso");
+  const r=mira([NOM,CENA,tras,compra,devT,dev]); assert.equal(r.entra,45); assert.deepEqual([...r.fuera],[c.keyOfExpense(devT)]);
+});
+caso("un ingreso de verdad que dice «devolución» o «bonificación» y no es de ese cargo sigue dando margen",()=>{
+  const g=fila("g","bancod","2026-12-22T13:00:00.000Z",100,"Tienda Grande","compras");
+  for(const [cargo,entra] of [["Intereses Y/o Comisiones Cuenta","Bonificacion amigo plan"],["Recibo Agua Ejemplo","Devolucion Agencia Tributaria"],["Traspaso a ahorro","Reembolso fianza piso"],["Compra fondo indexado","Bonificacion cashback"],["Intereses Y/o Comisiones Cuenta","Liquidacion comisiones ventas"]]){
+    const r=mira([NOM,g,CENA,fila("k","bancof","2026-12-20T11:00:00.000Z",45,cargo,"recibos"),fila("x","bancof","2026-12-24T11:00:00.000Z",-45,entra,"ingreso")]);
+    assert.equal(r.entra,45,entra); assert.equal(r.quedan,437,entra); assert.deepEqual([...r.fuera],[],entra);
+  }
+});
 caso("en el mes natural nada cambia: el otro banco ya no contaba",()=>{
   const r=mira([NOM,CENA,COBRO,VUELTA],false); assert.equal(r.quedan,492); assert.deepEqual([...r.fuera],[]);
 });
