@@ -3,6 +3,7 @@
 - **Ajustes** (11): tras un gesto se asentaba con la curva fija del CSS: un fotograma parado y un acelerón de hasta el doble, fuera como fuera el dedo. Ahora lo lleva el muelle del carrusel (`muelleDesde`, común a los dos). Al salir había bache en 6 de 6 gestos y ahora en ninguno.
 - **Pestañas a toda prisa** (11): el dedo afloja al levantarse y el muelle volvía a subir. Ya no va más deprisa que el dedo que lo suelta, salvo que así tarde más de 260 ms en cubrir lo que falta. De 40 gestos seguidos, los que tenían bache pasan de 8,5 a 0,5 de media.
 - **A cambio**: tras un gesto, Ajustes tarda unos 490 ms en asentarse, antes unos 420.
+- **Con cualquier tamaño de letra**: el `zoom` del body hace que los píxeles del panel no sean los del dedo; el muelle los convierte. Con «reducir movimiento» del sistema, Ajustes no lleva muelle.
 - **No cambia**: abrir y cerrar Ajustes con botón, «‹» o Atrás, la curva de iOS en Ajustes, la barra de abajo y la vibración.
 - **Límite conocido**: medido en navegador con reloj a 120 Hz; sin probar en un móvil real.
 - **Pruebas**: `gestos-sin-temblor`.

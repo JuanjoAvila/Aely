@@ -88,7 +88,8 @@ Guardián: `e2e/carrusel-sin-temblor.spec.mjs`, con reloj de mentira a 120 Hz (`
 
 - **Ajustes** entraba y salía con la curva fija del CSS: `32 32 28 | 0 40 42 46 … 71`. Un fotograma parado y un
   acelerón hasta el doble, fuera como fuera el dedo. Ahora, tras un gesto, lo lleva el mismo muelle que el carrusel
-  (`muelleDesde`): `32 32 28 | 28 28 28 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también.
+  (`muelleDesde`): `32 32 28 | 28 28 28 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también. El muelle va en px de
+  pantalla y se convierte al pintar: con otra letra el body lleva `zoom` y los px del panel son otros.
 - **Pestañas a toda prisa.** El dedo afloja al levantarse y el muelle volvía a subir: `71 37 | 49 52 57 60`. Ahora no
   va más deprisa que el dedo que lo suelta, salvo que así tardase más de `LLEGA` (260 ms) en cubrir lo que falta. De 40
   gestos seguidos, con bache 8,5 → 0,5. A cambio, tras un gesto corto la página tarda algo más en llegar; bajar
