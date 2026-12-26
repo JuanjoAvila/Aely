@@ -6292,6 +6292,7 @@ function budgetRowSigned(e, state, period, delSet){
        tampoco suma aquí: si sumara, la cabecera de Gastos y los días saldrían «+496 € a tu favor» con
        un margen que lo aparta (fallo 01/12/2026, 600 € de TR). UNA regla para el margen y la cifra. */
     if(esIngresoGrandeDeCiclo(e,state,period.cycle.inc)) return 0;
+    if(deshaceCargoQueNoCuenta(e,state)) return 0;
     return e.amount;
   }
   // El gasto conserva la selección de bancos diarios; el mes natural y el widget no cambian.
@@ -6343,7 +6344,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
   // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
   // y los grandes genéricos, que no devuelven margen).
-  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc);
+  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
 }
@@ -6400,6 +6401,9 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, rel
     if(period.cycle && e!==period.cycle.inc && esNominaDelCiclo(e,period.cycle) && !expenseIsTombstoned(e,delSet)){ grandes.push(keyOfExpense(e)); return; }
     if(period.cycle && e.amount<0 && e!==period.cycle.inc && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
       && !traspasoPropioDerivado(e,state) && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ grandes.push(keyOfExpense(e)); return; }
+    // La devolución de un cargo que no cuenta: el servidor no ve la pareja, así que viaja como los traspasos.
+    if(period.cycle && e.amount<0 && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
+      && !traspasoPropioDerivado(e,state) && deshaceCargoQueNoCuenta(e,state)){ traspasos.push(keyOfExpense(e)); return; }
     const v=budgetRowSigned(e, state, period, delSet);
     if(v>0) spent+=v;
     else if(v<0){
@@ -6504,6 +6508,33 @@ function esDevolucionDeCompra(e,state){
   const c=e.category;
   if(c&&c!=="ingreso"&&c!=="bizum"&&c!=="otros"&&!CAT_NEUTRAS[c]&&!CAT_HOGAR_IN[c]&&CAT[c]) return true;
   return DEVOLUCION_CONCEPTO_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].filter(Boolean).join(" ")));
+}
+/* LA DEVOLUCIÓN DE UN CARGO QUE NO CUENTA TAMPOCO CUENTA (fallo real, 26/12/2026). El banco de los recibos cobró una
+   comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de
+   cualquier banco, y «Te quedan» enseñaba un dinero que no había. Hace falta que la entrada DIGA que devuelve algo y
+   que su cargo esté: mismo banco, mismo importe y antes. Un Bizum o un ingreso de verdad en otro banco sigue dando
+   margen (decisión del dueño, 28/9), y sin su cargo no se adivina. Cada cargo explica una sola devolución. */
+const DEVUELVE_CARGO_RE=/\b(devolucion|devoluciones|devuelt[oa]|reembolso|retroces[a-z]*|anulacion|extorno|bonific[a-z]*|comision|comisiones|refund|reversal|chargeback)\b/;
+function deshaceCargoQueNoCuenta(e,state){
+  const dice=function(x){
+    const q=recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" "));
+    return x.category!=="bizum"&&!/\bbizum\b/.test(q)&&DEVUELVE_CARGO_RE.test(q);
+  };
+  if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
+  const banco=expenseBankOf(e), importe=Math.round(-e.amount*100), del=expenseDeletedSet(state);
+  const mismos=(state.expenses||[]).filter(function(x){
+    return !!x&&Math.abs(Math.round(x.amount*100))===importe&&!x.possibleDup&&expenseBankOf(x)===banco&&!expenseIsTombstoned(x,del);
+  }).sort(function(a,b){ return dateMs(a.date)-dateMs(b.date)||(String(a.id)<String(b.id)?-1:1); });
+  const cargos=mismos.filter(function(x){ return x.amount>0; });
+  const vueltas=mismos.filter(function(x){ return x.amount<0&&dice(x); });
+  for(let i=0;i<vueltas.length;i++){
+    const v=vueltas[i], dia=diaMadrid(v.date), desde=dateMs(v.date)-(RECIBO_DEVUELTO_DIAS+1)*864e5;
+    let k=cargos.length-1;
+    while(k>=0&&!(diaMadrid(cargos[k].date)<=dia&&dateMs(cargos[k].date)>=desde)) k--;
+    const x=k>=0?cargos.splice(k,1)[0]:null;
+    if(v===e) return !!x&&!(expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state));
+  }
+  return false;
 }
 function dashboardBudgetStats(state){
   return monthBudgetStats(state,null,null,"mes");

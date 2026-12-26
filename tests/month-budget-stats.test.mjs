@@ -227,10 +227,13 @@ t("el ciclo descuenta Bizums recibidos del balance sin sumar la nómina", () => 
     assert.equal(all.spent,100,"la cuenta de fijos no carga gasto diario");
     // Alquiler (700) y trabajo extra (1.500) son ingresos grandes genéricos del ciclo: no devuelven
     // margen y, desde el fallo del 01/12/2026, tampoco suman en la cifra (antes 2.340 / +2.240).
-    assert.equal(all.income,140,"los ingresos reales pequeños suman, de cualquier banco");
-    assert.equal(all.balance,40);
+    // La luz devuelta (60) sumaba aquí hasta el 26/12/2026: su recibo sale de la cuenta de fijos y nunca contó,
+    // así que devolverlo daba un margen que no había. Los Bizums de los amigos (80) siguen sumando.
+    assert.equal(all.income,80,"los ingresos reales pequeños suman; la devolución de un cargo que no contaba, no");
+    assert.equal(all.balance,-20);
+    assert.equal(Array.from(all.traspasos).filter(k=>/luz/i.test(k)).length,1,"el widget sabe cuál no cuenta");
     assert.deepEqual(Array.from(all.grandes).length,2,"los dos grandes viajan al widget");
-    assert.equal(all.remaining,1000,"con tanto ingreso el margen es el límite entero, no más");
+    assert.equal(all.remaining,980);
   }finally{ ctx.Date=RealDate; }
 });
 
