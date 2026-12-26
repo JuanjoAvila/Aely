@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, ponCelda } from "./fixtures.mjs";
 
 test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
 
@@ -66,6 +66,22 @@ test("★ añadir deuda desde la hoja guarda la misma deuda que el formulario vi
   const d = (await estado(page)).debts[0];
   expect(typeof d.id).toBe("string");
   expect(sinId(d)).toEqual(DEUDA_BASE);
+});
+
+// 120.000 al 3 % en 300 cuotas de 569,05: tras 6 pagadas el cuadro del banco dice 118.375,58 (26/12/2026).
+test("★ añadir deuda con su interés y cuotas pagadas pinta el pendiente del banco", async ({ page }) => {
+  await abrePlan(page, "Deudas");
+  await page.getByRole("button", { name: "Añadir deuda", exact: true }).click();
+  const hoja = deuda(page);
+  await hoja.locator('[data-debt-add="name"]').fill("Hipoteca sintética");
+  for (const [k, v] of [["value", "120000"], ["monthly", "569,05"], ["apr", "3,0"], ["paid", "6"]]) await ponCelda(hoja, "data-debt-add", k, v);
+  await expect(hoja.locator('[data-debt-add="apr"]')).toContainText("TIN");
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  await expect(hoja).toHaveCount(0);
+  await expect.poll(async () => ((await estado(page)).debts || []).map((d) => [d.value, d.monthly, d.apr])).toEqual([[120000, 569.05, 3]]);
+  await expect(page.locator("[data-saldo-banco]")).toHaveCount(0);
+  await page.locator("[data-debt-id]").first().click();
+  await expect(page.getByTestId("ficha-saldo")).toContainText("118.375,58");
 });
 
 test("★ la validación sigue igual: sin importe o sin cuota ni plazo no se puede guardar y la hoja se queda", async ({ page }) => {

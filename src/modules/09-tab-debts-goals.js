@@ -734,7 +734,7 @@ const DEBT_ICO={
   person:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
-const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",restarPres:false};
+const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -787,11 +787,15 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
     if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
+    const apr=planEditNumber(form.apr,true);
+    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
     if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
     else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+    if(apr!=null) it.apr=apr;
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
     // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
@@ -973,7 +977,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       cells:[{key:"monthly",label:t("ah_cuota"),kind:"dec",unit:"€"},{key:"day",label:t("ah_dia_cobro"),kind:"int"},
         {key:"months",label:t("ah_plazo"),kind:"int",unit:t("ah_meses")}],
       // La cuenta nace elegida (la de tus otras deudas o la del gasto diario): cambiarla es lo raro, va plegada con lo opcional.
-      more:{cells:[{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
+      more:{cells:[{key:"apr",label:t("da_rate"),kind:"dec",unit:"%"},{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
         {key:"paid",label:t("ah_pagadas"),kind:"int"}],children:
         React.createElement("div",{className:"rpa-cuentas"},
           React.createElement("div",{className:"rp4-dim rpa-k"},t("plan_conflict_account")),
