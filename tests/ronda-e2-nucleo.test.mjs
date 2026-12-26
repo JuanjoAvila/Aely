@@ -11,7 +11,8 @@ import fs from "node:fs";
 
 const read = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const core = read("src/modules/00-core.js"), main = read("src/modules/11-app-main.js");
-const comps = read("src/modules/10-app-components.js"), back = read("public/back.html");
+const comps = read("src/modules/10-app-components.js") + "\n" + read("src/lazy/ajustes.js");   // el cajón de Ajustes va aparte del index (26/12/2026)
+const back = read("public/back.html");
 let fallos = 0;
 const ta = async (n, fn) => { try { await fn(); console.log("  ✓ " + n); } catch (e) { fallos++; console.error("  ✗ " + n + "\n      " + (e && e.message)); } };
 const t =(n, fn) => { try { fn(); console.log("  ✓ " + n); } catch (e) { fallos++; console.error("  ✗ " + n + "\n      " + (e && e.message)); } };

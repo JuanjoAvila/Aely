@@ -1021,7 +1021,9 @@ bróker de «Mis bancos» (`TRSync`, `MyInvestorSync`, `BrokerImport`, `BrokerAp
 `public/brokers.js`): los puentes, las sesiones, la lectura sola y lo que aplica posiciones siguen en 05 y 06, porque
 corren sin abrirlos; la puerta es `PanelBroker` (06). La hoja de añadir y editar un recibo por pasos (`ReciboPasos` →
 `src/lazy/recibo-pasos.js` → `public/recibo-pasos.js`): se pide al ver Recibos y al abrir «Tus recibos»; la puerta es
-`PuertaReciboPasos` (14). Y el informe del
+`PuertaReciboPasos` (14). Desde el 26/12/2026, el cajón de Ajustes (`SettingsHoja` → `src/lazy/ajustes.js` →
+`public/ajustes.js`): la puerta es `SettingsPanel` (10), que lo pide al premontarse en reposo y guarda los avisos que
+lleguen antes que él (abrir el histórico, el panel de beta o un grupo). Y el informe del
 mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
 Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,

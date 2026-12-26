@@ -2801,7 +2801,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -10070,7 +10070,7 @@
         "to": "  // Tour de bienvenida:"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",
         "to": "    natPlugin() && grp(\"updates\",\"⬇️\","
       },
@@ -43191,7 +43191,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -79272,8 +79272,8 @@
         "function": "loadState"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/14-v4-screens.js",
@@ -123215,8 +123215,8 @@
         "data": "MC_CYCLE_EASE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -133033,8 +133033,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -151779,8 +151779,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -198421,7 +198421,7 @@
         "includeTo": true
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",
         "to": "          }))",
         "includeTo": true
@@ -281457,8 +281457,8 @@
         "function": "AskHost"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -285141,8 +285141,8 @@
         "function": "Wealth"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -297696,8 +297696,8 @@
         "data": "DEBT_ICO"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -304638,8 +304638,8 @@
         "function": "BankPanel"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -308922,8 +308922,8 @@
         "data": "MC_HAPTIC_DEF_USAGE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -315260,8 +315260,8 @@
         "function": "sugerenciaApuntar"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
