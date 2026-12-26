@@ -77,7 +77,7 @@ const HTML=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8
 const BLOQUE=HTML.match(/const localDeDu=[\s\S]*?delete baseObj\._sinBase;/);
 const mezcla=(prev,nube)=>{
   c.__a=[prev,nube,X];
-  return json(vm.runInContext('(function(prev,cloudState,du){const freshLogin=false,opts={},u='+JSON.stringify(YO)+
+  return json(vm.runInContext('(function(prev,cloudCruda,du){const cloudState=goalNubeLee(cloudCruda).data,freshLogin=false,opts={},u='+JSON.stringify(YO)+
     ',cloudPack={updated_at:new Date().toISOString()},cloudMergeKey={current:"__m"},read={};'+BLOQUE[0]+'\nreturn baseObj;})(__a[0],__a[1],__a[2])',c));
 };
 test('bloque real: la base apartada no gana a la fila de X aunque su sello sea más nuevo',()=>{
