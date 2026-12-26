@@ -198,7 +198,7 @@ async function vigilaGuardado(page) {
     };
   }, DE_FONDO);
 }
-const guardado = (page) => expect.poll(() => page.evaluate(() => window.__guardado()), { timeout: 20_000 }).toEqual({ igual: true, claves: DE_FONDO });
+const guardado = (page, claves = DE_FONDO) => expect.poll(() => page.evaluate(() => window.__guardado()), { timeout: 20_000 }).toEqual({ igual: true, claves });
 async function abreSubs(page) {
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await page.locator('[data-gx-tab="subs"]').first().click();
@@ -293,7 +293,8 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await abreCompartido(page);
     await expect(medias(page)).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(2000);
-    await guardado(page);
+    // Sin el trozo que une las metas la nube no se lee: ni sellos ni copia del día. Mejor nada que unir por el camino viejo (26/12/2026).
+    await guardado(page, []);
 
     // Vuelve la red con la pantalla abierta: pasa sola a la de verdad, sin recargar.
     s.corta = () => false;
