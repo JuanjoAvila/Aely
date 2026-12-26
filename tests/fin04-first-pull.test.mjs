@@ -34,7 +34,7 @@ test('ACK de una lectura sustituida no cambia revisión ni base de Metas',async(
 
 test('doble común conserva unicidad, CAS por titular/revisión y ACK de la fila escrita',async()=>{
  const storage={getItem:()=>null,setItem:()=>{}},c={window:{},localStorage:storage,sessionStorage:storage,setTimeout};vm.createContext(c);
- await seedLoggedInDashboard({addInitScript:async(fn,args)=>{c.args=args;vm.runInContext('('+fn.toString()+')(args)',c);}});
+ await seedLoggedInDashboard({context:()=>({route:async()=>{}}),addInitScript:async(fn,args)=>{c.args=args;vm.runInContext('('+fn.toString()+')(args)',c);}});
  c.window.supabase={createClient(){}};const sb=c.window.supabase.createClient(),p={user_id:'e2e-user',data:payload(),updated_at:'r0'};
  const insert=await sb.from('app_state').insert(p).select('updated_at');assert.deepEqual(copy(insert.data),[{updated_at:'r0'}]);
  const duplicate=await sb.from('app_state').insert({...p,updated_at:'bad'}).select('updated_at');assert.equal(duplicate.error.code,'23505');

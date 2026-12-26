@@ -151,7 +151,7 @@ async function captura(nav, base, l, nombre, out) {
   await p.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort()));
   await installFixtureClock(p, AHORA);
   // El saludo sale del correo de la sesión de pruebas («Hola, E2e»): aquí, una persona inventada.
-  await seedLoggedInDashboard({ addInitScript: (f, a) => p.addInitScript("(" + String(f).replace("e2e@test.local", "alex@example.com") + ")(" + JSON.stringify(a) + ")") }, estado(l));
+  await seedLoggedInDashboard({ context: () => p.context(), addInitScript: (f, a) => p.addInitScript("(" + String(f).replace("e2e@test.local", "alex@example.com") + ")(" + JSON.stringify(a) + ")") }, estado(l));
   await p.goto(base + "/index.html");
   await p.locator(".botnav").waitFor({ timeout: 30_000 });
   await p.waitForFunction(() => !document.getElementById("mc-load"));
