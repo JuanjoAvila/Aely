@@ -3015,6 +3015,7 @@ function App(){
   const profBusy=useRef(false), profBusyT=useRef(null), profBusyGen=useRef(0);
   const profClearBusy=function(){
     profBusy.current=false;
+    if(profileRef.current) profileRef.current.style.removeProperty("--pp-c");   // la curva era de ese tirón
     if(profBusyT.current){ clearTimeout(profBusyT.current); profBusyT.current=null; }
   };
   const profMarkBusy=function(){
@@ -3098,6 +3099,7 @@ function App(){
   const pSX=useRef(0), pSY=useRef(0), pAx=useRef(null), pDrag=useRef(false);
   // La muestra anterior del dedo, y desde dónde cuenta lo que se pinta.
   const pPrevia=useRef(0), pAncla=useRef(0);
+  const pMu=useRef([]);   // las últimas escalas pedidas y cuándo: a qué velocidad iba el dedo al soltar
   /* RENDIMIENTO DEL GESTO DE CERRAR (feedback 2026-07-25: «la animación se vuelve loquísima y
      ralentiza la app»). Dos causas, las dos de libro, y la comparación con el drawer de Ajustes
      —que va fino— las canta:
@@ -3119,7 +3121,8 @@ function App(){
     el.style.transform="scale("+v.sc+")";
     el.style.opacity=String(v.op);
   };
-  const profileQueue=function(sc,op){
+  const profileQueue=function(sc,op,ts){
+    pMu.current=pMu.current.slice(-4).concat([[ts,sc]]);
     pNext.current={sc:sc,op:op};
     if(!pRaf.current) pRaf.current=requestAnimationFrame(profilePaint);
   };
@@ -3133,6 +3136,7 @@ function App(){
      —el radio fijo de la 4.9.0 y el no-interpolar opacidad de la 4.9.1—: el usuario seguía viendo
      al ABRIR el perfil y el Resumen mezclados, y a tirones (vídeo 2026-07-25). Un solo sitio. */
   const profileGrab=function(){
+    pMu.current=[];
     const el=profileRef.current; if(!el) return;
     profSetOrigin();                       // re-ancla al avatar REAL antes de mover nada
     el.classList.add("dragging");
@@ -3148,8 +3152,20 @@ function App(){
     // Y el avatar se aparta: si sigue ahí mientras la tarjeta sale de él, se ven los dos.
     try{ const av=document.querySelector(".v4-avatar"); if(av) av.classList.add("pulling"); }catch(e){}
   };
-  const profileRelease=function(){
+  const profileRelease=function(abierto,ts){
     const el=profileRef.current; if(!el) return;
+    /* Al soltar, el panel sigue como iba el dedo (26/12/2026): se pinta lo último que pidió (antes se tiraba) y la transición
+       sale a su velocidad y sin el fotograma parado con que empieza cualquiera (los -8 ms). Se quedaba clavado y luego
+       pegaba un tirón. Si vuelve atrás, la curva de siempre. */
+    const m=pMu.current, ult=m[m.length-1];
+    if(ult){
+      const falta=(abierto?1:profS0())-ult[1], v=(ult[1]-m[0][1])/Math.max(1,ts-m[0][0]);
+      if(pRaf.current) cancelAnimationFrame(pRaf.current);
+      profilePaint(); void el.offsetWidth;
+      el.style.setProperty("--pp-c",(v*falta>0?mcCurvaDedo(v*480/falta):"cubic-bezier(.32,.72,0,1)")+" -8ms");
+      el.classList.toggle("open",!!abierto);   // antes de soltar: si no, sale un instante hacia el lado que no es
+    }
+    pMu.current=[];
     profileCancelPaint();   // un frame en cola pintaría DESPUÉS de limpiar y dejaría el panel a medias
     el.classList.remove("dragging");
     el.style.transform=""; el.style.opacity=""; el.style.borderRadius="";
@@ -3229,16 +3245,16 @@ function App(){
        superpuestas. Los dos gestos van ahora por profileGrab(): opacos, escalando desde el
        avatar y con el velo oscureciendo el fondo. Un fundido de una capa a pantalla completa
        sobre contenido siempre da papilla, por muy suave que sea. */
-    profileQueue(sc, 1);
+    profileQueue(sc, 1, e.timeStamp);
   };
-  const profileEnd=function(){
+  const profileEnd=function(e){
     if(!pDrag.current) return; pDrag.current=false;
-    profileRelease();
-    pOwn.current=false;
-    if(pAx.current!=="y"){ pAx.current=null; return; }
     const dist=pDY.current;
     const dt=Math.max(1,Date.now()-pT.current);
     const stay=!profPasa(dist, dt, PROF_TH_CLOSE);
+    profileRelease(stay, e.timeStamp);
+    pOwn.current=false;
+    if(pAx.current!=="y"){ pAx.current=null; return; }
     /* EL CANDADO SOLO PARA LA ANIMACIÓN QUE CAMBIA DE ESTADO — la del panel yéndose.
        Se pone AQUÍ, síncrono, ANTES de setProfileOpen(false): si espera al useEffect, hay una
        ventana en la que un segundo touchstart todavía ve profBusy=false, engancha `.dragging`
@@ -4787,7 +4803,7 @@ function App(){
       const s0o=profS0(), so=s0o+(1-s0o)*profResist(y-pAncla.current);   // misma curva que cerrar
       // Por rAF, como el cierre: touchmove dispara más veces que frames pinta la pantalla, y
       // todas las escrituras menos la última se tiran a la basura habiendo forzado su recálculo.
-      profileQueue(so, 1);
+      profileQueue(so, 1, e.timeStamp);
       if(e.cancelable) e.preventDefault();
       return;
     }
@@ -4878,7 +4894,6 @@ function App(){
     pararPintado();
     scheduleEndTopClear();
     if(axis.current==="y" && gestureMode.current==="profile"){
-      profileRelease();
       const dist=pDY.current;
       const dt=Math.max(1,Date.now()-startT.current);
       // El candado lo pone el efecto cuando el estado cambia de verdad; el rebote no lo necesita
@@ -4889,6 +4904,7 @@ function App(){
          de un roce sin querer, y aquí SÍ hace falta ser exigente: este gesto compite con el scroll
          de Inicio y con el cambio de pestaña. Cerrar va por su propio umbral, ver PROF_TH_CLOSE. */
       const open=profPasa(dist, dt, PROF_TH_OPEN);
+      profileRelease(open, soltadoEn.current);
       setProfileOpen(open);
       setProfileProgress(open?1:0);
       pDY.current=0;
@@ -4979,7 +4995,7 @@ function App(){
     scheduleEndTopClear();
     if(gestureMode.current==="profile"){
       flushNavHide();   // el perfil no usa el overscroll inferior del host
-      profileRelease();
+      profileRelease(profileOpen);
       setProfileProgress(profileOpen?1:0);   // el gesto no cuenta: se queda como estaba
       pDY.current=0;
       dragging.current=false; axis.current=null; gestureMode.current=null;

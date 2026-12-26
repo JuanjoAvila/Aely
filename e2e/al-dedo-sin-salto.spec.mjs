@@ -185,3 +185,12 @@ test("el perfil se abre y se cierra pegado al dedo (13 px de golpe), y si aún v
   pegada(r, { toque: 1, desde: 3, sentido: -1, tope: 6 });
   expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
 });
+
+test("al soltar, el perfil sigue a la velocidad del dedo al abrir y al cerrar (se paraba en seco)", async ({ page }) => {
+  await abre(page, GASTOS);
+  sinBache(await dedo(page, { ...PERFIL, y0: 200, ...RAPIDO }));
+  await expect(page.locator(".profile-pull")).toHaveClass(/open/);
+  await page.waitForTimeout(900);
+  sinBache(await dedo(page, { ...PERFIL, y0: 40, ...RAPIDO }));
+  await expect(page.locator(".profile-pull")).not.toHaveClass(/open/);
+});
