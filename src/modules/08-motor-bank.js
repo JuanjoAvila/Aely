@@ -6831,19 +6831,26 @@ function adelantoDe(s,q){
 }
 /* ¿La borró ÉL a mano? Un Bizum enlazado por error seguía restando después de borrarlo, y ya no quedaba dónde soltarlo (26/12/2026).
    Si es el banco quien la quita o la relee no hay rastro de borrado a mano (`bankDeletionLink`) y lo dicho sigue; deshacer el borrado
-   levanta su lápida. Si queda otra igual, lo que borró era la repetida. `a`: banco, día e importe. */
-function adelantoBorrada(s,a){
-  const del=expenseDeletedSet(s), es=function(k){ return k.slice(0,3).join("|")===a.slice(0,3).join("|"); };
+   levanta su lápida. `q`: la fila que contestó o enlazó. Vale si consta borrado ESE apunte y él borró uno de ese importe en su cuenta:
+   si antes le cambió el día, el suyo quedó retirado al editarlo. Si queda otra del mismo día e importe, o con el mismo nombre a pocos
+   días y casi igual de importe, lo que borró era la repetida. */
+function adelantoBorrada(s,q){
+  const del=expenseDeletedSet(s), a=nominaApunte(q), ord=q[1].slice(q[1].lastIndexOf("]")+1);
   return !!del&&(s.gemelos||[]).some(function(g){
-    const b=bankDeletionScope(g,true);
-    return g.aviso===""&&del[g.banco]&&(!b||b.indexOf(a[0])>=0)&&es([a[0]].concat(bankDeletionLegacyKey(g).split("|")));
-  })&&!flowFilasDelMes(s,a[1].slice(0,7)).some(function(x){ return flowFilaLibre(x,del)&&es(nominaApunte(nominaFila(x))); });
+    const b=bankDeletionScope(g,true), k=bankDeletionLegacyKey(g), p=k.split("|");
+    return g.aviso===""&&del[g.banco]&&(!b||b.indexOf(a[0])>=0)&&Number(p[1])===a[2]
+      &&[p[2],a[3]].some(function(n){ return del[g.banco.slice(0,-k.length)+[a[1],p[1],n].join("|")+ord]; });
+  })&&!flowFilasDelMes(s,a[1].slice(0,7)).some(function(x){
+    const f=nominaFila(x), o=nominaApunte(f);
+    return flowFilaLibre(x,del)&&o[0]===a[0]&&(o[1]===a[1]&&o[2]===a[2]
+      ||o[3]===a[3]&&Math.abs(nominaDia(f)-nominaDia(q))<=TRASPASO_VENTANA_DIAS&&flowImporteCasiExacto({kind:"income"},-a[2],-o[2]));
+  });
 }
 // El «sí» que vale para esa entrada ese mes. «No es este», dicho luego en Plan, lo quita.
 function adelantoSi(s,f,y,m){
   const d=adelantoDichos(s).find(function(d){
     const v=d.v;
-    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&!adelantoBorrada(s,v.a);
+    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&(!adelantoBorrada(s,v.e)||!!adelantoFila(s,v));
   });
   return d?d.v:null;
 }
@@ -6860,7 +6867,7 @@ function adelantoAMano(s,f,y,m){
   if((s.accounts||[]).filter(function(a){ return a.ent===ent&&accFixed(a); }).length>1) return null;
   if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
   const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
-  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[ent,l.date,-l.amount]))?l.date:null;
+  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
 }
 /* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
    nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */

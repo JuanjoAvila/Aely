@@ -50,6 +50,15 @@ function borra(s0,id){
   const [del,undo]=new Function(...Object.keys(dep),BORRAR+"\nreturn [delExpense,undoLastDelete];")(...Object.values(dep));
   del(s0.expenses.find(e=>e.id===id)); const b=s; undo(); return [copia(b),copia(s)];
 }
+// Corregirla él en su ficha: también se ejecuta el guardar de la pantalla.
+const EDITAR=GASTOS.slice(GASTOS.indexOf("  const saveEdit=function("),GASTOS.indexOf("\n  const todayKey=",GASTOS.indexOf("  const saveEdit=function(")));
+function edita(s0,id,x){
+  let s=s0; const o=s0.expenses.find(e=>e.id===id), nada=()=>{};
+  const dep={state:s0,set:f=>{ s=f(s); },cloud:{enabled:()=>false},editExp:{id,merchant:o.merchant,amount:String(Math.abs(o.amount)),income:o.amount<0,date:o.date.slice(0,10)},setEditExp:nada,showToast:nada,t:k=>k,separarGemelo:nada,
+    mcSandbox:()=>false,mcSandboxTransition:()=>false,renameSequence:{current:0},retryRenames:nada,editCola:{current:{pend:[]}},subeEdicionesDeGasto:nada};
+  for(const k of ["comercioCodigo","comercioVisto","montoEditable","comercioAliasPon","gemeloAutomaticoDe","ranuraLibre","autoCategory","expenseRenameDraft","lapidasAlRenombrar","lapidasAlEditar","expenseDeletionKey","keyOfExpense","rekeyFixedPaymentExpense","subRekey","nominaEdita"]) dep[k]=c[k];
+  new Function(...Object.keys(dep),EDITAR+"\nreturn saveEdit;")(...Object.values(dep))(o,x); return copia(s);
+}
 const casos=[], caso=(nombre,f)=>{ casos.push([nombre,f]); };
 
 caso("el fallo: sin contestar suma dos veces; con el sí, una; con el no, como estaba",()=>{
@@ -282,6 +291,38 @@ caso("borrada a mano: se va su efecto, en los dos móviles, y deshacer el borrad
     el("2026-12-25"); const ene=abre(abre(l,"2026-12-31"),"2027-01-01"); assert.equal(dias(borra(ene,"b")[0],"2027-01-01","2027-01-20"),"2400/2400",n+", en enero");
   }
 });
+caso("borrar la repetida no suelta la buena, aunque el banco la corrija o la quite; y al malo no lo salva haberle cambiado la fecha",()=>{
+  const modos={enlace:(s,id)=>enlaza(s,"2026-12-25",id),si:(s,id)=>dice(s,"si",id)};
+  const pon=(modo,filas,v,id)=>{ el("2026-12-25"); const s=modos[modo](lee(estado(filas),v,"2026-12-25T10:00:00"),id||filas[0].id); el("2026-12-26"); return s; };
+  const con=(s,filas)=>Object.assign({},s,{expenses:filas}), BIZUM=x=>fila("b","2026-12-12",1400,"BIZUM LUIS GIL",x), OTRA=x=>NOM(Object.assign({id:"n2",extId:"Y"},x));
+  for(const n in modos){
+    // La buena, que ya está en los 1.500. El banco la repite un día después: borre la que borre, sigue dentro.
+    for(const id of ["n","n2"]) assert.equal(dias(borra(pon(n,[NOM(),OTRA({date:"2026-12-23T12:00:00Z"})],1500),id)[0],...FIN),"1500/1500/1500",n+", repetida al día siguiente, borra "+id);
+    // La repite idéntica, borra una y el banco le corrige a la otra el día o el importe.
+    for(const id of ["n","n2"]) for(const x of [{date:"2026-12-23T12:00:00Z"},{amount:-1401}]){
+      const s=borra(pon(n,[NOM(),OTRA({obOrd:2})],1500),id)[0]; assert.equal(dias(con(s,[Object.assign({},s.expenses[0],x)]),...FIN),"1500/1500/1500",n+", idéntica, borra "+id+" y corrige "+JSON.stringify(x));
+    }
+    const rep=borra(pon(n,[NOM(),OTRA({obOrd:2})],1500),"n2")[0]; assert.equal(dias(con(rep,[]),...FIN),"1500/1500/1500",n+", y el banco las quita todas");
+    if(n==="si") assert.equal(dias(con(borra(pon(n,[OTRA({obOrd:2}),NOM()],1500),"n")[0],[]),...FIN),"1500/1500/1500","contestada la segunda, borra la primera y el banco las quita todas");
+    assert.equal(dias(borra(pon(n,[NOM(),OTRA({merchant:"ABONO ACME",obName:"ABONO ACME"})],1500),"n")[0],...FIN),"1500/1500/1500",n+", repetida con otro nombre");
+    assert.equal(dias(borra(edita(pon(n,[NOM(),OTRA()],1500),"n",{date:"2026-12-17"}),"n2")[0],...FIN),"1500/1500/1500",n+", él la mueve lejos y borra la repetida");
+    // El Bizum malo con la fecha cambiada por él, y el nombre: borrarlo lo suelta igual.
+    const malo=pon(n,[BIZUM()],2400);
+    for(const d of ["2026-12-11","2026-12-13","2026-12-24","2026-11-30"]){
+      const e=edita(malo,"b",{date:d}); assert.equal(dias(e,...FIN),"2400/2400/2400",n+", al "+d); el("2026-12-26");
+      const [b,u]=borra(e,"b"); assert.equal(dias(b,...FIN),"2400/3800/3800",n+", al "+d+" y borrado"); el("2026-12-26");
+      assert.equal(dias(borra(edita(e,"b",{merchant:"Luis"}),"b")[0],...FIN),"2400/3800/3800",n+", al "+d+", con otro nombre y borrado");
+      // Deshecho en el otro móvil, el rastro puede quedarse: manda que su lápida ya no esté.
+      assert.equal(dias(Object.assign(con(u,[]),{gemelos:b.gemelos}),...FIN),"2400/2400/2400",n+", al "+d+", borrado y deshecho");
+    }
+    // Lo que queda cerca y no es él no lo retiene: la nómina de verdad con otro importe, u otro nombre otro día, o algo igual en otro banco.
+    for(const x of [NOM({date:"2026-12-12T12:00:00Z",amount:-1300}),NOM({date:"2026-12-13T12:00:00Z"}),BIZUM({id:"z",extId:"W",date:"2026-12-16T12:00:00Z"}),BIZUM({id:"z",extId:"W",amount:-1300,date:"2026-12-13T12:00:00Z"}),BIZUM({id:"z",extId:"W",ent:"revolut",obAcc:"R1"})])
+      assert.equal(dias(borra(pon(n,[BIZUM(),x],2400),"b")[0],...FIN),"2400/3800/3800",n+", queda "+x.merchant+" "+x.ent+" "+x.date+" "+x.amount);
+    // Y si quien borra es en otro banco, sin referencia: el suyo, que quitó el banco, sigue dicho.
+    const z=con(Object.assign({},malo,{deleted:[c.expenseDeletionKey(BIZUM())]}),[BIZUM({id:"z",ent:"revolut",obAcc:"R1",extId:undefined})]);
+    assert.equal(dias(borra(z,"z")[0],...FIN),"2400/2400/2400",n+", borró la de otro banco");
+  }
+});
 caso("leída el mismo día en que llega: ya está en el saldo",()=>{
   const s=lee(estado([NOM()]),1500,"2026-12-22T18:00:00"); el("2026-12-22"); assert.equal(pregunta(s),"n>f31"); assert.equal(dias(s,"2026-12-22","2026-12-31"),"1500/2900");
   el("2026-12-22"); const si=dice(s,"si"); assert.equal(dias(si,"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500"); assert.equal(dias(enlaza(s,"2026-12-22"),"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500");
@@ -301,7 +342,7 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"ADELANTO_DIAS=15","ADELANTO_DIAS=16"],
   [B,"l=l.filter(function(d){ return !citados.has(d.h); });",""],
   [B,"?\"conflicto\":v.r}:null;","?v.r:v.r}:null;"],
-  [B,"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&!adelantoB","&&!adelantoB"],
+  [B,"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0])&&(!adelantoB","&&(!adelantoB"],
   [B,"&&v.a[0]===flowBancoEntra(f)&&f.kind===\"income\"&&adelantoDe","&&f.kind===\"income\"&&adelantoDe"],
   [B,"if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;","if(!f0||!flowOccursIn(f,m,y)) return null;"],
   [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&d<=r?d:null;"],
@@ -325,15 +366,27 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&","&&true:l.ob&&"],
   [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&d<r&&r<flowDay(f,y,m)?d:null;"],
   [B,":l.ob&&!adelantoBorrada(",":!adelantoBorrada("],
-  [B,":l.ob&&!adelantoBorrada(s,[ent,l.date,-l.amount]))?",":l.ob)?"],
-  [B,"v.e[0])&&!adelantoBorrada(s,v.a);","v.e[0]);"],
+  [B,":l.ob&&!adelantoBorrada(s,[0,l.identity]))?",":l.ob)?"],
+  [B,"v.e[0])&&(!adelantoBorrada(s,v.e)||!!adelantoFila(s,v));","v.e[0]);"],
+  [B,"(!adelantoBorrada(s,v.e)||!!adelantoFila(s,v));","!adelantoBorrada(s,v.e);"],
   [B,"return g.aviso===\"\"&&del[g.banco]&&","return del[g.banco]&&"],
   [B,"return g.aviso===\"\"&&del[g.banco]&&","return g.aviso===\"\"&&"],
-  [B,"&&(!b||b.indexOf(a[0])>=0)&&es(","&&es("],
-  [B,"&&(!b||b.indexOf(a[0])>=0)&&es(","&&b.indexOf(a[0])>=0&&es("],
-  [B,"return flowFilaLibre(x,del)&&es(","return es("],
-  [B,"return flowFilaLibre(x,del)&&es(","return false&&es("],
-  [B,"es=function(k){ return k.slice(0,3)","es=function(k){ return k.slice(0,2)"],
+  [B,"const b=bankDeletionScope(g,true), k=","const b=bankDeletionScope(g,false), k="],
+  [B,"&&(!b||b.indexOf(a[0])>=0)&&Number(","&&Number("],
+  [B,"&&(!b||b.indexOf(a[0])>=0)&&Number(","&&b.indexOf(a[0])>=0&&Number("],
+  [B,"&&Number(p[1])===a[2]\n","\n"],
+  [B,"&&[p[2],a[3]].some(","&&[p[2]].some("],
+  [B,"&&[p[2],a[3]].some(","&&[a[3]].some("],
+  [B,".join(\"|\")+ord]; });",".join(\"|\")]; });"],
+  [B,"return flowFilaLibre(x,del)&&o[0]===a[0]&&(","return o[0]===a[0]&&("],
+  [B,"return flowFilaLibre(x,del)&&o[0]===a[0]&&(","return flowFilaLibre(x,del)&&("],
+  [B,"&&(o[1]===a[1]&&o[2]===a[2]\n","&&(false\n"],
+  [B,"&&(o[1]===a[1]&&o[2]===a[2]\n","&&(o[1]===a[1]\n"],
+  [B,"&&(o[1]===a[1]&&o[2]===a[2]\n","&&(o[2]===a[2]\n"],
+  [B,"||o[3]===a[3]&&Math.abs(","||Math.abs("],
+  [B,"&&Math.abs(nominaDia(f)-nominaDia(q))<=TRASPASO_VENTANA_DIAS&&","&&"],
+  [B,"<=TRASPASO_VENTANA_DIAS&&flowImporteCasiExacto({kind:\"income\"},-a[2],-o[2]));","<=TRASPASO_VENTANA_DIAS);"],
+  [B,"flowImporteCasiExacto({kind:\"income\"},-a[2],-o[2]));","o[2]===a[2]);"],
   [B,":(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{",":false)?null:{"],
   [B,"||f.once||f.hogar||!(Number(f.amount)>=200)","||f.hogar||!(Number(f.amount)>=200)"],
   [B,"||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||","||flowConfirmedDay(f,y,m)!=null||"],
