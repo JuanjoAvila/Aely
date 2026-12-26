@@ -612,7 +612,7 @@ const PRESUPUESTO = {
   // SUBIDO en #794 (05/12/2026): ropa, seguros, deporte y comisiones (catálogo, regla de altas, i18n ×3) pasan el
   // tope por <1 KiB; gzip sigue dentro (638/640). +2 KiB, lo justo; el recorte sigue pendiente en tarea aparte.
   // BAJADO el 06/12/2026 (claude/trim-bundle, sobre la beta 4.26.285): al minificar, el bloque de la app llama a
-  // `React.createElement` a través de `_RcE` (scripts/minify-html.mjs; sin renombrar identificadores, mismo resultado).
+  // `React.createElement` a través de `_R` (scripts/minify-html.mjs; sin renombrar identificadores, mismo resultado).
   // Medido 2317 -> 2263,4 KiB minificado y 638 -> 635,4 KiB gzip. Tope = medido + 4 KiB de aire: 2267 / 639.
   // SUBIDO el 07/12/2026 (integración 4.26.286): encima del recorte entran la taxonomía (#817: 8 categorías y sus subs
   // en es/en/ca), dos correos (cliente + menores) y el resto de la ronda. Medido 2303 KiB minificado y 648 KiB gzip;
@@ -661,7 +661,13 @@ const PRESUPUESTO = {
   // Tarea de recorte asociada: recorte-312 (sacar del index un trozo perezoso y volver a 2188 / 613 o menos).
   // BAJADO el 23/12/2026 (4.26.312, recorte-312): importar el histórico del banco sale del index a public/import-banco.js, y se va el editor de
   // reglas de reserva, que ya no abría nadie. Sellado como la CI: 2.204.030 / 618.576 B (2152,4 / 604,1 KiB). Vuelve a 2188 / 613 como se prometió; lo que sobra es para el dinero de la 313.
-  minificado: 2188 * 1024,
+  // SUBIDO el 24/12/2026 (4.26.346, decisión del coordinador): a la 345 le queda 1 KiB, y la rama que adelgaza el index (peso-2) cambia sw.js,
+  // o sea cómo se actualiza la app: sale en una beta suya, de día. +16 KiB por unos días, solo al minificado; el gzip (619,9 de 628 KiB) no se toca.
+  // SUBIDO el 24/12/2026 (la ardilla ayuda a quitar suscripciones, orden del jefe): esa entrega pone 762 B en el index, casi todo textos en
+  // tres idiomas y el aviso de que han vuelto a cobrar; lo demás va aparte, en public/chat-bajas.js. Medido con la misma vara: 2.256.270 ->
+  // 2.257.032 B, 136 sobre 2204 KiB. +4 KiB, solo al minificado; el gzip (640.485 B, 625,5 de 628 KiB) no se toca.
+  // Tarea asociada, la misma para las dos subidas: vuelve a 2188 con la rama de peso (peso-2). Mientras no vuelva, nada con este tope va a producción.
+  minificado: 2208 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.

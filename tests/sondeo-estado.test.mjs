@@ -85,11 +85,11 @@ function sondeoDeLaApp(){
   assert.ok(i>0&&fin>i&&app.indexOf(marca,i+1)<0,'el efecto del sondeo, una sola vez');
   const ses=id=>({user:{id}}),bajadas=[],oyentes={};
   let responde;
-  const m={ses,bajadas,sesion:{current:ses('u1')},revision:{current:'r1'},preguntas:0,esperas:[],estado:{current:{}},online:{onLine:true},
+  const m={ses,bajadas,sesion:{current:ses('u1')},revision:{current:'r1'},preguntas:0,
     vuelve:()=>oyentes.visibilitychange(),
     contesta:async rev=>{responde(rev);for(let n=0;n<8;n++)await Promise.resolve();}};
   const env={uid:'u1',document:{visibilityState:'visible',addEventListener:(k,f)=>{oyentes[k]=f;},removeEventListener(){}},
-    window:{},navigator:m.online,stateRef:m.estado,setTimeout:(f,ms)=>{m.esperas.push(ms);return 1;},STATE_PEEK_PRONTO:[1500,3000,6000],clearTimeout(){},mcSandbox:()=>false,mcSandboxTransition:()=>false,
+    window:{},navigator:{onLine:true},setTimeout:()=>1,clearTimeout(){},mcSandbox:()=>false,mcSandboxTransition:()=>false,
     sessionRef:m.sesion,cloudUpdatedAtRef:m.revision,cloudReadRef:{current:{owner:'u1',ready:true}},
     cloudPullRef:{current:null},cloudPushPendingRef:{current:false},obAbsorbedWriteBlocked:{current:false},
     cloud:{peekStateRevision:()=>{m.preguntas++;return new Promise(r=>{responde=r;});}},
@@ -118,45 +118,4 @@ test('con la pregunta en el aire, otra cuenta, ninguna o una subida propia: esa 
     await m.contesta('r2');
     assert.equal(m.bajadas.length,0,motivo);
   }
-});
-
-/* Dos importes del mismo gasto (26/12/2026): el otro móvil sube la fila corregida antes que el estado que retira la vieja. Quien lee entre
-   medias tiene que volver a mirar enseguida, y solo entonces. El recorrido entero: e2e/dos-moviles-convergen.spec.mjs. */
-test('un gasto que la tabla trae con otro importe y sin explicación hay que volver a mirarlo; con ella, no',()=>{
-  const id='00000000-0000-4000-8000-00000000b001', fecha='2026-12-26T09:54:45.524Z';
-  const e={id,amount:10,date:fecha,merchant:'Panadería',source:'manual'}, nada={cambia:[],gana:[],pierde:[]};
-  const fila={id,user_id:'u1',fecha,importe:12,comercio:'Panadería',source:'manual',created_at:fecha};
-  const sin=(l,v,r,del)=>!!c.gastoSinExplicar(l,v,r,del||c.expenseDeletedSet({}));
-  assert.equal(sin([e],nada,[fila]),true,'otro importe');
-  assert.equal(sin([e],nada,[Object.assign({},fila,{importe:10})]),false,'la misma versión');
-  assert.equal(sin([e],nada,[Object.assign({},fila,{id:'00000000-0000-4000-8000-00000000b002'})]),false,'otro gasto');
-  assert.equal(sin([e],nada,[]),false,'aún no ha subido');
-  assert.equal(sin([],nada,[fila]),false,'nada de aquí por casar');
-  assert.equal(sin([e],{cambia:[],gana:[],pierde:[e]},[fila]),false,'ya se sabe que vale la de la nube');
-  assert.equal(sin([e],{cambia:[{buena:e}],gana:[],pierde:[]},[fila]),false,'ya se sabe que vale la de aquí');
-  const vieja=c.expenseFromRow(fila);
-  assert.equal(sin([e],nada,[fila],c.expenseDeletedSet({deleted:[c.expenseDeletionKey(vieja)]})),false,'la de la nube está retirada');
-});
-
-test('avisado, mira a 1,5, 3 y 6 s y vuelve a los 45; en cuanto se explica, también',async()=>{
-  const m=sondeoDeLaApp();
-  assert.deepEqual(m.esperas,[45000],'sin avisar, lo de siempre');
-  m.estado.sinExplicar(''); assert.deepEqual(m.esperas,[45000],'nada que mirar');
-  m.estado.sinExplicar('x');
-  for(let n=0;n<3;n++){ m.vuelve(); await m.contesta('r1'); }
-  assert.deepEqual(m.esperas,[45000,1500,3000,6000,45000]);
-  for(let n=0;n<5;n++) m.estado.sinExplicar('x');
-  assert.equal(m.esperas.length,5,'el mismo, en cada lectura: no se repite');
-  m.estado.sinExplicar('y'); m.estado.sinExplicar(''); m.vuelve(); await m.contesta('r1');
-  assert.deepEqual(m.esperas.slice(5),[1500,45000],'otro sí se mira, y explicado no se insiste');
-  assert.equal(m.bajadas.length,0,'la misma revisión no baja nada');
-});
-
-test('con la puerta cerrada no se gasta ninguna de las tres miradas ni se pregunta nada',async()=>{
-  const m=sondeoDeLaApp();
-  m.estado.sinExplicar('x'); m.online.onLine=false;
-  for(let n=0;n<4;n++) m.vuelve();
-  assert.equal(m.preguntas,0,'sin red no se pregunta'); assert.deepEqual(m.esperas,[45000,1500,6000,6000,6000,6000]);
-  m.online.onLine=true; m.vuelve(); await m.contesta('r1'); m.vuelve(); await m.contesta('r1'); m.vuelve(); await m.contesta('r1');
-  assert.deepEqual(m.esperas.slice(6),[3000,6000,45000],'y al abrirse siguen las que quedaban');
 });

@@ -3,6 +3,7 @@
    la app. Y cuando la red se queda colgada, sin contestar ni bien ni mal: la petición se quedaba para siempre y la
    pantalla no volvía a abrir (Chatin, 23/12/2026). Service worker, red y reloj imitados; la puerta y las pantallas,
    reales. Que una etiqueta pasada a otro documento no se ejecuta lo prueba en el navegador e2e/compartir-perezoso. */
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -18,6 +19,9 @@ const PUERTAS=[...MODULOS.matchAll(/PuertaTrozo,\{\s*src:"([\w-]+\.js)",\s*comp:
   .concat([...MODULOS.matchAll(/PuertaPanel\("(\w+)"\)/g)].map(m=>["paneles.js",m[1]]));
 const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
 
+// La huella, al momento: la de Node se calcula en otro hilo, y con la máquina cargada llegaba después de que el reloj de mentira pasara (1 de cada 5, 25/12/2026).
+const HUELLA={subtle:{digest:async(_,b)=>{ const h=createHash("sha256").update(new Uint8Array(b)).digest(); return h.buffer.slice(h.byteOffset,h.byteOffset+h.length); }}};
+
 /** `sello`: la página va sellada y con service worker, así que cada fichero se lee antes de ejecutarlo. */
 function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"}){
   const NUEVO=lee("src/lazy/"+src)+(sello?"\n/*mc:"+sello+"*/\n":"");
@@ -25,7 +29,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
   const oye=(e,f)=>{ if(!M.oyen.has(e)) M.oyen.set(e,new Set()); M.oyen.get(e).add(f); }, calla=(e,f)=>M.oyen.get(e)?.delete(f);
   const c=vm.createContext({ navigator:{get onLine(){ return M.cree; },serviceWorker:{controller:sello?{}:null,addEventListener:oye,removeEventListener:calla}}, t:k=>k, console, CURLANG:lang,
     addEventListener:oye, removeEventListener:calla, setInterval:(f,ms)=>{ oye("cada"+ms,f); return f; }, clearInterval:f=>calla("cada60000",f),
-    TextDecoder, Uint8Array, crypto:globalThis.crypto, btoa, useBackClose(){},
+    TextDecoder, Uint8Array, crypto:HUELLA, btoa, useBackClose(){},
     // El service worker que manda: da lo suyo y baja lo nuevo por detrás; sin red ni copia, la portada con un 200.
     fetch:async()=>{ M.leidos=(M.leidos||0)+1; const x=M.cache||(M.red?(M.falta?null:NUEVO):"<!doctype html>"); if(M.red&&!M.falta) setImmediate(()=>{ M.cache=NUEVO; });
       return { ok:x!=null, status:x!=null?200:404, arrayBuffer:async()=>new TextEncoder().encode(x).buffer }; },
@@ -34,7 +38,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
       documentElement:{dataset:{mc:sello}}, addEventListener:oye, removeEventListener:calla, body:"body",
       createElement:()=>{ const s={ownerDocument:c.document,remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
       if(M.cuelga){ M.colgados.push(s); return; }
-      // Como public/sw.js: contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
+      // Como el worker de la web publicada (hasta PESO 3): contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
     }}},
@@ -101,7 +105,7 @@ test("sin red y sin copia avisa y cierra; al volver la red abre",async()=>{
 });
 
 test("están todas las pantallas que van aparte, y cada una en su fichero",()=>{
-  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TourGuiado"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
+  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TutorialesHoja"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
   for(const [src,comp] of PUERTAS) assert.match(lee("src/lazy/"+src),new RegExp("^function "+comp+"\\(","m"),src);
 });
 for(const [src,comp] of PUERTAS) test("red colgada con "+comp+" ("+src+"): avisa y cierra, y al volver a tocar abre; lo que llega tarde no pisa",async()=>{

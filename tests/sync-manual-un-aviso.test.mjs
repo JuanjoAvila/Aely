@@ -47,6 +47,17 @@ t("el efectivo de TR por Open Banking sale en el resultado aunque su saldo lo po
   assert.equal(rows[1], ctx.tf("bank_upd_puente", { bank: "Trade Republic" }));
 });
 
+// 24/12/2026: «Inversiones de Trade Republic: sesión caducada» y, debajo, «✓ Trade Republic al día». Con la sesión
+// caducada ese saldo es el de la última vez: se dice de cuándo es.
+t("con la sesión de TR caducada no dice «al día»: dice de cuándo es el saldo", () => {
+  const antes = ctx.trAuthExpiredSaved;
+  ctx.trAuthExpiredSaved = () => true;
+  try {
+    const rows = filas(conPuente, [tr], [], [], [{ id: "x", ent: "trade_republic" }]);
+    assert.ok(rows[0].startsWith(ctx.tf("bank_upd_puente_de", { bank: "Trade Republic", x: "" })) && rows[0].includes("1 movimiento nuevo"), rows[0]);
+  } finally { ctx.trAuthExpiredSaved = antes; }
+});
+
 t("dos bancos al día salen cada uno en su fila, no «2 bancos al día»", () => {
   const s = { accounts: [{ id: "sb", ent: "sabadell" }, { id: "cx", ent: "caixabank" }], investments: [], settings: {} };
   const cx = { aspsp: "CaixaBank", ok: true, accountPhases: 1, accounts: [{ uid: "c1", balanceOk: true, balances: bal(100) }] };
@@ -126,6 +137,55 @@ const casos = [
 ];
 t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fecha de antes", () => {
   for (const [que, da, espera] of casos) assert.deepEqual(da, espera, que);
+});
+
+/* EL BANCO NO DA EL SALDO Y EL PUENTE SÍ (24/12/2026, captura con la 355): «Trade Republic al día» y, debajo, en rojo,
+   «no se ha podido actualizar algún saldo». Guarda el `applyBrokerPositions` de la app y se mira el estado que queda. */
+{
+  const rojo = (bank) => "⚠ " + ctx.tf("bank_read_balance", { bank }), puente = ctx.tf("bank_upd_puente", { bank: TR });
+  const cuenta = (id) => ({ id, ent: "trade_republic", name: "TR", value: 100, saldoLeidoAt: new Date(HACE(48)).toISOString() });
+  const antes = (mas) => ({ ...conPuente, accounts: [cuenta("tr")], lastTrCash: HACE(48), ...mas });
+  const una = (s, mas) => ({ ...s, accounts: s.accounts.map((a) => ({ ...a, ...mas })) });
+  const totales = { paidNetByBank: {}, spentByBank: {} }, otro = "⚠ " + ctx.tf("bank_read_partial", { bank: TR });
+  const desde = src.indexOf("  const applyBrokerPositions="), cuerpo = src.slice(desde, src.indexOf("\n  };", desde) + 5);
+  const guarda = (s, cash, totals, recibo) => {
+    let queda = s;
+    new Function("set", "uid", "huellaTr", "brkSyncCandidates", "brokerSuggest", "fromEurAmt", "applyTrCash", "totals", cuerpo + "return applyBrokerPositions;")(
+      (f) => { queda = f(queda); }, "u1", ctx.huellaTr, () => [], () => null, () => null, ctx.applyTrCash, totals)([], "lastTrSync", cash, recibo);
+    return queda;
+  };
+  const pinta = (s, { cash = 25, totals = totales, luego = (x) => x, quien = "u1", filas: f = [rojo(TR), "✓ Sabadell", leido] } = {}) => {
+    const rows = Array.from(f); rows.recibo = [];
+    return Array.from(ctx.filasSinAvisoTr(rows, luego(guarda(s, cash, totals, rows.recibo)), quien));
+  };
+  t("el aviso rojo del saldo de TR se va solo si el que se ve es el que guardó esta pulsación", () => {
+    for (const [que, da, espera] of [
+      ["el puente trae el efectivo y se guarda", pinta(antes()), puente],
+      ["cero también es efectivo", pinta(antes(), { cash: 0 }), puente],
+      ["no trae efectivo", pinta(antes(), { cash: null }), rojo(TR)],
+      ["una cadena vacía no es cero", pinta(antes(), { cash: "" }), rojo(TR)],
+      ["no se llegó a guardar (sin totales)", pinta(antes(), { totals: null }), rojo(TR)],
+      ["nunca se apuntó su hora y tampoco se guardó ahora", pinta(antes({ lastTrCash: undefined }), { totals: null }), rojo(TR)],
+      ["dos cuentas de TR: no se sabe cuál", pinta(antes({ accounts: [cuenta("a"), cuenta("b")] })), rojo(TR)],
+      ["el puente está apagado", pinta(antes({ settings: { brokersOn: [] } })), rojo(TR)],
+      ["otro usuario, con su lectura recién hecha", pinta(antes(), { luego: (x) => antes({ lastTrCash: x.lastTrCash + 1 }) }), rojo(TR)],
+      ["otro usuario, con la fecha en el futuro", pinta(antes(), { luego: () => antes({ lastTrCash: HACE(-24) }) }), rojo(TR)],
+      ["otro titular con los mismos datos y la misma hora", pinta(antes(), { quien: "u2" }), rojo(TR)],
+      ["sin titular", pinta(antes(), { quien: null }), rojo(TR)],
+      ["otra cuenta con el mismo sello", pinta(antes(), { luego: (x) => una(x, { id: "otra" }) }), rojo(TR)],
+      ["otro saldo con el mismo sello", pinta(antes(), { luego: (x) => una(x, { value: 999 }) }), rojo(TR)],
+      ["la cuenta ya no dice cuándo se leyó", pinta(antes(), { luego: (x) => una(x, { saldoLeidoAt: undefined }) }), rojo(TR)],
+      ["la cuenta trae otra hora de lectura", pinta(antes(), { luego: (x) => una(x, { saldoLeidoAt: new Date(HACE(-24)).toISOString() }) }), rojo(TR)],
+      ["cambia algo que no es el saldo, como el nombre", pinta(antes(), { luego: (x) => una(x, { name: "Mi TR" }) }), puente],
+      ["otra lectura posterior", pinta(antes(), { luego: (x) => ({ ...x, lastTrCash: x.lastTrCash + 5000 }) }), rojo(TR)],
+      ["una lectura guardada en el mismo instante, pero sin aplicar la de ahora", pinta(antes({ lastTrCash: Date.now() }), { totals: null }), rojo(TR)],
+    ]) assert.deepEqual(da, [espera, "✓ Sabadell", leido], que);
+    assert.deepEqual(pinta(antes(), { filas: [rojo("Sabadell"), otro] }), [rojo("Sabadell"), otro], "el saldo de otro banco y los movimientos cortados siguen avisando");
+  });
+}
+t("la hoja se pinta con el recibo de la pulsación y el estado de ahora", () => {
+  assert.ok(src.includes("items:filasSinAvisoTr(syncReport,state,uid)"));
+  assert.ok(src.includes('applyBrokerPositions(res.positions, "lastTrSync", res.cash, opts.collect)'));
 });
 
 t("showToast cancela el temporizador del aviso anterior", () => {

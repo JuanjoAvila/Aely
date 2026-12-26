@@ -98,7 +98,7 @@ test("un cobro que no es el precio del recibo sale aparte y el recibo sigue por 
   await expect(gastosEstado(page)).toContainText("por pagar en septiembre");
   await expect(filas(page)).toHaveCount(2);
   const aparte = filas(page).filter({ hasText: "13,99" }), recibo = filas(page).filter({ hasText: "13,49" });
-  await expect(aparte).toContainText("cobro aparte");
+  await expect(aparte).toContainText("cargo aparte");
   await expect(aparte).not.toContainText("pagada");
   await expect(recibo).toHaveCount(1);
   await expect(recibo).not.toContainText("pagada");
@@ -247,7 +247,7 @@ test("de baja una que está en Recibos: avisa de que cambia el Plan, cancelar no
   await abreFicha(page, "Spotify");
   await accion(page, "baja").click();
   const dlg = page.locator(".askback");
-  await expect(dlg).toContainText("También se quita de tus recibos, así que cambia lo que cuenta el Plan.");
+  await expect(dlg).toContainText("También se borra de tus recibos y cambia lo que cuenta el Plan.");
   await dlg.locator(".btn-ghost").click();
   await expect(dlg).toHaveCount(0);
   expect((await guardado(page)).fixed).toHaveLength(3);
@@ -387,8 +387,8 @@ test("«No, ninguna» la calla también al volver a abrir, y la pregunta solo sa
 test("una dentro de otra que va en el móvil: sale el día del recibo, sin sumar, y no se puede cerrar el círculo", async ({ page }) => {
   await abre(page, { subsDentro: [{ id: "p1", nombre: "Prime Video", category: "suscripciones", recibo: "mov", desde: SET - 3 }] });
   await listo(page);
-  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
-  await expect(nueva(page).locator("h1")).toHaveText("¿Cuál tienes incluida?");
+  await lista(page).getByRole("button", { name: "Añadir una incluida en otra" }).click();
+  await expect(nueva(page).locator("h1")).toHaveText("¿Cuáles tienes incluidas?");
   await expect(nueva(page).locator("[data-sitios]")).toHaveCount(0);
   await marca(page, "SkyShowtime");
   await expect(nueva(page).locator('[data-sitios="recibos"] .cs-pill')).toHaveText([/Móvil$/, /Luz$/]);
@@ -432,7 +432,7 @@ test("lo ya apuntado como «Vídeo» se sigue viendo y se le puede poner su nomb
 test("«Añadir una incluida» apunta una en un recibo, y desde su ficha se quita y se deshace", async ({ page }) => {
   await abre(page, { subsDentro: [] });
   await listo(page);
-  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
+  await lista(page).getByRole("button", { name: "Añadir una incluida en otra" }).click();
   await marca(page, "HBO Max");
   await nueva(page).getByRole("button", { name: "Móvil" }).click();
   await expect(aviso(page)).toContainText("HBO Max va con Móvil");
@@ -615,8 +615,8 @@ const partidas = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
 const cortados = (loc) => loc.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
 /** Textos de una fila o de la cabecera de una ficha que se montan uno sobre otro o se salen. */
 const montados = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
-  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".cs-ic,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
-    if (x.matches(".cs-ic,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
+  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".ico-de,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
+    if (x.matches(".ico-de,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
     const r = document.createRange(); r.selectNodeContents(x); return [x.textContent, r.getBoundingClientRect()];
   });
   return c.flatMap(([a, p], i) => (p.right > caja.right + 1 || p.left < caja.left - 1 ? [a + " se sale"] : []).concat(c.slice(i + 1)

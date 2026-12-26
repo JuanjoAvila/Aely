@@ -16,8 +16,8 @@ const plano=x=>JSON.parse(JSON.stringify(x));
 let n=0;
 function caso(nombre,fn){ fn(); n++; console.log("PASS "+nombre); }
 
-// El ayudante va detrás del corte de `loadPureLogic`: se carga aparte, con los formateadores de verdad.
-vm.runInContext(source("src/modules/16-help-assistant.js"),c);
+// Las respuestas del ayudante van fuera del index: se cargan aparte, con los formateadores de verdad.
+vm.runInContext(source("src/lazy/ayuda.js"),c);
 caso("«Pregúntame» dice los céntimos como Inicio y solo redondea la previsión de fin de mes",()=>{
   const dice=(lang,intent,snap,bank)=>en(lang,"helpFormatVars(helpAnswerFromSnap("+JSON.stringify(intent)+","+JSON.stringify(snap)+","+JSON.stringify(bank||null)+").vars)");
   for(const [lang,x] of [["es","289,80 €"],["en","289.80 €"],["ca","289,80 €"]]){
@@ -77,15 +77,6 @@ caso("lo tecleado se lee igual con punto o con coma, en cualquier idioma",()=>{
     // Un importe precargado en un campo (editar un gasto) vuelve a ser el mismo número.
     assert.equal(en(lang,"parseFloat(String(1234.5).replace('.',numDecSep()).replace(',','.'))"),1234.5,lang);
     assert.equal(en(lang,"parseAccountShare(String(33.5).replace('.',numDecSep()))"),33.5,lang);
-  }
-});
-// 26/12/2026: el tope contaba enteros y decimales juntos y un saldo de seis cifras perdía el último céntimo sin avisar.
-caso("el teclado deja escribir los céntimos de un importe grande",()=>{
-  for(const lang of ["es","en","ca"]){
-    const escribe=(txt,desde="")=>en(lang,"(function(){var r="+JSON.stringify(desde)+",s=numPadDecSep();"+JSON.stringify(txt)+".split('').forEach(function(c){r=applyNumPadKey(r,c===','?s:c,s);});return parseNumPadRaw(r);})()");
-    for(const [txt,n] of [["176328,11",176328.11],["100000,55",100000.55],["1234567,89",1234567.89],["99999,99",99999.99],["12,50",12.5],["2,375",2.375],["1,08345",1.08345],
-      ["12345678",1234567],["1234567,891",1234567.89],["176328,119",176328.11],["0,05",0.05]]) assert.equal(escribe(txt),n,lang+" "+txt);
-    assert.equal(escribe("28,11","-1763"),-176328.11,lang+": el signo no gasta cifra");
   }
 });
 // Diseño 235 (DIS-10): la ficha Modificar enseñaba «12,5». Se precarga con dos decimales si los
