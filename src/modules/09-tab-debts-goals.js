@@ -217,6 +217,10 @@ function debtEditResult(d,form){
     }
     if(balance>0.005){ next.settledAt=null; next.archivedAt=null; }
   }
+  /* `saldoBanco` = el saldo de esta deuda con interés lo escribió la persona: no se le pregunta (`debtPideSaldo`, 18).
+     Poner solo el tipo cuando ya se habían restado cuotas enteras deja el saldo en duda otra vez. */
+  if(amountChanged&&conInteres&&debtInteres(next)>0) next.saldoBanco=true;
+  else if(d.saldoBanco===true&&!(debtTipoMes(d)>0)&&debtTipoMes(next)>0&&balance!==+Number(d.value).toFixed(2)) delete next.saldoBanco;
   // «Restar del presupuesto» en la hoja de edición; un borrador sin el campo no lo toca.
   if(form.restarPres!==undefined&&(form.restarPres===true)!==(d.restarPres===true)){ if(form.restarPres===true) next.restarPres=true; else delete next.restarPres; }
   return {item:JSON.stringify(next)===JSON.stringify(d)?d:next};
@@ -765,6 +769,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
     // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
@@ -889,7 +894,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
-  const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
+  const hFicha={set:set,toast:showToast,abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
     editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
