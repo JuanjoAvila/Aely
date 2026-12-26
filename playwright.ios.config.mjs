@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 import crypto from "node:crypto";
-import { conFreno, frenoRed } from "./scripts/freno-red.mjs";
 
 /* Arnés WebKit a tamaño de iPhone, y de iPad a petición (2026-12-03). Mismo esquema que
    `playwright.config.mjs` (puerto derivado del cwd, `serve public`, precarga que cierra ficheros), pero:
@@ -21,16 +20,13 @@ export default defineConfig({
   testDir: process.env.MC_IOS_TESTDIR || "e2e-ios",
   timeout: 60_000,
   retries: 0,
-  reporter: [["list"], ["json", { outputFile: process.env.MC_E2E_REPORT || "test-results-ios/playwright.json" }], ["./scripts/freno-red.mjs"]],
+  reporter: [["list"], ["json", { outputFile: process.env.MC_E2E_REPORT || "test-results-ios/playwright.json" }]],
   outputDir: process.env.MC_E2E_OUTPUT_DIR || "test-results-ios/out",
   use: {
     ...devices["iPhone 14"],
     baseURL: BASE,
     headless: true,
     trace: "off",
-    // Ninguna prueba sale de este PC, y aquí es donde pasó: el porqué, en scripts/freno-red.mjs.
-    launchOptions: await conFreno(),
-    proxy: await frenoRed(),
   },
   webServer: {
     command: "npx --yes serve public -l " + PUERTO,

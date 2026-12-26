@@ -36,8 +36,7 @@ async function abrir(page, v) {
   return page.evaluate(({ X, MARCAS }) => {
     const filas = window.__e2eCloudRows.app_state || [], fx = filas.find((r) => r.user_id === X), tx = JSON.stringify((fx && fx.data) || {});
     const ge = window.__e2eCloudRows.expenses || [], ap = JSON.stringify((typeof mcApartado === "function" && mcApartado("e2e-user")) || {});
-    // El número suelto, no dentro de otro: «4321» salía también en una hora guardada (1798043214000), según el segundo en que arrancaba (24/12/2026).
-    return { filaX: !!fx, filaXcontiene: MARCAS.filter((m) => new RegExp("(?<!\\d)" + m + "(?!\\d)").test(tx)), xTieneDeX: tx.includes("DeXTitular"),
+    return { filaX: !!fx, filaXcontiene: MARCAS.filter((m) => tx.includes(m)), xTieneDeX: tx.includes("DeXTitular"),
       gastosInvitadaEnX: ge.filter((r) => r.user_id === X && /GASTO-INVITADA/.test(r.comercio)).map((r) => r.comercio + ":" + r.importe),
       apartadoTieneMia: ap.includes("MiaInvitada"), apartadoTieneGasto: ap.includes("GASTO-INVITADA-UNO"),
       localOwner: (mcLoadRaw(mcStateKey()) || {})._historyOwner === X ? "X" : null };

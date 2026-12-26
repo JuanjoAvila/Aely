@@ -64,9 +64,6 @@ export async function installFixtureClock(page, epoch = FIXTURE_NOW) {
  *  `overrides` se mezcla sobre el estado base (p.ej. {investments:[...]}) para que cada test
  *  no tenga que repetir el objeto entero. */
 export async function seedLoggedInDashboard(page, overrides = {}) {
-  // Sin conexión, la app pregunta a la nube si de verdad no hay red (`redViva`), y ese ping salía a la
-  // de producción: aquí no contesta, que es lo que dice una prueba sin red.
-  await page.context().route("**/auth/v1/health**", (r) => r.abort("internetdisconnected"));
   await page.addInitScript((overrides) => {
     const seedOnce = !!overrides.__seedOnce;
     delete overrides.__seedOnce;

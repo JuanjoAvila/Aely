@@ -49,46 +49,9 @@ function receiptEveProducer(state,totals,now){
     return eve;
   };
 }
-/* LOS CARGOS DEL MES, UNA VEZ (24/12/2026). Inicio, Plan, el reparto, la despensa y el asistente piden lo mismo por su
-   lado: medido en su móvil, tres veces en los primeros 6 s y 100 ms de parón (el peor, al entrar en Gastos). Se guarda lo
-   último calculado mientras no cambie NADA del estado: la clave son todos sus campos, no una lista de los que se leen, para
-   que uno nuevo no deje una cifra vieja. Fuera solo quedan la hora de guardado, el histórico de saldos y los ajustes que
-   no son el perfil: `plan-recordado.test` comprueba que el cálculo no los lee. Además, el día (el suyo y el de Madrid), el
-   idioma y de quién es la cartera. Va aquí y no dentro para no mover la cuenta. Lo devuelto es compartido: no se modifica. */
-const _planMemo=[];
-planChargesMonth=(function(calcula){ return function(s,m,y,today){
-  s=s||{};
-  const k=[m,y,today,netWorthDay(),new Date().toDateString(),mcStateKey(),t("db_balloon_tag"),t("fj_income"),t("fj_transfer"),(s.settings||{}).profile];
-  Object.keys(s).forEach(function(c){ if(!/^(_savedAt|accountBalanceHistory|settings)$/.test(c)) k.push(c,s[c],(s[c]||{}).length); });
-  const i=_planMemo.findIndex(function(x){ return x.k.length===k.length&&x.k.every(function(v,n){ return v===k[n]; }); });
-  const x=i<0?{k:k,v:calcula(s,m,y,today)}:_planMemo.splice(i,1)[0];
-  _planMemo.unshift(x); _planMemo.splice(4);
-  return x.v;
-}; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
-}
-/* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
-   las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
-   pestañas que nadie estaba mirando. La que se ve recibe su contenido en el acto, como siempre; las otras siguen con
-   el que tenían y React las rehace justo después, a trozos y dejando pasar el dedo y los frames. Al entrar en una
-   recibe el suyo de ahora aunque no hubiera terminado; solo la vecina que asoma al arrastrar puede ir un instante por
-   detrás. Mientras espera se queda con lo ÚLTIMO PINTADO y no con el valor diferido de React: saliendo de una pestaña
-   recién cambiada, ese es el de antes del cambio, y el gasto que él acababa de ver desaparecería un momento.
-   `de` es de quién es la cartera: al entrar otra persona no se espera nada, o al arrastrar asomaría el dinero de la
-   anterior. */
-function PaginaAparte({el,viva,de}){
-  const luego=useDeferredValue(el), puesto=useRef({el:el,de:de});
-  const sale=viva||luego===el||puesto.current.de!==de?el:puesto.current.el;
-  useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
-  return sale;
-}
-// Está montada siempre y nadie la ha tocado: si su trozo tarda o falta, se calla y espera. Con `PuertaTrozo`, una
-// actualización a medias sacaba al abrir un aviso que no se podía cerrar (25/12/2026).
-function BizumConceptoPuerta(p){
-  const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
-  return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
 }
 function App(){
   const [state,setStateRaw]=useState(loadState);
@@ -407,8 +370,8 @@ function App(){
   const [gotoExp,setGotoExp]=useState(null);               // punto 5: gasto a enfocar al tocar la noti ({amount,merchant,ts})
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
-  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales; "primera", «Conoce Fuvy» tras la bienvenida
-  const primeraVista=useRef(false);                        // ya ha salido (o lo ha intentado) en esta sesión
+  const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
+  const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
 
@@ -449,11 +412,6 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
-    // Un saque borrado o corregido, aquí o en el otro móvil, mueve también el sobre (`saquesAlDia`, 00).
-    if(next.expenses!==prev.expenses||next.accounts!==prev.accounts||next.deleted!==prev.deleted) next=saquesAlDia(next);
-    // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
-    const lee=edited?null:next[cloudMergeKey.current];
-    if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -483,9 +441,8 @@ function App(){
   const toastTimer=useRef(0);
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
-  // `aviso` es uno que no se puede perder: dura más, `toca` dice qué abre, y `visto` solo se llama si acabó en pantalla sin que otro lo pisara.
-  const showToast=(m,aviso)=>{ setToast(typeof m==="function"?{f:m,toca:aviso&&aviso.toca}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; if(aviso&&document.visibilityState!=="hidden") aviso.visto(); setToast(null); }, aviso||typeof m==="string"&&trQueFalta(m) ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);   // con botón, tiempo para tocarlo
+  const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -525,11 +482,9 @@ function App(){
         if(active&&ready===savedLang) setLangLoaded(function(n){ return n+1; });
       });
     };
-    // Textos cambiados con la app abierta (`langPackNuevos`): ya están, solo falta repintar.
-    const nuevos=function(){ load(); setLangLoaded(function(n){ return n+1; }); };
     load();
-    window.addEventListener("online",load); window.addEventListener("mc-idioma",nuevos);
-    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",nuevos); };
+    window.addEventListener("online",load);
+    return function(){ active=false; window.removeEventListener("online",load); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con
@@ -542,9 +497,6 @@ function App(){
   const uid = session && session.user ? session.user.id : null;
   mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
-  // Al cambiar de cuenta o de cartera, y también al estrenarla, lo que quedara por ensayar llevaba los datos de antes: fuera.
-  useLayoutEffect(function(){ return mcEnsayosFuera; },[uid]);
-  useLayoutEffect(function(){ return mcEnsayosFuera; },[state._historyOwner]);
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);
@@ -562,8 +514,6 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
-  // De cuándo son los cálculos en pantalla: al abrir, o la última lectura que los rehízo (`nubePuedeConservar`).
-  if(!cloudPullRef.calculado) cloudPullRef.calculado=Date.now();
   const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
@@ -586,7 +536,6 @@ function App(){
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
-    if(read.mezclaAt&&!read.conserva) cloudPullRef.calculado=read.mezclaAt;
     read.ready=true;read.valid=true;read.merging=false;read.commit(true);
   };
   useLayoutEffect(commitCloudRead,[state]);
@@ -602,8 +551,7 @@ function App(){
       if(!cloudPullRef.current&&!(read&&read.planInvalid&&planSyncEditToken(snapshot)===read.editIntent)) syncFromCloud(sessionRef.current);
       return Promise.resolve(null);
     }
-    // Se compara y se acusa lo que viaja (`goalNubeEscribe`).
-    const sent=goalNubeEscribe(slimForCloud(snapshot),snapshot._goalSync),expected=cloudUpdatedAtRef.current;
+    const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
     /* Un día repetido por un móvil sin actualizar echa de la nube el más antiguo de los 14 que viajan. La base
        lo recuerda (`estadoSyncPull`): si aquí vale lo mismo no hay nada que subir, y si se ha corregido, sí.
        Sin ese recuerdo se sube una vez, y el acuse ya lo deja apuntado (23/12/2026). */
@@ -621,7 +569,7 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
-      return obStateCanonical(goalFirmaClave(value));
+      return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
     // El contador sobrevive a las relecturas: un envío anterior aún puede cambiar la nube.
@@ -657,9 +605,7 @@ function App(){
   const notifyGoalConflicts=function(){
     // Los conflictos llevan el dueño de los datos: con la identidad la invitada no se enteraba nunca.
     const meta=state._goalSync,du=uid&&cloud.datosUid?cloud.datosUid(session):uid;
-    if(meta && meta.owner===du) {
-      goalSyncNotify(mcStateKey(),meta,function(){ cloud.logEvent("error","GOALS_SYNC_CONFLICT"); });
-    }
+    if(meta && meta.owner===du) goalSyncNotify(mcStateKey(),meta,function(){cloud.logEvent("error","GOALS_SYNC_CONFLICT");});
   };
   useEffect(function(){
     notifyGoalConflicts();
@@ -668,21 +614,6 @@ function App(){
   const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
-  /* Los avisos de metas (`goalAvisosPaso`): un choque, una que vuelve o un total que no quedó como se puso. Se apuntan aquí y se enseñan
-     en el pintado siguiente, de uno en uno y cuando no hay otro toast. El del choque y el «ha vuelto» eran toasts sueltos que se daban
-     por vistos antes de salir: con la app escondida o con otro encima no los leía nadie (24/12/2026). */
-  const [avisosMetas,setAvisosMetas]=useState(0), avisosAntes=useRef(null);
-  useEffect(function(){
-    const antes=avisosAntes.current; avisosAntes.current=state;
-    if(!state._goalSync||state._goalSync.owner!==(uid&&cloud.datosUid?cloud.datosUid(session):uid)) return;
-    if(goalAvisosTras(antes,state,flushPersist)) setAvisosMetas(function(n){ return n+1; });
-  },[state.goals,state.metasQuitadas,state.reservaLog,state._goalSync,uid]);
-  useEffect(function(){
-    // Solo si hay alguno esperando: si no, cada vuelta a la app la repintaba entera, también con la ardilla en el aire (CI del 25/12/2026).
-    const mira=function(){ if(document.visibilityState!=="hidden"&&goalAvisosSiguiente(stateRef.current)) setAvisosMetas(function(n){ return n+1; }); };
-    document.addEventListener("visibilitychange",mira);
-    return function(){ document.removeEventListener("visibilitychange",mira); };
-  },[]);
   /* Las reglas mensuales de Metas se aplican al guardarlas; esto asienta el MES EN CURSO al abrir
      la app. Con nube, solo cuando termina bien ESE pull de estado, nunca con uno anterior: el
      estado gana entero por `_savedAt`, y una escritura automática sobre un estado local atrasado
@@ -729,35 +660,26 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
-  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Solo se PINTA:
-     abrir la app no puede bajar, vaciar ni cerrar lo guardado (23/12/2026). `vista` es el estado con eso puesto, para las pantallas,
-     el widget y los avisos; lo que se guarda, se sube o se copia es `state`. Espera a la lectura de la nube en curso, gastos
-     incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no sobra nada. */
-  const [despVista,setDespVista]=useState(null), despAhora=useRef(null), despensaLectura=useRef(null);
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
+     lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
+     sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
+     solo tras una edición de aquí, que ya hizo este estado más nuevo. */
+  const despensaLectura=useRef(null);
   useEffect(function(){
     let vivo=true;
-    // Solo si cambia: con otra edición a medias, avisar de lo mismo repinta App, que rehace esa edición con otro sello, sale otro
-    // `state` y vuelve aquí sin fin. Al pasar un gasto a otra categoría la app se quedaba colgada (23/12/2026).
-    const deja=function(v){ if(v!==despAhora.current){ despAhora.current=v; setDespVista(v); } };
-    const pon=function(){
-      if(!vivo) return;
-      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })){ deja(null); return; }
-      // Va aparte del index (precacheado). Si no llega, se ve lo guardado.
-      trozoCarga("despensa.js","mcDespensa").then(function(){
-        if(vivo) deja(despensaVista(state,despAhora.current));
-      },function(){});
-    };
-    if(!cloudReadRef.current) pon();
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){
+      if(!vivo) return;
       const leida=cloudReadRef.current;
       if(ok) despensaLectura.current=leida;
-      if(!cloud.enabled()||!leida||leida===despensaLectura.current) pon();
+      if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
+      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) despensaPon(state,set);
+      },function(){});
     });
     return function(){ vivo=false; };
   },[state]);
-  const vista=useMemo(function(){
-    return despVista&&goalSyncEqual(despVista.de,state.reservaLog)?Object.assign({},state,{reservaLog:despVista.log}):state;
-  },[state,despVista]);
   // INC-0410 mensual: límite del asiento del mes en App.
   const wR=useRef(false),wS=useRef(0),wP=useRef(null),wC=useRef([]),wRead=useRef(null),wOwner=useRef(null);
   const bankJustConnected=useRef(false);    // marca la vuelta de ?bank=ok para sincronizar en cuanto haya sesión
@@ -815,12 +737,7 @@ function App(){
       return (needsGemelos?cloud.pullState():Promise.resolve(null)).then(function(pack){
       if(ps!==wS.current||sessionRef.current!==readSession) return {total:0,nuevos:0};
       const cloudGemelos=pack&&pack.data&&Array.isArray(pack.data.gemelos)?pack.data.gemelos:[];
-      let preparada=null;
       return cloud.pullExpenses(readProof).then(function(rows){
-        const vigente=function(){ return ps===wS.current&&sessionRef.current===readSession; };
-        if(!vigente()||!lecturaGrande(rows)) return rows;
-        return lecturaARatos(rows,function(){ return stateRef.current; },vigente,readStartedAt).then(function(l){ preparada=l; return rows; });
-      }).then(function(rows){
       // Si otra lectura empezó después, este resultado puede ser una foto anterior aunque
       // haya llegado el último. No mezclarlo con el estado ni reenviarlo al widget (FIN-05).
       if(sessionRef.current!==readSession)return {total:0,nuevos:0};
@@ -831,18 +748,14 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
-      // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
-      const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
-      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
-      const claveDe=hechas?hechas.clave:keyOfExpense;
-      const tableKeys=hechas?hechas.tabla:{}; if(!hechas) incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
       // Una versión retirada del nombre sigue siendo una fila remota real del mismo titular.
       // La cobertura no presume banco/cuenta/referencia ni acepta importes no finitos.
-      const tableRenames=Object.create(null), renombradas=new Set();
+      const tableRenames=Object.create(null);
       const renameCoverageKey=function(e){
         if(!e||!isExpenseUuid(e.id)||typeof e.amount!=="number"||!Number.isFinite(e.amount)||e.amount===0||
           !expenseKnownIdentity(e)||typeof e.obAcc!=="string"||!e.obAcc.trim()||typeof e.extId!=="string"||!e.extId.trim())return "";
@@ -850,12 +763,11 @@ function App(){
         // Misma normalización canónica de ordinal que el lector, no identidad literal de un inválido.
         return key?JSON.stringify([e.id,key.split("|")[1],String(e.date),e.amount,obOrdinalOf(e)]):"";
       };
-      // Sin ningún nombre retirado no hay nada que buscar en la tabla.
-      if(delSet&&Object.keys(delSet).some(function(k){ return k.indexOf("expense-rename|")===0; })&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
+      if(delSet&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
         (Array.isArray(rows)?rows:[]).forEach(function(raw){
           if(!raw||raw.user_id!==readOwner||!isExpenseUuid(raw.id))return;
-          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=key&&delSet[key]&&renameCoverageKey(e);
-          if(coverage){tableRenames[coverage]=1;renombradas.add(e.id);}
+          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=renameCoverageKey(e);
+          if(key&&delSet[key]&&coverage)tableRenames[coverage]=1;
         });
       }
       // Una fila local con lápida nunca vuelve en `incoming` (se filtra arriba), así que sin esta
@@ -864,15 +776,14 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0) return;
-        const id=tableKeys[claveDe(e)];
-        // La que ya está tal cual en la tabla, que son casi todas, no necesita mirar lápidas ni nombres viejos.
-        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
-        if(!id) backfill.push(e); else tapados.push(e);
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        const id=tableKeys[keyOfExpense(e)];
+        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
+      if(stateRef.sinExplicar) stateRef.sinExplicar(gastoSinExplicar(backfill.concat(tapados), ver, rows, delSet));
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
         ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
@@ -896,13 +807,27 @@ function App(){
          Para hacerlo bien hace falta decisión persistida con identidad fiable y un ACK — es el
          bloqueo de identidad de gastos, no un parche de esta ronda. */
       // "nuevo" = no lo teníamos en NINGÚN origen local (así, ya sincronizado → 0 → "Ya estás al día")
-      const previousExpenses=stateRef.current.expenses||[];
-      // Lo preparado cuenta si acaba en las mismas filas: una versión retirada arriba lo descarta.
-      const lista=lecturaVale(preparada,stateRef.current)&&preparada.incoming.length===incoming.length
-        &&incoming.every(function(e,i){ return e===preparada.incoming[i]; })?preparada:null;
-      if(lista) incoming=lista.incoming;
-      const identityScope=lista?lista.scope:expenseIdentityScopes(previousExpenses,incoming);
-      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope);
+      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);
+      // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
+      // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
+      // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
+      const prevIds=new Map();
+      previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+      const missing=[];let count=0;
+      incoming.forEach(function(e){
+        const p=e&&prevIds.get(e.id);
+        if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+          &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+        missing.push(e);
+      });
+      identityScope.unmatched=missing;
+      if(missing.length){
+        // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
+        // acredita presencia; el resto del histórico no necesita esa clave compuesta.
+        const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+        previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+      }
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
         x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
@@ -920,9 +845,8 @@ function App(){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
         // por página ni cuando las filas recibidas son iguales a las que ya había.
-        const hecha=lista&&lecturaVale(lista,prev)?lista:null;
-        const kept=hecha?hecha.kept:keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
-        const merged=hecha?hecha.merged:mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
+        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
+        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
         // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
@@ -933,12 +857,9 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        const rec=reconcileObDupes(fixMovInvasion(promo.state),prev);
+        const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
-        // Aquí y no al bajar el estado: hasta leer la tabla no se sabe si el otro móvil aportó a una meta ya quitada.
-        // Sin la pieza que une las metas no ha habido lectura del estado: lo apartado espera a la siguiente.
         rec.state=reconcileGemelosAutomaticos(rec.state,prev);
-        if(typeof goalSyncDevuelve==="function") rec.state=goalSyncDevuelve(rec.state);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1073,7 +994,7 @@ function App(){
       read.waiting=false;clearTimeout(plazo);
       mensualPuerta.lee(cloudPack);
       // INC-0410 mensual: límite de la lectura válida.
-      const cloudCruda=cloudPack ? cloudPack.data : null, cloudState=goalNubeLee(cloudCruda).data;
+      const cloudState=cloudPack ? cloudPack.data : null;
       if(cloudPullRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return;
       // No confundir datos corruptos, una revisión ausente o un error con una cuenta nueva.
       if(cloudPack && (!validCloudState(cloudState)||!cloudPack.updated_at)){
@@ -1106,11 +1027,9 @@ function App(){
       }
       obAbsorbedWriteBlocked.current=false;
       if(cloudState && validCloudState(cloudState)){
-        read.baseData=cloudCruda;
+        read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
-        // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
-        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt,stateRef.current);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).
@@ -1140,15 +1059,11 @@ function App(){
           // lo deshace el estado más antiguo del otro. Ver `lapidasUnion` y `recibosBorradosUnion`.
           // Solo con lo local del MISMO titular: la lápida de otra cuenta que hubo en este móvil
           // escondería un gasto de esta que coincidiera en día, importe y comercio.
-          const goalState=goalSyncPull(prev,cloudCruda,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
+          const goalState=goalSyncPull(prev,cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           const planState=planSyncPull(Object.assign({},prev,{expenses:sameOwner?merged.list:cloudState.expenses||[]}),cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
           Object.assign(baseObj,goalState,planState);
-          // Las apartadas van con las metas: las que no trae quien gana, y las de otro titular, no se heredan de lo que había aquí.
-          if(!goalState.metasQuitadas) delete baseObj.metasQuitadas;
-          // La firma es de la fila, y aquí la recuerda `_goalSync`: en el estado, cada subida del otro la cambiaría y repintaría la app.
-          delete baseObj.metasFirma;
           /* La marca de la migración de la 238 (`_netoUnaCuenta`) va con las CUENTAS, no con quien gane
              el resto. Si las cuentas vienen de la nube sin marca (las subió esta versión antes de migrar,
              o un móvil viejo), la local no puede quedarse: `seedFlows` no las migraría y el arranque
@@ -1187,8 +1102,7 @@ function App(){
           }
           baseObj._stateSync=estadoSync._stateSync;
           delete baseObj.obAbsorbedIssue;
-          // Con lo que un móvil viejo se llevó sin querer al quitar una meta ya repuesto, igual que lo ha contado `goalSyncPull`.
-          const reserveSource=goalState._goalSync.keepLocalReserves?prev:goalNubeSinMeta({data:cloudState},sameOwner&&!sinBase?prev._goalSync:null).data;
+          const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
           baseObj.reservaLog=despensaJunta(goalSyncCopy(reserveSource.reservaLog||[]),sameOwner?prev.reservaLog:[],cloudState.reservaLog);
           // Una separación pertenece a su titular; la cuenta anterior de este móvil no decide aquí.
@@ -1220,10 +1134,6 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
-          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
-          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
-          // Un mismo cargo aceptado sin red en dos móviles con destinos distintos cuenta una sola vez (PR #375).
-          baseObj=pagoDecisionesConcilia(baseObj);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
@@ -1239,15 +1149,14 @@ function App(){
           baseObj=sellarAbonoTraspasos(baseObj);
           // Call site 2/3 de fixMovInvasion (syncFromCloud). Contención dentro de la fn, no aquí.
           baseObj=trMonthlyInvalidatePull(prev,baseObj);
-          // El saque que borró el otro móvil se va ANTES de cerrar el mes: si no, el cierre lo dejaba dentro del saldo.
-          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(saquesAlDia(baseObj,prev)))))));
+          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(baseObj))))));
           const now=new Date();
           // Lo de la nube también: el otro móvil puede traer una regla borrada que aún resta.
           // Y las claves de cuenta repetidas que traiga (R8, `accountKeysUnicas`): misma clave que al cargar.
           const next=liberarReservasHuerfanas(accountKeysUnicas(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())));
           // Una lectura vieja no deshace el backup que este mismo titular ya terminó hoy.
           const backup=prev._historyOwner===u&&prev.lastBackup===new Date().toISOString().slice(0,10)?{lastBackup:prev.lastBackup}:null;
-          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read,mezcla:true}});
+          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read}});
         },false);
         // Evaluar (incluso repetir) el updater no acredita nada: esperamos el commit de React.
         return committed;
@@ -1330,11 +1239,9 @@ function App(){
   /* Al sincronizar A MANO se lanzan a la vez bancos y brókers y cada uno tenía su toast: ganaba el
      último en acabar y el otro no se veía nunca («si actualizo… no me dice nada», 12/9). Con
      `opts.collect` cada uno deja su aviso en la lista y `sincronizarAMano` enseña UNO solo. */
-  /* El último aviso de fallo de la lectura del BANCO: al cerrar Conexiones tras renovarlo, gana a
-     «✓ renovado». Los de los brókers no cuentan (`brk`): quedaba guardado el «sesión caducada» de una
-     sincronización anterior y salía justo después de entrar bien en Trade Republic (24/12/2026). */
+  // El último aviso de fallo de la lectura en curso: al cerrar Conexiones tras renovar, gana a «✓ renovado».
   const avisoSync=useRef(null);
-  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠"&&!(opts&&opts.brk)) avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
+  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠") avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
@@ -1442,7 +1349,6 @@ function App(){
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
-        prev=separaConElBanco(prev, txs, links);
         const imported=importObExpenses(prev, txs, links);
         const monthlyPlan=trMonthlyImportPlan(prev,imported,txs,at), add=monthlyPlan.rows;
         // Aporte automático reconocido (categoría "inversion", ver importObExpenses): compra ya
@@ -1455,7 +1361,6 @@ function App(){
           if(!ib) return;
           invState=ib.state;
           e.investInvId=ib.invId; e.investShares=ib.shares; e.investCInv=ib.cInv; e.investAmountEur=ib.amountEur;
-          e.investLibro=1; invState=apuntaCompra(invState,e,ib);   // para poder devolverlo desde cualquier móvil
         });
         // Las cuotas de deuda que entran ahora suben YA marcadas (4.21.0): si esperaran al efecto,
         // la actualización en la nube podría llegar antes que la fila.
@@ -1491,11 +1396,10 @@ function App(){
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
-        // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
-        const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
+        const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
-        const marcados=marcarCargosEnlazados(withProofs,hoy.y,hoy.m,hoy.d);
+        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
         marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
@@ -1650,7 +1554,7 @@ function App(){
   const brokerSyncing=useRef(false);
 
   // Re-ancla contra el bróker las posiciones reconocidas y sella la marca de tiempo.
-  const applyBrokerPositions=function(positions, stampKey, cash, recibo){
+  const applyBrokerPositions=function(positions, stampKey, cash){
     set(function(s){
       const keyOf=function(p){ return p.isin||p.ticker||p.name; };
       const m={};
@@ -1673,10 +1577,7 @@ function App(){
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync"){
-        const antes=next; next=applyTrCash(antes,cash,totals);
-        if(recibo&&typeof cash==="number"&&next!==antes) recibo.trLeido=huellaTr(next,uid);   // `filasSinAvisoTr`
-      }
+      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -1695,8 +1596,6 @@ function App(){
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
     }catch(e){}
-    // TR corta la sesión a menudo: con Fuvy delante ya lo dice la pantalla, con su botón. Otro aviso encima es insistir.
-    if(document.visibilityState==="visible") return;
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
@@ -1741,12 +1640,11 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); rows.recibo=col;
-      if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
-    opts=Object.assign({brk:true},opts);
+    opts=opts||{};
     if(brokerSyncing.current) return Promise.resolve({b:1,n:0});
     brokerSyncing.current=true;
     const jobs=[];
@@ -1775,7 +1673,7 @@ function App(){
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
-          applyBrokerPositions(res.positions, "lastTrSync", res.cash, opts.collect); updatedB.push("Trade Republic");
+          applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
           // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
           if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
@@ -1786,9 +1684,7 @@ function App(){
           if(!opts.manual || !hadPhone || !bridge.sync) return;
           return syncTr();
         }
-        // `connected` es «se conectó alguna vez»: con la caducidad ya sabida, abrir Fuvy la borraba y TR volvía a
-        // salir «al día» (24/12). Solo la quita una lectura que salga bien.
-        if(!(typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())) signalTrAlive({manual:opts.manual});
+        signalTrAlive({manual:opts.manual});
         if(!opts.manual || !bridge.sync) return;   // sync TR solo a demanda
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
@@ -1851,7 +1747,7 @@ function App(){
       brokerSyncing.current=false;
       if(opts.manual){
         if(expiredB.length){
-          expiredB.forEach(function(bank){ avisaSync(opts, bank==="Trade Republic"?t("v4_tr_inv_exp"):tf("v4_sync_broker_exp",{b:bank})); });
+          expiredB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_exp",{b:bank})); });
           // TR: deja Cartera delante para que el banner se vea (mismo patrón que OB).
           if(expiredB.indexOf("Trade Republic")>=0){
             const ci=tabOrderOf(stateRef.current).indexOf("cartera");
@@ -1907,7 +1803,7 @@ function App(){
       clearTimeout(tmr);
       if(!alive) return;
       if(sessionRef.current!==s)renewPull(s);
-      setSession(sessionRef.current=s); mcSesionVista(!!s);
+      setSession(sessionRef.current=s);
       if(!s){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
       if(s){if(!resumePull&&!cloudPullRef.current)mcScheduleIdle(()=>{ if(sessionRef.current===s&&!cloudPullRef.current){ if(alive) syncFromCloud(s); } },2500,"arranque");}else boot();
     }, ()=>{ clearTimeout(tmr); boot(); });
@@ -1919,7 +1815,7 @@ function App(){
       // cancela su espera de commit, que React puede descartar sin ejecutar sus efectos.
       if(prev!==s)renewPull(s);
       if(!s||login){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
-      setSession(sessionRef.current=s); mcSesionVista(!!s);
+      setSession(sessionRef.current=s);
       // Cerrar sesión rompe la asociación implícita del extracto local con el titular. El
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
@@ -1990,11 +1886,7 @@ function App(){
      tomaba Y como estado nuevo: otro envío 1,2 s después, otro ACK con `_goalSync` nuevo, y las
      cuatro pestañas repintadas — Gastos con todas las filas que hubieras bajado. Un envío a la
      nube y un repintado entero por cada gesto, sin fin. */
-  /* Tras mezclar una lectura SIEMPRE se repasa si hay algo que subir, aunque la mezcla deje lo mismo que había:
-     lo apuntado sin red es justo eso, igual aquí y distinto en la nube (`goalSyncKeepEqual`, 23/12/2026). */
-  const marcaNube=state[cloudMergeKey.current], mezclada=!!(marcaNube&&marcaNube.mezcla&&(cloudEffectState.current||{})[cloudMergeKey.current]!==marcaNube);
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
-  if(mezclada) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
@@ -2154,6 +2046,7 @@ function App(){
   useEffect(function(){
     if(!uid) return;
     let tmr=null,off=false,fallos=0,mirando=false;
+    let pronto=[],preguntados="";
     const visible=function(){ return document.visibilityState==="visible"; };
     const puerta=function(){
       const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
@@ -2164,10 +2057,18 @@ function App(){
         subidaBloqueada:!!obAbsorbedWriteBlocked.current});
     };
     const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const espera=function(ms){ return pronto.length?pronto.shift():ms; };
+    // Lo llama `syncCloudExpenses` en cada lectura. Cuelga de `stateRef`, como `pendingWrites` de `cloudReadRef`.
+    stateRef.sinExplicar=function(cuales){
+      if(cuales===preguntados) return;
+      preguntados=cuales; pronto=cuales?STATE_PEEK_PRONTO.slice():[];
+      if(cuales&&!mirando) programar(espera(STATE_PEEK_MS));
+    };
     const mirar=function(){
       clearTimeout(tmr); tmr=null;
       if(off||mirando) return;
-      if(!puerta()) return programar(STATE_PEEK_MS);
+      // Con la puerta cerrada no se ha mirado: la mirada no se gasta, o con una lectura lenta en curso se irían las tres en balde.
+      if(!puerta()) return programar(pronto.length?STATE_PEEK_PRONTO[2]:STATE_PEEK_MS);
       mirando=true;
       const conocida=cloudUpdatedAtRef.current;
       cloud.peekStateRevision().then(function(rev){
@@ -2179,7 +2080,7 @@ function App(){
         if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
-        if(!off) programar(estadoSondeoEspera(fallos));
+        if(!off) programar(espera(estadoSondeoEspera(fallos)));
       });
     };
     const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
@@ -2191,7 +2092,7 @@ function App(){
     }
     programar(STATE_PEEK_MS);
     return function(){
-      off=true; clearTimeout(tmr); tmr=null;
+      off=true; clearTimeout(tmr); tmr=null; stateRef.sinExplicar=null;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
@@ -2225,13 +2126,10 @@ function App(){
   // al volver a primer plano (visibilitychange). Solo hace algo en la app nativa (natPlugin+consumeGoto).
   /* Al volver de autorizar un banco: quita YA el cartel de los que la nube marca activos, sin esperar
      al sync de todos (ver `issuesTrasReconectar`). Si falla la consulta, no pasa nada: el sync de
-     detrás lo arregla como antes. La respuesta puede esperar a que él pare (`mcEnCalma`): si mientras
-     entró otra cuenta, esos bancos no son los suyos y su aviso se queda (Chatin, 25/12/2026). */
+     detrás lo arregla como antes. */
   const limpiaCartelReconectado=function(){
-    const quien=function(){ return ((sessionRef.current||{}).user||{}).id; }, u=quien(), o=stateRef.current._historyOwner;
     Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(db){
       set(function(s){
-        if(quien()!==u||(o&&s._historyOwner!==o)) return s;
         const nx=issuesTrasReconectar(s.bankIssues, db);
         return nx===s.bankIssues ? s : Object.assign({}, s, { bankIssues:nx });
       });
@@ -2364,7 +2262,6 @@ function App(){
     }
     if(g==="gastos" || g.indexOf("exp|")===0){
       const gi=tabOrderOf(stateRef.current).indexOf("gastos");
-      gastosVeMovs();
       if(gi>=0) setTab(gi);
       if(g.indexOf("exp|")===0){
         const parts=g.split("|");
@@ -2497,8 +2394,7 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  // La marca de la lectura: la pasada se repite con cada bajada aunque traiga lo mismo (`goalSyncKeepEqual`).
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano, state[cloudMergeKey.current]]);
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -2507,12 +2403,12 @@ function App(){
      Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
      y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
   useEffect(function(){
-    const hoy=madridYmdParts(Date.now()), y=hoy.y, m=hoy.m, d=hoy.d;
+    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
     const r=marcarCargosEnlazados(stateRef.current, y, m, d);
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
     if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
-  },[state.expenses, state.fixed, state.reciboNo,state[cloudMergeKey.current]]);
+  },[state.expenses, state.fixed, state.reciboNo]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
@@ -2532,8 +2428,7 @@ function App(){
     const fin=function(){ recompensasVuelo.current=false; };
     syncFromCloud(sessionRef.current);
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){ fin(); if(ok) aplica(); },fin);
-  // Sin la marca de la lectura, un aviso que esperaba a la sesión se quedaba sin sumar si la nube traía lo mismo.
-  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas,state[cloudMergeKey.current]]);
+  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas]);
 
   const [showAuth,setShowAuth]=useState(false);
   const [recovery,setRecovery]=useState(false);
@@ -2590,26 +2485,10 @@ function App(){
     });
     return function(){ try{ Promise.resolve(h).then(function(x){ x&&x.remove&&x.remove(); }); }catch(e){} };
   },[]);
-  /* En un ordenador, Escape es el «atrás» del móvil: cierra la capa de arriba. Solo unas pocas hojas lo
-     atendían; Ajustes, el perfil, Apuntar o la ficha de un gasto no (23/12/2026). En `window` llega
-     después de esas hojas, que ya cortan o marcan la tecla, y aquí no se cierra otra más. */
-  useEffect(function(){
-    const tecla=function(e){
-      if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
-      if(!document.documentElement.classList.contains("mc-pc")) return;
-      if(_mcBackCloseNative()) e.preventDefault();
-    };
-    window.addEventListener("keydown",tecla);
-    return function(){ window.removeEventListener("keydown",tecla); };
-  },[]);
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
-  // La bienvenida va en su propio fichero: la pantalla de carga espera a tenerlo, para no enseñar un hueco entre las dos.
-  useEffect(function(){
-    if(locked) mcBootReady();
-    else if(state.onboarded===false) trozoCarga("tutoriales.js","BienvenidaArdilla").then(mcBootReady,mcBootReady);
-  },[locked, state.onboarded]);
+  useEffect(function(){ if(locked || state.onboarded===false) mcBootReady(); },[locked, state.onboarded]);
   // Premonta Settings/Perfil en idle: la 1ª vez que arrastras salía el panel negro vacío
   // (contenido solo al soltar — feedback 2026-07-18). El shell cerrado no se ve.
   useEffect(function(){
@@ -2662,7 +2541,7 @@ function App(){
   useEffect(function(){
     const h=function(e){
       const d=(e&&e.detail)||{};
-      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||"",vez:Date.now()}); });
+      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||""}); });
     };
     window.addEventListener("mc-open-banks",h);
     return function(){ window.removeEventListener("mc-open-banks",h); };
@@ -2677,7 +2556,7 @@ function App(){
     /* Si la lectura del banco tras renovar falló, gana su aviso: «✓ renovado» encima lo tapaba y
        quedaba solo el éxito (filtro de diseño R2, 19/11). Y la fila de Ajustes relee el estado,
        que si no seguía diciendo «pide renovar» justo después del aviso. */
-    showToast((ac.n&&avisoSync.current) || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
+    showToast(avisoSync.current || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
     let el=null;
     if(b.origen==="settings") el=drawerRef.current&&drawerRef.current.querySelector("[data-bank-grp] > .set-row");
@@ -2738,8 +2617,8 @@ function App(){
   // Banner «Reconectar {banco}» de Cartera: el ÚNICO toque que lanza la autorización.
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
-    if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    showToast(bancoAbriendoTxt(aspsp));
+    if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
+    showToast(t("bank_connecting"));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -2747,13 +2626,6 @@ function App(){
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         falloBanco("⚠ "+t("bank_error"),e);
       });
-  };
-  // El botón del aviso de Trade Republic: directo a la entrada que falta, sin buscarla en Ajustes.
-  const conectaTr=function(cual){
-    setToast(null);
-    if(cual==="inv"){ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); return; }
-    const is=(stateRef.current.bankIssues||[]).find(function(i){ return i&&entFromAspsp(i.aspsp)==="trade_republic"; });
-    reconnectBank(is?is.aspsp:"Trade Republic");
   };
   useEffect(function(){
     // navigator.onLine / el evento offline MIENTEN con VPN (Tailscale) en la WebView de Android:
@@ -2830,14 +2702,12 @@ function App(){
       else appShellRef.current.classList.remove("settings-dim");
     }
   };
-  /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
-  const ajustesPuestos=drawerOpen||tutOpen===true;
   useEffect(function(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
       setSettingsProgress(drawerOpen?1:0);
       if(drawerRef.current){
-        drawerRef.current.classList.toggle("open", ajustesPuestos);
+        drawerRef.current.classList.toggle("open", !!drawerOpen);
         drawerRef.current.style.transform="";
         cajonRecorte(null);
       }
@@ -2910,10 +2780,10 @@ function App(){
              eje ya sea vertical en el siguiente tirón (medido 5/8 + hot-patch). El translateX del
              track con momentum se aguanta con preventDefault del eje x; el candado caro solo
              aporta cuando hay scroll de verdad a mitad de lista. */
-          // Primero el reloj, que es gratis: medir la página aquí obliga a recolocarla a mitad del gesto, y sin scroll
-          // reciente la medida no decide nada (24/12: hasta 8 ms por deslizada con la CPU a la mitad).
-          const maxY=Date.now()-lastScrollAt.current<200?pageEl.scrollHeight-pageEl.clientHeight:null;
-          if(maxY!==null && !(maxY>0 && maxY-(pageEl.scrollTop||0)<=2)){
+          const maxY=pageEl.scrollHeight-pageEl.clientHeight;
+          const atBottom=(maxY>0 && (maxY-(pageEl.scrollTop||0))<=2);
+          const conMomentum=!atBottom && (Date.now()-lastScrollAt.current)<200;
+          if(conMomentum){
             pageEl.dataset.mcLockY=String(pageEl.scrollTop||0);
             pageEl.style.overflow="hidden";
           }
@@ -3446,12 +3316,9 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,state.cierreDesde,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
-  // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
-  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
-  MC_ASIST.tt=totals; MC_ASIST.vista=vista;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
@@ -3459,8 +3326,8 @@ function App(){
 
   /* Una sola racha compartida por Inicio y el detector de logros. Con históricos grandes,
      calcularla otra vez dentro de cada pantalla triplicaba el recorrido al terminar un sync. */
-  const budgetStreak=useMemo(function(){ return underBudgetStreak(vista); },
-    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,vista.reservaLog,
+  const budgetStreak=useMemo(function(){ return underBudgetStreak(state); },
+    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,state.reservaLog,
      state.settings&&state.settings.expenseBanks,state.settings&&state.settings.gTotalMode,budgetMonth].concat(stateDeps(state,RECIBO_STATE)));
 
   const [pricing,setPricing]=useState(false);
@@ -3606,12 +3473,10 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  // La cifra del widget se rehace con los datos y con su ventana, no en cada gesto. La ventana sí se mira siempre: la nómina
-  // caduca a los 45 días EXACTOS, a cualquier hora, y la cifra y el ancla tienen que salir de la misma mirada.
-  const wPer=budgetPeriodOf(vista,wV2?null:Date.now()), wDia=madridYmdParts(Date.now());
-  const budW=useMemo(function(){ return monthBudgetStats(vista,null,null,wV2&&"mes",wPer); },[wV2,vista,USER_CAT_RULES,wPer.startMs,wPer.todayEndMs,wPer.cycle&&wPer.cycle.inc,wDia.ym+wDia.d]);
+  const budW=wV2?dashboardBudgetStats(state):monthBudgetStats(state,Date.now());
   const trAccW=widgetBankOf(state);
-  const wAnchor=wPer.cycle?keyOfExpense(wPer.cycle.inc):"";
+  const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
+  const wAnchor=wPay?keyOfExpense(wPay.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
@@ -3642,9 +3507,7 @@ function App(){
   const widgetSafeLiq=(function(){
     const dailyEnt = trAccW && trAccW.ent;
     if(dailyEnt==null||widgetSinLeer) return null;
-    const min = (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0);
-    // El mínimo no lleva las cuotas sin día: también faltan por salir (como en `planCoverState`).
-    const sl = Math.max(0, min-cuotasSinDiaPorCobrar(state,dailyEnt,totals.curYear,totals.curMonth,totals.today));
+    const sl = Math.max(0, (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0));
     return Math.round(sl*100)/100;
   })();
   useEffect(function(){
@@ -3710,22 +3573,22 @@ function App(){
   // Otra lectura con filas idénticas también recupera el legado: no depender sólo de
   // cifras o del reloj, que puede coincidir con el último lastSync.
   },[budW.shown,budW.against,budW.cycle,budW.periodStart,budW.budget,wV2,wScope,CURLANG,state.budget,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.lastSync,lecturaNube,widgetCash,trAccW&&trAccW.ent,widgetBudgetLeft,widgetSafeLiq,calendarDay,uid,wRead.current]);
-  // Tour de bienvenida: «Conoce Fuvy» con la ardilla, la 1ª vez tras el onboarding (tourSeen=false), con la app ya pintada
+  // Tour de bienvenida: 1ª vez tras el onboarding (tourSeen=false), con la app ya pintada
   useEffect(function(){
-    if(state.onboarded===false) primeraVista.current=false;
-    // No arrancarlo encima del login (showAuth) ni con el cajón abierto: causaba el caos
-    // "tutorial + iniciar sesión a la vez" del primer arranque. Una vez por sesión: si no llega
-    // por falta de red, se cierra sin darlo por visto y vuelve a salir en el siguiente arranque.
-    // Si lo que no llegó fue la bienvenida, tampoco: saldrá detrás de ella.
-    if(state.tourSeen===false && state.onboarded!==false && !locked && !tutOpen && !showAuth && !drawerOpen && !primeraVista.current){
-      const tm=setTimeout(function(){ primeraVista.current=true;
-        try{ if(localStorage.getItem(BIENV_PEND)) return; }catch(e){}
-        setTutOpen("primera");
-      },700);
+    // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
+    // "tutorial + iniciar sesión a la vez" del primer arranque.
+    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
+      // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
+      // tour, los pasos no pueden cambiar debajo del dedo (08/12).
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
-  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen,tutOpen]);
-  const abreTutoriales=function(){ setDrawerOpen(false); setProfileOpen(false); setTutOpen(true); };
+  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
+  const endTour=function(){
+    setTourOpen(false);
+    if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
+  };
+  const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
   // silencioso tras el onboarding), ni encima del login/candado/tour.
@@ -3740,7 +3603,7 @@ function App(){
     ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
   // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tutOpen);
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
@@ -3773,7 +3636,7 @@ function App(){
         setWhatsNew(true);
       });
     }); },420);
-  },[state.onboarded,locked,showAuth,tutOpen]);
+  },[state.onboarded,locked,showAuth,tourOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
@@ -3824,8 +3687,6 @@ function App(){
       });
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d)||!(d.monthly>0)) return;
-        // Sin día se avisa la víspera del 1, como siempre; pasado el 1 no hay fecha de la que avisar.
-        if(!sig&&debtSinDia(d)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
@@ -3998,7 +3859,7 @@ function App(){
     if(state.onboarded===false||locked) return;
     // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
     if(typeof alertCalendar!=="undefined"&&alertCalendar.ios&&(!alertAccount||showAuth)) return;
-    const bs=dashboardBudgetStats(vista);
+    const bs=dashboardBudgetStats(state);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
     const pct=spent/bud*100;
@@ -4018,7 +3879,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,vista.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -4047,23 +3908,9 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
-  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
-     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
-  useEffect(function(){
-    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
-    let vivo=true;
-    const tm=setTimeout(function(){
-      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
-        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
-        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
-        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
-      }).catch(function(){});
-    },3000);
-    return function(){ vivo=false; clearTimeout(tm); };
-  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
-    const g=gamifOf(vista, totals, budgetStreak);
+    const g=gamifOf(state, totals, budgetStreak);
     const stored=state.badges||[];
     const nowUnlocked=g.badges.filter(function(b){return b.unlocked;}).map(function(b){return b.id;});
     const fresh=nowUnlocked.filter(function(id){ return stored.indexOf(id)<0; });
@@ -4074,7 +3921,7 @@ function App(){
     if(levelUp){ showToast(tf("gm_levelup",{n:g.lvl+1})); }   // rediseño 1c: subir de nivel = aviso tranquilo, sin confeti (el confeti se reserva a metas)
     else if(fresh.length && seeded){ showToast(tf("gm_badge_new",{x:t("gm_b_"+fresh[0])})); }
   },[state.expenses,state.goals,state.budget,state.budgetByMonth,state.trRewardsTotal,
-     state.accounts,vista.reservaLog,state.settings&&state.settings.expenseBanks,
+     state.accounts,state.reservaLog,state.settings&&state.settings.expenseBanks,
      state.settings&&state.settings.gTotalMode,budgetStreak].concat(stateDeps(state,RECIBO_STATE)));
   const fetchPrices=function(silent){
     refreshFx();   // y también al pulsar "Precios USD"
@@ -4155,13 +4002,6 @@ function App(){
     goTab(i);
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
     if(pg) pg.scrollTop=0;
-  };
-  /* Entrar en Gastos a ver movimientos. En transición, para que el cambio de sección y el de pestaña
-     salgan en la misma pasada (ver `goTab`). Apuntar sin salir de Gastos no mueve de sección. */
-  const goGastosMovs=function(){
-    const i=tabIds.indexOf("gastos");
-    if(i>=0&&i!==tabRef.current) React.startTransition(gastosVeMovs);
-    goTabTop(i);
   };
   /* ADÓNDE LLEVA «Abrir en Cartera ›» DE LA FILA GRIS DE INVERSIONES (Gastos v5, 25/10/2026).
      El destino vive SOLO aquí a propósito: cuando exista la pestaña de inversiones (petición
@@ -4394,27 +4234,6 @@ function App(){
   // Velocidad del dedo al soltar (px/ms), para que en iOS el muelle salga con ella. La deja onEnd
   // y la consume el asiento siguiente: un asiento por toque de pestaña sale con la de siempre.
   const velSuelta=useRef(0);
-  /* PEGADO AL DEDO (26/12/2026, solo fuera de iOS, que lleva su propio muelle). La curva fija de 420 ms
-     sale siempre igual, así que un dedo rápido se notaba cortado al soltar. `impulso`: de dónde y con
-     qué velocidad sale el muelle; lo deja quien suelta el dedo y lo consume el asiento siguiente.
-     `recorrido`: últimas posiciones del dedo [ms, px], para medir la velocidad de los últimos ~40 ms y
-     no la media del gesto. `soltadoEn`: cuándo se levantó, con el reloj del dedo.
-     `enganche`: pestaña a la que iba el asiento que el dedo ha parado (-1: ninguno). */
-  const impulso=useRef(null), recorrido=useRef([]), enganche=useRef(-1), soltadoEn=useRef(0);
-  const velDedo=function(ahora){
-    const r=recorrido.current, u=r[r.length-1];
-    if(!u||ahora-u[0]>60) return 0;   // el dedo ya estaba parado al levantarse
-    let a=u;
-    for(let k=r.length-2;k>=0&&u[0]-a[0]<40;k--) a=r[k];
-    return u[0]>a[0]?(u[1]-a[1])/(u[0]-a[0]):0;
-  };
-  const soltarEnganche=function(){
-    const i=enganche.current; if(i<0) return;
-    enganche.current=-1;
-    impulso.current={x:trackPxAhora(),v:0};
-    asentarTrack(i);
-    navSinBlurTrasTransicion();
-  };
   const asentando=function(){ return !!(settleRaf.current||settleAnim.current); };
   const cortarAsiento=function(){
     if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
@@ -4445,14 +4264,12 @@ function App(){
     u=1-t;
     return 3*u*u*t*0.72 + 3*u*t*t*1 + t*t*t;
   };
-  const MUELLE_W=0.02;   // rigidez (1/ms): llega en ~300 ms y no pasa de la velocidad del dedo
   const asentarTrack=function(i){
     const el=trackRef.current; if(!el) return;
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
     cortarAsiento();
     const gen=++settleGen.current;
     const vDedo=velSuelta.current; velSuelta.current=0;
-    const imp=impulso.current; impulso.current=null;
     settleTo.current=i;
     leaveScrollHost();   // animar con transform, no con left
     el.classList.remove("dragging");
@@ -4464,8 +4281,7 @@ function App(){
       enterScrollHost(i);
       return;
     }
-    // Con impulso se sale de donde está el dedo, no de lo último pintado: si no, se pierde ese tramo.
-    const fromX=imp?imp.x:trackPxAhora();
+    const fromX=trackPxAhora();
     if(Math.abs(fromX-toX)<0.5){
       el.style.transform="translate3d("+toX+"px,0,0)";
       settleTo.current=-1;
@@ -4489,26 +4305,6 @@ function App(){
         navSinBlur(false);
         enterScrollHost(i);
       };
-      return;
-    }
-    if(imp){
-      /* Muelle con amortiguación crítica: se acerca sin rebotar mientras la velocidad de salida no
-         pase de `MUELLE_W` por la distancia, y por eso se acota ahí. `dt` también va acotado: un
-         fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto. */
-      const d0=fromX-toX, tope=MUELLE_W*Math.abs(d0);
-      const b=Math.max(-tope,Math.min(tope,imp.v))+MUELLE_W*d0;
-      let antes=performance.now(), t=0;
-      const muelle=function(now){
-        if(gen!==settleGen.current) return;
-        t+=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
-        const d=(d0+b*t)*Math.exp(-MUELLE_W*t), fin=t>60&&Math.abs(d)<0.5;
-        el.style.transform="translate3d("+(fin?toX:toX+d)+"px,0,0)";
-        if(!fin){ settleRaf.current=requestAnimationFrame(muelle); return; }
-        settleRaf.current=0; settleTo.current=-1;
-        navSinBlur(false);
-        enterScrollHost(i);
-      };
-      settleRaf.current=requestAnimationFrame(muelle);
       return;
     }
     const t0=performance.now();
@@ -4571,21 +4367,11 @@ function App(){
        encuentre la app bloqueada por el gesto anterior. Si algún día vuelve a haber una fuga,
        aquí se cura sola. */
     if(dragging.current) onCancel();
-    /* TOCAR EL CARRUSEL EN MARCHA LO PARA (26/12/2026): el dedo lo coge donde está. Antes seguía
-       solo hasta que el gesto se declaraba horizontal y ahí pegaba el cambio. Con menos de 8 px por
-       recorrer se deja llegar: a la vista ya está parado, y ese toque es para pulsar algo. En iOS,
-       como estaba. */
-    enganche.current=-1;
-    if(asentando() && !mcIsIOS() && Math.abs(trackPxAhora()+settleTo.current*(trackW.current||trackAnchoAhora()))>8){
-      enganche.current=settleTo.current;
-      cortarAsiento();
-      settleGen.current++; settleTo.current=-1;
-    }
     // Si un gesto anterior dejó el host/freeze/barra a medias, recuperar ANTES del nuevo dedo.
     try{
       if(appShellRef.current && appShellRef.current.classList.contains("gesture-freeze")) freezeShell(false);
     }catch(e){}
-    if(enganche.current<0) ensureScrollHost();   // parado a medias no hay host: ponerlo saltaría
+    ensureScrollHost();
     /* ⛔ NO PROMOVER AQUÍ LA CAPA DEL TRACK — PROBADO Y REVERTIDO EL 2026-08-18.
        Se intentó `trackRef.current.style.willChange="transform"` en el touchstart, para que el
        compositor creara la capa del carrusel con el dedo aún quieto en vez de a mitad del gesto.
@@ -4606,7 +4392,6 @@ function App(){
     pDY.current=0; pT.current=Date.now();
     startX.current=e.touches?e.touches[0].clientX:e.clientX;
     startY.current=e.touches?e.touches[0].clientY:e.clientY;
-    recorrido.current=[[e.timeStamp,startX.current,startY.current]];
     fingerLastY.current=startY.current; fingerScrollDir.current=0; fingerScrollAt.current=Date.now();
     // Ajustes SOLO desde Resumen (feedback 2026-07-27): el borde en el resto de pestañas
     // pillaba gestos normales. No montar Settings/Perfil en touchstart (vídeo 2026-07-18).
@@ -4617,11 +4402,6 @@ function App(){
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
     const ddx=x-startX.current, ddy=y-startY.current;
-    const ios=mcIsIOS(), parado=enganche.current>=0;
-    // Con el carrusel parado a medias manda la pestaña a la que iba: `tab` puede no haber cambiado aún.
-    const base=parado?enganche.current:tab;
-    const rec=recorrido.current, previo=rec[rec.length-1];
-    rec.push([e.timeStamp,x,y]); if(rec.length>40) rec.shift();
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
       const pages=trackRef.current&&trackRef.current.children;
@@ -4632,16 +4412,14 @@ function App(){
       // Mismo criterio que el gesto vertical de Plan, y a propósito el MISMO código
       // (`gestureAxis` en 00-core.js): que cada uno decidiera el eje por su cuenta sobre el mismo
       // dedo es lo que hacía que una bajada con deriva lateral acabara cambiando de pestaña.
-      let eje=gestureAxis(ddx,ddy), pronto=parado;
-      const deLado=Math.abs(ddx)>Math.abs(ddy)*3;
-      if(parado && deLado && Math.abs(ddx)>5) eje="x";   // ya va de lado: no hay nada que distinguir
+      const eje=gestureAxis(ddx,ddy);
       if(!eje) return;
       /* A MITAD, ABAJO o ARRIBA: el arco del pulgar gana `x` pronto → preventDefault +
          leaveScrollHost + freezeShell matan scroll/ola. Una diagonal sigue siendo scroll/ola,
          también en el fondo; pero un horizontal inequívoco tiene que cambiar de pestaña sin
          obligarle a subir antes (feedback 23/9). El vídeo Oppo del 16/9 queda cubierto porque su
          deriva tenía componente vertical y no supera esta guarda. */
-      if(eje==="x" && !parado){
+      if(eje==="x"){
         const pages0=trackRef.current&&trackRef.current.children;
         const pg0=pages0&&pages0[tab];
         if(pg0){
@@ -4660,11 +4438,6 @@ function App(){
             const adx=Math.abs(ddx), ady=Math.abs(ddy);
             horizontalClaro=(ady<3 && adx>36) || (ady<12 && adx>60);
           }
-          /* A LOS ~12 px SI VA CLARAMENTE DE LADO (26/12/2026). Esperando a 36, un gesto rápido se
-             soltaba antes de que la página se moviera. Uno en diagonal sigue como estaba, y también
-             el fondo de la lista (la ola), Ajustes y iOS. La última muestra tiene que seguir de lado:
-             el arco del pulgar empieza recto y se tuerce. */
-          else if(!ios && deLado && !(ddx>0 && tab===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
           if((atBottom||atTop||mid0) && !horizontalClaro){
             return;
           }
@@ -4672,9 +4445,7 @@ function App(){
       }
       axis.current=eje;
       // Desde AQUÍ cuenta el movimiento visible: lo recorrido hasta reclamar el eje no se pinta.
-      // Reclamado pronto se pinta ya lo que el dedo ha avanzado desde la muestra anterior: es un
-      // fotograma suyo, no un salto, y sin él un gesto rápido pierde otro fotograma parado.
-      if(eje==="x") ancla.current=pronto?Math.sign(ddx)*Math.min(Math.abs(ddx),Math.max(parado?5:12,Math.abs(previo[1]-startX.current))):ddx;
+      if(eje==="x") ancla.current=ddx;
       if(axis.current==="x"){
         /* AJUSTES SOLO DESDE RESUMEN (feedback 2026-07-27). El borde (`EDGE_OPEN`) en el resto
            de pestañas pillaba gestos normales y era un coñazo. Y el candado de 450 ms tras
@@ -4682,9 +4453,8 @@ function App(){
            Ajustes al momento: el primer desliz no contaba y hacía falta el segundo. Ahora:
            Resumen + desliz a la derecha = Ajustes, sin espera; en cualquier otra pestaña ese
            gesto es solo cambio de tab (o nada). */
-        const openSettings = ddx>0 && tab===0 && base===0;
+        const openSettings = ddx>0 && tab===0;
         if(openSettings){
-          soltarEnganche();
           gestureMode.current="drawer";
           drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
@@ -4696,8 +4466,7 @@ function App(){
              transform y el arrastre arrancaba desde la pestaña ya terminada: al invertir el
              dedo, el track retrocedía hacia el destino viejo (19/10). Se entrega el movimiento
              en la posición visible, solo cuando el eje horizontal ya es nuestro. */
-          const enAsiento=asentando()||parado;
-          if(parado) startT.current=Date.now();   // el rato que lo tuvo parado no es parte del gesto
+          const enAsiento=asentando();
           const desde=enAsiento?trackPxAhora():-(tab*(trackW.current||360));
           if(enAsiento){
             cortarAsiento();
@@ -4790,8 +4559,7 @@ function App(){
     let off=(arrastreDesde.current+dxVis)/w*100;
     // Sin rubber-band a la derecha en Inicio (ese gesto es Ajustes) — evitaba el rebote raro.
     // Los bordes conservan también el origen visible si se interrumpió un asiento (19/10).
-    if(base===tabIds.length-1&&dxVis<0) off=(arrastreDesde.current+dxVis*0.28)/w*100;
-    else if(parado&&base===0) off=Math.min(0,off);   // parado yendo a Inicio: sigue al dedo hasta el tope
+    if(tab===tabIds.length-1&&dxVis<0) off=(arrastreDesde.current+dxVis*0.28)/w*100;
     else if(tab===0&&dxVis>0) off=arrastreDesde.current/w*100;
     else if(tab===0&&dx.current>0) off=-tab*100;
     // Solo se APUNTA a dónde va; lo escribe el rAF, una vez por frame pintado (ver `pedirPintado`).
@@ -4813,12 +4581,11 @@ function App(){
        re-render… pero no se ahorra la llamada, ni la comprobación, ni el trabajo de programar la
        actualización: en un arrastre son ~35 veces para no cambiar nada. Con una marca por gesto
        basta, porque montar es idempotente y la dirección no cambia a mitad de arrastre. */
-    if(dx.current<-24 && base<tabIds.length-1 && prepped.current!==1){ prepped.current=1; prepMountTab(base+1); }
-    else if(dx.current>24 && base>0 && prepped.current!==-1){ prepped.current=-1; prepMountTab(base-1); }
+    if(dx.current<-24 && tab<tabIds.length-1 && prepped.current!==1){ prepped.current=1; prepMountTab(tab+1); }
+    else if(dx.current>24 && tab>0 && prepped.current!==-1){ prepped.current=-1; prepMountTab(tab-1); }
   };
   const onEnd=()=>{
     if(!dragging.current) return;
-    const pxDedo=dragOff.current;   // `pararPintado` lo borra
     const endPages=trackRef.current&&trackRef.current.children;
     const endPage=endPages&&endPages[tabRef.current];
     const endMax=endPage?(endPage.scrollHeight-endPage.clientHeight):0;
@@ -4866,34 +4633,21 @@ function App(){
         const vel=dist/dt;
         const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
-        const parado=enganche.current>=0, base=parado?enganche.current:tab;
-        enganche.current=-1;
-        let nt=base;
-        if((dist<-distTh || (flick&&dist<0)) && base<tabIds.length-1) nt=base+1;
-        else if((dist>distTh || (flick&&dist>0)) && base>0) nt=base-1;
+        let nt=tab;
+        if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;
+        else if((dist>distTh || (flick&&dist>0)) && tab>0) nt=tab-1;
         // Limpiar modo ANTES de asentar: si no, enterScrollHost puede creer que seguimos en tab-drag.
         gestureMode.current=null;
         axis.current=null;
         endTopClearNow(true);
-        // Devuelto a la pestaña de la que salía antes de que React cambiase: `goTab` lo daría por hecho.
-        if(nt!==base && nt===tabRef.current) React.startTransition(function(){ setTab(nt); });
-        else if(nt!==base) goTab(nt);
+        if(nt!==tab) goTab(nt);
         velSuelta.current=vel;
-        if(!mcIsIOS() && pxDedo!=null){
-          const tope=(base===tabIds.length-1 && dist<ancla.current) || (base===0 && pxDedo>=0);
-          impulso.current={x:pxDedo, v:velDedo(soltadoEn.current)*(tope?(base===0?0:0.28):1)};
-        }
         asentarTrack(nt);
         return;
       }
     } else {
       // Scroll vertical normal: por si un leaveScrollHost quedó a medias, recuperar.
-      if(enganche.current>=0){
-        soltarEnganche();
-        // El toque que lo paró no pulsa lo que hubiera debajo: con la página en marcha, eso es al azar.
-        const el=viewportRef.current, traga=function(ev){ ev.stopPropagation(); ev.preventDefault(); };
-        if(el){ el.addEventListener("click",traga,{capture:true,once:true}); setTimeout(function(){ el.removeEventListener("click",traga,true); },80); }
-      } else ensureScrollHost();
+      ensureScrollHost();
       endTopClearNow(false);
     }
     gestureMode.current=null;
@@ -5018,7 +4772,7 @@ function App(){
     try{ cloud.logUso("tab_"+(tabIds[tab]||"inicio")); }catch(e){}
   },[tab, tabIds]);
   const gestRef=useRef({});
-  gestRef.current={ s:onStart, m:onMove, e:function(e){ soltadoEn.current=e.timeStamp; onEnd(); }, c:onCancel, v:soltarEnganche };
+  gestRef.current={ s:onStart, m:onMove, e:onEnd, c:onCancel };
   const hapticBlockRef=useRef(null);
   hapticBlockRef.current=function(){
     return locked||state.onboarded===false||gestureMode.current==="profile"||gestureMode.current==="drawer"||gestureMode.current==="tab"||
@@ -5037,10 +4791,7 @@ function App(){
     /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
        esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
     const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current, baja=Math.abs(y-startY.current);
-      // Un dedo que paró el carrusel y va a subir o bajar lo suelta ya: esperando al eje, la lista se
-      // movía con la página a medio camino (26/12/2026).
-      if(enganche.current>=0&&axis.current===null&&baja>5&&baja>=Math.abs(e.touches[0].clientX-startX.current)) gestRef.current.v();
+      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
       if(!dragging.current||Math.abs(paso)<2) return;
       // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
       fingerScrollDir.current=paso<0?1:-1;
@@ -5167,11 +4918,10 @@ function App(){
       /* En un scroll vertical el host ya está colocado y es precisamente quien pinta el stretch
          nativo. Sacarlo a transform para «asentar» el carrusel cortaba la primera ola al fondo;
          aquí solo se comprueba la red de seguridad, que no toca el DOM si el host sigue bien. */
-      if(enganche.current>=0) soltarEnganche(); else ensureScrollHost();
+      ensureScrollHost();
     } else {
       // En un swipe horizontal cancelado sí hay que devolver el carrusel a su pestaña real.
-      asentarTrack(enganche.current>=0?enganche.current:tabRef.current);
-      enganche.current=-1;
+      asentarTrack(tabRef.current);
     }
     if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
     cajonRecorte(null);
@@ -5204,18 +4954,6 @@ function App(){
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
   });
-  // De los avisos de metas (`avisosMetas`), el que toca. Aquí abajo porque al tocarlo cambia de pestaña.
-  useEffect(function(){
-    if(toast||locked||document.visibilityState==="hidden"||!uid||!state._goalSync||state._goalSync.owner!==(cloud.datosUid?cloud.datosUid(session):uid)) return;
-    const owner=state._goalSync.owner, a=goalAvisosSiguiente(state);
-    if(!a) return;
-    const visto=function(){ goalAvisosVisto(owner,a); };
-    showToast(function(){ return goalAvisoTexto(a,stateRef.current); },{visto:visto,toca:function(){
-      visto(); clearTimeout(toastTimer.current); setToast(null); setDrawerOpen(false); setProfileOpen(false); setBanks(null);
-      const i=tabIds.indexOf("plan"); if(i<0) return;
-      setPlanGoto({id:"metas",ts:Date.now(),goalId:a.goalId}); goTabTop(i);
-    }});
-  },[avisosMetas,toast,locked,uid]);
   // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
   // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
   useEffect(function(){
@@ -5291,7 +5029,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:state,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.
@@ -5302,21 +5040,21 @@ function App(){
       // (`focusExp`), que sin id casa por importe y comercio.
       onGoGastos:function(e){
         if(e&&e.id) setGotoExp({id:e.id,amount:Math.abs(Number(e.amount)||0),merchant:e.merchant||"",ts:Date.now()});
-        goGastosMovs();
+        const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i);
       },
       // `foco`: {reciboId} o {goalId} para abrir ese recibo o esa meta al llegar (ver PlanTab).
       onGoPlan:function(seg,foco){ if(seg) setPlanGoto(Object.assign({id:seg,ts:Date.now()},foco||null)); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
     // Sin prop `active`: ver `mcOnGastosActive` — si viaja por props, entrar en Gastos
     // reconstruye el árbol entero encima del gesto (asimetría Deudas→Gastos vs →Cartera).
-    if(id==="gastos") return React.createElement(Expenses,{state:vista,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
+    if(id==="gastos") return React.createElement(Expenses,{state:state,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
       // «Abrir en Plan · Deudas/Metas» de las filas grises (Gastos v5): mismo camino que Inicio.
       // `debtId`: si todas las cuotas del bloque son de una misma deuda, se aterriza en su tarjeta.
       onGoPlan:function(seg,debtId){ if(seg) setPlanGoto({id:seg,ts:Date.now(),debtId:debtId}); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); },
       onGoInversiones:goInversiones});
-    if(id==="plan") return React.createElement(PlanTab,{state:vista,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
+    if(id==="plan") return React.createElement(PlanTab,{state:state,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
     // El «Sincronizar» de Cartera actualiza TODO lo conectado: Open Banking + TR + MyInvestor
     // (petición 2026-07-18: «que también sincronice Trade Republic y MyInvestor»).
-    if(id==="cartera") return React.createElement(CarteraTab,{state:vista,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
+    if(id==="cartera") return React.createElement(CarteraTab,{state:state,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
     return null;
   };
 
@@ -5356,7 +5094,7 @@ function App(){
     tabIds.forEach(function(id){ if(id!=="gastos") out[id]=pageFor(id); });
     return out;
     // eslint-disable-next-line
-  },[vista, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
+  },[state, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
   /* Gastos iba en memo aparte POR la prop `active` — y esa prop era el lag. Ahora se entera
      por bus (`mcSetGastosActive` abajo) y comparte deps con las otras: entrar/salir de Gastos
      ya NO reconstruye Expenses. Se deja el memo propio por si mañana vuelve a necesitar algo
@@ -5364,14 +5102,7 @@ function App(){
   const contenidoGastos=useMemo(function(){
     return tabIds.indexOf("gastos")>=0 ? pageFor("gastos") : null;
     // eslint-disable-next-line
-  },[vista, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
-  // Ajustes, ya montado y cerrado, se repintaba entero con cada cambio de pestaña y cada barra que se esconde (24/12/2026).
-  // Cerrado solo sigue a sus datos; abierto se rehace siempre, como antes, y así ningún toque usa un cierre viejo.
-  const ajustes=useMemo(function(){
-    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
-      goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }});
-    // eslint-disable-next-line
-  },[drawerMounted,state,vista,totals,uid,langLoaded,drawerOpen?{}:0]);
+  },[state, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
   // Aviso barato a Expenses: sin setState en App que no haga falta, y sin re-render de Gastos.
   useEffect(function(){ mcSetGastosActive(tabIds[tab]==="gastos"); },[tab, tabIds]);
   useEffect(function(){ mcSetCarteraActive(tabIds[tab]==="cartera"); },[tab, tabIds]);
@@ -5417,7 +5148,7 @@ function App(){
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
     return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
-      show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab,de:state._historyOwner}) : null
+      show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
 
@@ -5430,7 +5161,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, cuenta:cloud.enabled()&&!session, showToast:showToast}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
@@ -5476,13 +5207,11 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
-    React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
-      goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{primera:tutOpen==="primera",onClose:function(){ setTutOpen(false); if(tutOpen!=="primera") setDrawerOpen(true); },
-      alVerlo:function(){ set(function(s){ return Object.assign({},s,{tourSeen:true}); }); },showToast:showToast,goTab:goTab}}),
+      goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -5490,21 +5219,18 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement(toast.toca?"button":"div",{type:toast.toca?"button":undefined,className:"toast"+(toast.toca?" toast-toca":"")+(drawerOpen||profileOpen||banks?" toast-low":""),onClick:toast.toca||undefined},toast.f?toast.f():toast,
-      !toast.f&&trQueFalta(toast) && React.createElement("button",{type:"button",className:"bk-renew",style:{display:"block",margin:"10px auto 0"},onClick:function(){ conectaTr(trQueFalta(toast)); }}, t("bs_cta"))),
+    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
-      focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state,uid),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
+      focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
-    // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
-    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,"aria-hidden":"true",
+    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
       onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
-      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),
+      className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
       onTouchStart:drawerOpen?drawerStart:undefined,
       onTouchMove:drawerOpen?drawerMove:undefined,
@@ -5521,7 +5247,8 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      ajustes
+      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+        goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
       // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.

@@ -67,55 +67,6 @@ function trozoCarga(src, nombre){
 function trozosCalienta(lista){
   mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
 }
-/* EL TOQUE QUE ESPERA A SU TROZO (Chatin, 23/12/2026). Lo que se abre de un toque pero se dibuja con lo que hay (la Ayuda, el
-   informe del mes) no puede usar lo de cuando llega ni lo de cuando se tocó sin mirar: con la red lenta salía con cifras
-   viejas, encima de otra pantalla, con la sesión ya cerrada o con el mes cambiado. Aquí queda el momento del toque, y al llegar
-   se abre solo si siguen la misma cartera y la misma pantalla. Vive UNO: el último toque manda, así que dos no abren dos. */
-var _toque=null, _toquePinta=null;
-function toqueCartera(){ return [mcStateKey(),mcDataUidDe(mcMiUid)||""]; }
-function toqueSitio(){
-  let tab="";
-  try{ tab=document.querySelector(".botnav-tab.active").getAttribute("data-tour"); }catch(e){}
-  return [tab,_mcBackStack[_mcBackStack.length-1]];
-}
-/* `abre(yo, tarde)`: `tarde` es que hubo que esperar, y entonces lo del toque puede haberse quedado viejo.
-   `falla(yo, e)`: no llegó, y quien tocó sigue delante (`e.medias`, porque la actualización está a medias: `trozoFalta`). `prepara(yo)`: antes de nada, para quien deba limpiar algo al acabar (`yo.fin`). */
-function trozoToque(src, nombre, abre, falla, prepara){
-  const de=toqueCartera(), en=toqueSitio();
-  const yo={ms:Date.now(),abajo:!!en[1],
-    // Sin sesión todavía (la app acaba de abrirse) no es otra cartera: es la misma, aún sin nombre.
-    suya:function(){ const x=toqueCartera(); return x[0]===de[0]&&(!de[1]||x[1]===de[1]); },
-    sigue:function(){ const x=toqueSitio(); return _toque===yo&&yo.suya()&&x[0]===en[0]&&x[1]===en[1]; },
-    fin:function(){ if(_toque===yo) _toque=null; if(_toquePinta) _toquePinta(); }};
-  _toque=yo;
-  if(prepara) prepara(yo);
-  if(typeof globalThis[nombre]==="function"){ if(_toquePinta) _toquePinta(); abre(yo,false); return; }
-  yo.espera=true;
-  if(_toquePinta) _toquePinta();
-  const acaba=function(f){ return function(x){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,f===falla?x:true); if(!va||f===falla) yo.fin(); }; };
-  trozoCarga(src,nombre).then(acaba(abre),acaba(falla));
-}
-/* Lo que se ve mientras tanto, con su Cancelar. No tapa nada: se puede seguir usando la app, y si se va a otra pantalla
-   se esconde. Los 300 ms son para que con la red normal no parpadee. */
-function EsperaToque(){
-  const [,pinta]=useState(0);
-  useEffect(function(){
-    const p=function(){ pinta(function(n){ return n+1; }); };
-    _toquePinta=p;
-    // Al irse la app (candado, error) no queda nadie esperando.
-    return function(){ if(_toquePinta===p) _toquePinta=null; _toque=null; };
-  },[]);
-  const yo=_toque, espera=!!(yo&&yo.espera);
-  useEffect(function(){
-    if(!espera) return undefined;
-    const iv=setInterval(function(){ if(_toquePinta) _toquePinta(); },150);
-    return function(){ clearInterval(iv); };
-  },[espera]);
-  if(!espera||Date.now()-yo.ms<300||!yo.sigue()) return null;
-  return React.createElement("div",{className:"toast toque-espera"+(yo.abajo?" toast-low":""),role:"status"},
-    React.createElement("span",null,t("tq_abriendo")),
-    React.createElement("button",{type:"button",onClick:yo.fin},t("fj_cancel")));
-}
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 /* ACTUALIZACIÓN INCOMPLETA (24/12/2026): la portada es de una versión y sus piezas no han llegado, o son de otra. La pantalla
    que falta lo dice, en vez de salir vacía como si se hubieran borrado los datos, y no escribe nada. Los textos van aquí y no en
@@ -128,13 +79,10 @@ function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
 // Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al completarse las piezas (`_mcLlena`), al volver a la app y cada minuto a la vista. → cómo parar.
 function trozoInsiste(f){
   const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
-  // El navegador avisa ANTES de que la red conteste: si solo se pedía en ese instante, fallaba y «Sin conexión» seguía un minuto con red (25/12/2026).
-  let luego=[];
-  const calla=function(){ luego.splice(0).forEach(clearTimeout); }, red=function(){ calla(); luego=[1500,5000,15000].map(function(ms){ return setTimeout(ve,ms); }); ve(); };
-  window.addEventListener("online",red); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
+  window.addEventListener("online",ve); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
   if(sw) sw.addEventListener("controllerchange",ve);
   return function(){
-    clearInterval(cada); calla(); window.removeEventListener("online",red); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
+    clearInterval(cada); window.removeEventListener("online",ve); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
     if(sw) sw.removeEventListener("controllerchange",ve);
   };
 }
@@ -177,14 +125,6 @@ function MediasHoja({va, otra, onClose}){
       React.createElement("div",{className:"ask-btns"},
         React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:onClose},mediasTxt(3)),
         React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
-}
-// Lo que se abre de un toque (`trozoToque`) y no ha llegado: dice por qué, y deja reintentar.
-function trozoFalta(e, otra, no){
-  const m=e&&e.medias;
-  askConfirm({title:m?mediasTxt(0):t("err_offline"),sub:m?mediasTxt(1):"",cancel:m?mediasTxt(3):t("au_close"),ok:m?mediasTxt(2):t("help_try_again")}).then(function(si){
-    if(!si){ if(no) no(); return; }
-    if(m&&typeof _mcWaiting!=="undefined"&&_mcWaiting) window.__mcApplyUpdate(); else setTimeout(otra,0);
-  });
 }
 function AbriendoTrozo(){ return ReactDOM.createPortal(React.createElement("div",{className:"toast toast-low",role:"status","data-testid":"trozo-abriendo"},mediasTxt(6)),document.body); }
 // Pinta `comp` cuando su trozo está. Sin red avisa y cierra; con la actualización a medias lo dice y se queda hasta completarse.

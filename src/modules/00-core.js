@@ -152,32 +152,15 @@ function mcMuelle(v0, rebote){
    posarse, o al irse sin voltereta; tiene su propio tope, así que lo que espera aquí siempre acaba entrando. */
 function mcAlPosarse(fn){
   if(window.__mcVuelo===2||(!window.__mcVuelo&&!document.getElementById("mc-load"))) fn();
-  else window.addEventListener("mc-suelo",fn,{once:true});
+  else window.addEventListener("mc-posada",fn,{once:true});
 }
 // Para la cadena de una promesa. Un fotograma después de posarse: a ella se la ve ya quieta en su botón antes
-// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano). Sin nada que esperar
-// devuelve `v` tal cual, no una promesa: quien la llama sin `v` sabe así si le toca esperar.
-function mcEnTierra(v,acuse){
-  const w=window.__mcVuelo;
-  if(w!==1) return acuse||!w||!mcMoviendo(900)?v:new Promise(mcEnCalma).then(()=>v);
+// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano).
+function mcEnTierra(v){
+  if(window.__mcVuelo!==1) return v;
   return new Promise(function(ok){ mcAlPosarse(function(){
-    requestAnimationFrame(function(){ setTimeout(ok,0); }); setTimeout(ok,250);
-  }); }).then(()=>mcEnTierra(v,acuse));
-}
-/* NI ENCIMA DE SU PRIMER GESTO (24/12/2026, en vídeo: desliza a 0,3 s de irse la carga y la pantalla le sigue 95 ms
-   tarde, con dos saltos de un tercio). Lo que esperaba a la ardilla caía justo entonces. Recién abierta la app, con el
-   dedo puesto o la pantalla aún moviéndose, espera a que pare y sale de uno en uno, con aire para pintar entre medias.
-   Nada se queda sin hacer: a los 4 s le basta una pausa corta, a los 8 sale aunque siga tocando, y al esconder la app
-   sale todo a la vez (Android puede cerrarla ahí, y con la bajada sin aplicar no se sube lo que acabe de apuntar). */
-const _mcCola=[];
-let _mcReloj=0;   // uno solo: con dos, lo que llegaba al vaciarse la cola salía pegado a lo anterior
-function mcEnCalma(fn){ _mcCola.push([fn,Date.now()]); if(!_mcReloj) _mcSale(); }
-function _mcSale(){
-  clearTimeout(_mcReloj); _mcReloj=0;
-  const x=_mcCola[0]; if(!x) return;
-  const edad=Date.now()-x[1];
-  _mcReloj=setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
-  if(document.hidden||edad>8000||!mcMoviendo(edad<4000?900:450)){ _mcCola.shift(); x[0](); }
+    requestAnimationFrame(function(){ setTimeout(ok,0,v); }); setTimeout(ok,250,v);
+  }); });
 }
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
@@ -194,8 +177,7 @@ function _mcIdleBombea(){
     _mcIdleEnCurso=false;
     // El tope de 6 s puede abrir la cola con la carga aún puesta: lo que quede sigue al posarse la ardilla. En WebKit
     // se montaban Apuntar, Deudas y Metas con ella en el aire (22/12).
-    const e=mcEnTierra();
-    if(e){ e.then(_mcIdleBombea); return; }
+    if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleBombea); return; }
     var fn=_mcIdleCola.shift();
     // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
     // siga llegando al registro de errores como antes.
@@ -203,7 +185,11 @@ function _mcIdleBombea(){
     _mcIdleBombea();
   }, 60);
 }
-function _mcIdleAbre(){ _mcIdleAbierta=true; _mcIdleBombea(); }
+function _mcIdleAbre(){
+  if(_mcIdleAbierta) return;
+  if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleAbre); return; }
+  _mcIdleAbierta=true; _mcIdleBombea();
+}
 // Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
 // nadie encola nada.
 function _mcIdleArma(){
@@ -226,11 +212,10 @@ function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){
-      // El hueco puede tocar (o vencer su plazo) en plena voltereta o con él deslizando: entonces se pide otro después.
+      // El hueco puede tocar (o vencer su plazo) en plena voltereta: entonces se pide otro al posarse.
       // La primera lectura de la nube no: se pide ya, y es su respuesta la que espera (`mcEnTierra`).
       requestIdleCallback(modo==="arranque"?fn:function(d){
-        const e=mcEnTierra();
-        if(e) e.then(()=>mcScheduleIdle(fn,timeoutMs)); else fn(d);
+        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
       },{timeout:timeoutMs});
       return;
     }
@@ -1786,7 +1771,7 @@ function mcRecargarSinVolcar(){
    Las DOS mitades: borrar solo la ligera dejaba `micartera_sandbox_exp` huérfana, y la siguiente
    entrada al banco de pruebas se encontraba los gastos de la sesión anterior mezclados con la
    copia nueva de la cartera real. */
-function mcResetSandbox(){ store.del(STATE_KEY_TEST+"_plan_conflicts");delete _mem[STATE_KEY_TEST+"_plan_conflicts"];if(planSyncStore.cache)delete planSyncStore.cache[STATE_KEY_TEST]; store.del(STATE_KEY_TEST); store.del(STATE_KEY_TEST+EXP_SUFFIX); store.del(STATE_KEY_TEST+"_balhist"); store.del(STATE_KEY_TEST+GOAL_AVISOS); store.del(STATE_KEY_TEST+"_goal_conflicts"); delete _mem[STATE_KEY_TEST+"_goal_conflicts"]; if(goalSyncStore.cache)delete goalSyncStore.cache[STATE_KEY_TEST]; if(mcSaveRaw.balanceHistory) delete mcSaveRaw.balanceHistory[STATE_KEY_TEST]; try{ localStorage.removeItem("_mcSandboxVacio"); }catch(e){} }
+function mcResetSandbox(){ store.del(STATE_KEY_TEST+"_plan_conflicts");delete _mem[STATE_KEY_TEST+"_plan_conflicts"];if(planSyncStore.cache)delete planSyncStore.cache[STATE_KEY_TEST]; store.del(STATE_KEY_TEST); store.del(STATE_KEY_TEST+EXP_SUFFIX); store.del(STATE_KEY_TEST+"_balhist"); store.del(STATE_KEY_TEST+"_goal_conflicts"); delete _mem[STATE_KEY_TEST+"_goal_conflicts"]; if(goalSyncStore.cache)delete goalSyncStore.cache[STATE_KEY_TEST]; if(mcSaveRaw.balanceHistory) delete mcSaveRaw.balanceHistory[STATE_KEY_TEST]; try{ localStorage.removeItem("_mcSandboxVacio"); }catch(e){} }
 
 /* ---------- ACUSE del cursor de bancos: LOCAL a este dispositivo (12/10/2026) ----------
    `bank-sync` no mueve su cursor al leer del banco: entrega en cada respuesta el que le tocaría
@@ -2175,7 +2160,6 @@ function mcOlvidaCuenta(de){
   if(!de||mcSandbox()) return;
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
-  goalAvisosGuarda(de,null);
   if(typeof brkOlvida==="function") brkOlvida(de);
   mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
 }
@@ -2219,59 +2203,6 @@ function mcAvisosReintenta(){
   const de=mcAvisosDe();
   if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
   mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
-}
-/* ¿SE HA CERRADO LA SESIÓN DE ESTE APARATO? (22/12/2026). Al cambiar la contraseña en otro móvil este se queda
-   fuera sin tocar nada, y «Mis bancos» decía «Aún no hay nada conectado»: parecía todo perdido. Se sabe así:
-     · Aquí hubo cuenta: la cartera local lleva dueño (y esa cuenta no se ha borrado).
-     · La sesión ya se ha leído y no hay ninguna.
-     · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
-       eso NO es una sesión cerrada, y avisar entonces sería mentir. */
-let _haySesion=null;   // null = todavía no se ha leído
-/* «mc_sesion»: aquí hay una sesión que su dueño no ha cerrado. Inicio solo avisa si la marca sigue puesta cuando la
-   sesión ya no está. Es la señal de que la había y no la de que salió, porque quien salió con una versión anterior no
-   dejó ninguna y se le avisaría siempre. */
-let _saliendo=false;
-function mcSesionVista(hay){
-  if(hay&&!_saliendo) mcSesionMarca();   // al salir, el token puede renovarse a la vez: eso no es entrar
-  if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
-  _haySesion=!!hay;
-  try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
-}
-function mcSesionGuardada(){
-  try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
-  catch(e){ return true; }   // sin poder mirar no se afirma nada
-}
-// De quién es una sesión guardada, sin pedírsela a la librería: null si no hay o no se lee.
-function mcSesionDe(k){ try{ return JSON.parse(localStorage.getItem(k)).user.id||null; }catch(e){ return null; } }
-/* Pone la marca si queda guardada la sesión de una cuenta que existe. La de una cuenta borrada se queda en el aparato
-   cuando la red se corta justo al salir: avisar al caducar sería hablarle de una cuenta que ya borró. */
-function mcSesionMarca(){
-  try{
-    for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i); if(!/^sb-.+-auth-token$/.test(k)) continue;
-      const ap=mcApartado(mcSesionDe(k));
-      if(!(ap&&ap.borrada)){ store.set("mc_sesion",1); return; }
-    }
-  }catch(e){}
-}
-// Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
-mcSesionMarca();
-function mcSesionCerrada(dueno){
-  if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
-  const ap=mcApartado(dueno);
-  return !(ap&&ap.borrada);
-}
-/* Recién actualizada, la página puede ser nueva y los idiomas guardados los de antes, sin estos textos: hasta que
-   lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
-function mcSesTxt(k){
-  const v=t(k);
-  return v&&v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
-}
-// Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
-function mcPideEntrar(showToast){
-  if(!cloud.enabled()){ showToast(t("err_cloud_off")); return; }
-  if(mcSesionGuardada()&&_haySesion!==true){ showToast(t("err_offline")); return; }
-  try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -2386,25 +2317,15 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
-    async signOut(){
-      _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
-      try{ if(sb) await sb.auth.signOut(); }
-      finally{ _saliendo=false; mcSesionMarca(); }
-    },
+    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
     async updatePassword(newPass){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.updateUser({ password:newPass }); if(error) throw error; },
     async pullState(){
       if(!sb) return null;
-      /* La unión de las metas va aparte (src/lazy/metas-nube.js). Sin ella no hay lectura: es lo mismo que estar sin red, y
-         hasta que haya una tampoco se sube nada (`pushAppState`). Lo de este móvil espera guardado (26/12/2026). */
-      const metas=typeof goalSyncPull==="function"?null:trozoCarga("metas-nube.js","goalSyncPull");
-      if(metas) metas.catch(function(){});
       const {data,error}=await mcDatosFiltro(sb.from('app_state').select('data,updated_at'),await this.session()).maybeSingle();
       if(error) throw error;
-      if(metas) await metas;
       return data ? { data:data.data, updated_at:data.updated_at } : null;
     },
     // Solo la revisión, sin el estado: es lo que pregunta el sondeo cada 45 s (`estadoSondeoToca`).
@@ -3405,16 +3326,11 @@ const cloud = (function(){
     },
     async deleteAccount(password){
       if(!sb) throw new Error("nube no disponible");
-      // La petición sale con la sesión leída aquí, y así se sabe de quién es el OK aunque en otra pestaña entre otra cuenta.
-      const yo=await cloud.session(), de=yo&&yo.user.id;
-      const {data,error}=await sb.functions.invoke('delete-account',Object.assign({ body:{ password:password } }, yo?{ headers:{ Authorization:"Bearer "+yo.access_token } }:null));
+      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      mcOlvidaCuenta(de);   // antes de salir: si la salida falla, su sesión ya no vuelve a poner la marca
-      // Por aquí también se sale queriendo, y quita la marca. Pero si mientras tanto ha entrado otra cuenta, la sesión y la marca son suyas.
-      const queda=mcSesionDe(sb.auth.storageKey);
-      if(!queda||queda===de) await cloud.signOut();
+      await sb.auth.signOut();
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----
@@ -3523,25 +3439,20 @@ function fechaConOrdinal(iso, ord){
 }
 /* Dos referencias distintas no pueden compartir ranura: además de fundirse al bajar la nube,
    chocarían con su índice único al subir. Se reutiliza el ordinal de TR, conservando las
-   ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026).
-   Con `aRatos` devuelve la cuenta sin hacer, para que `lecturaARatos` suelte el hilo cada pocas filas (24/12/2026):
-   es el mismo código de una vez o por ratos, así que da lo mismo. */
-function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
-  const tramos=function*(l,fn){ for(let i=0,n=l?l.length:0;i<n;i++){ fn(l[i],i); if(i%25===24) yield; } };
-  const cuenta=(function*(){
+   ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026). */
+function expenseBankIdOrdinals(list,reserved,identityScope){
   const identity=identityScope||expenseIdentityScopes(list),scope=function(e){return expenseReferenceScope(e,identity);};
   const groups=new Map(); let out=list;
   // Un pull anterior al asiento puede traer el mismo UUID aún pendiente: no puede restaurar
   // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó.
   const versions=new Map(),previousRefs=new Map();
-  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
-  yield* tramos(list,function(e,i){
+  (list||[]).forEach(function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
+  (list||[]).forEach(function(e,i){
     if(!e||!e.obPending||!esFilaDeBanco(e))return;
     const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
     if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
-  // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
-  yield* tramos(out,function(e,i){
+  (out||[]).forEach(function(e,i){
     if(!e||!esFilaDeBanco(e)||!e.extId||!isFinite(dateMs(e.date)))return;
     const key=scope(e)+"|"+String(e.date).slice(0,10)+"|"+e.amount+"|"+(e.obName!=null?e.obName:e.merchant||"");
     let g=groups.get(key); if(!g){g={ids:new Map(),slots:new Set()};groups.set(key,g);}
@@ -3553,9 +3464,6 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
     out[i]=Object.assign({},e,{date:fechaConOrdinal(base,n),obOrd:n>1?n:undefined});
   });
   return out;
-  })();
-  if(aRatos) return cuenta;
-  let p; do p=cuenta.next(); while(!p.done); return p.value;
 }
 function keyOfExpense(e){
   const base=keyOfExpenseLegacy(e);
@@ -4215,15 +4123,12 @@ const CLOUD_READS_QUE_LLENAN=[
 // Lo que contesta la nube repinta la app entera: con la ardilla de la carga en el aire, espera a que se pose. También
 // el acuse de lo subido, que llega algo más de un segundo después de lo bajado, y la lista de bancos, que lee Ajustes.
 // Y si falla, también: el aviso de que no hay conexión repinta igual.
-// A que él pare de deslizar solo espera lo bajado, que al llegar mira de quién es. Los bancos no: quien los pidió
-// puede haberse cerrado, y con otra cuenta dentro le cambiaría si tiene banco (Chatin, 25/12/2026).
 (function(){
-  const alVuelo={pushState:1,bankLinks:1};
   ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
     const real=cloud[name];
     if(typeof real!=="function") return;
-    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(v=>mcEnTierra(v,alVuelo[name]),function(e){
-      return Promise.resolve(mcEnTierra(0,alVuelo[name])).then(function(){ throw e; });
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(mcEnTierra,function(e){
+      return Promise.resolve(mcEnTierra()).then(function(){ throw e; });
     }); };
   });
 })();
@@ -4674,6 +4579,23 @@ function versionesDeGasto(s, faltan, rows){
   });
   return out;
 }
+/* ¿La tabla trae otra versión de un gasto de aquí (el mismo id) y nada dice aún cuál vale? El otro móvil sube primero la fila y después el
+   estado con la retirada; si el suyo choca con una revisión que no conocía, tarda más de un segundo. Quien lee entre medias enseñaba los
+   dos importes, sumados, hasta el sondeo de los 45 s (26/12/2026). Devuelve cuáles, y vacío si no hay: si la retirada no llega nunca, los
+   mismos no se vuelven a preguntar en cada lectura. */
+function gastoSinExplicar(faltan, ver, rows, delSet){
+  const cand=new Map();
+  (faltan||[]).forEach(function(e){ if(e&&isExpenseUuid(e.id)) cand.set(e.id,e); });
+  if(!cand.size) return "";
+  ver.pierde.concat(ver.cambia.concat(ver.gana).map(function(p){ return p.buena; })).forEach(function(e){ cand.delete(e.id); });
+  const out=[];
+  (rows||[]).forEach(function(r){
+    const e=r&&cand.get(r.id); if(!e||r.comercio==null) return;
+    const suya=expenseFromRow(r), a=keyOfExpense(e), b=keyOfExpense(suya);
+    if(a!==b&&!expenseIsTombstoned(suya,delSet)) out.push(a+">"+b);
+  });
+  return out.sort().join("\n");
+}
 /* Lo mismo sobre el estado. La lápida de la que gana se levanta CON HORA aunque no conste: si el otro móvil
    resolvió a la vez al revés, cada uno retiraba la del otro y el gasto desaparecía de los dos. Un
    milisegundo por detrás de la retirada: en el empate exacto tampoco se pierde.
@@ -5060,17 +4982,13 @@ function saldoCuentaMostrada(a, o){
   if(isEfectivoEnt(a)) v-=gastoDeCuenta(a,spentMap);
   return v;
 }
-/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí).
-   El valor es lo que hay HOY en la cartera: lo pagado en metálico este mes antes de crearlo ya no está ahí.
-   Sin sumárselo a la base, contar 100 después de gastar 20 enseñaba 80 (24/12/2026). Nace con la hora de lo
-   contado, como un saldo tecleado: sin cuenta diaria, el cierre pendiente del mes pasado le restaba lo de antes. */
+/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí). */
 function ensureEfectivoAccount(state, initialValue){
   if(!state) return state;
   const accounts=(state.accounts||[]).slice();
   if(accounts.some(isEfectivoEnt)) return state;
   const v=(initialValue!=null && isFinite(Number(initialValue))) ? +Number(initialValue).toFixed(2) : 0;
-  const sobre={ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos", saldoLeidoAt:new Date().toISOString() };
-  accounts.push(sobre);
+  accounts.push({ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos" });
   const settings=Object.assign({}, state.settings||{});
   const eb=(settings.expenseBanks||[]).slice();
   if(eb.indexOf("efectivo")<0) eb.push("efectivo");
@@ -5082,9 +5000,7 @@ function ensureEfectivoAccount(state, initialValue){
   const d0=(settings.dailyOnlyBanks||[]).slice();
   if(d0.indexOf("efectivo")<0) d0.push("efectivo");
   settings.dailyOnlyBanks=d0;
-  const next=Object.assign({}, state, { accounts:accounts, settings:settings });
-  sobre.value=+(2*v-saldoCuentaMostrada(sobre, insumosSaldoGasto(next))).toFixed(2);
-  return next;
+  return Object.assign({}, state, { accounts:accounts, settings:settings });
 }
 /* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks.
    Si queda otro y hereda el gasto del mes, conserva el saldo que enseñaba (`conservaNetoDeBanco`). */
@@ -5101,14 +5017,17 @@ function removeEfectivoAccount(state, id){
   return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
-   El saque resta UNA vez. En la cuenta de gasto diario ya lo hace el propio apunte, que cuenta en su saldo como
-   cualquier cargo: bajar además su value quitaba 100 al sacar 50 (24/12/2026). En las demás el apunte no resta,
-   así que baja el value de una cuenta del banco, salvo con IBAN: ahí el −€ lo trae la siguiente lectura. */
+   Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
 function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
-  const st=applyEntradaEfectivo(state, amt, id), sube=st.accounts.find(function(a){ return (state.accounts||[]).indexOf(a)<0&&isEfectivoEnt(a); });
+  const st=applyEntradaEfectivo(state, amt, id);
+  const accounts=st.accounts.map(function(a){
+    // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
+    if(a.ent===fromEnt && !isEfectivoEnt(a) && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
+    return a;
+  });
   const e={
     id:(typeof mcExpenseId==="function"?mcExpenseId():(typeof uid==="function"?uid():("cajero-"+Date.now()))),
     date:new Date().toISOString(),
@@ -5119,121 +5038,7 @@ function applySaqueCajero(state, fromEnt, amount, id){
     ent:fromEnt,
     noCard:true
   };
-  const con=Object.assign({}, st, { expenses:[e].concat(st.expenses||[]) });
-  const paga=pagaSaque(con, e);
-  return Object.assign(con, { accounts:st.accounts.map(function(a){
-    if(a===sube) return saqueApunta(a, e);
-    // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
-    return paga&&a===paga ? saqueApunta(conValor(a, +((a.value||0)-amt).toFixed(2)), e) : a;
-  }) });
-}
-/* ¿El apunte `e` baja ya por sí solo lo que se ve de la cuenta `a`? Se mira lo pintado y no solo el rol: con el
-   mes ya cerrado por otro móvil (`ahoraDelSaldo`) el apunte no resta. */
-function saqueRestaSolo(state, a, e){
-  if(!accDaily(a)) return false;
-  const sin=(state.expenses||[]).filter(function(x){ return x&&x.id!==e.id; });
-  const ve=function(exps){ return saldoCuentaMostrada(a, insumosSaldoGasto(Object.assign({}, state, {expenses:exps}))); };
-  return Math.abs(ve(sin)-ve([e].concat(sin)))>0.005;
-}
-// La cuenta a mano a la que hay que bajarle el `value` por el saque `e`, o null si ya resta solo o lo trae el banco.
-function pagaSaque(state, e){
-  const suyas=state.accounts.filter(function(a){ return a.ent===e.ent && !isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
-  if(diaria && saqueRestaSolo(state, diaria, e)) return null;
-  // Con dos cuentas a mano del mismo banco bajaban las dos: baja la que lleva los recibos, o la primera.
-  const sinIban=suyas.filter(function(a){ return !a.bankIban; });
-  return sinIban.find(accDaily)||sinIban.find(function(a){ return llevaNetoDeBanco(state.accounts, a); })||sinIban[0]||null;
-}
-/* EL SAQUE QUEDA APUNTADO EN LAS CUENTAS QUE MOVIÓ (25/12/2026): el sobre que subió y, si hubo, la cuenta a mano que
-   bajó. Va en la cuenta y no en el gasto porque la tabla de gastos no tiene dónde guardarlo, y porque la cuenta
-   viaja entera entre móviles: el saldo y su apunte llegan siempre juntos y nadie lo mueve dos veces.
-   `v` lo ya aplicado, `k` su lápida, `ent` y `d` banco y día. Los 60 últimos: más atrás no se corrigen saques. */
-function saqueApunta(a, e, v){
-  const m=Object.assign({}, a.saques), q=m[e.id]&&m[e.id].q;
-  m[e.id]=Object.assign({v:v!=null?v:e.amount, k:expenseDeletionKey(e), ent:e.ent||"", d:e.date}, q?{q:1}:null);
-  const ks=Object.keys(m);
-  if(ks.length>60) ks.sort(function(x,y){ return dateMs(m[x].d)-dateMs(m[y].d); }).slice(0, ks.length-60).forEach(function(k){ delete m[k]; });
-  return Object.assign({}, a, {saques:m});
-}
-/* BORRAR O CORREGIR UN SAQUE DEVUELVE LO SUYO AL SOBRE (25/12/2026). Al restar una sola vez, borrar el de 50 devolvía
-   los 50 al banco y el sobre se los quedaba: dinero inventado. Pasa por el `set` de la app y no por cada botón: así
-   vale igual para borrar, deshacer, corregir, cambiar de banco o lo que llegue del otro móvil, y repetirlo no mueve
-   nada. Un saque sin apuntar (los de antes) no se toca. Si la fila falta sin lápida, la lista está a medias.
-   LA FILA BORRADA EN EL OTRO MÓVIL TAMBIÉN SE QUITA DE AQUÍ: la unión de gastos solo suma, así que seguía en la
-   lista y el banco la restaba mientras el sobre ya había bajado (950/100: 50 menos). Solo la de un saque apuntado y
-   con su lápida; en la nube no se borra nada, y si lo deshacen vuelve con la lectura. Al corregir el importe pasaba
-   igual: quedaban la versión vieja y la nueva, y el banco restaba las dos.
-   Al bajar la nube, `prev` es lo que había aquí: si este móvil ya cerró el mes con el saque dentro del saldo a mano,
-   el sobre que baja, donde el otro ya lo devolvió, dejaba 950/100. El sobre se queda con lo que el banco pagó (`q`). */
-function saquesAlDia(state, prev){
-  const cuentas=(state&&state.accounts)||[];
-  if(!cuentas.some(function(a){ return a&&a.saques; })) return state;
-  const delSet=expenseDeletedSet(state), filas=new Map(), ids=new Set();
-  cuentas.forEach(function(a){ if(a&&a.saques) Object.keys(a.saques).forEach(function(id){ ids.add(id); }); });
-  const fuera=new Set();
-  (state.expenses||[]).forEach(function(e){
-    if(!e||!ids.has(e.id)) return;
-    if(!expenseIsTombstoned(e, delSet)) filas.set(e.id, e);
-    // Con SU clave: una lápida antigua, sin id, puede ser de otro igual y el sobre tampoco se mueve por ella.
-    else if(delSet&&delSet[expenseDeletionKey(e)]) fuera.add(e);
-  });
-  // Corregido, las cuentas llegan antes que la fila nueva: se escribe con lo apuntado en ellas. Sin ella, un mes que se cerrase justo ahí no lo restaba.
-  const corregida=function(e){
-    if(filas.has(e.id)) return null;
-    const a=cuentas.find(function(c){ const y=c&&c.saques&&c.saques[e.id]; return y&&y.v>0&&!delSet[y.k]; }), y=a&&a.saques[e.id];
-    const n=y&&Object.assign({}, e, {amount:y.v, date:y.d, ent:y.ent||undefined});
-    if(!n||expenseDeletionKey(n)!==y.k) return null;
-    filas.set(n.id, n);
-    return n;
-  };
-  if(fuera.size) state=Object.assign({}, state, {expenses:state.expenses.map(function(e){ return fuera.has(e)?corregida(e):e; }).filter(Boolean)});
-  const mas=function(a, x){ return x ? conValor(a, +((a.value||0)+x).toFixed(2)) : a; };
-  let accounts=cuentas;
-  if(prev&&prev.trAnchor) fuera.forEach(function(e){
-    const suyas=accounts.filter(function(a){ return a.ent===e.ent&&!isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
-    const era=diaria&&(prev.accounts||[]).find(function(a){ return a.id===diaria.id; });
-    if(!era||diaria.bankIban||era.value!==diaria.value||mkOf(new Date(e.date))>=prev.trAnchor||suyas.some(function(a){ return a.saques&&a.saques[e.id]; })) return;
-    accounts=accounts.map(function(a){
-      const y=isEfectivoEnt(a)&&a.saques&&a.saques[e.id];
-      return !y||y.q||y.v===e.amount ? a : Object.assign({}, mas(a, e.amount-y.v), {saques:Object.assign({}, a.saques, {[e.id]:Object.assign({}, y, {q:1})})});
-    });
-  });
-  const cambia=function(vieja, nueva){ accounts=accounts.map(function(a){ return a===vieja?nueva:a; }); };
-  ids.forEach(function(id){
-    const fila=filas.get(id), nuevoK=fila&&expenseDeletionKey(fila);
-    const toca=accounts.filter(function(a){
-      const y=a&&a.saques&&a.saques[id];
-      return y&&(fila ? y.k!==nuevoK||y.v!==fila.amount||y.ent!==(fila.ent||"")||y.d!==fila.date : y.v!==0&&delSet&&delSet[y.k]);
-    });
-    if(!toca.length) return;
-    const antes=function(y){ return {id:id, date:y.d, amount:y.v, merchant:"Cajero", category:"traspaso", source:"manual", ent:y.ent||undefined, noCard:true}; };
-    const n=fila?fila.amount:0, foto=accounts;
-    const restaba=function(a, y){ return y.v!==0&&saqueRestaSolo(state, a, antes(y)); };
-    toca.forEach(function(a){
-      const y=a.saques[id], ent=fila?fila.ent||"":y.ent, suyas=foto.filter(function(b){ return b.ent===y.ent&&!isEfectivoEnt(b); }), diaria=suyas.find(accDaily);
-      const solo=!!diaria&&restaba(diaria, y), e=fila||Object.assign(antes(y), {amount:0});
-      const apunta=function(b){ return fila ? saqueApunta(b, e, n) : Object.assign({}, b, {saques:Object.assign({}, b.saques, {[id]:Object.assign({}, y, {v:0}, solo?{s:1}:null)})}); };
-      if(!isEfectivoEnt(a)){
-        // La cuenta que pagó, mientras el saque sea de su banco. Lo que ya baja el propio apunte (pasó a ser la diaria) no se devuelve otra vez, y con IBAN lo trae el banco.
-        const tenia=a.ent!==y.ent||restaba(a, y)?0:y.v, debe=!fila||a.ent!==ent||saqueRestaSolo(state, a, fila)?0:n;
-        cambia(a, apunta(a.bankIban?a:mas(a, tenia-debe)));
-        return;
-      }
-      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; });
-      /* Mes ya cerrado en una cuenta a mano: el saque está dentro de su saldo y el banco no lo devuelve. Bajar el
-         sobre haría desaparecer el dinero, así que se queda (`q`, para que deshacer tampoco lo suba). */
-      const quieto=!!y.q||(y.v!==0&&!pagada&&!solo&&(diaria?!diaria.bankIban:suyas.some(function(b){ return !b.bankIban; })));
-      const b=apunta(quieto?a:mas(a, n-y.v));
-      if(quieto) b.saques[id].q=1;
-      cambia(a, b);
-      /* Otro banco, u otro mes en el que el apunte ya no resta: lo paga quien toque ahora, si no lo ha pagado ya.
-         `s`: lo restaba el propio apunte cuando se devolvió. Al pasarlo de mes en el otro móvil, la lápida llega antes
-         que la fila nueva: sin recordarlo, volvía al sobre y no lo pagaba nadie (1.000/150). */
-      if(!fila||!n||quieto||(ent===y.ent&&!solo&&!y.s)) return;
-      const paga=pagaSaque(Object.assign({}, state, {accounts:accounts}), fila);
-      if(paga&&!(paga.saques&&paga.saques[id])) cambia(paga, saqueApunta(mas(paga, -n), fila));
-    });
-  });
-  return accounts===cuentas ? state : Object.assign({}, state, {accounts:accounts});
+  return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
 }
 /* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
    borró mientras), el que lleva el gasto (`sobreDelGasto`). Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
@@ -5444,11 +5249,13 @@ function applyOwnTransferDecision(s,p,decision,at,ack){
 // La persona reconoce esta salida concreta; no inferirlo del nombre ni recategorizar historia.
 function withdrawalReceiptLink(state,e){
   if(!state||!e) return null;
-  const date=diaMadrid(e.date),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
+  const date=String(e.date||"").slice(0,10),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
   // Se mira el vínculo durable, aunque el feed local ya no lo acredite. B puede no tener feed;
   // deshacer por la puerta existente elimina esta misma prueba de los metadatos compartidos.
   return (state.fixed||[]).find(function(f){
-    return fixedPaymentClaveDe(f,ym,e)!=null;
+    const p=f.paymentProofs&&f.paymentProofs[ym];
+    return p&&p.kind==="expense"&&(p.key===fixedExpenseKey(e)||p.expenseId&&p.expenseId===e.id
+      ||p.identity===fixedPaymentIdentity(expenseBankOf(e),e));
   })||null;
 }
 function canRecognizeWithdrawal(e,state){
@@ -5514,10 +5321,10 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
-    const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
+    const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
-      const d=desmarcarCargoEnlazado(next,current.id,recibo.id,state); if(d) next=d.state;
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
     }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
@@ -5538,22 +5345,19 @@ function applyTrCash(state, cash, totals){
   const accounts=state.accounts||[];
   // Hora de esta lectura: «¿Te llega?» sabe así que lo cobrado antes ya está en el saldo
   // (`saldoLeidoDelBanco`, revisión t3 R4: sin ella un recibo ya cobrado en TR se restaba otra vez).
-  const ahora=Date.now(), leido=new Date(ahora).toISOString();
+  const leido=new Date().toISOString();
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
-  // Con el sello de esta lectura, las cuotas sin día dejan de sumarse al pintar (`cuotasSinDiaEnElSaldo`, 07).
-  const dia=ahoraDelSaldo(state), sinDia=function(s){ return cuotasSinDiaEnElSaldo(s,"trade_republic",dia.getFullYear(),dia.getMonth()+1,dia.getDate()); };
-  const deMas=hasTR ? sinDia(state)-sinDia(Object.assign({},state,{accounts:accounts.map(function(a){ return a.ent==="trade_republic"?Object.assign({},a,{saldoLeidoAt:leido,anclaReglas:selloAncla(a.value,null,ahora)}):a; })})) : 0;
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank)-(llevaNetoDeBanco(accounts, a)?deMas:0);
+    const pn=paidNetDeCuenta(a, totals.paidNetByBank);
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
       : shown-pn;
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
-    // así que no activa H3 (`lecturaDeSusRecibos` pide `t`). Sí lleva `ap`: es una lectura suya (`cuotaSinDiaComoAntes`, 07).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,ahora)});
+    // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
@@ -5958,12 +5762,11 @@ function expenseFromRow(r){
    `tests/pull-sin-cambios.test.mjs`) o esa columna dejaría de refrescarse. */
 const EXPENSE_ROW_COLS=["id","fecha","comercio","importe","cat","source","ingest_event_id","no_card","nota","nota_edit","importe_orig","divisa","ob_name"];
 let _expRowMemo=new Map();
-let _expRowLista=null;   // lo que dejó convertido `lecturaARatos`, para la lectura que lo pidió
 // De quién es la memoria (dueño del histórico | modo pruebas). Al cambiar se olvida entera, y
 // también la hora de la última lectura: nunca se reutiliza un gasto de otra cuenta ni del banco
 // de pruebas, aunque hoy saliera igual (revisión independiente, 19/10/2026).
 let _expRowCtx=null;
-function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; mcSetLecturaNube(0); }
+function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowCtx=null; mcSetLecturaNube(0); }
 function expenseRowMemoOk(h, r){
   for(let i=0;i<EXPENSE_ROW_COLS.length;i++){ if(!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false; }
   let n=0;
@@ -5972,126 +5775,20 @@ function expenseRowMemoOk(h, r){
   return n===0 && h.e.category===resolveCategory(r.cat, r.comercio || "");
 }
 function expensesFromRows(rows, owner){
-  const l=expRowsAbre(rows, owner), lista=_expRowLista;
-  if(lista){ _expRowLista=null; if(lista.rows===rows && lista.ctx===l.ctx && lista.reglas===USER_CAT_RULES && lista.propias===USER_OVERRIDES) return lista.out; }
-  expRowsTramo(l, Infinity);
-  return expRowsCierra(l);
-}
-function expRowsAbre(rows, owner){
   const ctx=String(owner||"")+"|"+(mcSandbox()?1:0);
   if(ctx!==_expRowCtx){ if(_expRowCtx!==null) expenseRowMemoReset(); _expRowCtx=ctx; }
-  return { ctx:ctx, rows:rows, prev:_expRowMemo, next:new Map(), out:new Array(rows.length), i:0 };
-}
-// Convierte hasta acabar o hasta que se pase la hora `tope` (se mira cada 25 filas). ¿Ha acabado?
-function expRowsTramo(l, tope){
-  const rows=l.rows, out=l.out, next=l.next;
-  for(let i=l.i;i<rows.length;i++){
-    if(i%25===0 && i>l.i && Date.now()>=tope){ l.i=i; return false; }
+  const prev=_expRowMemo, next=new Map(), out=new Array(rows.length);
+  for(let i=0;i<rows.length;i++){
     const r=rows[i];
-    const h=r && r.id!=null ? l.prev.get(r.id) : null;
+    const h=r && r.id!=null ? prev.get(r.id) : null;
     if(h && expenseRowMemoOk(h, r)){ out[i]=h.e; next.set(r.id, h); continue; }
     const e=expenseFromRow(r);
     out[i]=e;
     if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e) });
   }
-  l.i=rows.length;
-  return true;
-}
-function expRowsCierra(l){
   // Solo lo de esta lectura: lo que ya no baja se olvida y la memoria no crece con el tiempo.
-  _expRowMemo=l.next;
-  return l.out;
-}
-/* Los sellos de guardar y sincronizar no mueven ningún gasto, y cada lectura de la nube los cambia. Se declara lo que NO se
-   lee y no lo que se lee: un campo nuevo del estado cuenta como cambio, nunca deja una cuenta vieja (23/12/2026). */
-const MC_SELLOS={_savedAt:1,_stateSync:1,_goalSync:1,_planSync:1,lastSync:1};
-function mcMismoEstadoSinSellos(a, b){
-  if(a===b) return true;
-  for(const k in a) if(!MC_SELLOS[k]&&a[k]!==b[k]) return false;
-  for(const k in b) if(!MC_SELLOS[k]&&!(k in a)) return false;
-  return true;
-}
-/* LA LECTURA GRANDE SE PREPARA A RATOS (23/12/2026). Con años de histórico, convertir las filas y mezclarlas iba en una
-   sola tarea y congelaba la pantalla recién levantada la cortina (170 ms con el procesador a un cuarto; más en un móvil
-   justo). Aquí se hace lo mismo por trozos, soltando el hilo entre uno y otro, y sin tocar nada: ni estado ni nube.
-   Lo preparado vale solo si al acabar el estado y las reglas de categoría son los de la foto; si él ha tocado algo
-   entre medias, quien mezcla lo calcula todo con lo de ahora, como siempre. Con la app escondida no se cede: nadie mira
-   y el navegador frena los temporizadores. → lo preparado, o null. */
-const LECTURA_A_RATOS=400, LECTURA_RATO_MS=8;
-function lecturaGrande(rows){
-  return Array.isArray(rows) && rows.length>LECTURA_A_RATOS && typeof document!=="undefined" && document.visibilityState==="visible";
-}
-/* Si la app se esconde a media lectura, lo que queda va seguido: con el temporizador frenado esperaría a que él volviera.
-   También despierta el descanso ya empezado: escondida justo entonces, Android congela ese temporizador. */
-function mcCedeHilo(){
-  if(document.visibilityState!=="visible") return Promise.resolve();
-  return new Promise(function(sigue){
-    const ya=function(){ document.removeEventListener("visibilitychange",ya); sigue(); };
-    document.addEventListener("visibilitychange",ya); setTimeout(ya,0);
-  });
-}
-async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
-  const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
-  const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
-  // Si algo cambió a media lectura se empieza otra vez con lo de ahora: dejarlo para quien mezcla era hacerlo de un tirón.
-  const otra=function(){ return vigente()&&!(vez>1) ? lecturaARatos(rows, estado, vigente, readStartedAt, (vez||0)+1) : null; };
-  if(!Array.isArray(foto.expenses)) return null;
-  const l=expRowsAbre(rows, foto._historyOwner);
-  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return otra(); }
-  const out=expRowsCierra(l), del=expenseDeletedSet(foto);
-  _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
-  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
-  await mcCedeHilo(); if(!vale()) return otra();
-  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
-  await mcCedeHilo(); if(!vale()) return otra();
-  const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
-  /* Las claves con las que se casa cada fila son la mitad de la mezcla (200 de 390 ms con 6.000 gastos y el procesador a
-     un sexto: el tirón al volver a la app). El ámbito las recuerda: se calculan antes y por ratos, y no deciden nada.
-     Si `keepCategoryChoices` cambió una lista, la mezcla no acepta el de antes y lo repetía todo: va uno con las suyas. */
-  const suyo=kept.prev===foto.expenses&&kept.incoming===incoming?scope:expenseIdentityScopes(kept.prev, kept.incoming);
-  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length, tabla={};
-  for(let i=0, fin=Date.now()+LECTURA_RATO_MS; i<filas.length; i++){
-    const e=filas[i], ref=e&&esFilaDeBanco(e)&&e.extId;
-    if(ref) expenseReferenceScope(e, suyo);
-    if(e&&(!ref||i<propiasN)) expenseMergeKey(e, suyo);
-    // Qué hay ya en la tabla, con la clave de la propia fila: la del ámbito puede ser prestada de la local.
-    if(i>=propiasN) tabla[keyOfExpense(e)]=e.id;
-    if(i%25===24&&Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
-  }
-  // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
-  // Y casarlas, también por ratos: con 6.000 gastos y las claves hechas aún eran 55 ms seguidos a media velocidad (24/12/2026).
-  const mezcla=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, suyo, out, true);
-  let paso=mezcla.next();
-  for(let fin=Date.now()+LECTURA_RATO_MS; !paso.done; paso=mezcla.next())
-    if(Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
-  const merged=paso.value;
-  await mcCedeHilo(); if(!vale()) return otra();
-  return { foto:foto, reglas:reglas, propias:propias, leidas:out, incoming:incoming, tabla:tabla, clave:suyo.key, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
-}
-function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
-/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
-function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
-  // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
-  // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
-  // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
-  const prevIds=new Map();
-  previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
-  const missing=[];let count=0;
-  incoming.forEach(function(e){
-    const p=e&&prevIds.get(e.id);
-    if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
-      &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
-    missing.push(e);
-  });
-  identityScope.unmatched=missing;
-  if(missing.length){
-    // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
-    // acredita presencia; el resto del histórico no necesita esa clave compuesta.
-    const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
-    previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
-  }
-  return count;
+  _expRowMemo=next;
+  return out;
 }
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
@@ -6139,7 +5836,7 @@ function preferBookedExpenses(rows,delSet){
    EXACTAMENTE lo de antes: nunca se inventa una base. Las claves con sincronización propia
    salen también como antes y su camino las rehace en `syncFromCloud` (11-app-main.js):
    expenses (mergeExpenses), bankTx/obAbsorbedIssue (no viajan, slimForCloud), obAbsorbedPending/
-   obAbsorbedConfirmed (obAbsorbedJoin/obConfirmedJoin), goals/metasQuitadas/_goalSync/reservaLog y
+   obAbsorbedConfirmed (obAbsorbedJoin/obConfirmedJoin), goals/_goalSync/reservaLog y
    settings.reservaRules (goalSyncPull), fixed/debts/debtDeleted/_planSync (planSyncPull),
    deleted/deletedAt (lapidasUnion), reciboBorrado/reciboBorradoAt (recibosBorradosUnion),
    reciboNo/reciboNoAt (reciboNoUnion), gemelos (fusionarGemelos), accountBalanceHistory/
@@ -6151,8 +5848,8 @@ function preferBookedExpenses(rows,delSet){
    La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
-const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","metasQuitadas","metasFirma","_goalSync","reservaLog",
-  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","bizumConcepto","gemelos",
+const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
+  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
@@ -6324,6 +6021,8 @@ function estadoSyncAck(prev,owner,sent,expected,revision){
    45 s: un móvil visible añade ~1,3 peticiones de una fila sin datos por minuto. Un fallo dobla la
    espera hasta 5 min: sin red o con la nube caída no se insiste ni se avisa. */
 const STATE_PEEK_MS=45000, STATE_PEEK_MAX_MS=300000;
+/* Con un gasto a medio corregir (`gastoSinExplicar`) no se esperan los 45 s: tres miradas seguidas y se vuelve al paso normal. */
+const STATE_PEEK_PRONTO=[1500,3000,6000];
 function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
@@ -6556,145 +6255,12 @@ function uniqueExpenseUuids(rows,delSet,index){
   });
   return changed?out:rows;
 }
-/* EL BANCO CORRIGE LA CUENTA DE UNA FILA (23/12/2026). La clave lleva la cuenta: la corregida entraba como otra
-   y el gasto contaba dos veces. Es la misma fila si coinciden id, banco, comercio, importe y ordinal y no se
-   contradicen las referencias: adopta la cuenta y el día de la nube y conserva todo lo demás. El día también, porque
-   con el de antes la de la nube entraba como otra fila con el mismo id y se guardaba 50 por 25; solo se queda el de
-   aquí si lo puso él. Si el móvil ya guardaba varias copias de ese id, pasan todas y se juntan en una sin perder lo
-   suyo; con una sola que no case no se toca ninguna, porque elegir copiaba la categoría y la nota de una compra en
-   otra, hasta de otro banco. Tampoco si la nube da ese id en dos cuentas ni si en la cuenta de antes, en la
-   corregida o sin cuenta hay otro movimiento con la misma referencia: pasarían a ser uno.
-   CON OTRA COMPRA IGUAL NO SE CAMBIA (23/12/2026): mismo día, importe y nombre, en la cuenta que sea, con el
-   ordinal que sea y aunque sea un aviso o de otro banco. Al irse una, otra igual heredaba su ordinal y la lápida
-   de una tercera la tapaba, aunque llegara después: se veían dos compras de tres. Si la igual aparece cuando ya
-   se cambió, `separaIguales` lo deshace.
-   LA LÁPIDA DE OTRA COMPRA NO LA TAPA (23/12/2026). La lápida dice cuenta, día, importe y comercio, no de cuál de
-   dos compras iguales era: al pasar a una cuenta donde se había borrado una igual, el único gasto real dejaba de
-   contar. Solo se cambia de cuenta si allí no queda tapada. Y la lápida puede llegar después (al volver a la app se
-   leen los gastos, no el estado): `obAccAntes`, solo local, guarda las cuentas de las que viene, con el nombre y el
-   día que tenía en cada una (y el de la nube, si aquí se quedó otro), y si la nube aún tiene la fila y aquí ha quedado tapada, también se deshace. Borrada de
-   verdad ya no está en la nube. */
-// El comercio, como lo dijo el banco: si él renombró el gasto, sigue siendo la misma fila.
-function comercioDelBanco(e){ return e.obName!=null?e.obName:(e.merchant||""); }
-// Lo que comparten dos compras iguales: con el nombre de él (por ese se borra) y con el del banco (por ese se reparten los ordinales).
-function clavesDeIgual(e){ return [e.merchant||"",comercioDelBanco(e)].map(function(m){ return keyOfExpenseLegacy(Object.assign({},e,{merchant:m})); }); }
-// Las de los días en los que estuvo antes de que la nube le cambiara también el día.
-function clavesDeAntes(e){ return [].concat.apply([],(e.obAccAntes||[]).filter(function(a){ return a[2]; }).map(function(a){ return clavesDeIgual(Object.assign({},e,{merchant:a[1],date:a[2]})); })); }
-// De quién es cada clave: su id, o null si es de más de uno.
-function duenoDeClave(rows,claves){
-  const de=new Map();
-  rows.forEach(function(x){ if(!x||isManualExpenseSource(x.source)) return; claves(x).forEach(function(k){ const id=de.get(k); de.set(k,id===undefined||id===x.id?x.id:null); }); });
-  return de;
-}
-// El banco puede traer otro día con la cuenta. `obDia` (solo local) apunta el que trajo y, detrás, lo que había, para no
-// confundirlo con que lo cambie él (`expenseSourceActionSnapshot`). Si la fecha ya no es la que trajo el banco, la puso
-// él: se queda debajo del apunte nuevo, y al deshacer el cambio sale lo mismo que antes de la corrección (26/12/2026).
-function diaSinBanco(e){ const d=[e.date].concat(e.obDia||[]); return d[0]===d[1]?d.slice(2):d; }
-function apuntaDia(x,e){ const d=diaSinBanco(e); if(d.length>1||d[0]!==x.date) x.obDia=[x.date].concat(d); else delete x.obDia; }
-/* Una fila que ya cambió de cuenta y ahora tiene otra igual (o la va a tener, con el nombre o el día que trae la
-   nube), o que ha quedado tapada y sigue en la nube: la lista vuelve a ser la que habría sin el cambio. En su sitio,
-   una copia por cada cuenta que tuvo, y ella al final, que es donde la habría puesto la nube: así cada una recupera
-   su ordinal al repartirse, y la tapada guarda su hueco (sin ella el banco no dejaba entrar otra compra igual).
-   `leidas`: la lectura entera de la nube; `incoming` llega de la app sin las filas con lápida. */
-function separaIguales(rows,incoming,delSet,leidas){
-  const importes=new Set(), movidas=new Map(), sigue=new Map();
-  (rows||[]).forEach(function(e){ if(e&&e.obAccAntes){ importes.add(e.amount); movidas.set(e.id,[]); } });
-  if(!importes.size) return rows;
-  (incoming||[]).forEach(function(n){ const suyas=n&&movidas.get(n.id); if(suyas){ importes.add(n.amount); clavesDeIgual(n).forEach(function(k){ suyas.push(k); }); } });
-  if(delSet) (leidas||incoming||[]).forEach(function(n){ if(n&&movidas.has(n.id)) sigue.set(n.id,n); });
-  const tapada=function(e){ const n=sigue.get(e.id); return n&&expenseIsTombstoned(e,delSet)&&expenseIsTombstoned(refreshExpenseFromCloud(e,n),delSet); };
-  // Solo lo de esos importes: esto corre en cada vuelta a la app con todo el histórico.
-  const de=duenoDeClave(rows.concat(incoming||[]).filter(function(x){ return x&&importes.has(x.amount); }),clavesDeIgual);
-  const out=[], alFinal=[]; let cambia=false;
-  rows.forEach(function(e){
-    if(!e||!e.obAccAntes||!tapada(e)&&!clavesDeIgual(e).concat(movidas.get(e.id)).concat(clavesDeAntes(e)).some(function(k){ return de.has(k)&&de.get(k)!==e.id; })){ out.push(e); return; }
-    cambia=true;
-    // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
-    const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
-    e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes; apuntaDia(x,e);
-      if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
-      (i<e.obAccAntes.length?out:alFinal).push(x);
-    });
-  });
-  return cambia?out.concat(alFinal):rows;
-}
-function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
-  const nube=new Map();
-  const deBanco=function(e){ return e&&e.id&&e.obAcc&&!isManualExpenseSource(e.source)&&expenseBankOf(e); };
-  const casa=function(e,n){ return expenseBankOf(e)===expenseBankOf(n)&&e.amount===n.amount&&comercioDelBanco(e)===comercioDelBanco(n); };
-  const dia=function(e){ return String(e.date).slice(0,10); };
-  (incoming||[]).forEach(function(e){
-    if(!deBanco(e)) return;
-    const otra=nube.get(e.id);
-    nube.set(e.id,otra===undefined||otra&&String(otra.obAcc)===String(e.obAcc)?e:null);
-  });
-  if(!nube.size) return rows;
-  let out=rows, copias=null, sitios=null;
-  const suya=function(e){ return expenseBankOf(e)+"|"+e.id; }, vistas=new Set();
-  // Otra igual, o la misma referencia en una de sus cuentas o sin cuenta: la app daría las dos por una.
-  const sitio=function(e,acc){ return clavesDeIgual(e).concat(e.extId?[JSON.stringify([expenseBankOf(e),acc?String(acc):"","r",e.extId])]:[]); };
-  const ocupa=function(k){ const id=sitios.get(k); return id!==undefined&&id!==this.id; };
-  const esElla=function(e,n){
-    return deBanco(e)&&isExpenseUuid(e.id)&&casa(e,n)&&obOrdinalOf(e)===obOrdinalOf(n)
-      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef);
-  };
-  (rows||[]).forEach(function(e){
-    const n=e&&nube.get(e.id);
-    if(!n||String(n.obAcc)===String(e.obAcc)||vistas.has(n)||!esElla(e,n)) return;
-    vistas.add(n);
-    // El banco puede renombrar la cuenta entera: se agrupan una vez, no una pasada por fila.
-    if(!copias){ copias=new Map(); rows.forEach(function(x,i){ if(x){ const k=suya(x), l=copias.get(k); if(l) l.push(i); else copias.set(k,[i]); } }); }
-    const donde=copias.get(suya(e)), ellas=donde.map(function(i){ return rows[i]; });
-    if(!ellas.every(function(x){ return esElla(x,n); })) return;
-    // Si el día de aquí lo puso él, la versión de la nube está retirada en la cuenta de aquí: su día se queda.
-    const mia=delSet&&ellas.find(function(x){ return dia(x)!==dia(n)&&expenseIsTombstoned(Object.assign({},n,{obAcc:x.obAcc}),delSet); });
-    const buena=mia||n, antes=[];
-    ellas.forEach(function(x){
-      (x.obAccAntes||[]).concat([[x.obAcc,x.merchant]]).forEach(function(a){
-        const de=a[2]||dia(x)===dia(buena)?a:[a[0],a[1],x.date];
-        // La cuenta a la que vuelve solo se apunta si allí tenía otro día.
-        if(antes.some(function(b){ return b[0]===a[0]; })||a[0]===n.obAcc&&(!de[2]||dia({date:de[2]})===dia(buena))) return;
-        antes.push(de);
-      });
-    });
-    // Con el día de aquí, el de la nube también se apunta: es con el que ella la habría puesto en esa cuenta.
-    if(mia&&!antes.some(function(b){ return b[0]===n.obAcc; })) antes.push([n.obAcc,n.merchant,n.date]);
-    // Al juntar varias manda la referencia de la que ya estaba en esa cuenta: con la de otra, un renombrado de otro móvil no la reconocía y sumaba una más.
-    const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
-    const nuevas=ellas.map(function(x){
-      const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
-      apuntaDia(y,ellas[0]); // con varias copias, la que se ve es la primera
-      if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
-      return y;
-    });
-    // Lo que quedaría tras la fusión (`refresca`): el nombre nuevo de la nube no lo tapa la lápida del viejo.
-    if(delSet&&nuevas.some(function(x){ return expenseIsTombstoned(refreshExpenseFromCloud(x,n),delSet); })) return;
-    if(!sitios) sitios=duenoDeClave(rows.concat(incoming),function(x){ return sitio(x,x.obAcc); });
-    if(ellas.some(function(x){ return clavesDeAntes(x).some(ocupa,x)||[x.obAcc,n.obAcc,""].some(function(acc){ return sitio(x,acc).concat(sitio(n,acc)).some(ocupa,x); }); })) return;
-    if(out===rows) out=rows.slice();
-    donde.forEach(function(i,j){
-      let x=nuevas[j];
-      if(ownTransferRecent.has(ellas[j])) ownTransferRecent.set(x,ownTransferRecent.get(ellas[j]));
-      // Con varias copias, `uniqueExpenseUuids` las deja en una: lo que solo era una lectura vieja no puede pasar por elección suya.
-      if(fusion&&donde.length>1) x=refreshExpenseFromCloud(x,n,readStartedAt);
-      out[i]=x;
-    });
-  });
-  return out;
-}
-// Con `aRatos`, la cuenta sin hacer: como en `expenseBankIdOrdinals`.
-function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope,leidas,aRatos){
-  const tramos=function*(l,fn){ for(let i=0,n=l?l.length:0;i<n;i++){ fn(l[i],i); if(i%25===24) yield; } };
-  const cuenta=(function*(){
-  const antes=prevList; prevList=cuentasDeLaNube(separaIguales(prevList,incoming,delSet,leidas),incoming,delSet,true,readStartedAt);
-  yield;
-  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
+function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope){
+  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==prevList;
   prevList=unique;
-  yield;
   const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
-  const rows=yield* expenseBankIdOrdinals(combined,null,scope,true);
+  const rows=expenseBankIdOrdinals(combined,null,scope);
 
   const previousLength=(prevList||[]).length;
   const identitiesChanged=rows.some(function(e,i){return i<previousLength&&e!==prevList[i];});
@@ -6702,7 +6268,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   const byKey={}; const order=[]; const refs=new Map(); let zeroRemoved=false;
   const mergeKey=function(e){const id=expenseUuidIdentity(e,ids);if(id&&id.key!==undefined)return id.key;const ref=esFilaDeBanco(e)&&e.extId&&obReferenceKey(expenseReferenceScope(e,scope),e.extId,e.amount);let k=ref&&refs.get(ref);if(!k){k=expenseMergeKey(e,scope);if(ref)refs.set(ref,k);}if(id)id.key=k;return k;};
 
-  yield* tramos(prevList,function(e){
+  (prevList||[]).forEach(function(e){
     if(esFilaDeBanco(e)&&e.amount===0){zeroRemoved=true;return;}
     const k=mergeKey(e);
     if(!byKey[k]){ byKey[k]=e; order.push(k); }
@@ -6756,7 +6322,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
       merged=Object.assign({},merged,{date:inc.date,obOrd:inc.obOrd});
     if(merged!==loc){ byKey[k]=merged; changed=true; }
   };
-  yield* tramos(incoming,function(inc){
+  (incoming||[]).forEach(function(inc){
     if(esFilaDeBanco(inc)&&inc.amount===0)return;
     const k=mergeKey(inc);
     if(seen[k]){
@@ -6773,9 +6339,6 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   if(hayEspera) for(const k in espera) refresca(k,espera[k]);
   const list=order.map(function(k){ return byKey[k]; });
   return { list:list, changed:changed, nuevos:nuevos, sinMarca:sinMarca };
-  })();
-  if(aRatos) return cuenta;
-  let p; do p=cuenta.next(); while(!p.done); return p.value;
 }
 
 /* LA CATEGORÍA QUE ÉL ELIGIÓ NO LA DESHACE UN PULL (2026-10-02).
@@ -6839,13 +6402,10 @@ function ackCategoryWrite(list, row, cat, at){
 }
 function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   const out={ prev:prevList, incoming:incoming, recat:[] };
-  // La cuenta corregida solo sirve aquí para casar la fila con la de la nube: cambiarla lo decide la fusión, que ve las lápidas.
-  const antes=prevList; prevList=cuentasDeLaNube(prevList,incoming);
   let scope=identityScope&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:null;
   const mergeKey=function(e){if(!scope)scope=expenseIdentityScopes(prevList,incoming);return expenseMergeKey(e,scope);};
-  // De una compra guardada en dos filas manda la que lleva lo que él puso: la otra pudo quedarse con la categoría vieja y la marca.
   const stale={}; let hayStale=false;
-  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ const k=mergeKey(e); if(stale[k]==null||e.catStale.indexOf(e.category)<0) stale[k]=i; hayStale=true; } });
+  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ stale[mergeKey(e)]=i; hayStale=true; } });
   let minAt=Infinity;
   for(const k in USER_CAT_RULES){ const at=USER_CAT_RULES[k]&&USER_CAT_RULES[k].at; if(Number.isFinite(at) && at<minAt) minAt=at; }
   if(!hayStale && minAt===Infinity) return out;
@@ -6858,7 +6418,7 @@ function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   };
   const swap=function(i, row){ if(out.incoming===incoming) out.incoming=incoming.slice(); out.incoming[i]=row; };
   const soltar=function(at, loc){
-    if(out.prev===antes) out.prev=(antes||[]).slice();
+    if(out.prev===prevList) out.prev=prevList.slice();
     const libre=Object.assign({},loc); delete libre.catStale; delete libre.catAckAt;
     if(ownTransferRecent.has(loc))ownTransferRecent.set(libre,ownTransferRecent.get(loc));
     out.prev[at]=libre;
@@ -6929,7 +6489,7 @@ function validateBackupSnapshot(s){
   if(!object(s)) return bad("root");
   const required=["accounts","investments","debts","fixed","expenses"];
   for(const key of required){ if(!Array.isArray(s[key])) return bad("arrays"); }
-  const arrays=required.concat(["assets","goals","metasQuitadas","flows","oneoffs","aportaciones","shared","obAccounts","obSinSaldo"]);
+  const arrays=required.concat(["assets","goals","flows","oneoffs","aportaciones","shared","obAccounts","obSinSaldo"]);
   for(const key of arrays){
     if(s[key]==null && required.indexOf(key)<0) continue;
     if(!Array.isArray(s[key]) || s[key].some(function(v){ return !object(v); })) return bad("rows");
@@ -7002,52 +6562,9 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
-/* LO QUE NO CAMBIA CONSERVA SU OBJETO (23/12/2026, «la primera vez que abres se laguea un montón»).
-   La primera lectura de la nube traía casi siempre lo mismo que ya había, pero en objetos nuevos: `useMemo`
-   compara por referencia, así que se rehacía la app entera justo al irse la ardilla. Aquí cada porción con el
-   contenido idéntico sigue siendo la de antes; el valor no cambia nunca, solo quién lo guarda. Las claves
-   privadas (`_goalSync`, `_planSync`…) se dejan: sus efectos SÍ tienen que enterarse de cada lectura. */
-function goalSyncKeepEqual(prev,next){
-  if(!prev||!next||prev===next) return next;
-  const hay=Object.prototype.hasOwnProperty;
-  const junta=function(a,b){
-    let out=b;
-    Object.keys(b).forEach(function(k){
-      if(k[0]==="_"||a[k]===b[k]||!hay.call(a,k)||!goalSyncEqual(a[k],b[k])) return;
-      if(out===b) out=Object.assign({},b);
-      out[k]=a[k];
-    });
-    return out;
-  };
-  const out=junta(prev,next),p=prev.settings,n=out.settings;
-  if(!p||!n||p===n) return out;
-  // Un ajuste distinto no puede arrastrar a los demás: Inicio y Plan miran cada ajuste por separado.
-  const ajustes=junta(p,n);
-  return ajustes===n?out:Object.assign({},out,{settings:ajustes});
-}
-/* Y solo si lo pintado es de HACE NADA, o sea la primera lectura tras abrir (30 s). Muchos `useMemo` leen la hora sin
-   tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
-   los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
-   ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
-   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden).
-   Tampoco si en ese rato vence algo a su hora exacta: la nómina a los 45 días (`lastPaydayOf`), el sueldo a los 40 y 110
-   (`repSueldoHabitual`), la lectura de Trade Republic al día y a los 30 (`saldoLoMandaPuenteNativo`), una suscripción
-   que deja de estar viva a los 21 días la semanal y a los 400 la anual (`detectSubscriptions`) o un apunte con hora de
-   dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura. */
-function nubePuedeConservar(calculado,ahora,s){
-  if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
-  const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
-  if(dia(calculado)!==dia(ahora)) return false;
-  const vence=function(ms){ return [0,1,21,30,40,45,110,400].some(function(d){ const t=ms+d*86400000; return t>=calculado&&t<=ahora; }); };
-  const exps=s&&s.expenses||[], marcas=gastosMs(exps);
-  // `gastosMs` pone «ahora» a una fecha ilegible, y esa no vence: contarla dejaría sin conservar siempre.
-  return ![s&&s.lastTrCash,s&&s.lastTrSync].some(function(x){ return x&&vence(new Date(x).getTime()); })
-    &&!exps.some(function(e,i){ return vence(marcas[i])&&!!e&&!isNaN(_pdMs(String(e.date||"").trim())); });
-}
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
-   Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
-   aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
-   acepta: gana el mayor. Lo que de verdad sobra se mira al pintar (`despensaAlDia`).
+   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
+   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
 function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
@@ -7069,23 +6586,24 @@ function despensaPar(a, b){
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
-  const vg=g.v||1, vx=x.v||1, extra={};
+  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
   const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
-  // Vuelta a usar tras deshacerla, manda la última.
-  if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);
+  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
+     ese móvil pudo contar con el resto para otra vez. */
+  if(vg!==vx){
+    const baja=queda===g?x:g;
+    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
+  }
   const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
-  // En el mes del primero. Dentro de él, la que sigue sin cerrar: si toca cerrarla, se ve al pintar.
-  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!g.cerrada, q={};
-  if(x.deshecha||g.deshecha){ extra.amount=0; extra.deshecha=true; }else extra.amount=Math.min(g.amount,x.amount);
+  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
+  extra.amount=Math.max(g.amount,x.amount);
   if(suya) extra.date=x.date;
-  const out=Object.assign({},g,extra);
-  if(!x.cerrada) delete out.cerrada;
-  delete out.q;
-  Object.keys(g.q||{}).forEach(function(k){ if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]); });
-  if(Object.keys(q).length) out.q=q;
-  return out;
+  if(x.cerrada||g.cerrada) extra.cerrada=true;
+  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
+  return Object.assign({},g,extra);
 }
 /* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
    va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */
@@ -7112,14 +6630,16 @@ function despensaJunta(log, a, b){
   });
   return despensaCon((log||[]).filter(function(x){ return !esDespensa(x); }).concat(suyas));
 }
+/* Sin los asientos de la despensa: se unen solos (`despensaJunta`) y no son de ninguna meta. Contándolos, usarla en un móvil
+   mientras el otro aparta para una meta era un conflicto y se perdía una de las dos cosas. */
+function goalSyncReserves(s){ return {rules:(s.settings||{}).reservaRules||[],log:(s.reservaLog||[]).filter(function(x){ return !esDespensa(x); })}; }
 function goalSyncSnapshot(s){
   // La copia recuperable conserva también cuentas/deudas y campos desconocidos, sin duplicar históricos.
   const prune=function(v){
     if(v==null || typeof v!=="object")return v;
     if(Array.isArray(v))return v.map(prune);
     const out={};Object.keys(v).forEach(function(k){
-      // Un campo sin valor no llega al disco: guardándolo aquí, la copia nunca cuadraba con la leída y el aviso no salía.
-      if(v[k]===undefined||["expenses","bankTx","profile","_goalSync","_planSync","_stateSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
+      if(["expenses","bankTx","profile","_goalSync","_planSync","_stateSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
       Object.defineProperty(out,k,{value:prune(v[k]),enumerable:true,writable:true,configurable:true});
     });return out;
   };
@@ -7130,13 +6650,11 @@ function goalSyncRecords(list){
   (Array.isArray(list)?list:[]).forEach(function(r){
     if(!r || !r.local) return;
     const v={code:r.code,local:goalSyncSnapshot(r.local)};
-    if(r.goalId) v.goalId=r.goalId; if(r.fields) v.fields=goalSyncCopy(r.fields); if(r.mano) v.mano=true; if(r.duda) v.duda=true; if(r.copia) v.copia=goalSyncCopy(r.copia); if(r.notified) v.notified=true;
+    if(r.goalId) v.goalId=r.goalId; if(r.fields) v.fields=goalSyncCopy(r.fields); if(r.notified) v.notified=true;
     const same=function(x){const a=Object.assign({},x),b=Object.assign({},v);delete a.notified;delete b.notified;return goalSyncEqual(a,b);};
     const i=out.findIndex(same);if(i<0) out.push(v);else if(v.notified) out[i].notified=true;
   });
-  // Los estados enteros pesan y bastan tres; una copia de dinero que se perdió no la puede sacar otra más nueva.
-  let sobran=out.filter(r=>!r.copia).length-3;
-  return out.filter(r=>r.copia||sobran--<=0);
+  return out.slice(-3);
 }
 function goalSyncStore(key,meta){
   const blocked=goalSyncStore.blocked||(goalSyncStore.blocked={});
@@ -7159,7 +6677,7 @@ function goalSyncNotify(key,meta,emit){
   const next={owner:meta.owner,records:records},part=key+"_goal_conflicts";mcSaveRaw(part,next);
   // Sin confirmación durable no se emite: el fallback en memoria no prueba un próximo arranque.
   try{if(!goalSyncEqual(JSON.parse(localStorage.getItem(part)),next)){delete goalSyncStore.cache[key];return;}}catch(e){delete goalSyncStore.cache[key];return;}
-  pending.forEach(function(r){emit(r);});
+  pending.forEach(function(){emit();});
 }
 function goalSyncClear(key,owner){
   const disk=mcLoadRaw(key+"_goal_conflicts");
@@ -7170,207 +6688,69 @@ function goalSyncClear(key,owner){
 function goalSyncActivate(key,owner){
   const blocked=goalSyncStore.blocked;if(blocked && blocked[key]===owner)delete blocked[key];
 }
-/* METAS EN VARIOS MÓVILES (24/12/2026). Dos cosas se aprendieron con dinero de por medio:
-   - QUITAR UNA META LA APARTA. El aporte es una marca en el gasto y viaja por su tabla, así que quien quita la meta puede no saber
-     que el otro la está usando. Pasa a `metasQuitadas`, que viaja, y se sigue fusionando igual que las de la lista: si hay que
-     devolverla está al día y no hace falta reconstruirla. Los móviles sin actualizar no ven esa lista, pero la conservan.
-   - LO GUARDADO SON DOS COSAS: lo suyo y los asientos de las reservas. Compararlo entero perdía el asiento de un móvil cuando el otro
-     tocaba la cifra (50 € de menos). Cada parte se une por su lado y lo guardado se rehace con el registro que queda.
-   - LO SUYO VA EN `marca`, con su signo: {m: "+" sumó o "=" fijó, s: lo suyo, id: una por escritura, de: la que había en la nube al
-     escribir, n: los aportes a mano aún sin confirmar, por: el asiento automático que la causó, a: las de aquí
-     sin confirmar que deja atrás}. De `saved` solo no se puede sacar: está
-     recortado a 0. Unir no la rehace nunca y su hora no existe a propósito: dos relojes no deciden dinero. */
-function goalSyncAsentado(log,id){
-  // Liberar una reserva no se lo quita a la meta: solo cuentan los asientos originales.
-  return (log||[]).reduce((n,x)=>x&&x.goalId===id&&x.amount>0&&!x.releaseOf?n+(typeof x.aportado==="number"?x.aportado:x.amount):n,0);
-}
-function goalSyncMarcaId(g){ return g&&g.marca&&g.marca.id||""; }
-// Vale si con los asientos de esa misma copia da lo que enseña. Si no, la tocó después un móvil que no la conoce.
-function goalSyncVale(g,asentado){ const m=g.marca; return !!m&&!!m.id&&typeof m.s==="number"&&goalSyncNum(Math.max(0,m.s+asentado))===goalSyncNum(g.saved); }
-function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goalSyncNum((Number(g.saved)||0)-asentado); }
-/* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
-   de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
-function goalSyncEscribe(s,g,saved,modo,id,por){
-  // Sin sesión, lo confirmado está en `_baseSalida`. Sin mirarlo, un aporte que ya estaba en la nube pasaba por perdido y la copia ofrecía
-  // sumarlo otra vez: 270 en vez de 220 (25/12/2026).
-  const fuera=s&&!s._goalSync&&s._baseSalida, gs=fuera&&fuera.owner===s._historyOwner?fuera._goalSync:s&&s._goalSync;
-  const base=gs&&(gs.base||[]).concat(gs.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
-  const m={m:modo,s:goalSyncNum(saved-goalSyncAsentado(s&&s.reservaLog,g.id)),id:id};
-  if(de) m.de=de;
-  // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.
-  const n=(modo==="+"||por)&&viva&&viva.n||[];
-  if(modo==="+") m.n=n.concat([[id,goalSyncNum(saved-(g.saved||0))]]); else if(n.length) m.n=n;
-  // Las de aquí sin confirmar que esta deja atrás: si una llegó sin respuesta, la nube no la ha escrito nadie más.
-  if(viva) m.a=(viva.a||[]).concat(viva.id).slice(-40);
-  if(por){ m.por=por; if(viva&&(!viva.por||viva.mano)) m.mano=true; }
-  return Object.assign({},g,{saved:saved,marca:m});
-}
-/* La meta `g` justo antes de recibir el asiento `idAsiento` creado AQUÍ. Si enseñaba 0 debiendo, parte de 0; el id sale del asiento para
-   que dos móviles que asientan el mismo mes hagan la misma escritura. Leerlo de la nube nunca pasa por aquí. */
-function goalSyncAntesDeAsentar(s,g,idAsiento){
-  const a=goalSyncAsentado(s.reservaLog,g.id);
-  return goalSyncSuyo(g,a)+a<0?goalSyncEscribe(s,g,0,"=","s"+idAsiento,idAsiento):g;
-}
-/* ¿La escritura `r` de la nube se hizo habiendo leído la `l` de aquí? "si", "no" o "?" si no se puede saber: entre las dos hubo otras que
-   este móvil no vio. `b`, la confirmada. */
-function goalSyncVino(l,r,b){
-  const idL=l.id, idR=r&&r.id||"", deR=r&&r.de||"";
-  // También si la de la nube lleva dentro el aporte de aquí: la hizo este mismo móvil encima.
-  if(idR===idL||deR===idL||(r&&r.n||[]).some(y=>y[0]===idL)) return "si";
-  return idR===b||deR===(l.de||"")?"no":"?";
-}
-function goalSyncNum(v){ return +(Number(v)||0).toFixed(2); }
-// Con aportes a la vista no se quita: devuelve el mismo estado. `mias` recuerda qué quitó ESTE móvil, para decírselo si vuelve. PURA.
-function goalSyncQuita(s,id){
-  const g=(s.goals||[]).find(x=>x.id===id), meta=s._goalSync;
-  if(!g || metaTieneAportes(s,id)) return s;
-  const goals=s.goals.filter(x=>x.id!==id);
-  // Sin nada confirmado con la nube no se une (se elige un estado entero): apartarla no serviría a nadie.
-  if(!meta) return Object.assign({},s,{goals:goals});
-  return Object.assign({},s,{goals:goals,metasQuitadas:(s.metasQuitadas||[]).filter(x=>x.id!==id).concat(g),
-    _goalSync:Object.assign({},meta,{mias:(meta.mias||[]).filter(x=>x!==id).concat(id)})});
-}
-// Lo que él quitó en este móvil y ha vuelto entre dos estados. Si a la vez pierde algo hecho a mano, ya se lo dice el otro aviso.
-function goalSyncVueltas(prev,next){
-  const m=prev&&prev._goalSync, n=next._goalSync;
-  if(!m || !m.mias || prev.goals===next.goals) return [];
-  if(n && (n.conflicts||[]).some(c=>c.mano&&!(m.conflicts||[]).some(o=>goalSyncEqual(o,c)))) return [];
-  return m.mias.filter(id=>!(prev.goals||[]).some(g=>g.id===id)).map(id=>(next.goals||[]).find(g=>g.id===id)).filter(Boolean);
-}
-/* AVISOS Y COPIAS DE LAS METAS, solo de este móvil y por titular. Fijar un total vale sobre los asientos que se conocían y los demás
-   suman, así que a quien puso 200 puede salirle 250: se le dice. Y lo escrito a mano que se perdió queda aquí para consultarlo o sumarlo.
-   Va fuera del estado porque el aviso no puede viajar (nada que unir ni que subir) y cerrar sesión no puede borrarlo.
-   {apuntes: {meta: el total puesto y los asientos que ya se conocían}, cola: por enseñar, copias, hechas: conflictos ya pasados aquí} */
-const GOAL_AVISOS="_goal_avisos";
-function goalAvisosLee(owner){ return Object.assign({apuntes:{},cola:[],copias:[],hechas:[]},(store.get(mcStateKey()+GOAL_AVISOS)||{})[owner]); }
-function goalAvisosGuarda(owner,v){
-  const key=mcStateKey()+GOAL_AVISOS,todos=store.get(key)||{};
-  if(v) todos[owner]=v; else delete todos[owner];
-  store.set(key,todos);
-}
-// Los asientos de una meta, con lo que valen: el mismo id con otra cifra no es otro asiento.
-function goalAvisosAsientos(log,id){
-  const out={};
-  (log||[]).forEach(x=>{ if(x&&x.id&&x.goalId===id&&x.amount>0&&!x.releaseOf) out[x.id]=[x.amount,typeof x.aportado==="number"?x.aportado:x.amount]; });
-  return out;
-}
-/* Un paso tras cada cambio de metas o reservas: `v`, lo apuntado; `prev`, el estado anterior (null al arrancar); `s`, el de ahora.
-   PURA, y sin novedades devuelve la misma `v`. */
-function goalAvisosPaso(v,prev,s){
-  const meta=s._goalSync, log=s.reservaLog||[], lista=(s.goals||[]).concat(s.metasQuitadas||[]), en=id=>lista.find(g=>g&&g.id===id);
-  const w={apuntes:Object.assign({},v.apuntes),cola:v.cola.slice(),copias:v.copias.slice(),hechas:v.hechas.slice()};
-  // El del choque no dice de qué meta es: con uno por enseñar basta, y se queda el último para que ver el de antes no lo dé por visto.
-  const encola=a=>{ const i=w.cola.findIndex(x=>x.tipo===a.tipo&&(a.tipo==="70"||x.goalId===a.goalId&&x.id===a.id)); if(i<0) w.cola.push(a); else w.cola[i]=a; };
-  const guarda=(g,copia,extra)=>w.copias.push(Object.assign({goalId:g.id,name:g.name},copia,extra));
-  const tocadas={}, vivos={};
-  let aMano=false;
-  (meta.conflicts||[]).forEach(c=>{
-    // El de reservas lleva el estado entero: de él, solo la huella.
-    const k=c.goalId?c.code+"|"+c.goalId+"|"+(c.copia&&c.copia.id||JSON.stringify(c.copia||c.local)):c.code+"|"+obConfirmedHash(JSON.stringify(c.local));
-    vivos[k]=true;
-    if(w.hechas.indexOf(k)>=0) return;
-    w.hechas.push(k);
-    if(c.mano){ aMano=true; encola({tipo:"70",goalId:c.goalId||"",id:k}); }
-    if(!c.goalId) return;
-    tocadas[c.goalId]=true;
-    if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
-    if(c.copia) guarda(c.local,c.copia);
+function mergeGoalsThreeWay(base,local,remote){
+  local=Array.isArray(local)?local:[]; remote=Array.isArray(remote)?remote:[];
+  const index=function(rows){ const m=new Map(); for(const g of rows){ if(!g || typeof g.id!=="string" || !g.id || m.has(g.id)) return null; m.set(g.id,g); } return m; };
+  const l=index(local),r=index(remote),b=Array.isArray(base)?index(base):null;
+  if(!l || !r || !b){
+    return {goals:goalSyncCopy(remote),conflicts:goalSyncEqual(local,remote)?[]:[{code:"goals_base_missing",local:goalSyncCopy(local)}]};
+  }
+  const goals=[],conflicts=[],ids=new Set([...r.keys(),...l.keys(),...b.keys()]);
+  ids.forEach(function(id){
+    const old=b.get(id),left=l.get(id),right=r.get(id);
+    if(!left && !right) return;
+    // Una ausencia respecto a la base borra, salvo una edición concurrente de esa misma meta.
+    if(!left){ if(!old || !goalSyncEqual(right,old)) goals.push(goalSyncCopy(right)); return; }
+    if(!right){ if(!old || !goalSyncEqual(left,old)) goals.push(goalSyncCopy(left)); return; }
+    const merged={},fields=[],keys=new Set([...Object.keys(right),...Object.keys(left),...Object.keys(old||{})]);
+    const financial=["saved","target","done","doneAt"],groups=[financial];
+    keys.forEach(function(k){if(financial.indexOf(k)<0)groups.push([k]);});
+    groups.forEach(function(group){
+      const has=function(o,k){ return !!o && Object.prototype.hasOwnProperty.call(o,k); };
+      const same=function(a,c){ return group.every(function(k){return has(a,k)===has(c,k) && (!has(a,k) || goalSyncEqual(a[k],c[k]));}); };
+      let source=right;
+      if(same(left,old)) source=right;
+      else if(same(right,old)) source=left;
+      else if(!same(left,right)) fields.push.apply(fields,group);
+      group.forEach(function(k){if(has(source,k))Object.defineProperty(merged,k,{value:goalSyncCopy(source[k]),enumerable:true,writable:true,configurable:true});});
+    });
+    goals.push(merged);
+    if(fields.length) conflicts.push({code:"goals_field_conflict",goalId:id,fields:fields,local:goalSyncCopy(left)});
   });
-  if(prev) goalSyncVueltas(prev,s).forEach(g=>encola({tipo:"71",goalId:g.id}));
-  const base=(meta.base||[]).concat(meta.apartadas||[]);
-  lista.forEach(g=>{
-    const m=g&&g.marca, id=goalSyncMarcaId(g); let ap=g&&w.apuntes[g.id];
-    const cierra=()=>{ delete w.apuntes[g.id]; w.cola=w.cola.filter(x=>x.tipo!=="73"||x.goalId!==g.id); };
-    const nueva=id&&m.m!=="?"&&(!ap||ap.id!==id)&&id!==goalSyncMarcaId(base.find(x=>x&&x.id===g.id));
-    /* Aportar encima del total puesto (o que la nube se quede con el total y no con ese aporte) no quita que falten por contar reservas:
-       el apunte sigue con la marca nueva y la cifra que tocaría. `suyas`, las marcas de antes: quien vio una ya sabía el total. */
-    if(ap&&ap.id!==id&&(nueva?m.m==="+"&&[ap.id,ap.de].indexOf(m.de||"")>=0:(ap.suyas||[]).indexOf(id)>=0)){
-      const dicho=goalSyncNum(Math.max(0,Object.keys(ap.sabe).reduce((n,k)=>n+ap.sabe[k][1],m.s))), mueve=goalSyncNum(dicho-ap.dicho), total=ap.total;
-      w.cola=w.cola.map(x=>{ if(x.tipo!=="73"||x.goalId!==g.id) return x; const desde=goalSyncNum(x.desde+mueve); return Object.assign({},x,{id:id,desde:desde,primera:desde===goalSyncNum(total)}); });
-      ap=w.apuntes[g.id]=Object.assign({},ap,{id:id,de:m.de||"",dicho:dicho,suyas:(ap.suyas||[]).filter(x=>x!==id).concat(ap.id).slice(-30)});
-    } else if(nueva){
-      // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
-      cierra();
-      if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
-      return;
-    }
-    if(!ap) return;
-    const queda=goalSyncNum(g.saved);
-    if(ap.id!==id||!goalSyncVale(g,goalSyncAsentado(log,g.id))){
-      // La cambió otro. Si el choque ya se cuenta, basta; si no, se dice lo que se sabe y nada más.
-      const vino=ap.id===id||!m?"?":goalSyncVino(ap,m,ap.de);
-      cierra();
-      if(tocadas[g.id]||vino==="si"||vino==="no"&&queda===goalSyncNum(ap.dicho)) return;
-      // La quitó este móvil y sigue quitada: el resultado es el que ya tenía (fila 72). Queda la copia, y si vuelve se le dice (71).
-      if((meta.mias||[]).indexOf(g.id)<0||(s.goals||[]).indexOf(g)>=0) encola({tipo:vino==="no"?"70":"74",goalId:g.id,id:ap.id});
-      guarda(g,{id:ap.id,total:ap.dicho,queda:queda},vino==="no"?null:{duda:true});
-      return;
-    }
-    // Apartada no se enseña ni se da por sabido: si vuelve, se dice entonces.
-    if((s.goals||[]).indexOf(g)<0) return;
-    const hay=goalAvisosAsientos(log,g.id);
-    if(goalSyncEqual(hay,ap.sabe)) return;
-    const suyos={}; log.forEach(x=>{ if(x&&x.vio&&(x.vio===ap.id||(ap.suyas||[]).indexOf(x.vio)>=0)) suyos[x.id]=true; });
-    const nuevos=Object.keys(hay).filter(k=>!ap.sabe[k]&&!suyos[k]), mas=goalSyncNum(nuevos.reduce((n,k)=>n+hay[k][1],0));
-    const otro=Object.keys(ap.sabe).some(k=>!goalSyncEqual(hay[k],ap.sabe[k]));
-    // Los de quien ya había leído el total no se cuentan, pero mueven la cifra de la que parte el aviso siguiente.
-    const desde=goalSyncNum(ap.dicho+Object.keys(hay).filter(k=>!ap.sabe[k]&&suyos[k]).reduce((n,k)=>n+hay[k][1],0));
-    const callado=!nuevos.length&&(!otro||tocadas[g.id]||aMano||queda===goalSyncNum(ap.dicho));
-    if(!callado){
-      const i=w.cola.findIndex(x=>x.tipo==="73"&&x.goalId===g.id), a=w.cola[i];
-      const y={tipo:"73",goalId:g.id,id:ap.id,desde:a?a.desde:desde,mas:goalSyncNum((a?a.mas:0)+mas),primera:a?a.primera:!ap.avisado&&desde===goalSyncNum(ap.total)};
-      if(otro||a&&(a.solo||desde!==goalSyncNum(ap.dicho))) y.solo=true;
-      if(a) w.cola[i]=y; else w.cola.push(y);
-    }
-    w.apuntes[g.id]=Object.assign({},ap,{sabe:hay,dicho:queda},callado?null:{avisado:true});
+  return {goals:goals,conflicts:conflicts};
+}
+function goalSyncReserveGoalConflict(base,local,conflicts){
+  const touched=new Set();
+  ["rules","log"].forEach(function(k){
+    const old=new Map((base[k]||[]).filter(Boolean).map(function(r){return [r.id,r];}));
+    (local[k]||[]).forEach(function(r){if(r && r.goalId && !goalSyncEqual(r,old.get(r.id)))touched.add(r.goalId);});
   });
-  // Lo que ya está sumado (o llegó) no se vuelve a ofrecer, y de una meta que ya no existe no queda nada.
-  w.copias=w.copias.map(c=>{
-    const g=c.n&&en(c.goalId), esta=id=>goalSyncLleva(g,id)||log.some(x=>x&&x.id===id&&x.goalId===c.goalId), n=g&&c.n.filter(x=>!esta(x[0])&&!esta("r"+x[0]));
-    return !g||n.length===c.n.length?c:n.length?Object.assign({},c,{n:n}):null;
-  }).filter(c=>c&&en(c.goalId));
-  Object.keys(w.apuntes).forEach(id=>{ if(!en(id)) delete w.apuntes[id]; });
-  w.cola=w.cola.filter(a=>a.tipo==="70"||en(a.goalId)&&(a.tipo!=="71"||(s.goals||[]).some(g=>g.id===a.goalId)));
-  // Para consultar bastan las últimas; las que llevan un aporte no se tiran nunca.
-  let sobran=w.copias.filter(c=>!c.n).length-10; w.copias=w.copias.filter(c=>c.n||sobran--<=0);
-  // Olvidar un choque que sigue guardado haría volver la copia que ya se quitó.
-  w.hechas=w.hechas.filter((k,i,l)=>i>=l.length-60||vivos[k]);
-  return goalSyncEqual(w,v)?v:w;
+  return conflicts.some(function(c){return c.code==="goals_field_conflict" && touched.has(c.goalId);});
 }
-// `guarda` lleva antes el estado al disco: con el apunte escrito y el estado no, tras una caída se avisaría de algo que nunca pasó.
-function goalAvisosTras(prev,s,guarda){
-  const owner=s._goalSync.owner,v=goalAvisosLee(owner),w=goalAvisosPaso(v,prev,s);
-  if(w===v) return false;
-  guarda(); goalAvisosGuarda(owner,w); return true;
+function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
+  const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
+  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?goalSyncReserves({settings:{reservaRules:kept.reserves.rules},reservaLog:kept.reserves.log}):reserves;
+  const newer=localNewer===undefined?(prev._savedAt||0)>(remote._savedAt||0):localNewer;
+  const localReserves=goalSyncReserves(prev),localChanged=!goalSyncEqual(localReserves,baseReserves),remoteChanged=!goalSyncEqual(reserves,baseReserves);
+  // Una reserva local no puede quedar aplicada si el conflicto de su meta descarta el dinero.
+  const keepLocalReserves=!dropLocal && (kept?localChanged&&!remoteChanged:newer);
+  const goalMerge=kept?mergeGoalsThreeWay(kept?kept.base:null,prev.goals,remote.goals):null;
+  const reserveGoalConflict=!!kept && keepLocalReserves && goalSyncReserveGoalConflict(baseReserves,localReserves,goalMerge.conflicts);
+  const reject=!!kept && !dropLocal && localChanged && remoteChanged && !goalSyncEqual(localReserves,reserves) || reserveGoalConflict;
+  let merged;
+  if(!kept){
+    merged={goals:goalSyncCopy(!dropLocal && newer?prev.goals||[]:remote.goals||[]),conflicts:[]};
+  } else if(reject){
+    merged={goals:goalSyncCopy(remote.goals||[]),conflicts:[{code:"goals_reserve_conflict",local:goalSyncSnapshot(prev)}]};
+  } else merged=goalMerge;
+  const conflicts=kept?goalSyncRecords(kept.conflicts):[];
+  merged.conflicts.forEach(function(c){ if(!conflicts.some(function(v){ return goalSyncEqual(v,c); })) conflicts.push(c); });
+  return {goals:merged.goals,_goalSync:{owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts)}};
 }
-// El primero que se puede enseñar: antes los que dicen qué ha pasado que los de cifras, y el de una meta apartada espera a que vuelva.
-function goalAvisosSiguiente(s){
-  const m=s._goalSync, cola=m?goalAvisosLee(m.owner).cola:[];
-  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
-}
-// Visto es ESTE contenido: si mientras se enseñaba entró otro asiento, el aviso ya es otro y sale.
-function goalAvisosVisto(owner,a){
-  const v=goalAvisosLee(owner),cola=v.cola.filter(x=>!goalSyncEqual(x,a));
-  if(cola.length!==v.cola.length) goalAvisosGuarda(owner,Object.assign({},v,{cola:cola}));
-}
-function goalAvisoTexto(a,s){
-  if(a.tipo==="70"||a.tipo==="74") return t(a.tipo==="70"?"gl_choque":"gl_otro_total");
-  const g=(s.goals||[]).find(x=>x.id===a.goalId)||{};
-  if(a.tipo==="71") return tf("gl_vuelve",{name:g.name||""});
-  const hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
-  if(a.solo||goalSyncNum(a.desde+a.mas)!==hay) return tf("gl_hay",{name:g.name||"",z:x(hay)});
-  return tf(a.primera?"gl_entraron":"gl_entraron_mas",{x:x(a.desde),y:x(a.mas),z:x(hay)});
-}
-function goalSyncLleva(g,id){ return goalSyncMarcaId(g)===id||!!(g&&g.marca)&&(g.marca.n||[]).some(x=>x[0]===id); }
-// Sumar los aportes perdidos: el id sale del que se perdió, así que tocarlo dos veces los suma una. PURA.
-function goalCopiaSuma(s,id,n){
-  const goals=(s.goals||[]).map(g=>g.id!==id?g:n.reduce((x,y)=>goalSyncLleva(x,"r"+y[0])||goalSyncLleva(x,y[0])?x:goalSuma(s,x,y[1],"r"+y[0]),g));
-  return goals.every((g,i)=>g===s.goals[i])?s:Object.assign({},s,{goals:goals});
-}
-// La meta `g` con `amt` más puestos a mano. PURA: el id viene de fuera.
-function goalSuma(s,g,amt,id){
-  const saved=Math.max(0,(g.saved||0)+amt), done=saved>=g.target;
-  return Object.assign(goalSyncEscribe(s,g,saved,"+",id),{done:done,doneAt:done&&!g.doneAt?new Date().toISOString():g.doneAt});
+function goalSyncAck(prev,owner,sent,expected,revision){
+  const meta=prev._goalSync;
+  if(meta && (meta.owner!==owner || meta.revision!==expected)) return prev;
+  return Object.assign({},prev,{_goalSync:{owner:owner,revision:revision,base:goalSyncCopy(sent.goals||[]),reserves:goalSyncCopy(goalSyncReserves(sent)),conflicts:meta?(meta.conflicts||[]):[]}});
 }
 const PLAN_EDIT_INTENT=Symbol("plan-edit-intent");
 function planSyncEditToken(s){return s&&s[PLAN_EDIT_INTENT];}
@@ -7422,9 +6802,6 @@ function manualBalanceCommit(s,at){
 function manualBalanceWrite(s,readings){
   const input=insumosSaldoGasto(s),rows=[],submitted=Object.create(null);
   (readings||[]).forEach(function(r){if(r&&Number.isFinite(r.typed)&&r.expected) submitted[r.id]=r;});
-  // Lo tecleado se ancla con lo que se restará DESPUÉS de sellar la hora: ese sello puede cambiarlo (`cuotasSinDiaEnElSaldo`, 07).
-  const leido=new Date().toISOString();
-  const netoTras=insumosSaldoGasto(Object.assign({},s,{accounts:(s.accounts||[]).map(function(a){ return Object.prototype.hasOwnProperty.call(submitted,a.id)?Object.assign({},a,{saldoLeidoAt:leido}):a; })})).paidNetByBank;
   let changed=false,editable=false;
   const accounts=(s.accounts||[]).map(function(a){
     if(!Object.prototype.hasOwnProperty.call(submitted,a.id)||!manualBalanceAccount(s,a.id)||a.bankIban||a.bankUid||a._obKey) return a;
@@ -7434,15 +6811,10 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    const pn=paidNetDeCuenta(a,netoTras);
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){
-      changed=true;
-      const dif=+(paidNetDeCuenta(a,input.paidNetByBank)-pn).toFixed(2);
-      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido});
-    }
-    const spent=gastoDeCuenta(a,input.spentByBank);
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
+    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
-    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido});
+    const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;
     // Editabilidad y procedencia no son lo mismo: TR nativo sigue admitiendo corregir saldo,
     // aunque esa lectura nunca autorice a retirar una proyección al pausar.
@@ -7669,10 +7041,8 @@ function planSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     if(!linkedIds.has(d.id)||!planSyncDebtDeletedHas(gone,d))return d;
     return Object.assign({},d,{debtLinkRevision:(Number(d.debtLinkRevision)||0)+1});
   });};
-  // Bizum distintos confirmados en la misma deuda desde dos móviles: se suman antes de mezclar (19-viaje).
-  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote,meta&&meta.base&&meta.base.debts):{local:prev.debts,nube:remote.debts};
   ["fixed","debts"].forEach(function(kind){
-    const left=kind==="debts"?protect(dropLocal?remote.debts:pagos.local):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(pagos.nube):remote[kind];
+    const left=kind==="debts"?protect(dropLocal?remote.debts:prev.debts):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(remote.debts):remote[kind];
     const merged=dropLocal?mergePlanThreeWay(remote[kind],left,right,kind,deleted):mergePlanThreeWay(meta&&meta.base&&meta.base[kind],left,right,kind,deleted,newer);
     if(merged.invalid)invalid=true;
     result[kind]=goalSyncEqual(merged.rows,prev[kind])?prev[kind]:merged.rows;
