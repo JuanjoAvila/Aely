@@ -376,6 +376,7 @@ const steps = [
   ["te-deben-ingresos", ["node", "--test", "--test-concurrency=1", "tests/te-deben-ingresos.test.mjs"]],
   ["recibo-cargo-pendiente", ["node", "tests/recibo-cargo-pendiente.test.mjs"]],
   ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
+  ["cuenta-otra-moneda", ["node", "tests/cuenta-otra-moneda.test.mjs"]],
   ["saldos-sin-leer", ["node", "tests/saldos-sin-leer.test.mjs"]],
   ["noti-publicidad", ["node", "tests/noti-publicidad.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],

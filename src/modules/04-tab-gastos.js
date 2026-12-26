@@ -2300,6 +2300,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Encima de la lista porque es justo lo que falta en ella: gastos de TR que no entraron
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
+      React.createElement(ComprasSinCambio,{state:state}),
       nomPreg.length>0&&React.createElement(NominaPregunta,{key:nominaPreguntaClave(nomPreg[0]),q:nomPreg[0],state:state,onDice:diceNomina}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
@@ -2444,6 +2445,16 @@ function mcSinSeleccionHastaSoltar(){
   document.addEventListener("touchcancel",fin,true);
   document.addEventListener("pointerup",fin,true);
   document.addEventListener("pointercancel",fin,true);
+}
+/* Compras de una cuenta en otra moneda sin cambio conocido (26/12/2026): no se inventa el importe en
+   euros, así que no están en la lista ni en el total. Se dice cuáles son y por qué (`obConversor`). */
+function ComprasSinCambio({state}){
+  const l=useMemo(function(){ return (state.bankTx||[]).filter(function(x){ return x.origCur&&!x.amount; }); },[state.bankTx]);
+  if(!l.length) return null;
+  return React.createElement("div",{className:"v4-card","data-testid":"gastos-sin-cambio"},
+    l.slice(0,3).map(function(x,i){ return React.createElement("div",{key:i,className:"hint"},(x.merchant||"—")+" · "+(DISP.oculto?"••••":NF.format(x.origAmount))+" "+x.origCur+" · —"); }),
+    l.length>3&&React.createElement("div",{className:"hint"},"+"+(l.length-3)),
+    React.createElement(FxNotice,{missing:l.length}));
 }
 /* LA LISTA DE MOVIMIENTOS, EN SU PROPIO MEMO (Gastos v5, tanda 2, 24/10/2026). Cambiar de sección
    (Movimientos / Categorías / Suscripciones) es estado de Expenses, y sin esto cada cambio volvía a

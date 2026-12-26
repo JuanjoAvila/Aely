@@ -1345,7 +1345,7 @@ function App(){
       };
       obAckPend.current=pend;
       set(function(prev){
-        const txs=flattenBankTx(links, prev.bankTx);
+        const txs=flattenBankTx(links, prev.bankTx, prev);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
