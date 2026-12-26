@@ -329,6 +329,7 @@ const steps = [
   ["plan-traspaso-tabla", ["node", "tests/plan-traspaso-tabla.test.mjs"]],
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
+  ["devolucion-de-cargo-que-no-cuenta", ["node", "tests/devolucion-de-cargo-que-no-cuenta.test.mjs"]],
   ["ciclo-varios-sueldos", ["node", "tests/ciclo-varios-sueldos.test.mjs"]],
   ["ciclo-ingreso-recurrente", ["node", "tests/ciclo-ingreso-recurrente.test.mjs"]],
   ["widget-arbitraje", ["node", "tests/widget-arbitraje.test.mjs"]],
