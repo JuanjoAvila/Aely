@@ -16,7 +16,6 @@ const SHELL = [
   "./logos/inv/alphabet.svg", "./logos/inv/broadcom.svg",
   "./logos/inv/tsmc.svg", "./logos/inv/micron.svg",
   "./logos/inv/oro.svg", "./logos/inv/etf-mundo.svg", "./logos/inv/fondo-indice.svg",
-  "./ardilla-mira.webp", "./ardilla-pelo.webp", "./ardilla-piensa.webp", "./bellota.webp",
   "./vendor/supabase.min.js",
   "./fonts/manrope-latin.woff2", "./fonts/manrope-latin-ext.woff2",
   "./fonts/fraunces-latin.woff2", "./fonts/fraunces-latin-ext.woff2",

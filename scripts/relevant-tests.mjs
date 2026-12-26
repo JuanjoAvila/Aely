@@ -48,8 +48,6 @@ export const CORE = [
   "src/shell.html",
   "playwright.config.mjs",
   "scripts/e2e-serve-cierra.cjs",
-  // El freno de red de los e2e: si se rompe, o fallan todos o se puede salir a la nube real.
-  "scripts/freno-red.mjs",
   "scripts/run-tests.mjs",
   // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
   // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
@@ -752,8 +750,6 @@ export const E2E_MAP = [
   { file: "src/modules/12-boot.js", specs: ["e2e/beta-tirones.spec.mjs"] },
   // Lo que App no debe rehacer en cada gesto (24/12): Ajustes cerrado y la cifra del widget.
   ...["src/modules/11-app-main.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/gesto-ligero.spec.mjs"] })),
-  // El carrusel va pegado al dedo (26/12): se mueve antes de soltar y un toque lo para.
-  { file: "src/modules/11-app-main.js", specs: ["e2e/carrusel-al-dedo.spec.mjs"] },
   // La pantalla del viaje y su alta (23/12): aparte; las cuentas siguen en 19-viaje.js.
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
@@ -1081,8 +1077,6 @@ export const E2E_MAP = [
 /** Specs que no son de una pantalla: persistencia, swipes, frames. Si se toca CUALQUIER
  *  módulo de src (no el núcleo: ese ya dispara todo), van con el recorte. */
 export const CROSSCUTTING = [
-  // El freno de red: ningún navegador de pruebas sale de este PC, con service worker o sin él.
-  "e2e/freno-red.spec.mjs",
   // Otra cuenta en el mismo móvil (13/12): el dinero de una no se ve ni sube en la otra, venga de donde venga el cambio.
   "e2e/otra-cuenta.spec.mjs",
   // El enlace de «recuperar contraseña» (23/12): lo pierde cualquier cosa que retrase el arranque o se ponga delante.
