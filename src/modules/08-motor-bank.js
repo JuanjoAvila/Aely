@@ -4221,14 +4221,20 @@ function gemelosCambiosNube(s,incoming){
 function obPendingGroup(e){ return (expenseBankOf(e)||e.ent||"")+"|"+String(e.date).slice(0,10)+"|"+Math.round(Number(e.amount)*100)+"|"+(e.obName!=null?e.obName:e.merchant||""); }
 function obIsPending(tx){ return String(tx.status||"").trim().toUpperCase()==="PDNG"; }
 function obIsBooked(tx){ return String(tx.status||"").trim().toUpperCase()==="BOOK"; }
-function obCoveredPending(txs){
+function obCoveredPending(txs, expenses){
   const groups=new Map(), covered=new Set();
   (txs||[]).forEach(function(tx){
     if(!tx.id||!(tx.amount>0))return;
     const key=obPendingGroup(tx);let g=groups.get(key);
     if(!g){g={book:new Set(),pending:new Set()};groups.set(key,g);}
     if(obIsBooked(tx))g.book.add(String(tx.id));
-    if(obIsPending(tx))g.pending.add(String(tx.id));
+    if(obIsPending(tx)){g.pending.add(String(tx.id));if(tx.espera)g.espera=true;}
+  });
+  // La que esperaba su cambio pudo cobrarse con otra referencia en el otro móvil: ese cobro ya apuntado la cubre
+  // (26/12/2026). El que nombra a su pendiente, o la propia pendiente, solo se cubren a sí mismos.
+  (expenses||[]).forEach(function(e){
+    const g=e&&esFilaDeBanco(e)&&e.extId&&groups.get(obPendingGroup(e)), id=e&&String(e.obPendingRef||e.extId);
+    if(g&&g.espera&&(g.pending.has(id)||!e.obPending&&!e.obPendingRef))g.book.add(id);
   });
   groups.forEach(function(g,key){
     let n=g.book.size;
@@ -4457,7 +4463,7 @@ function importObExpenses(s, txs, links){
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
   // en esta respuesta. Solo se pueden reconciliar filas que existían ANTES de importarla.
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
-  const settled=obReconcilePending(s.expenses||[],txs,links,{del:expenseDeletedSet(s)}), coveredPending=obCoveredPending(txs);
+  const settled=obReconcilePending(s.expenses||[],txs,links,{del:expenseDeletedSet(s)}), coveredPending=obCoveredPending(txs,s.expenses);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
