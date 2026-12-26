@@ -1,40 +1,5 @@
 [
  {
-  "v": "4.26.382",
-  "d": "2026-12-26",
-  "t": {
-   "es": "Enlazar y arrepentirse, sin descuadres",
-   "en": "Link and undo, no mix-ups",
-   "ca": "Enllaçar i desdir-se, sense embolics"
-  },
-  "items": {
-   "es": [
-    "Si enlazas un cargo a un recibo y te arrepientes, el disponible vuelve a ser el mismo que si no lo hubieras enlazado."
-   ],
-   "en": [
-    "If you link a charge to a bill and change your mind, your available balance goes back to what it would be without the link."
-   ],
-   "ca": [
-    "Si enllaces un càrrec a un rebut i te'n desdius, el disponible torna a ser el mateix que si no l'haguessis enllaçat."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Inicio, apunta tu Patrimonio neto. En Gastos, abre un cargo del banco que no esté puesto a ningún recibo, toca «Recibo», elige un recibo al que aún no le haya llegado su día y confirma. Vuelve a abrir el cargo y toca «Quitar del recibo». BIEN: el Patrimonio neto es el que apuntaste y el recibo sale por pagar en Plan. MAL: sale otra cifra o el recibo sale pagado.",
-    "Cierra la app del todo y vuelve a abrirla. BIEN: el recibo sigue por pagar y el Patrimonio neto no ha cambiado. MAL: sale pagado, o la cifra cambia sin que el banco haya traído nada nuevo."
-   ],
-   "en": [
-    "In Home, note your Net worth. In Spending, open a bank charge that isn't linked to any bill, tap “Bill”, pick a bill whose day hasn't come yet and confirm. Open the charge again and tap “Remove from the bill”. RIGHT: your Net worth is the one you noted and the bill shows as to pay in Plan. WRONG: you get a different figure or the bill shows as paid.",
-    "Close the app completely and open it again. RIGHT: the bill is still to pay and your Net worth hasn't changed. WRONG: it shows as paid, or the figure changes without anything new from the bank."
-   ],
-   "ca": [
-    "A Inici, apunta el teu Patrimoni net. A Despeses, obre un càrrec del banc que no estigui posat a cap rebut, toca «Rebut», tria un rebut al qual encara no li hagi arribat el dia i confirma. Torna a obrir el càrrec i toca «Treu del rebut». BÉ: el Patrimoni net és el que vas apuntar i el rebut surt per pagar al Pla. MALAMENT: surt una altra xifra o el rebut surt pagat.",
-    "Tanca l'app del tot i torna-la a obrir. BÉ: el rebut continua per pagar i el Patrimoni net no ha canviat. MALAMENT: surt pagat, o la xifra canvia sense que el banc hagi portat res de nou."
-   ]
-  }
- },
- {
   "v": "4.26.381",
   "d": "2026-12-26",
   "t": {
