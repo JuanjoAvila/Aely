@@ -97,14 +97,14 @@ function mergeGoalsThreeWay(base,local,remote,c){
          escrito, y contarlo como escritura tiraba los aportes de aquí (26/12/2026). */
       const suelto=!c.alDia&&lw&&!!left.g.marca&&ar!==ab&&goalMismosJuntos(right.g,old.g)&&!goalSyncVale(right.g,ar), rw=!mia&&!suelto&&goalSyncTotal(right.g,old.g,ar,ab), w=rw?right.g:left.g;
       suyo=rw?sr:sl; if(w.marca) g.marca=w.marca;
-      /* El otro siguió escribiendo encima de lo que aquí ya estaba confirmado (va en su cadena), así que las dos escrituras salen de la misma
+      /* El otro escribió encima de lo que aquí ya estaba confirmado (lo leyó o va en su cadena), así que las dos escrituras salen de la misma
          cifra y se sabe cuánto puso cada uno: valen las dos. Mandando la nube se tiraba lo de aquí justo por no haber tirado lo suyo
          (26/12/2026). Si la suya ya lleva algo de aquí se contaría dos veces, y dos totales no se pueden sumar: ahí sigue mandando la nube,
          con su copia. La marca es la de aquí puesta sobre la suya, sin su cadena: lo de antes ya no es de lo que parte. */
       const lm=left.g.marca||{}, rm=right.g.marca||{}, aR=rm.a||[], suyas=a.slice(a.indexOf(idB)+1).concat(lm.id);
       const lleva=suyas.some(x=>x===idR||x===rm.de||aR.includes(x)||(rm.n||[]).some(y=>y[0]===x));
       const fija=m=>{ const l=m.a||[], i=m.f?l.indexOf(m.f[0]):0; return m.m==="="||!!m.f&&(i<0||i>l.indexOf(idB)); };
-      if(c.alDia&&lw&&rw&&idB&&aR.includes(idB)&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
+      if(c.alDia&&lw&&rw&&idB&&(rm.de===idB||aR.includes(idB))&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
         suyo=goalSyncNum(sl+sr-goalSyncSuyo(old.g,ab)); g.marca=Object.assign({},lm,{s:suyo,de:idR}); delete g.marca.a;
       }
       if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");

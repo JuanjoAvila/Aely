@@ -57,8 +57,8 @@ const MUT = [
   ["&&!(c.crudas||{})[id];", ";"],
   ["alDia:alDia,crudas:leida.crudas,", "alDia:alDia,"],
   // Las dos escrituras que salen de la misma cifra valen las dos: no juntarlas, contar dos veces lo que ya va dentro, y sumar dos totales.
-  ["if(c.alDia&&lw&&rw&&idB&&aR.includes(idB)", "if(false&&aR.includes(idB)"],
-  ["&&idB&&aR.includes(idB)&&", "&&idB&&"],
+  ["if(c.alDia&&lw&&rw&&idB&&(rm", "if(false&&(rm"],
+  ["&&(rm.de===idB||aR.includes(idB))&&", "&&"],
   ["&&!lleva&&", "&&"],
   ["&&!(fija(lm)&&fija(rm))", ""],
   ["return m.m===\"=\"||!!m.f&&(i<0||i>l.indexOf(idB));", "return m.m===\"=\";"],
@@ -68,6 +68,8 @@ const MUT = [
   ["const callado=!junto&&", "const callado="],
   // Sin sesión se escribe sobre lo confirmado al salir.
   ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
+  // Y si el otro lo escribió recién leído, sin cadena, también se juntan.
+  ["(rm.de===idB||aR", "(aR"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -454,10 +456,15 @@ for (const sinB of [true, false]) test("sin sesión, el aporte que ya estaba en 
   A.suma("v", 50); await va(A); await va(B); assert.equal(v(sv).saved, 200);
   sale(A); if (sinB) sale(B);
   A.suma("v", 20); pon(B, 300); await (sinB ? entra(B) : va(B)); await entra(A); await asienta(sv, [A, B]);
-  assert.equal(v(sv).saved, 300);
-  const k = A.copias("v"); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [20], "los 50 ya estaban"); assert.equal(k[0].duda, undefined);
+  // 300 puestos y 20 sumados, los dos sobre los mismos 200. Antes había que sumar los 20 desde la copia para llegar a esta cifra.
+  assert.equal(v(sv).saved, 320); assert.deepEqual(A.copias("v"), []); await quieto(sv, [A, B]);
+  // Dos totales no se juntan: queda la copia, y tampoco ahí se ofrece lo que ya estaba.
+  sale(A); if (sinB) sale(B);
+  pon(A, 330); A.suma("v", 7); pon(B, 400); await (sinB ? entra(B) : va(B)); await entra(A); await asienta(sv, [A, B]);
+  assert.equal(v(sv).saved, 400);
+  const k = A.copias("v").filter((x) => x.n); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [7], "los 50 y los 20 ya estaban"); assert.equal(k[0].duda, undefined);
   A.recupera("v", k[0]); await A.sube(); await asienta(sv, [A, B]);
-  assert.equal(v(sv).saved, 320); await quieto(sv, [A, B]);
+  assert.equal(v(sv).saved, 407); await quieto(sv, [A, B]);
 });
 
 /* LA SUBIDA DE ESTE MÓVIL QUE LLEGÓ SIN RESPUESTA (26/12/2026). Al leerla entre dos al día pasaba por cosa de otro y tiraba lo escrito aquí
@@ -521,10 +528,17 @@ test("juntar lo de los dos: solo si sale de lo confirmado aquí y sin llevar ya 
   const suya = { m: "+", id: "r", a: ["b"], n: [["r", 7]] }, junta = une(suya);
   assert.equal(junta.saved, 177); assert.deepEqual(JSON.parse(JSON.stringify(junta.marca)), { s: 177, m: "+", id: "l", de: "r", n: [["l", 20]] }, "parte de la suya y suelta la cadena de antes");
   assert.equal(une(suya, { m: "+", id: "l", a: ["b", "x"], n: [["x", 5], ["l", 15]] }).marca.a, undefined);
+  assert.equal(une({ m: "+", id: "r", de: "b", n: [["r", 7]] }).saved, 177, "la escribió recién leída");
   assert.equal(une(Object.assign({}, suya, { a: [] })).saved, 157, "sin constar que salga de la misma cifra");
   assert.equal(une(Object.assign({}, suya, { n: [["l", 20], ["r", 7]] })).saved, 157, "ya lleva el aporte de aquí");
   assert.equal(une(Object.assign({}, suya, { de: "l" })).saved, 157, "la hizo tras leer la de aquí");
   assert.equal(une(suya, { m: "+", id: "r", a: ["b"], n: [["r", 20]] }).saved === 177, false, "la misma escritura no se suma dos veces");
+});
+test("los dos suman recién leída la misma cifra, y luego uno más con un tercer móvil: no falta ni sobra nada", async () => {
+  const sv = nube(semilla(), []), [A, B, C] = await varios(sv, [0, 0, 0]); await asienta(sv, [A, B, C]);
+  A.suma("v", 5); await va(A); await va(B); await va(C); assert.equal(v(sv).saved, 155);
+  B.suma("v", 7); C.suma("v", 20); await va(B); B.suma("v", 40); await va(C); await va(B); await asienta(sv, [A, B, C]);
+  assert.equal(v(sv).saved, 222); for (const m of [A, B, C]) { assert.deepEqual(m.mira(), []); assert.deepEqual(m.copias("v"), []); } await quieto(sv, [A, B, C]);
 });
 test("quitada en los dos, con una suma sin respuesta de por medio: no vuelve sola", async () => {
   const { sv, A, B } = await dosAlDia(); await pierdeSuma(A, 5); A.suma("v", 10); await B.lee(); for (const m of [A, B]) m.borraEnPlan("v");
