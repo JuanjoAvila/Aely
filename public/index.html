@@ -9194,6 +9194,23 @@ function versionesDeGasto(s, faltan, rows){
   });
   return out;
 }
+/* ¿La tabla trae otra versión de un gasto de aquí (el mismo id) y nada dice aún cuál vale? El otro móvil sube primero la fila y después el
+   estado con la retirada; si el suyo choca con una revisión que no conocía, tarda más de un segundo. Quien lee entre medias enseñaba los
+   dos importes, sumados, hasta el sondeo de los 45 s (26/12/2026). Devuelve cuáles, y vacío si no hay: si la retirada no llega nunca, los
+   mismos no se vuelven a preguntar en cada lectura. */
+function gastoSinExplicar(faltan, ver, rows, delSet){
+  const cand=new Map();
+  (faltan||[]).forEach(function(e){ if(e&&isExpenseUuid(e.id)) cand.set(e.id,e); });
+  if(!cand.size) return "";
+  ver.pierde.concat(ver.cambia.concat(ver.gana).map(function(p){ return p.buena; })).forEach(function(e){ cand.delete(e.id); });
+  const out=[];
+  (rows||[]).forEach(function(r){
+    const e=r&&cand.get(r.id); if(!e||r.comercio==null) return;
+    const suya=expenseFromRow(r), a=keyOfExpense(e), b=keyOfExpense(suya);
+    if(a!==b&&!expenseIsTombstoned(suya,delSet)) out.push(a+">"+b);
+  });
+  return out.sort().join("\n");
+}
 /* Lo mismo sobre el estado. La lápida de la que gana se levanta CON HORA aunque no conste: si el otro móvil
    resolvió a la vez al revés, cada uno retiraba la del otro y el gasto desaparecía de los dos. Un
    milisegundo por detrás de la retirada: en el empate exacto tampoco se pierde.
@@ -10619,6 +10636,8 @@ function estadoSyncAck(prev,owner,sent,expected,revision){
    45 s: un móvil visible añade ~1,3 peticiones de una fila sin datos por minuto. Un fallo dobla la
    espera hasta 5 min: sin red o con la nube caída no se insiste ni se avisa. */
 const STATE_PEEK_MS=45000, STATE_PEEK_MAX_MS=300000;
+/* Con un gasto a medio corregir (`gastoSinExplicar`) no se esperan los 45 s: tres miradas seguidas y se vuelve al paso normal. */
+const STATE_PEEK_PRONTO=[1500,3000,6000];
 function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
@@ -33356,17 +33375,27 @@ function esDevolucionDeCompra(e,state){
   if(c&&c!=="ingreso"&&c!=="bizum"&&c!=="otros"&&!CAT_NEUTRAS[c]&&!CAT_HOGAR_IN[c]&&CAT[c]) return true;
   return DEVOLUCION_CONCEPTO_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].filter(Boolean).join(" ")));
 }
-/* LA DEVOLUCIÓN DE UN CARGO QUE NO CUENTA TAMPOCO CUENTA (fallo real, 26/12/2026). El banco de los recibos cobró una
-   comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de
-   cualquier banco, y «Te quedan» enseñaba un dinero que no había. Hace falta que la entrada DIGA que devuelve algo y
-   que su cargo esté: mismo banco, mismo importe y antes. Un Bizum o un ingreso de verdad en otro banco sigue dando
-   margen (decisión del dueño, 28/9), y sin su cargo no se adivina. Cada cargo explica una sola devolución. */
-const DEVUELVE_CARGO_RE=/\b(devolucion|devoluciones|devuelt[oa]|reembolso|retroces[a-z]*|anulacion|extorno|bonific[a-z]*|comision|comisiones|refund|reversal|chargeback)\b/;
+/* LA COMISIÓN QUE EL BANCO DEVUELVE NO DA MARGEN SI SU COBRO NO CONTÓ (fallo real, 26/12/2026). El banco de los recibos cobró
+   una comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de cualquier
+   banco, y «Te quedan» enseñaba un dinero que no había. SOLO comisiones: los dos textos tienen que decirlo, la entrada que
+   devuelve, y su cargo estar (mismo banco, mismo importe, antes, sin contar). Se probó a casar cualquier devolución por sus
+   palabras y se llevaba por delante dinero de verdad: Hacienda, la tienda, el reembolso del seguro médico. Un recibo
+   devuelto se queda como estaba. Cada cargo explica una sola devolución. */
+const DEVUELVE_CARGO_RE=/\b(bonific|devoluc|retroces|anulac|extorno)[a-z]*\b/;
 function deshaceCargoQueNoCuenta(e,state){
-  const dice=function(x){
-    const q=recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" "));
-    return x.category!=="bizum"&&!/\bbizum\b/.test(q)&&DEVUELVE_CARGO_RE.test(q);
+  const texto=function(x){ return recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" ")); };
+  const comis=/\bcomis(ion|iones)?\b/, movido=/\b(transferencias?|transfer|traspasos?|bizum|recargas?|cajeros?|reintegros?|retirada|efectivo|ahorros?|inversion|fondos?)\b/;
+  const dice=function(x){ const q=texto(x); return x.category!=="bizum"&&comis.test(q)&&!movido.test(q)&&DEVUELVE_CARGO_RE.test(q); };
+  // Lo que puede decir la comisión de un banco. Otra palabra que el cargo no lleve (ventas, referidos, inmobiliaria) es otra comisión.
+  const deBanco=/^(intereses|mant|mantenimiento|admin|administracion|cta|cuenta|tarjetas?|descubierto|custodia|mensual|trimestral|semestral|anual|banco|cargos?|cobros?|abonos?|del|los|las|por|con|una|para|ref)$/;
+  const palabras=function(q){ return q.split(/[^a-z0-9]+/).filter(function(w){ return w.length>2&&!/\d/.test(w); }); };
+  const suyo=function(v,x){
+    const b=texto(x), pb=palabras(b);
+    return !CAT_NEUTRAS[x.category]&&comis.test(b)&&!movido.test(b)&&palabras(texto(v)).every(function(w){
+      return comis.test(w)||deBanco.test(w)||DEVUELVE_CARGO_RE.test(w)||pb.indexOf(w)>=0;
+    });
   };
+  const cuenta=function(x){ return expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state); };
   if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
   // El día, en Madrid: el banco fecha a medianoche de aquí, que en UTC es la víspera.
   const diaDe=function(x){ const p=madridYmdParts(dateMs(x.date)); return p.y*10000+p.m*100+p.d; };
@@ -33378,10 +33407,11 @@ function deshaceCargoQueNoCuenta(e,state){
   const vueltas=mismos.filter(function(x){ return x.amount<0&&dice(x); });
   for(let i=0;i<vueltas.length;i++){
     const v=vueltas[i], dia=diaDe(v), desde=dateMs(v.date)-(RECIBO_DEVUELTO_DIAS+1)*864e5;
-    let k=cargos.length-1;
-    while(k>=0&&!(diaDe(cargos[k])<=dia&&dateMs(cargos[k].date)>=desde)) k--;
-    const x=k>=0?cargos.splice(k,1)[0]:null;
-    if(v===e) return !!x&&!(expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state));
+    const antes=cargos.filter(function(x){ return diaDe(x)<=dia&&dateMs(x.date)>=desde; });
+    // Con una compra que sí contó y es igual, puede ser la suya: se deja como estaba.
+    const x=antes.some(cuenta)?null:antes.filter(function(x){ return suyo(v,x); }).pop();
+    if(x) cargos.splice(cargos.indexOf(x),1);
+    if(v===e) return !!x;
   }
   return false;
 }
@@ -40244,7 +40274,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="cf8656365facaab30216fe7bdafa5add6b9e33544f481af8548a63c85d46dff4";
+var _rnSha="8bad661154b3d568848579fd16820bb88db461c15a9647695e8002e6c0e5d725";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48742,6 +48772,7 @@ function App(){
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
+      if(stateRef.sinExplicar) stateRef.sinExplicar(gastoSinExplicar(backfill.concat(tapados), ver, rows, delSet));
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
         ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
@@ -50004,6 +50035,7 @@ function App(){
   useEffect(function(){
     if(!uid) return;
     let tmr=null,off=false,fallos=0,mirando=false;
+    let pronto=[],preguntados="";
     const visible=function(){ return document.visibilityState==="visible"; };
     const puerta=function(){
       const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
@@ -50014,10 +50046,18 @@ function App(){
         subidaBloqueada:!!obAbsorbedWriteBlocked.current});
     };
     const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const espera=function(ms){ return pronto.length?pronto.shift():ms; };
+    // Lo llama `syncCloudExpenses` en cada lectura. Cuelga de `stateRef`, como `pendingWrites` de `cloudReadRef`.
+    stateRef.sinExplicar=function(cuales){
+      if(cuales===preguntados) return;
+      preguntados=cuales; pronto=cuales?STATE_PEEK_PRONTO.slice():[];
+      if(cuales&&!mirando) programar(espera(STATE_PEEK_MS));
+    };
     const mirar=function(){
       clearTimeout(tmr); tmr=null;
       if(off||mirando) return;
-      if(!puerta()) return programar(STATE_PEEK_MS);
+      // Con la puerta cerrada no se ha mirado: la mirada no se gasta, o con una lectura lenta en curso se irían las tres en balde.
+      if(!puerta()) return programar(pronto.length?STATE_PEEK_PRONTO[2]:STATE_PEEK_MS);
       mirando=true;
       const conocida=cloudUpdatedAtRef.current;
       cloud.peekStateRevision().then(function(rev){
@@ -50029,7 +50069,7 @@ function App(){
         if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
-        if(!off) programar(estadoSondeoEspera(fallos));
+        if(!off) programar(espera(estadoSondeoEspera(fallos)));
       });
     };
     const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
@@ -50041,7 +50081,7 @@ function App(){
     }
     programar(STATE_PEEK_MS);
     return function(){
-      off=true; clearTimeout(tmr); tmr=null;
+      off=true; clearTimeout(tmr); tmr=null; stateRef.sinExplicar=null;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };

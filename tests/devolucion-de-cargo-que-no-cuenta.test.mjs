@@ -47,9 +47,18 @@ caso("el orden de las filas no cambia nada y la devolución puede llegar días d
   // Cobrada en el ciclo anterior y devuelta en este: tampoco contó.
   assert.equal(mira([NOM,CENA,Object.assign({},COBRO,{date:"2026-11-20T11:00:00.000Z"}),VUELTA]).quedan,492);
 });
-caso("un recibo devuelto tampoco da margen: el recibo no contaba",()=>{
-  const rec=fila("r","bancof","2026-12-20T11:00:00.000Z",45,"Recibo Luz Ejemplo","recibos"), dev=fila("rd","bancof","2026-12-24T11:00:00.000Z",-45,"Devolucion recibo Luz Ejemplo","ingreso");
-  assert.equal(mira([NOM,CENA,rec,dev]).quedan,492);
+caso("solo comisiones: un recibo devuelto se queda como estaba",()=>{
+  const g=fila("g","bancod","2026-12-22T13:00:00.000Z",100,"Tienda Ejemplo","compras"), rec=fila("r","bancof","2026-12-20T11:00:00.000Z",45,"Recibo Luz Ejemplo","recibos"), dev=fila("rd","bancof","2026-12-24T11:00:00.000Z",-45,"Devolucion recibo Luz Ejemplo","ingreso");
+  const r=mira([NOM,g,CENA,rec,dev]); assert.equal(r.quedan,437); assert.deepEqual([...r.fuera],[]);
+});
+caso("dos comisiones y una devuelta: no cuenta ninguna de las tres",()=>{
+  const r=mira([NOM,CENA,COBRO,Object.assign({},COBRO,{id:"com2",date:"2026-12-20T11:00:00.000Z"}),VUELTA]);
+  assert.equal(r.quedan,492); assert.equal(r.entra,0);
+});
+caso("la comisión del banco del día a día sí contó: su devolución sigue restando",()=>{
+  const k={ent:"bancod",source:"ob:bancod#accd"}, g=fila("g","bancod","2026-12-22T13:00:00.000Z",100,"Tienda Ejemplo","compras");
+  const con=x=>mira([NOM,g,CENA,Object.assign({},COBRO,k,x),Object.assign({},VUELTA,k)]);
+  const r=con({}); assert.equal(r.entra,45); assert.equal(r.quedan,392); assert.deepEqual([...r.fuera],[]);
 });
 caso("un ingreso de verdad en otro banco sigue dando margen (decisión del dueño)",()=>{
   const con=(m,cat)=>mira([NOM,fila("g","bancod","2026-12-22T13:00:00.000Z",100,"Tienda Ejemplo","compras"),CENA,COBRO,fila("x","bancof","2026-12-24T18:00:00.000Z",-45,m,cat)]);
@@ -91,7 +100,9 @@ caso("un ingreso de verdad que dice «devolución» o «bonificación» y no es 
   for(const [cargo,entra] of [["Intereses Y/o Comisiones Cuenta","Bonificacion amigo plan"],["Recibo Agua Ejemplo","Devolucion Agencia Tributaria"],["Traspaso a ahorro","Reembolso fianza piso"],["Compra fondo indexado","Bonificacion cashback"],["Intereses Y/o Comisiones Cuenta","Liquidacion comisiones ventas"],
     // El segundo no del verificador: una palabra suelta en común (nombre, ciudad, mes, referencia) no los une.
     ["Transferencia a Ana Ejemplo Prueba","Devolucion AEAT Prueba Ejemplo Ana"],["Recibo Seguro Ejemplo Madrid","Devolucion Tasa Madrid"],["Recibo Gimnasio diciembre","Devolucion diciembre"],
-    ["Recibo Salud Ejemplo Seguros","Reembolso Salud Ejemplo consulta medica"],["Recibo N2026 servicios online","Devolucion N2026 servicios online"],["Comision mantenimiento","Abono comisiones ventas empresa"]]){
+    ["Recibo Salud Ejemplo Seguros","Reembolso Salud Ejemplo consulta medica"],["Recibo N2026 servicios online","Devolucion N2026 servicios online"],["Comision mantenimiento","Abono comisiones ventas empresa"],
+    // El tercero: el reembolso del seguro médico no es su recibo devuelto, ni toda comisión es la del banco.
+    ["Recibo Salud Ejemplo Seguros","Reembolso Salud Ejemplo"],["Recibo Salud Ejemplo Seguros","Devolucion Salud Ejemplo"],["Comision mantenimiento","Devolucion comision inmobiliaria Ejemplo"],["Comision mantenimiento","Bonificacion comisiones referidos"],["Recibo gimnasio Valencia","Reembolso Valencia"]]){
     const r=mira([NOM,g,CENA,fila("k","bancof","2026-12-20T11:00:00.000Z",45,cargo,"recibos"),fila("x","bancof","2026-12-24T11:00:00.000Z",-45,entra,"ingreso")]);
     assert.equal(r.entra,45,entra); assert.equal(r.quedan,437,entra); assert.deepEqual([...r.fuera],[],entra);
   }
