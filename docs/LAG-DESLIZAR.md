@@ -84,6 +84,19 @@ gesto, que antes caía justo al soltar. Al reclamar antes se va de ahí solo. Y 
 
 Guardián: `e2e/carrusel-sin-temblor.spec.mjs`, con reloj de mentira a 120 Hz (`VER_MEDIDAS=1` enseña cada paso).
 
+**Y lo que quedaba, en Ajustes y con gestos seguidos** (segundo vídeo). En los mismos puntos; `|` es soltar:
+
+- **Ajustes** entraba y salía con la curva fija del CSS: `32 32 28 | 0 40 42 46 … 71`. Un fotograma parado y un
+  acelerón hasta el doble, fuera como fuera el dedo. Ahora, tras un gesto, lo lleva el mismo muelle que el carrusel
+  (`muelleDesde`): `32 32 28 | 28 28 28 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también. El muelle va en px de
+  pantalla y se convierte al pintar: con otra letra el body lleva `zoom` y los px del panel son otros.
+- **Pestañas a toda prisa.** El dedo afloja al levantarse y el muelle volvía a subir: `71 37 | 49 52 57 60`. Ahora no
+  va más deprisa que el dedo que lo suelta, salvo que así tardase más de `LLEGA` (260 ms) en cubrir lo que falta. De 40
+  gestos seguidos, con bache 8,5 → 0,5. A cambio, tras un gesto corto la página tarda algo más en llegar; bajar
+  `LLEGA` a 220 o 180 la acorta y devuelve baches (2 y 5 de 40).
+
+Guardián: `e2e/gestos-sin-temblor.spec.mjs`.
+
 ---
 
 ## ⚠ Lo que YA está arreglado y NO era su tirón (no deshacer)
@@ -340,4 +353,5 @@ Lo permanente que sí queda como guardián:
 - `e2e/carrusel-al-dedo.spec.mjs` — que la página se mueva antes de soltar, que en diagonal espere,
   que tocarla en marcha la pare y que en iPhone el umbral siga en 36 px.
 - `e2e/carrusel-sin-temblor.spec.mjs` — que al soltar no frene y acelere de golpe, y que no salte al llegar.
+- `e2e/gestos-sin-temblor.spec.mjs` — lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.

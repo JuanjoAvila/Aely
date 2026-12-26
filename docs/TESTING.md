@@ -2202,6 +2202,7 @@ Carrusel pegado al dedo (26/12/2026): `e2e/carrusel-al-dedo.spec.mjs` mueve el d
 antes de soltar, que en diagonal espera, que tocarla en marcha la para y que en iPhone el umbral no cambia. Las medidas, en
 `docs/LAG-DESLIZAR.md`. `e2e/carrusel-sin-temblor.spec.mjs` reparte él los fotogramas (120 por segundo) y mira dónde queda la
 página en cada uno: ni frenazo y acelerón al soltar, ni salto al llegar, también con un ancho de pantalla con decimales.
+`e2e/gestos-sin-temblor.spec.mjs` mira lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha.
 
 Textos de las versiones de antes (26/12/2026): `tests/textos-version-prod.test.mjs` comprueba que `public/i18n/*.json` conserva los que piden
 las versiones que puede tener puestas un móvil, porque su service worker recibe estos textos antes que la portada. Cuáles son
