@@ -2564,9 +2564,10 @@ function useSheetSwipe(open, onClose, opts){
     if(closing.current) return;
     // Android puede cancelar un toque al entregar el scroll al WebView. No es un `touchend`:
     // confirmar aquí el cierre hacía que una ficha desapareciera o rebotara sin que él la soltara.
+    const bajaba=dy.current>0, el=sheetRef.current;
     dragging.current=false; armed.current=false; axis.current=null; dy.current=0; scrollHost.current=null;
-    const el=sheetRef.current;
-    if(el){ el.classList.remove("dragging"); el.style.transition=""; el.style.transform=""; }
+    // Vuelve como al soltar: la del bróker, que no lleva transición en su CSS, saltaba arriba de golpe (26/12/2026).
+    if(el&&bajaba) vuelve(el);
   };
   return { sheetRef:sheetRef, close:closeAnimated,
     sheetTouch:{ onTouchStart:onTouchStart, onTouchMove:onTouchMove, onTouchEnd:onTouchEnd, onTouchCancel:onTouchCancel } };

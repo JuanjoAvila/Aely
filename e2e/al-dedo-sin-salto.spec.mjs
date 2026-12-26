@@ -83,3 +83,13 @@ test("un tirón corto y rápido también baja la hoja (rebotaba)", async ({ page
   sinBache(r);
   expect(r.sigue, "la hoja se va").toBe(false);
 });
+
+const abreBancos = (page) => page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
+test("si el sistema corta el gesto, la hoja vuelve andando (41 px de golpe)", async ({ page }) => {
+  await abre(page, { investments: [], settings: { ...ajustes, brokersOn: ["kraken"] }, __cloudRows: { broker_links: [] } });
+  await abreBancos(page);
+  await page.locator('[data-broker-api="kraken"] [data-act="bx-open"]').click();
+  const r = await dedo(page, { ...(await quieta(page, '[data-broker-api-sheet="kraken"]')), ...SUAVE, cancela: true });
+  expect(Math.max(...pasos(r).slice(r.sueltas[0]).map(Math.abs)), "ningún salto al volver").toBeLessThan(12);
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
+});
