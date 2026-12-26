@@ -1,3 +1,10 @@
+## [4.26.383] — 2026-12-26 · Candidata de beta: corregir un gasto es un solo cambio en la nube
+
+- **Causa**: corregir el importe o el día borraba la fila y la volvía a crear, así que entre medias la nube se quedaba sin el gasto. Y un gasto renombrado que volvía a su nombre quedaba tapado por su propia lápida.
+- **Arreglo**: un único UPDATE por id (`cloud.updateExpense`, cola `subeEdicionesDeGasto`, 00). Una respuesta perdida se comprueba en la cola, solo si hay otra corrección detrás. Un gasto renombrado y devuelto a su valor ya no lo tapa su lápida. En un cargo del banco, un renombre pendiente se abandona si la lectura ya trajo el día o el importe que puso otro móvil. Borrar sigue igual.
+- **Pega conocida**: una corrección suelta cuya respuesta se pierde llega más tarde al otro móvil. Con el reloj del móvil atrasado, corregir otra vez al poco puede no llegar, como hasta ahora. El renombre pendiente que se abandona se pierde, también como hasta ahora.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.382] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
 
 - **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.

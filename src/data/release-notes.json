@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.383",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Corregir un gasto desde dos móviles es más fiable",
+   "en": "Editing an expense from two phones is more reliable",
+   "ca": "Corregir una despesa des de dos mòbils és més fiable"
+  },
+  "items": {
+   "es": [
+    "Corregir un gasto desde dos móviles es más fiable: si le cambias el nombre y se lo devuelves, ya no desaparece."
+   ],
+   "en": [
+    "Editing an expense from two phones is more reliable: renaming it and changing it back no longer makes it disappear."
+   ],
+   "ca": [
+    "Corregir una despesa des de dos mòbils és més fiable: si li canvies el nom i l'hi tornes, ja no desapareix."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre un gasto, cámbiale el Concepto y toca «Listo». Cierra la app del todo, ábrela, ponle el concepto que tenía y toca «Listo». Vuelve a cerrar y abrir. BIEN: el gasto sale una sola vez, con su concepto de siempre. MAL: ya no está, sale dos veces o se queda con el otro concepto.",
+    "Si usas la misma cuenta en dos móviles: en uno, abre un gasto apuntado a mano, cambia el importe y toca «Listo». En el otro, cierra la app y ábrela. BIEN: el gasto sale una vez y con el importe nuevo en los dos. MAL: falta en uno, sale dos veces o cada móvil enseña un importe."
+   ],
+   "en": [
+    "In Spending, open an expense, change its Description and tap “Done”. Close the app completely, open it, put the old description back and tap “Done”. Close and open it again. RIGHT: the expense shows once, with its usual description. WRONG: it's gone, it shows twice or it keeps the other description.",
+    "If you use the same account on two phones: on one, open an expense you added by hand, change the amount and tap “Done”. On the other, close the app and open it. RIGHT: the expense shows once, with the new amount on both. WRONG: it's missing on one, it shows twice or each phone shows a different amount."
+   ],
+   "ca": [
+    "A Despeses, obre una despesa, canvia-li el Concepte i toca «Fet». Tanca l'app del tot, obre-la, torna-hi a posar el concepte que tenia i toca «Fet». Torna a tancar i obrir. BÉ: la despesa surt una sola vegada, amb el concepte de sempre. MALAMENT: ja no hi és, surt dues vegades o es queda amb l'altre concepte.",
+    "Si fas servir el mateix compte en dos mòbils: en un, obre una despesa apuntada a mà, canvia l'import i toca «Fet». A l'altre, tanca l'app i obre-la. BÉ: la despesa surt una vegada i amb l'import nou en tots dos. MALAMENT: falta en un, surt dues vegades o cada mòbil ensenya un import."
+   ]
+  }
+ },
+ {
   "v": "4.26.382",
   "d": "2026-12-26",
   "t": {
