@@ -330,6 +330,24 @@ t("cajero: con el mes ya cerrado por otro móvil el apunte no resta, y baja la c
   assert.deepEqual(pintados(ctx.applySaqueCajero(s, "trade_republic", 50)), ["tr:950", "zz:150"]);
 });
 
+/* EL SOBRE NACE CON LO CONTADO (24/12/2026). Lo pagado en metálico antes de crearlo ya no estaba en la cartera. */
+for (const [caso, gastado, contado, sale] of [["sin gastos antes", 0, 100, 100], ["con 20 gastados antes", 20, 100, 100], ["sin contar nada", 20, 0, 0]])
+  t("crear Efectivo " + caso + ": enseña lo contado, y lo de después resta", () => {
+    const id = (s) => pintados(s).map((x) => x.split(":")[1]);
+    let s = conCuentas([]);
+    if (gastado) s = gasta(s, gastado);
+    s = ctx.ensureEfectivoAccount(s, contado);
+    assert.deepEqual(id(s), [String(sale)]);
+    assert.deepEqual(id(gasta(s, 7)), [String(sale - 7)]);
+  });
+
+t("crear Efectivo con 20 gastados antes: al cerrar el mes sigue en 100", () => {
+  const s = ctx.ensureEfectivoAccount(gasta(conCuentas([banco("tr", "trade_republic", 1000, "diario")]), 20), 100), p = haceMeses(1);
+  s.expenses[0].date = p.toISOString();
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  assert.equal(pintados(ctx.reconcileTR(limpio(s))).filter((x) => x.endsWith(":100")).length, 1);
+});
+
 /* BORRAR O CORREGIR UN SAQUE MUEVE TAMBIÉN EL SOBRE (25/12/2026). Al restar una sola vez, borrar el apunte devolvía
    los 50 al banco y el sobre se quedaba con ellos: 1.150 de 1.100. Aquí corren el `set` de la app y el borrar, el
    deshacer y el guardar de Gastos tal como están escritos, no una copia. */
