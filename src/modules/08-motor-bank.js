@@ -3612,8 +3612,12 @@ function flattenBankTx(links, previous, s){
   previous=Array.isArray(previous)?previous:[];
   let conv=null;
   const enEuros=function(x, cur){ return (conv=conv||obConversor(previous, s))(x, cur); };
-  // Lo que se quedó sin cambio en una lectura anterior y no vuelve en esta (banco a medias) lo recibe ahora.
-  if(s) previous=previous.map(function(x){ return x&&x.origCur&&!x.amount?enEuros(Object.assign({},x,{amount:x.origAmount}),x.origCur):x; });
+  // Lo que se quedó sin cambio en una lectura anterior lo recibe ahora, vuelva o no en esta (`espera`).
+  const esperan=[];
+  if(s) previous=previous.map(function(x){
+    if(!x||!x.origCur||x.amount) return x;
+    const y=enEuros(Object.assign({},x,{amount:x.origAmount}),x.origCur); if(x.espera) esperan.push(y); return y;
+  });
   const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
@@ -3652,7 +3656,8 @@ function flattenBankTx(links, previous, s){
       // `note` = concepto del extracto (remittance_information): lo que hace que el histórico se
       // entienda sin abrir la app del banco (2026-07-24).
       const x={ ent:ent, id:t.ext_id||null, date:String(t.date||"").slice(0,10), amount:Number(t.amount)||0, merchant:t.merchant||"", note:t.note||"", card:!!t.card, status:t.status||"", ...(t.mcc?{mcc:t.mcc}:{}), ...(t.concept?{concept:t.concept}:{}), ...(accs[i]?{acc:String(accs[i])}:{}) };
-      out.push(curs[i]&&curs[i]!=="EUR"?enEuros(x,curs[i]):x);
+      if(curs[i]&&curs[i]!=="EUR"){ enEuros(x,curs[i]); if(x.origCur&&!x.amount&&(lk.syncFrom<=x.date||parseDate(x.date)>=startOfMonth().getTime()-8*86400000)) x.espera=true; }
+      out.push(x);
     });
   });
   if(Object.keys(partial).length||Object.keys(expired).length){
@@ -3681,6 +3686,16 @@ function flattenBankTx(links, previous, s){
   // que se hayan quitado: su extracto se queda tal cual. Sin esto, sincronizar Sabadell desde su
   // ficha vaciaba el extracto del resto (fallo 4 de la 277).
   else if(solo) previous.forEach(function(x){ if(x&&!reported[x.ent]&&!solo.ents[x.ent]) out.push(x); });
+  /* SIN CAMBIO NO SE PIERDE (26/12/2026). El acuse del banco avanza aunque la compra no haya podido entrar, y
+     el banco no la repite al salir de su ventana: 12 de 290 perdidas con el cambio llegando una lectura tarde.
+     Lo que habría entrado en su día (`espera`) sigue en el extracto hasta que entra. No se frena el acuse: una
+     moneda que el BCE no publica pararía el banco entero, también sus cuentas en euros.
+     La pendiente que el banco ya no enseña, leído entero su día y su cuenta, se suelta como en euros. */
+  if(esperan.length){
+    const ref=function(x){ return obReferenceKey(x.ent,x.id,x.amount||x.origAmount); }, hay=new Set(out.map(ref));
+    const suelta=function(x){ return obIsPending(x)&&!partial[x.ent]&&!expired[x.ent]&&(links||[]).some(function(l){ return l&&entFromAspsp(l.aspsp)===x.ent&&l.syncFrom<=x.date&&(l.accounts||[]).some(function(a){ return a&&(a.transactions||[]).length&&(!x.acc||x.acc===String(a.iban||a.uid)); }); }); };
+    esperan.forEach(function(x){ if(!hay.has(ref(x))&&!suelta(x)) out.push(x); });
+  }
   out.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   // El servidor ya acota por cuenta. Un tope GLOBAL de 150 dejaba fuera un banco entero
   // si otro tenía más actividad reciente, antes incluso de llegar a importObExpenses.
@@ -4465,8 +4480,9 @@ function importObExpenses(s, txs, links){
      suelo llega aquí en `links`, la propia respuesta del sync, sin nada guardado por el camino,
      porque el updater que llama puede ejecutarse dos veces. Sin suelo —función vieja, o un
      llamador que no lo pasa— lo anterior a `som` se sigue tirando como siempre. */
+  // `espera`: ya pasó este suelo el día que se leyó, pero no tenía cambio (`flattenBankTx`).
   const fuera=function(tx){
-    return parseDate(tx.date)<som && !(links||[]).some(function(l){ return l && entFromAspsp(l.aspsp)===tx.ent && l.syncFrom<=tx.date; });
+    return !tx.espera && parseDate(tx.date)<som && !(links||[]).some(function(l){ return l && entFromAspsp(l.aspsp)===tx.ent && l.syncFrom<=tx.date; });
   };
   /* `entry_reference` solo es única DENTRO de su banco. Sin entidad, un id de Sabadell podía
      hacer desaparecer un movimiento distinto de Caixa. La identidad local mínima es banco+id. */
