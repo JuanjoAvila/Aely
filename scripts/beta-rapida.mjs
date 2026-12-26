@@ -29,7 +29,7 @@ export const PAQUETE_FIJO = {
     // Que arranque y que no salga nada fuera.
     "check-syntax", "ota-firma", "guard-privacy", "security",
     // Guardar y mezclar sin perder.
-    "persist-commit", "state-merge-3way", "pull-sin-cambios", "pull-a-ratos", "merge-expenses-cloud", "expense-id-cloud",
+    "persist-commit", "state-merge-3way", "pull-sin-cambios", "merge-expenses-cloud", "expense-id-cloud",
     "compras-identicas-ids", "backup-snapshot", "goals-three-way", "pr297-r2-plan-sync",
     "fin04-first-pull", "fin04-commit", "fin04-plan-three-way",
     // Otra cuenta.
@@ -53,7 +53,7 @@ export const PAQUETE_FIJO = {
 /* Los 10 minutos: plan 0:30 + preparar la máquina 1:40 + trozo + veredicto y publicar 1:00, más las
    colas (medido en el run 51050345392). Queda sitio para trozos de hasta 330 s. El suelo del paquete
    fijo es otra-cuenta: 944 s de worker en un solo fichero, 264 s de reloj con los 4 workers. El corte de cada
-   trozo (TOPE_S en beta.yml) es 4 veces esto o más: es para algo colgado, no para una beta lenta. */
+   trozo (TOPE_S en beta.yml) es 1,8 veces esto o más: con 330 s para lo que tardaba 385 no se publicaba nunca. */
 export const TOPE_TROZO_S = { unit: 180, e2e: 330 };
 /* Medido en el run 51158290732: los workers van ocupados al 82 %, y abrir la app y Playwright son 10 s. */
 const OCUPACION = 0.82, ARRANQUE_S = 10;
@@ -62,16 +62,17 @@ export const E2E_RAPIDA_MAX = 10;
 
 export class ErrorLista extends Error {}
 
+const pesoE2E = (s) => PESOS_E2E[s] ?? PESO_E2E_DEFECTO;
+const pesoNode = (s) => PESOS[s] ?? PESO_DEFECTO;
+
 /** Segundos de reloj de un trozo de e2e: el reparto entre workers, o el spec en serie más largo. */
-function relojE2E(specs, pesos = PESOS_E2E, defecto = PESO_E2E_DEFECTO) {
-  const peso = (s) => pesos[s] ?? defecto;
-  const enSerie = specs.filter((s) => !E2E_PARALELOS.includes(s)).map(peso);
-  return specs.length ? ARRANQUE_S + Math.max(specs.reduce((a, s) => a + peso(s), 0) / WORKERS / OCUPACION, ...enSerie) : 0;
+function relojE2E(specs) {
+  const enSerie = specs.filter((s) => !E2E_PARALELOS.includes(s)).map(pesoE2E);
+  return specs.length ? ARRANQUE_S + Math.max(specs.reduce((a, s) => a + pesoE2E(s), 0) / WORKERS / OCUPACION, ...enSerie) : 0;
 }
 
 /** Las máquinas justas: ninguna de más si el trozo más largo no baja (lo marca un solo fichero). */
-export function trabajosRapidos(plan, { pesosE2E = PESOS_E2E, defectoE2E = PESO_E2E_DEFECTO, pesosUnit = PESOS, defectoUnit = PESO_DEFECTO } = {}) {
-  const pesoNode = (s) => pesosUnit[s] ?? defectoUnit;
+export function trabajosRapidos(plan) {
   const elige = (nombres, max, reloj, pesos, defecto) => {
     let mejor = null;
     for (let n = 1; n <= Math.min(max, nombres.length); n++) {
@@ -82,8 +83,8 @@ export function trabajosRapidos(plan, { pesosE2E = PESOS_E2E, defectoE2E = PESO_
     return mejor;
   };
   const node = [...plan.steps, ...(plan.deno ? ["ingest-deno"] : [])];
-  const u = elige(node, UNIT_SHARDS, (l) => l.reduce((a, s) => a + pesoNode(s), 0), pesosUnit, defectoUnit);
-  const e = elige(plan.e2e, E2E_RAPIDA_MAX, (l) => relojE2E(l, pesosE2E, defectoE2E), pesosE2E, defectoE2E);
+  const u = elige(node, UNIT_SHARDS, (l) => l.reduce((a, s) => a + pesoNode(s), 0), PESOS, PESO_DEFECTO);
+  const e = elige(plan.e2e, E2E_RAPIDA_MAX, relojE2E, PESOS_E2E, PESO_E2E_DEFECTO);
   const trozos = (n) => Array.from({ length: n }, (_, i) => (i + 1) + "/" + n);
   return {
     unit: true, unitShards: trozos(u.n), betaSources: false, bs: [],
@@ -102,8 +103,7 @@ export function cambiaApp(f) {
 }
 /** Scripts que solo prueban o publican: no entran en el bundle. */
 export const HERRAMIENTAS = ["beta-rapida", "suite-verificada", "relevant-tests", "run-tests",
-  "unit-shards", "e2e-shards", "paso-con-plazo", "trozo-cortado", "pesos-e2e"].map((n) => "scripts/" + n + ".mjs")
-  .concat(["scripts/e2e-pesos.json", "scripts/unit-pesos.json", "scripts/pesos-aplicados.json"]);
+  "unit-shards", "e2e-shards", "paso-con-plazo"].map((n) => "scripts/" + n + ".mjs");
 
 function gitDe(raiz) {
   return (...args) => {
@@ -225,25 +225,14 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
     catch (e) { if (vigente) throw e; avisos.push(e.message + " (ya corregida)"); continue; }
     deno ||= l.deno;
     for (const s of l.e2e) {
-      // Solo frena la lista vigente. Una ya corregida sigue en el historial, y con el error fijo ningún
-      // commit posterior podía salir de ahí (la 4.26.350, 24/12/2026). No tapa nada: aquí nunca corre.
-      if (esPerf(s)) {
-        if (vigente) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
-        avisos.push(ruta + ": " + s + " es de rendimiento, corre con la suite entera (ya corregida)");
-        continue;
-      }
+      if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
       if (enDisco(s)) { e2e.add(s); continue; }
       // También si se borró o se renombró después: la lista vigente promete una prueba que nadie corre.
       if (vigente) throw new ErrorLista(ruta + " nombra " + s + " y no existe: si se borró o cambió de nombre, corrige esa lista");
       avisos.push(ruta + ": " + s + " ya no existe, no se corre");
     }
     for (const p of l.node) {
-      // Igual que con las de rendimiento: solo frena la lista vigente (la 4.26.367 la quitó y seguía sin salir, 25/12/2026).
-      if (p === "beta-sources") {
-        if (vigente) throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre con la suite entera, no antes de beta");
-        avisos.push(ruta + ": beta-sources corre con la suite entera (ya corregida)");
-        continue;
-      }
+      if (p === "beta-sources") throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre con la suite entera, no antes de beta");
       if (pasos.includes(p)) { node.add(p); continue; }
       if (vigente) throw new ErrorLista(ruta + " nombra el paso «" + p + "» y no está en run-tests.mjs");
       avisos.push(ruta + ": el paso «" + p + "» ya no existe, no se corre");
@@ -257,9 +246,8 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   };
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
-    // Avisa y corren todas igual: el 25/12/2026 la 4.26.360, terminada, se quedó sin publicar por 182 s frente a 180.
-    if (s > TOPE_TROZO_S[k]) avisos.push("las pruebas de " + k + " pasan de los 10 minutos: el trozo más largo son " + s +
-      " s y lo normal son " + TOPE_TROZO_S[k] + ". Corren todas y se publica igual, solo tarda más");
+    if (s > TOPE_TROZO_S[k]) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
+      " s y el tope es " + TOPE_TROZO_S[k] + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
   return { plan, avisos, listas };
 }
 

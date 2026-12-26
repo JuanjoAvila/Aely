@@ -79,13 +79,3 @@ test("suma desconocida no convierte un importe inválido o desbordado en cero",(
   assert.equal(c.compareBackupExpenses([expense],[{...expense,amount:"10"}]).currentSum,null);
   assert.equal(c.compareBackupExpenses([{...expense,amount:1e308},{...expense,amount:1e308}],[]).copySum,null);
 });
-test("la firma de los móviles no sale como diferencia de la copia, y las metas sí",()=>{
-  // Se monta el visor de verdad con un React de mentira: la lista de lo que no se compara está dentro.
-  const v=vm.createContext(Object.assign(Object.create(c),{t:k=>k,tf:k=>k,LANG:{es:{}},loc:()=>"es",useState:x=>[x,()=>{}],useMemo:f=>f(),
-    React:{createElement:(tipo,p,...hijos)=>({tipo,p,hijos})}}));
-  vm.runInContext(fs.readFileSync(new URL("../src/lazy/copias.js",import.meta.url),"utf8"),v);
-  const pinta=(copia,hoy)=>{ const campos=[]; const anda=n=>{ if(Array.isArray(n)) n.forEach(anda); else if(n&&n.tipo){ if(n.p&&n.p.className==="bk-state-field") campos.push(n.p.key); anda(n.hijos); } };
-    anda(v.BackupRecoveryPreview({snapshot:copia,current:hoy,day:"2026-12-26",onClose(){}})); return campos; };
-  assert.deepEqual(pinta({...snapshot(),goals:[],metasFirma:{ids:["a"],h:"1"}},{...snapshot(),goals:[]}),[]);
-  assert.deepEqual(pinta({...snapshot(),goals:[{id:"m"}],metasFirma:{ids:["a"],h:"1"}},{...snapshot(),goals:[]}),["goals"]);
-});

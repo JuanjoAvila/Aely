@@ -642,13 +642,11 @@ function histApplyBatchAck(expAdds, cloudIds, opts){
   return { kept:kept, skipped:skipped, cloudIds:kept.map(function(e){ return e.id; }), offline:false };
 }
 /* Deshacer un batch: quita filas locales del batch y lista ids de nube para borrar POR ID.
-   Los recibos creados (`fixedIds`) se quitan como desde Plan (`sinCargoDelPlan`): deja constancia del borrado,
-   sin la que el otro móvil los devolvía, y `subir` son los cargos que pierden su marca.
    Nunca escribe state.deleted (agujero B). cloudDeleteById solo debe llevar ids con ACK
    (insertados de verdad); el llamador no mete los que chocaron en la terna (agujero A). */
 function histUndoBatch(state, lastHistImport){
   if(!state||!lastHistImport||!lastHistImport.batchId){
-    return { nextState:state, cloudDeleteById:[], subir:[], ok:false, reason:"empty" };
+    return { nextState:state, cloudDeleteById:[], ok:false, reason:"empty" };
   }
   const batchId=lastHistImport.batchId;
   const cloudIds=(lastHistImport.cloudIds||[]).slice();
@@ -660,18 +658,10 @@ function histUndoBatch(state, lastHistImport){
     if(localIds.has(e.id)) return false;
     return true;
   });
-  let next=Object.assign({},state,{expenses:nextEx});
-  const marcas=new Map();
-  (lastHistImport.fixedIds||[]).forEach(function(id){
-    const r=sinCargoDelPlan(next,"fixed",id);
-    r.subir.forEach(function(e){ marcas.set(e.id,e); });
-    next=deudasTrasReparto(next,r.state);
-  });
   // Idempotente: segunda pasada no toca deleted ni vuelve a listar.
   return {
-    nextState:next,
+    nextState:Object.assign({},state,{expenses:nextEx}),
     cloudDeleteById:cloudIds,
-    subir:Array.from(marcas.values()),
     ok:true,
     reason:null
   };
@@ -683,9 +673,7 @@ function histCanUndo(state){
   const last=state&&state.lastHistImport;
   if(!last||!last.batchId) return false;
   if(last.cloudPending && (last.cloudIds||[]).length) return true;
-  const bid=last.batchId, fijos=last.fixedIds||[];
-  // Una importación solo de recibos también se deshace; quitados a mano, ya no queda nada que deshacer.
-  if((state.fixed||[]).some(function(f){ return f&&fijos.indexOf(f.id)>=0; })) return true;
+  const bid=last.batchId;
   return (state.expenses||[]).some(function(e){ return e&&e.importBatchId===bid; });
 }
 
@@ -940,10 +928,8 @@ function BankHistoryImport({state, set, showToast, onClose, linkEnts, bankLinks,
           const next=Object.assign({},s);
           if(keepLocal.length) next.expenses=keepLocal.concat(s.expenses||[]);
           if(fixAdds.length) next.fixed=(s.fixed||[]).concat(fixAdds);
-          if(keepLocal.length||fixAdds.length){
-            next.lastHistImport={ batchId:batchId, localIds:keepLocal.map(function(e){ return e.id; }), cloudIds:offline?[]:ack.cloudIds, fixedIds:fixAdds.map(function(f){ return f.id; }), at:Date.now() };
-          }
           if(keepLocal.length){
+            next.lastHistImport={ batchId:batchId, localIds:keepLocal.map(function(e){ return e.id; }), cloudIds:offline?[]:ack.cloudIds, at:Date.now() };
             // Los «puede que ya lo tengas» reclaman su aviso igual que el sync diario (12/10/2026).
             const vinculos=gemelosDeImportacion(keepLocal, s.expenses);
             if(vinculos.length) next.gemelos=pushGemelos(s.gemelos, vinculos);
@@ -972,12 +958,11 @@ function BankHistoryImport({state, set, showToast, onClose, linkEnts, bankLinks,
     askConfirm({ title:t("bp_hist_undo_title"), sub:t("bp_hist_undo_sub"), ok:t("bp_hist_undo_ok"), danger:true })
       .then(function(yes){
         if(!yes) return;
-        const ids=(last.cloudIds||[]).slice(), sube=unaSubida(subirMarcasRecibo);
+        const ids=(last.cloudIds||[]).slice();
         // Confirmar puede tardar: un pull o una notificación ya habrán cambiado el estado.
         // Guardar el reintento ANTES de la red permite recuperarlo incluso si Android nos mata.
         set(function(s){
           const r=histUndoBatch(s,last);
-          sube(r.subir);
           return Object.assign({}, r.nextState, { lastHistImport:s.lastHistImport&&s.lastHistImport.batchId===last.batchId
             ? (ids.length?Object.assign({},last,{cloudPending:true}):null) : s.lastHistImport });
         });
