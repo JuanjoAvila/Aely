@@ -367,7 +367,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-poner-dia",onClick:function(){ onClose(); h.ponerDia(d); }},t("rpt_d_poner_dia"))),
     proponDia!=null&&React.createElement("div",{className:"rpt-kv","data-testid":"debt-dia-banco",style:{marginTop:10}},React.createElement("span",null,tf("rpt_d_banco_dia",{d:proponDia})),
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-dia-banco",onClick:function(){
-        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ if(x.id!==d.id) return x; const n=Object.assign({},x,{day:proponDia}); return debtInteres(x)>0?debtReancla(n,debtBalance(x)):n; })}); });
+        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ if(x.id!==d.id) return x; const n=Object.assign({},x,{day:proponDia}); return debtInteres(x)>0?debtReancla(n,debtBalance(x)):debtPlazo(x)?debtPlazoCambia(n,debtBalance(x),debtLeft(x)):n; })}); });
       }},tf("rpt_d_banco_ok",{d:proponDia}))),
     desc&&desc.amt>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-descuento"},tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")})),
     descuentoDescuadreGuardado(state,d)&&React.createElement("button",{type:"button",className:"chip","data-act":"debt-descuadre",style:{alignSelf:"flex-start",marginTop:6},
