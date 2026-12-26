@@ -1,6 +1,6 @@
 ## [4.26.377] — 2026-12-26 · Candidata de beta: «Conoce Fuvy» con la ardilla y gestos para cerrar
 
-- **«Conoce Fuvy»** es una guía más de `tutoriales.js`, con su hoja. Se van `src/lazy/tour.js`, `public/tour.js` y su sitio en el SHELL de `sw.js`: había dos recorridos distintos. Las claves `tour_*` se quedan porque las portadas ya publicadas aún las leen.
+- **«Conoce Fuvy»** es una guía más de `tutoriales.js`, con su hoja. El recorrido viejo sale de la app y del SHELL de `sw.js`: había dos distintos. `public/tour.js` se sigue publicando, fuera del SHELL: la 4.26.343 lo pide aparte y sin él su recorrido daba «Actualización incompleta». Las claves `tour_*` se quedan por lo mismo.
 - **Gestos**: la hoja de cada tutorial se quita tirando hacia abajo y la página Tutoriales deslizando a la derecha, con los gestos que la app ya tenía.
 - **«Pregúntale»**: la respuesta del chat vuelve a verse entera; al bajar las hojas cortas se bajaba también la suya.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).

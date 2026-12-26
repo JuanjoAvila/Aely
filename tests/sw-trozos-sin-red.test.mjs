@@ -55,6 +55,12 @@ const conAnterior = async (b, nombre) => {
   for (const u of ["./", "./index.html"]) await c.put(u, new Response("index anterior entero"));
 };
 
+// La 4.26.343 pide tour.js aparte: con ella abierta y sin el fichero, su recorrido no sale. Se va cuando producción pase de ahí.
+test("tour.js se publica para la 4.26.343, y esta app ni lo pide ni lo guarda", () => {
+  assert.match(lee("public/tour.js"), /function TourGuiado\(\{onDone, goTab, tabIds, corto\}\)/);
+  assert.ok(!lee("public/index.html").includes('"tour.js"'));
+  assert.ok(!lee("public/sw.js").includes("./tour.js"));
+});
 test("el index pide trozos y todos están en el SHELL", () => {
   assert.ok(TROZOS.includes("copias.js") && TROZOS.includes("paneles.js"), TROZOS.join());
   for (const f of TROZOS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
