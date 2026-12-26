@@ -2758,6 +2758,12 @@ Object.assign(LANG.ca,{
 // --- Open Banking (Capa 2: el saldo real del banco) ---
 Object.assign(LANG.es,{
   bank_section:"Bancos",
+  bkp_t:"Conectar {b}", bkp_sub:"Si entras por la app de {b}, la vuelta a la web sale bloqueada. Hay que entrar por la web, de una de estas dos formas.",
+  bkp_movil:"En este móvil", bkp_menu:"Sitio para ordenador", bkp_1:"En la página que se abre, toca los tres puntos y marca «Sitio para ordenador».",
+  bkp_2:"Entra ahí mismo, en la web, con tu usuario y tu clave de {b}.", bkp_3:"Cuando te pida firmar, abre tú la app de {b}, firma y vuelve tú a la pestaña, sin usar el enlace de la app.",
+  bkp_pc:"Desde un ordenador", bkp_pc_p:"Abre Fuvy allí, entra con tu cuenta y conecta el banco. No hay que cambiar nada.",
+  bkp_iphone:"En este iPhone", bkp_iphone_p:"Puedes probar a pedir el sitio para ordenador en el menú del navegador. Con {b} aún no lo hemos comprobado.",
+  bkp_ok:"Abrir el banco", bkp_no:"Ahora no",
   bank_connect:"Conectar mi banco", bank_connecting:"Abriendo tu banco…",
   bank_connected:"Banco conectado ✓", bank_error:"No se pudo conectar el banco",
   bank_error_invalid:"Ese permiso ya se usó o caducó · vuelve a pulsar Reconectar y termina solo esa autorización",
@@ -2789,6 +2795,12 @@ Object.assign(LANG.es,{
 });
 Object.assign(LANG.en,{
   bank_section:"Banks",
+  bkp_t:"Connect {b}", bkp_sub:"If you sign in through the {b} app, coming back to the web is blocked. You need to sign in on the web, in one of these two ways.",
+  bkp_movil:"On this phone", bkp_menu:"Desktop site", bkp_1:"On the page that opens, tap the three dots and tick “Desktop site”.",
+  bkp_2:"Sign in right there, on the web, with your {b} username and password.", bkp_3:"When it asks you to sign, open the {b} app yourself, sign and switch back to the tab yourself, without using the app’s link.",
+  bkp_pc:"From a computer", bkp_pc_p:"Open Fuvy there, sign in to your account and connect the bank. Nothing to change.",
+  bkp_iphone:"On this iPhone", bkp_iphone_p:"You can try asking for the desktop website in the browser’s menu. We haven’t checked it with {b} yet.",
+  bkp_ok:"Open the bank", bkp_no:"Not now",
   bank_connect:"Connect my bank", bank_connecting:"Opening your bank…",
   bank_connected:"Bank connected ✓", bank_error:"Couldn't connect the bank",
   bank_error_invalid:"That permission was already used or expired · tap Reconnect again and finish only that one authorization",
@@ -2813,6 +2825,12 @@ Object.assign(LANG.en,{
 });
 Object.assign(LANG.ca,{
   bank_section:"Bancs",
+  bkp_t:"Connecta {b}", bkp_sub:"Si entres per l’app de {b}, la tornada al web surt bloquejada. Cal entrar pel web, d’una d’aquestes dues maneres.",
+  bkp_movil:"En aquest mòbil", bkp_menu:"Lloc per a ordinador", bkp_1:"A la pàgina que s’obre, toca els tres punts i marca «Lloc per a ordinador».",
+  bkp_2:"Entra allà mateix, al web, amb el teu usuari i la teva clau de {b}.", bkp_3:"Quan et demani signar, obre tu l’app de {b}, signa i torna tu a la pestanya, sense fer servir l’enllaç de l’app.",
+  bkp_pc:"Des d’un ordinador", bkp_pc_p:"Obre-hi Fuvy, entra amb el teu compte i connecta el banc. No cal canviar res.",
+  bkp_iphone:"En aquest iPhone", bkp_iphone_p:"Pots provar de demanar el lloc per a ordinador al menú del navegador. Amb {b} encara no ho hem comprovat.",
+  bkp_ok:"Obre el banc", bkp_no:"Ara no",
   bank_connect:"Connecta el meu banc", bank_connecting:"Obrint el teu banc…",
   bank_connected:"Banc connectat ✓", bank_error:"No s'ha pogut connectar el banc",
   bank_error_invalid:"Aquest permís ja s'ha usat o ha caducat · torna a prémer Reconnecta i acaba només aquesta autorització",

@@ -777,6 +777,9 @@ export const E2E_MAP = [
   // Añadir y editar un recibo por pasos (25/12); su puerta sigue en 14 y la carga común, en 15.
   { file: "src/lazy/recibo-pasos.js", specs: ["e2e/recibo-pasos-perezoso.spec.mjs", "e2e/compartir-perezoso.spec.mjs", "e2e/plan-recibos-t4.spec.mjs", "e2e/plan-recibos-t5.spec.mjs", "e2e/plan-recibos-t6.spec.mjs", "e2e/recibo-anual-mes.spec.mjs", "e2e/recibo-dividido.spec.mjs", "e2e/recibo-vuelve-su-dia.spec.mjs", "e2e/recibos-renombrar.spec.mjs", "e2e/recibos-prueba-desliz.spec.mjs", "e2e/recibos-meses-a-mano.spec.mjs", "e2e/recibos-tres-y-duplicado.spec.mjs", "e2e/plan-hojas-anadir.spec.mjs", "e2e/recibos-apertura-ligera.spec.mjs"] },
   ...["14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/recibo-pasos-perezoso.spec.mjs"] })),
+  // Los pasos para conectar CaixaBank desde un móvil (26/12); la puerta en 08, los toques en 10 y 11, y la hoja que los pinta en 05.
+  { file: "src/lazy/banco-pasos.js", specs: ["e2e/banco-pasos.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] },
+  ...["05-dialogs-inv", "08-motor-bank", "10-app-components", "11-app-main", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/banco-pasos.spec.mjs"] })),
   // El informe del mes (23/12): la imagen, su vista previa y guardarla; `shareMonthReport`, la entrada, sigue en 02.
   { file: "src/lazy/informe.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/informe-mes.spec.mjs", "e2e/informe-vista-previa.spec.mjs", "e2e/patrimonio-otros-sitios.spec.mjs"] },
   // Lo que se abre de un toque y puede tardar (23/12): la espera y con qué se abre.

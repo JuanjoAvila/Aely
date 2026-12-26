@@ -181,6 +181,8 @@ function AskHost(){
         // `points`: aviso destacado en filas cortas (consentimiento de notificaciones, col.1 #8).
         cur.points && React.createElement("ul",{className:"ask-points"}, cur.points.map(function(p,i){
           return React.createElement("li",{key:i},React.createElement("b",null,p[0]),React.createElement("span",null,p[1])); })),
+        // `nodo`: un cuerpo ya montado, de una pieza de src/lazy (los pasos de CaixaBank, 26/12/2026).
+        cur.nodo||null,
         // `img`: vista previa de lo que se va a guardar (informe del mes, 19/11/2026).
         cur.img && React.createElement("img",{className:"ask-img",src:cur.img,alt:cur.title||"",draggable:false}),
         // `live(valor)`: una línea que depende de lo tecleado (p. ej. cuotas que quita amortizar).

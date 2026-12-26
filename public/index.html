@@ -304,7 +304,7 @@
   .ask-opt-s{font-size:12px;color:var(--muted);line-height:1.45;}
   /* Pegados abajo cuando la hoja se desplaza por dentro. El fondo y la sombra sólida tapan el texto que
      pasa por debajo sin mover nada: un relleno cambiaba el hueco de siempre en los diálogos sin campo. */
-  .ask-btns{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--surface);box-shadow:0 -14px 0 var(--surface);}
+  .ask-btns{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--surface);box-shadow:0 -14px 0 var(--surface),0 60px 0 var(--surface);}
   .ask-btns .btn{flex:1;margin:0;}
   /* Vista previa del informe del mes (19/11/2026): la imagen entera, sin recortar, y los botones
      siempre a la vista aunque la letra sea Enorme (se reparten en dos filas si no caben). */
@@ -23347,6 +23347,8 @@ function AskHost(){
         // `points`: aviso destacado en filas cortas (consentimiento de notificaciones, col.1 #8).
         cur.points && React.createElement("ul",{className:"ask-points"}, cur.points.map(function(p,i){
           return React.createElement("li",{key:i},React.createElement("b",null,p[0]),React.createElement("span",null,p[1])); })),
+        // `nodo`: un cuerpo ya montado, de una pieza de src/lazy (los pasos de CaixaBank, 26/12/2026).
+        cur.nodo||null,
         // `img`: vista previa de lo que se va a guardar (informe del mes, 19/11/2026).
         cur.img && React.createElement("img",{className:"ask-img",src:cur.img,alt:cur.title||"",draggable:false}),
         // `live(valor)`: una línea que depende de lo tecleado (p. ej. cuotas que quita amortizar).
@@ -35373,6 +35375,20 @@ function trQueFalta(m){
   return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
 }
 // Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
+/* CAIXABANK E IMAGIN DESDE UN MÓVIL (26/12/2026): su página mira el navegador y, si es de móvil, abre la app del banco; se
+   entra, y es la VUELTA de la app a la web la que sale bloqueada (visto en un Android). Con «Sitio para ordenador», o desde un
+   ordenador, sigue en la web. Por eso antes de abrirlo sale una hoja con los pasos (src/lazy/banco-pasos.js). Con «Sitio para
+   ordenador» ya puesto, el navegador dice que es un ordenador: no sale. */
+function bancoPideOrdenador(aspsp, ua){
+  const e=entFromAspsp(aspsp);
+  return (e==="caixabank"||e==="imagin")&&/Android|iPhone|iPad|iPod/i.test(ua==null?navigator.userAgent:ua);
+}
+// `sigue` abre el banco y corre en el mismo toque: el de «Conectar» o, si salen los pasos, el de su botón.
+function bancoConPasos(aspsp, sigue){
+  if(!bancoPideOrdenador(aspsp)) return sigue();
+  const abre=function(yo){ yo.fin(); askConfirm(bancoPasosHoja(entOf(entFromAspsp(aspsp)).label,/iPhone|iPad|iPod/i.test(navigator.userAgent))).then(function(si){ if(si&&yo.suya()) sigue(); }); };
+  trozoToque("banco-pasos.js","bancoPasosHoja",abre,function(yo,e){ yo.fin(); trozoFalta(e,function(){ bancoConPasos(aspsp,sigue); }); });
+}
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
@@ -41163,8 +41179,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // Candado compartido con el banner de Cartera: dos toques no gastan el permiso dos veces
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
-    if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(bancoAbriendoTxt(name));
+    if(!cloud.enabled()||!uid){ setFicha(""); pideEntrar(); return; }
+    bancoConPasos(name,function(){ conecta(name,country); });
+  };
+  const conecta=function(name,country){
+    setFicha(""); setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -41303,7 +41322,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(st.soon) return React.createElement("span",{className:"warn"}, bkCaduca(st.dias));
     return React.createElement("span",{className:"nw"}, st.at?bkHace(st.at):t("bank_neversync"));
   };
-  const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); setFicha(""); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
+  const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
   /* Las conexiones a las que él ya quitó todas sus cuentas en Cartera no son bancos activos
      (`bankLinkSinCuentas`, 1/12/2026): salen abajo, aparte, con su botón para quitar la conexión. */
   const activos=(links||[]).filter(function(l){ return !bankLinkSinCuentas(state,l); });
@@ -42017,7 +42036,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="50b70b194f1af662d12864af8b655fc8c76a7bc79652c8f496f64e563a3abcb5";
+var _rnSha="062f24cfd935240d27362a1a3437618685ef864a244c0f093404d0d85f1e3863";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -51264,6 +51283,9 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
+    bancoConPasos(aspsp,function(){ reconecta(aspsp); });
+  };
+  const reconecta=function(aspsp){
     showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
