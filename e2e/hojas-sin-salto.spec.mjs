@@ -179,6 +179,24 @@ test("Conectar un bróker: «Cómo conseguirlos»", async ({ page }) => {
   suave(await sigue(page, hoja, () => hoja.locator('[data-act="bx-steps"]').click()), "abrir los pasos");
 });
 
+test("Suscripciones: «Más» y dónde va incluida", async ({ page }) => {
+  await abre(page, "gastos");
+  await gastosSeccion(page, "subs");
+  await page.locator(".cs-nueva:visible").click();
+  const nueva = page.locator('[data-sheet="sub-nueva"]');
+  await lista(page, nueva);
+  await nueva.locator(".cs-pill").first().click();
+  await page.waitForTimeout(500);
+  expect.soft((await sigue(page, nueva.locator(".cs-me").last(), () => nueva.locator(".cs-pill.otra").click())).vuelve, "«Más»: no vuelve atrás").toBeLessThanOrEqual(2);
+  await page.goBack();
+  await expect(nueva).toHaveCount(0);
+  await page.locator(".cs-fila:visible", { hasText: "Dazn" }).first().click();
+  const ficha = page.locator('[data-sheet="sub-ficha"]');
+  await lista(page, ficha);
+  quieto(await sigue(page, ficha.locator(".cs-hist"), () => ficha.locator(".cs-mas").click()), "los últimos cobros, al abrir dónde va");
+  await expect(ficha.locator("[data-sitios]").first()).toBeVisible();
+});
+
 test("el chat: lo ya dicho se desliza al llegar la respuesta", async ({ page }) => {
   await abre(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-help", { detail: {} })));
