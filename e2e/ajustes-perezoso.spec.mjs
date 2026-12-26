@@ -52,8 +52,7 @@ test("sin red tras la primera visita: Ajustes abre igual", async ({ page, contex
   expect(errores).toEqual([]);
 });
 
-test("lo que se le pide antes de que llegue el trozo no se pierde", async ({ page }) => {
-  // La etiqueta del trozo se retiene en la mano: así el aviso llega seguro antes que él, sin depender de la velocidad.
+async function retiene(page) {
   await page.addInitScript(() => {
     const pon = Node.prototype.appendChild; let retenida = null;
     Node.prototype.appendChild = function (n) {
@@ -63,6 +62,11 @@ test("lo que se le pide antes de que llegue el trozo no se pierde", async ({ pag
     window.__retenida = () => !!retenida;
     window.__suelta = () => { window.__suelto = true; pon.call(retenida[0], retenida[1]); };
   });
+}
+
+test("lo que se le pide antes de que llegue el trozo no se pierde", async ({ page }) => {
+  // La etiqueta del trozo se retiene en la mano: así el aviso llega seguro antes que él, sin depender de la velocidad.
+  await retiene(page);
   const errores = await entra(page);
   await abre(page);
   await page.waitForFunction(() => window.__retenida());
@@ -71,6 +75,23 @@ test("lo que se le pide antes de que llegue el trozo no se pierde", async ({ pag
   await page.evaluate(() => window.__suelta());
   await expect(cajon(page).locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.locator(".hist-import")).toBeVisible({ timeout: 10_000 });
+  expect(errores).toEqual([]);
+});
+
+test("lo que se le pidió caduca si se cierra Ajustes antes de que llegue el trozo", async ({ page }) => {
+  await retiene(page);
+  const errores = await entra(page);
+  await abre(page);
+  await page.waitForFunction(() => window.__retenida());
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-history")));
+  await page.locator(".settings-push .back").first().click();
+  await expect(cajon(page)).toHaveCount(0);
+  await page.evaluate(() => window.__suelta());
+  await page.waitForFunction(() => typeof window.SettingsHoja === "function");
+  await abre(page);
+  await expect(cajon(page).locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1000);
+  await expect(page.locator(".hist-import")).toHaveCount(0);
   expect(errores).toEqual([]);
 });
 
