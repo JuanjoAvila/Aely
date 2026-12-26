@@ -174,10 +174,7 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     for(const apr of [3,"7,5",12,0,null,900]) for(const amort of [undefined,240]) for(let n=0;n<=30;n++){
       const d=prestamo({value:5300,monthly:260,apr,amort,asOf:NOV-n,restarPres:true}); if(amort===undefined) delete d.amort;
       const sv=mod.reservadoDeudas({debts:[d],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),viva=c.debtActive(d);
-      // Con interés, la última cuota (lo que se debía más su mes) sigue en su mes aunque el saldo ya sea 0.
-      const tin=amort===undefined&&apr&&apr!==900?Number(String(apr).replace(",",".")):0;
-      const q=tin&&n?Math.min(26000,cts(frances(5300,260,tin,n-1)*(1+tin/1200))):viva?26000:0;
-      assert.equal(cts(sv),q,JSON.stringify([apr,amort,n])); viva?vivas++:muertas++;
+      assert.equal(sv,viva?260:0,JSON.stringify([apr,amort,n])); viva?vivas++:muertas++;
     }
     assert.ok(vivas&&muertas);
     for(const [nombre,x] of cerradas) assert.equal(mod.reservadoDeudas({debts:[prestamo({...x,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),0,nombre);

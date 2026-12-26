@@ -609,35 +609,24 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     if (d.months != null) { const a = anchorOf(d); return ymNow >= a && (ymNow - a) < d.months && bal > 0.005; }
     return bal > 0.005;
   };
-  // Espejo de `debtFin` (07): mes de la última cuota y, sin plazo con interés, su importe. null = no se sabe.
+  // Espejo de `debtFin` (07): mes de la última cuota. null = no se sabe (sin plazo, nunca).
   // deno-lint-ignore no-explicit-any
-  const finDe = (d: any): { ym: number; cuota?: number } | null => {
-    const q = Number(d.monthly) || 0, v = Number(d.value) || 0;
-    if (!(q > 0)) return null;
-    if (d.months != null) return d.months >= 1 ? { ym: anchorOf(d) + d.months - 1 } : null;
-    const r = tipoMes(d);
-    if (!(r > 0)) return null;
-    let b = v, n = 0, i = 0;
-    while (b > 0.005) { const it = b * r; if (it >= q || n >= 12000) return null; i += it; b = b + it - q; n++; }
-    const u = Math.round((v + i - (n - 1) * q) * 100) / 100;
-    return n && u > q * 0.02 ? { ym: anchorOf(d) + n, cuota: u } : null;
-  };
+  const finDe = (d: any): number | null =>
+    Number(d.monthly) > 0 && d.months != null && d.months >= 1 ? anchorOf(d) + d.months - 1 : null;
   // Espejo de `debtCuentaEnMes`: nunca pasada la última, y el mes de la última cuenta aunque el saldo ya sea 0.
   // deno-lint-ignore no-explicit-any
   const activaEn = (d: any, y: number, m: number) => {
     const a = anchorOf(d), ym = y * 12 + (m - 1), f = finDe(d);
-    if (f && f.ym === ym && !d.settledAt && !d.archivedAt) return true;
-    if (!d.monthly || d.months == null || a <= ymNow) return activa(d) && !(f && ym > ymNow && ym > f.ym);
+    if (f === ym && !d.settledAt && !d.archivedAt) return true;
+    if (!d.monthly || d.months == null || a <= ymNow) return activa(d) && !(f != null && ym > ymNow && ym > f);
     return ym >= a && ym < a + d.months && Number(d.value) > 0.005;
   };
   // deno-lint-ignore no-explicit-any
   const cuotaEn = (d: any, y: number, m: number) => {
     const q = Number(d.monthly) || 0;
-    if (!(q > 0)) return q;
-    if (d.months == null) { const f = finDe(d); return f && f.ym === y * 12 + (m - 1) ? f.cuota! : q; }
-    if (y * 12 + (m - 1) !== anchorOf(d) + d.months - 1) return q;
-    const adj = cts(amort(d)) === cts(q) ? ultimaAjuste(d) : null;
-    return adj != null ? (cts(q) + adj) / 100 : q;
+    if (!(q > 0) || d.months == null || cts(amort(d)) !== cts(q)) return q;
+    const adj = ultimaAjuste(d);
+    return adj != null && (y * 12 + (m - 1)) === anchorOf(d) + d.months - 1 ? (cts(q) + adj) / 100 : q;
   };
   // Lo que se descuenta de recibos compartidos ese mes (`deudaDescuentoMes`), solo deudas sin interés.
   // deno-lint-ignore no-explicit-any

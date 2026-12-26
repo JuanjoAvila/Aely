@@ -18138,7 +18138,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       (pr6RevisarVencido({id:row.rid,day:status.day,overdue:status.overdue},today,pospuesto)?overdue:rows).push(row);
     });
     (state.debts||[]).forEach(function(d){
-      if(!debtActive(d) || !(d.monthly>0)) return;
+      if(!debtCuentaEnMes(d,tt.curYear,cm) || !(d.monthly>0)) return;
       const cp=debtCuotaPartes(state,d,tt.curYear,cm,today);
       if(cp.paid) return;
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).
@@ -20046,14 +20046,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set]);
   const editCatBudget=useCallback(function(id){
     const cur=Number((state.categoryBudgets||{})[id])||0;
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const chips=[{v:100,label:"100 €"},{v:200,label:"200 €"},{v:300,label:"300 €"}];
     if(cur>0) chips.push({v:0,label:t("g_cat_budget_clear")});
-    askText({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
+    askImporte({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
       ph:cur>0?String(cur).replace(".",numDecSep()):"200", ok:t("save"), chips:chips })
-      .then(function(raw){
-        if(raw==null) return;
-        const amt=parseAmt(raw);
+      .then(function(amt){
+        if(amt==null) return;
         set(function(s){
           const next=Object.assign({}, s.categoryBudgets||{});
           if(!(amt>0)) delete next[id];
@@ -22472,6 +22470,14 @@ function askDialog(o){
   });
 }
 function askText(o){ return askDialog(Object.assign({input:true},o)); }
+// Un importe en euros: null = canceló, NaN = vacío. Lo que no se lee bien no se adivina: se dice y se vuelve a pedir.
+function askImporte(o){
+  return askText(o).then(function(raw){
+    if(raw==null) return null;
+    if(importeMalEscrito(raw)) return askImporte(Object.assign({},o,{value:raw,sub:"⚠ "+t("g_invalid")}));
+    const n=importeLeido(raw); return n==null?NaN:n;
+  });
+}
 function askConfirm(o){ return askDialog(Object.assign({input:false},o)); }
 /* ACCESO A NOTIFICACIONES CON AVISO DESTACADO (col.1 #8, política de Play de datos sensibles).
    Antes de mandar a Ajustes de Android se dice qué lee, para qué y qué sale del móvil, y se pide un
@@ -23753,7 +23759,7 @@ function BrokerImport({state, set, fetchPrices}){
   // Coste efectivo de una posición: el del CSV si viniera, y para los metales el que teclees tú
   // (así el «sube/baja» sale — sin coste no hay % contra el que comparar, feedback 2026-07-17).
   const costOf=function(po){
-    if(po.metal){ const raw=mcost[po.ticker]; if(raw!=null && String(raw).trim()!==""){ const n=revoAmt(String(raw)); if(n!=null && n>0) return n; } }
+    if(po.metal){ const raw=mcost[po.ticker]; const n=importeLeido(raw); if(n>0) return n; }
     return po.cost;
   };
   // Cada fichero es O acciones O materias primas (formatos que no se parecen en nada, ver
@@ -23876,7 +23882,8 @@ function BrokerImport({state, set, fetchPrices}){
           // (feedback 2026-07-17). Solo se pide si vas a tocar la posición (mapeada o nueva).
           po.metal && map[po.ticker] && React.createElement("input",{className:"af-in num",inputMode:"decimal",
             placeholder:t("bi_metal_cost_ph"), value:mcost[po.ticker]||"",
-            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }})
+            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }}),
+          po.metal && map[po.ticker] && importeMalEscrito(mcost[po.ticker]) && React.createElement("div",{className:"hint",role:"alert"},t("g_invalid"))
         );
       }),
       // Si el coste ha salido solo (extracto en € cruzado) hay que DECIRLO: si no, el usuario ve
@@ -25300,6 +25307,18 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
+/* Un importe que se guarda según se teclea. El texto es de quien escribe: con el número guardado dentro del campo se
+   perdía la coma a media cifra («12,50» acababa en 1250). Si no se lee bien, se queda lo que había y se dice. */
+function CampoEuros({value,onValue,placeholder}){
+  const [txt,setTxt]=useState(null), antes=useRef(null), mal=importeMalEscrito(txt);
+  return React.createElement("div",{style:{textAlign:"right"}},
+    React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:placeholder,"aria-invalid":mal,
+      value:txt!=null?txt:value==null?"":ahorroEditable(+value),
+      onFocus:function(){ antes.current=value==null?null:value; },
+      onChange:function(e){ const v=e.target.value; setTxt(v); onValue(importeMalEscrito(v)?antes.current:importeLeido(v)); },
+      onBlur:function(){ if(!mal) setTxt(null); }}),
+    mal&&React.createElement("div",{className:"hint",role:"alert"},t("g_invalid")));
+}
 /* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
    cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
    total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
@@ -25346,7 +25365,7 @@ function InvestmentRewards({state,set,ent}){
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:trAcc.monthlyInvest!=null?trAcc.monthlyInvest:"",onChange:function(e){ setTr({monthlyInvest:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:trAcc.monthlyInvest,onValue:function(v){ setTr({monthlyInvest:v}); }})),
     (trAcc.monthlyInvest>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_plan_hint",{x:eur0(trAcc.monthlyInvest),inv:invName})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_interest")),
@@ -25354,13 +25373,13 @@ function InvestmentRewards({state,set,ent}){
     (trAcc.interestApr>0) && React.createElement("div",{className:"hint",style:{marginTop:6}}, tf("ru_interest_hint",{p:trAcc.interestApr})),
     React.createElement("div",{className:"ru-edit",style:{marginTop:12}},
       React.createElement("span",{className:"muted"},t("ru_month_ru")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(ruAuto),value:trAcc.roundupManual!=null?trAcc.roundupManual:"",onChange:function(e){ setTr({roundupManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(ruAuto),value:trAcc.roundupManual,onValue:function(v){ setTr({roundupManual:v}); }})),
     trAcc.saveback && React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_month_sb")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:eur0(sbAuto),value:trAcc.savebackManual!=null?trAcc.savebackManual:"",onChange:function(e){ setTr({savebackManual:numOrNull(e.target.value)}); }})),
+      React.createElement(CampoEuros,{placeholder:eur0(sbAuto),value:trAcc.savebackManual,onValue:function(v){ setTr({savebackManual:v}); }})),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_total")),
-      React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
+      React.createElement(CampoEuros,{placeholder:"0",value:tot||null,onValue:function(v){ setTot(v||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
     React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
@@ -25409,24 +25428,26 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const d=brokerDrag.drag;
     return "v4-mov"+(d&&d.from===id?" dragging":"")+(d&&d.to===id&&d.from!==id?" drag-over":"");
   };
-  const start=()=>{ const d={}; state.investments.forEach(i=>d[i.id]={value:i.value,cost:i.cost}); setDraft(d); setEditing(true); };
+  // `v0`/`c0`: lo que se pintó al abrir. Lo que no se toca no se relee, y se queda con todos sus decimales.
+  const start=()=>{ const d={},tx=function(n){ return n==null?"":ahorroEditable(+n); };
+    state.investments.forEach(i=>d[i.id]={value:tx(i.value),v0:tx(i.value),cost:tx(i.cost),c0:tx(i.cost)}); setDraft(d); setEditing(true); };
   const cancel=()=>{ setEditing(false); setShowCost(false); };
   const save=()=>{
+    const escrito=(raw,de)=>raw==null||raw===de||!String(raw).trim()?null:raw;
+    if(state.investments.some(function(i){ const dd=draft[i.id]||{}; return importeMalEscrito(escrito(dd.value,dd.v0))||showCost&&importeMalEscrito(escrito(dd.cost,dd.c0)); })){
+      if(showToast) showToast("⚠ "+t("g_invalid")); return false; }
     const editedAt=new Date().toISOString();
     set(s=>Object.assign({},s,{investments:s.investments.map(i=>{
       const dd=draft[i.id]||{};
-      const value=(dd.value!=null&&dd.value!=="")?(parseFloat(String(dd.value).replace(',','.'))||0):i.value;
-      const cost=(showCost&&dd.cost!=null&&dd.cost!=="")?(parseFloat(String(dd.cost).replace(',','.'))||i.cost):i.cost;
+      const nv=importeLeido(escrito(dd.value,dd.v0)), nc=showCost?importeLeido(escrito(dd.cost,dd.c0)):null;
+      const value=nv==null?i.value:nv, cost=nc==null?i.cost:nc;
       const patch={value:value,cost:cost};
       if(value!==i.value || cost!==i.cost) patch.manualUpdatedAt=editedAt;
       // Al editar el coste, anclamos el € contable al tipo de hoy (no se recalcula al cambiar FX).
-      if(showCost&&dd.cost!=null&&dd.cost!==""){
-        const newCost=parseFloat(String(dd.cost).replace(',','.'));
-        if(isFinite(newCost)&&newCost!==i.cost) patch.costEur=toEurAmt(newCost, i.cur||"EUR", s);
-      }
+      if(cost!==i.cost) patch.costEur=toEurAmt(cost, i.cur||"EUR", s);
       return Object.assign({},i,patch);
     })}));
-    setEditing(false); setShowCost(false);
+    setEditing(false); setShowCost(false); return true;
   };
   const setF=(id,field,v)=> setDraft(d=>Object.assign({},d,{[id]:Object.assign({},d[id],{[field]:v})}));
   // Borrar una posición del todo (duplicados de un import, valores liquidados…). Antes NO se
@@ -25592,11 +25613,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     return function(){ cancelAnimationFrame(id); };
   },[!!manualAdd]);
   const setManualField=function(k,v){ setManualAdd(function(x){ return Object.assign({},x,{[k]:v}); }); };
-  const manualValue=manualAdd&&parseFloat(String(manualAdd.value).replace(',','.'));
-  const manualCostRaw=manualAdd?String(manualAdd.cost).trim():"";
-  const manualCost=manualCostRaw===""?null:parseFloat(manualCostRaw.replace(',','.'));
-  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&isFinite(manualValue)&&manualValue>=0
-    && (manualCost===null||(isFinite(manualCost)&&manualCost>=0)));
+  const manualValue=manualAdd&&importeLeido(manualAdd.value), manualCost=manualAdd&&importeLeido(manualAdd.cost);
+  const manualMal=!!manualAdd&&(importeMalEscrito(manualAdd.value)||importeMalEscrito(manualAdd.cost));
+  const manualReady=!!(manualAdd&&manualAdd.name.trim()&&manualValue!=null&&!manualMal);
   const saveManualAdd=function(){
     if(!manualReady) return;
     const now=new Date().toISOString();
@@ -25626,7 +25645,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     setBrokerOpen(function(o){ return Object.assign({},o,{[gid]:true}); });
   };
   const cancelBrokerEdit=function(){ cancel(); setEditBroker(null); };
-  const saveBrokerEdit=function(){ save(); setEditBroker(null); };
+  const saveBrokerEdit=function(){ if(save()) setEditBroker(null); };
 
   if(fullMode){
     const lastTime=lastPriceMs?new Date(lastPriceMs).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}):t("iv_never");
@@ -25688,6 +25707,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-value",value:manualAdd.value,onChange:function(e){ setManualField("value",e.target.value); }})),
           React.createElement("label",{className:"v4-field-label"},t("iv_cost_field"),
             React.createElement("input",{className:"af-in",inputMode:"decimal","data-field":"inv-cost",value:manualAdd.cost,onChange:function(e){ setManualField("cost",e.target.value); }}))),
+        manualMal&&React.createElement("div",{className:"hint",role:"alert",style:{marginTop:8}},t("g_invalid")),
         React.createElement("div",{className:"curtoggle",style:{marginTop:12},"aria-label":t("iv_currency")},
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="EUR"?" on":""),"aria-pressed":manualAdd.cur==="EUR",onClick:function(){ setManualField("cur","EUR"); }},"€"),
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="USD"?" on":""),"aria-pressed":manualAdd.cur==="USD",onClick:function(){ setManualField("cur","USD"); }},"$")),
@@ -25779,14 +25799,11 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
      escribe lo que vale hoy. Vender una parte, borrar o tocar lo invertido siguen en «Ver todo»,
      en la ficha de cada bróker. */
   const pedirValor=function(it){
-    askText({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
+    askImporte({ title:it.name, ph:CUR_SYM[it.cur||"EUR"]||it.cur, ok:t("inv_save"),
       value:it.value==null?"":Number(it.value).toLocaleString(loc(),{useGrouping:false,maximumFractionDigits:2}) })
-      .then(function(raw){
-        if(raw==null) return;   // null = canceló
-        // «1.350,50» es mil trescientos: con coma decimal, los puntos son de miles.
-        const txt=String(raw).replace(/\s/g,""), v=parseFloat(txt.indexOf(",")>=0?txt.replace(/\./g,"").replace(",","."):txt);
-        if(!isFinite(v)||v<0){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
-        const value=+v.toFixed(2);
+      .then(function(value){
+        if(value==null) return;   // null = canceló
+        if(!(value>=0)){ if(showToast) showToast("⚠ "+t("g_invalid")); return; }
         set(function(s){
           const cur=(s.investments||[]).find(function(i){ return i.id===it.id; });
           if(!cur||cur.value===value) return s;
@@ -26572,7 +26589,6 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       );
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
@@ -26581,11 +26597,10 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         .then(function(entRaw){
           if(entRaw==null) return;
           const ent=banks.some(function(b){ return b.ent===entRaw; }) ? entRaw : banks[0].ent;
-          askText({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
+          askImporte({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
             chips:[{v:50,label:"50 €"},{v:100,label:"100 €"},{v:200,label:"200 €"}] })
-            .then(function(raw){
-              if(raw==null) return;
-              const amt=parseAmt(raw);
+            .then(function(amt){
+              if(amt==null) return;
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
               set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
@@ -26593,23 +26608,20 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         });
     };
     const doEntradaEfectivo=function(id){
-      askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
+      askImporte({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=parseAmt(raw);
+        .then(function(amt){
+          if(amt==null) return;
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
           set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
     const doAddEfectivo=function(){
-      askText({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=raw===""?0:parseAmt(raw);
-          if(raw!=="" && !(amt>=0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return ensureEfectivoAccount(s, amt); });
+      askImporte({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
+        .then(function(amt){
+          if(amt==null) return;
+          set(function(s){ return ensureEfectivoAccount(s, amt||0); });
           toast(t("ef_create_done"));
         });
     };
@@ -27190,6 +27202,8 @@ function debtInteres(d){
    Una liquidada o archivada se cerró con la cuenta de entonces: recalcularla con intereses desde su ancla vieja la
    revivía (30.000 al 6 % pasaba de 0 a 5.580 y volvía a cobrar la cuota; verificador, 26/12/2026). */
 function debtTipoMes(d){ if(d&&(d.settledAt||d.archivedAt)) return 0; const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
+// La cuota de un préstamo de `n` meses que al acabar deja `fin` por pagar.
+function debtCuotaExacta(v, r, n, fin){ const z=Math.pow(1+r,-n); return (v-fin*z)*r/(1-z); }
 // Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
 function debtCuadro(bal, q, r){
   let b=Number(bal)||0, n=0, i=0;
@@ -27245,6 +27259,12 @@ function debtBalanceAfter(d, n){
   if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
+/* Mes de la última cuota. null = no se sabe. Sin plazo no se sabe nunca: el ancla guarda el mes en que se apuntó el
+   saldo y no si la cuota de ese mes ya estaba cobrada, así que anunciarla podía sacar un cobro de más (26/12/2026). */
+function debtFin(d){
+  if(!d||!(Number(d.monthly)>0)) return null;
+  return d.months!=null&&d.months>=1?((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1:null;
+}
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,
    que lleva el ajuste. Solo cuando la cuota ES lo que amortiza (financiación al 0 %): si difieren
    (intereses, préstamo familiar que paga 197 y baja 250) lo que el banco cobre el último mes no lo
@@ -27267,9 +27287,7 @@ function debtBalance(d){ if(!d || d.value==null) return 0; return debtBalanceAft
 /* ¿Es (y, m 1-12) el mes de la ÚLTIMA cuota de un plazo? Pagada la última, el saldo es 0 y la deuda
    deja de estar activa; pero el cargo de ese mes sigue siendo su cuota (revisión de dinero 234, H-A2). */
 function debtUltimaCuotaEn(d, y, m){
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
-  return y*12+(m-1)===anchor+d.months-1;
+  return debtFin(d)===y*12+(m-1);
 }
 /* Para el motor que reconoce cuotas en lo que trae el banco: la deuda activa, o una cuya última cuota
    cae este mes o el anterior hace pocos días (el banco a veces apunta el cargo con retraso). Sin esto el
@@ -27278,9 +27296,9 @@ function debtUltimaCuotaEn(d, y, m){
 const DEBT_GRACIA_DIAS=10;
 function debtCuotaReciente(d){
   if(debtActive(d)) return true;
-  if(!d||!(Number(d.monthly)>0)||d.months==null||!(d.months>=1)) return false;
-  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1), last=((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1;
-  return now===last||(now===last+1&&p.d<=DEBT_GRACIA_DIAS);
+  const f=debtFin(d); if(f==null) return false;
+  const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1);
+  return now===f||(now===f+1&&p.d<=DEBT_GRACIA_DIAS);
 }
 // ¿La clave «id|año-mes» de una cuota cae dentro del plazo? (sin plazo, siempre).
 function debtCuotaDelPlazo(d, key){
@@ -27292,13 +27310,13 @@ function debtCuotaDelPlazo(d, key){
 }
 function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance(d); if(d.months!=null){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); return ymNow()>=anchor && (ymNow()-anchor) < d.months && bal>0.005; } return bal>0.005; }
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
-   tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
-   «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
+   (mira hoy), y nunca pasada la última: la vista del mes que viene sacaba otra cuota más. Solo una
+   compra a plazos que aún no ha empezado (ancla futura, «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
    de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
   const ym=y*12+(m-1);
+  if(!d||!d.monthly||d.months==null||anchor<=ymNow()){ if(!debtActive(d)) return false; const f=ym>ymNow()?debtFin(d):null; return f==null||ym<=f; }
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
@@ -27308,6 +27326,21 @@ function debtActiveIn(d, y, m){
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
 function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
+/* ¿Resta la cuota de (y, m) del saldo del banco? También la última, que deja la deuda a 0: el neto la soltaba al llegar
+   su día y al cerrar el mes, y el saldo subía sin que entrara nada. Se mira lo que se debía antes de ella. Una cerrada
+   (`x`, como si siguiera abierta) resta lo que ya pagó, y solo si acabó antes de cerrarla.
+   Solo si acaba desde febrero de 2027: las cuentas ancladas por la versión anterior no la llevaban restada. */
+const DEBT_NETO_DESDE=2027*12+1;
+function debtNetoDelMes(d, y, m){
+  let x=d;
+  if(!debtActive(d)){
+    const cierre=d.settledAt||d.archivedAt; if(cierre) x=Object.assign({},d,{settledAt:null,archivedAt:null});
+    const f=debtFin(x), ym=y*12+(m-1), ancla=(typeof d.asOf==="number")?d.asOf:ymNow(), p=cierre?madridYmdParts(Date.parse(cierre)):null;
+    if(f==null||f<DEBT_NETO_DESDE||ym<ancla||ym>f||p&&!(f<=ymAbs(p.y,p.m-1))) return 0;
+    if(!(debtBalanceAfter(x,Math.max(0,ym-ancla))>0.005)) return 0;
+  }
+  return debtCuotaIn(x,y,m)+debtBalloonIn(x,y,m);
+}
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -27320,7 +27353,7 @@ function monthNetForAccount(s, ent, y, m, t){
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(d && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtNetoDelMes(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){
@@ -30491,6 +30524,13 @@ function ningunSaldoLeido(s){
 function pendingWalkEvents(state, y, m, today){
   const evs=[], leido={}, bp=fixedSaldoBp(state,y,m,today);
   const hoy=function(d){ return d!=null&&d>0&&d<today?today:(d||0); };
+  const lee=function(b){
+    if(!(b in leido)){
+      const c=cuentaDelNetoDeBanco(state.accounts,b);
+      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
+    }
+    return leido[b];
+  };
   (state.fixed||[]).forEach(function(e){
     const a=occAmountIn(e,m,y);
     if(!(a>0)||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)) return;
@@ -30508,10 +30548,7 @@ function pendingWalkEvents(state, y, m, today){
        se ancló su `value` (`lecturaDeSusRecibos`, 07, la de la marca; la misma que usa el saldo para lo
        cobrado antes de su día). Solo si la marca no lo dice —a mano, el puente de TR, o un `value` que
        escribió otro cliente— el sello de esa cuenta (`saldoLeidoDelBanco` con la cuenta). */
-    if(!(b in leido)){
-      const c=cuentaDelNetoDeBanco(state.accounts,b);
-      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
-    }
+    lee(b);
     // Pagado por otro lado: este banco ya no lo va a cobrar (misma regla que el saldo y los totales).
     if(fixedPagadoFuera(state,e,y,m,today)) return;
     const st=fixedPaymentState(state,e,y,m,today);
@@ -30553,6 +30590,10 @@ function pendingWalkEvents(state, y, m, today){
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
     if(bl>0) evs.push({bank:b, day:hoy(st.day), amt:-bl});
+    // La última sin cobrar cuyo día pasó ya la resta el saldo por calendario: se devuelve, como el recibo de arriba.
+    const dc=debtChargeDay(d,y,m,state), l=lee(b);
+    if(dc<=today&&qf+bl>0&&debtNetoDelMes(d,y,m)>0&&(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); })&&
+      !(l>=new Date(y,m-1,dc).getTime())) evs.push({bank:b, day:-1, amt:qf+bl, yaRestado:true});
   });
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
   // Traspasos y entradas llevan su id: «¿Te llega?» enseña (y deja editar) justo los recorridos.
@@ -30758,7 +30799,7 @@ function reconcileBank(state, y, m, today){
   // cargos modelados de este mes por entidad
   const modeled=[];
   (state.fixed||[]).forEach(function(e){ const ent=accOf(e); if(!obEnts[ent]||!occursIn(e,m,y)) return; const amt=occAmountIn(e,m,y),day=dayIn(e,m,y); if(amt<=0) return; const corte=repartoCorteIn(e,y,m)&&!fixedSoloMes(e,y,m)?repartoCorteIn(e,y,m):null; modeled.push({name:e.name,amount:amt,day:day,ent:ent,id:e.id,kind:"fixed",bankAmount:corte?corte.bank:(typeof e.bankAmount==="number"?e.bankAmount:null)}); if(feedCovers(ent,day)) res.covered[e.id]=1; });
-  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtActive(d)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
+  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtCuentaEnMes(d,y,m)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
   (state.oneoffs||[]).forEach(function(o){ const ent=o.account||"sabadell"; if(!obEnts[ent]||!oneoffOccurs(o,y,m)||(o.amount||0)<=0) return; modeled.push({name:o.name||"Cargo",amount:o.amount,day:o.day||null,ent:ent,id:o.id,kind:"oneoff",bankAmount:(typeof o.bankAmount==="number"?o.bankAmount:null)}); });
 
   const debits=month.filter(function(t){ return (t.amount||0)>0; }).map(function(t){ return Object.assign({},t,{_used:false}); });
@@ -35350,11 +35391,11 @@ function billsHeroTotal(state, totals, curMonth, curYear){
      que publica el Hogar (13), que es otra conversación. Sin los pausados (`billsPausado`). */
   if(curMonth==null||curYear==null){ const d=new Date(); curMonth=d.getMonth()+1; curYear=d.getFullYear(); }
   const enPausa=function(e){ return billsPausado(e,curMonth,curYear); };
-  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
+  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
   const pausado=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?fixedMonthlyOf(e):0); },0);
   if(totals&&Number.isFinite(totals.fijosMensual)) return totals.fijosMensual-pausado+desc;
   const serv=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?0:fixedMonthlyOf(e)); },0);
-  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
+  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
 function billsGroupRows(state, group, curMonth, curYear){
@@ -35363,7 +35404,7 @@ function billsGroupRows(state, group, curMonth, curYear){
       .map(function(e){ return {kind:"fixed",id:e.id,item:e,name:e.name,monthly:fixedMonthlyOf(e),anual:billsAnualDe(e,curMonth,curYear,state),bank:accOf(e),paused:billsPausado(e,curMonth,curYear)}; });
   }
   if(group==="debt"){
-    return (state.debts||[]).filter(debtActive)
+    return (state.debts||[]).filter(function(d){ return debtCuentaEnMes(d,curYear,curMonth); })
       .map(function(d){ const desc=billsDescuentoSin(state,d,function(e){ return billsPausado(e,curMonth,curYear); }),q=debtCuotaIn(d,curYear,curMonth);
         return {kind:"debt",id:d.id,item:d,name:d.name,monthly:desc>0?Math.round((q+desc)*100)/100:q,anual:billsCuotaAnualDe(state,d,curMonth,curYear),cash:q,descuento:desc,bank:d.account||"sabadell",locked:true}; });
   }
@@ -35721,6 +35762,7 @@ function patchDebtFields(set, id, patch){
       const am=debtAmort(n),paid=debtCuotasDesdeAncla(n);
       if(n.months==null&&d.value!=null&&(debtInteres(d)>0||debtInteres(n)>0)){
         const mueve=["monthly","amort"].some(function(k){ return Math.round((Number(n[k])||0)*100)!==Math.round((Number(d[k])||0)*100); });
+        if((d.settledAt||d.archivedAt)&&!(debtBalance(d)>0.005)) return mueve?d:n; // cerrada: su pasado no se toca (`debtEditResult`)
         return mueve||(n.day||null)!==(d.day||null)?debtReancla(n,debtBalance(d)):n;
       }
       if(Math.round(am*100)!==Math.round(debtAmort(d)*100)&&d.value!=null&&am>0){
@@ -35900,8 +35942,11 @@ function debtEditResult(d,form){
   // Cambiar lo que baja re-ancla `value` (si no, el saldo de hoy cambiaría hacia atrás: value − amort×pagadas).
   // Con interés, antes o después, también el tipo: el pendiente que se ve no salta al ponerlo ni al quitarlo.
   const conInteres=next.months==null&&(debtInteres(d)>0||debtInteres(next)>0);
-  if(aprChanged&&conInteres) Object.assign(next,debtReancla(next,balance));
-  if(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged){
+  /* Cerrada y sigue a 0: re-anclarla borraba su pasado de la gráfica. La cuota contaría hacia atrás: no se toca. */
+  const cerrada=conInteres&&!!(d.settledAt||d.archivedAt)&&!(oldBalance>0.005)&&!(balance>0.005);
+  if(cerrada&&(quotaChanged||amortChanged)) return {error:"db_finished_edit_hint"};
+  if(aprChanged&&conInteres&&!cerrada) Object.assign(next,debtReancla(next,balance));
+  if(!cerrada&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)){
     const am=debtAmort(next),paid=debtCuotasDesdeAncla(next);
     // Plazo y cuota deben cancelar el pendiente: ni cuotas a cero ni principal sin pagar.
     // La última fracción es válida; amort y pago final mantienen su contrato original.
@@ -35928,12 +35973,11 @@ function debtEditResult(d,form){
     // por la cuenta de arriba, así que se guardaba sin aviso (revisión d139c: 1.000 € y cuota 0).
     if(quotaChanged&&!(next.monthly>0)&&balance>0.005) return {error:"db_edit_quota_zero"};
     if(termChanged&&months!=null&&balance>0.005&&months<=paid) return {error:"db_err_paid"};
-    if(conInteres){
-      Object.assign(next,debtReancla(next,balance));
+    if(conInteres||amountChanged&&next.months==null){
+      Object.assign(next,debtReancla(next,balance)); if(!conInteres) next.asOf=ymNow();
       // Reabrir una que estaba a cero no la hace pagada en los meses de en medio.
       if(oldBalance<=0.005) delete next.cuotaDesde;
     }
-    else if(amountChanged&&next.months==null){ next.asOf=ymNow(); next.value=+balance.toFixed(2); }
     else if(next.months!=null&&paid>=next.months&&!termChanged){
       /* Plazo ya VENCIDO (dato heredado con pendiente): se corrige lo que se debe y el plazo se queda.
          Alargarlo desde las cuotas sin tope la reactivaba y, con el día de cargo pasado, Recibos daba
@@ -35956,6 +36000,10 @@ function debtEditResult(d,form){
     }
     if(balance>0.005){ next.settledAt=null; next.archivedAt=null; }
   }
+  /* `saldoBanco` = el saldo de esta deuda con interés lo escribió la persona: no se le pregunta (`debtPideSaldo`, 18).
+     Poner solo el tipo cuando ya se habían restado cuotas enteras deja el saldo en duda otra vez. */
+  if(amountChanged&&conInteres&&debtInteres(next)>0) next.saldoBanco=true;
+  else if(d.saldoBanco===true&&!(debtTipoMes(d)>0)&&debtTipoMes(next)>0&&balance!==+Number(d.value).toFixed(2)) delete next.saldoBanco;
   // «Restar del presupuesto» en la hoja de edición; un borrador sin el campo no lo toca.
   if(form.restarPres!==undefined&&(form.restarPres===true)!==(d.restarPres===true)){ if(form.restarPres===true) next.restarPres=true; else delete next.restarPres; }
   return {item:JSON.stringify(next)===JSON.stringify(d)?d:next};
@@ -36392,7 +36440,7 @@ function AmortAdvisor({state, onEdit}){
   const d=debts.find(function(x){ return x.id===selId; })||debts[0];
   const bal=debtBalance(d);
   const apr=d.apr!=null?d.apr:null;
-  const amt=Math.min(Math.max(0,parseFloat(String(amtStr).replace(',','.'))||0), bal);
+  const amt=Math.min(importeLeido(amtStr)||0, bal);
   const rc=amortRecorte(d,amt), leftNow=rc?rc.leftNow:null, leftNew=rc?rc.leftNew:null, cut=rc?rc.cut:null;
   // El mes mostrado parte de Madrid, también cuando el dispositivo aún está en otro mes.
   const inMonths=function(k){ const p=madridYmdParts(Date.now()), m=p.m-1+k; return monthLong(m%12)+" "+(p.y+Math.floor(m/12)); };
@@ -36431,6 +36479,7 @@ function AmortAdvisor({state, onEdit}){
           React.createElement("span",null,t("da_amount")),
           React.createElement("div",{className:"dbx-amt"},React.createElement("input",{className:"serif num",inputMode:"decimal",value:amtStr,onChange:function(e){ setAmtStr(e.target.value); }}),
             React.createElement("b",{className:"serif"},"€")))),
+      importeMalEscrito(amtStr) && React.createElement("div",{className:"dbx-help",role:"alert"}, t("g_invalid")),
       apr==null && React.createElement("div",{className:"dbx-help"}, t("da_rate_hint")),
       React.createElement("div",{className:"chips dbx-quick"},
         [100,250,500].filter(function(v){ return v<=bal; }).map(function(v){
@@ -36447,7 +36496,7 @@ const DEBT_ICO={
   person:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
-const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",restarPres:false};
+const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -36500,10 +36549,17 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
     if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
-    if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
+    const apr=planEditNumber(form.apr,true);
+    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
+    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+    if(apr!=null) it.apr=apr;
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
     // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
@@ -36591,7 +36647,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // `hecho`: lo que sigue a una amortización aplicada (la ficha se cierra); cancelar o un 0 no lo llaman.
   const amortize=(d,hecho)=>{
     const bal=debtBalance(d);
-    askText({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
+    askImporte({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
       ph:NF.format(0)+" €", ok:t("db_amortize"),
       // atajos: los importes redondos que quepan + «todo» para liquidarla de un toque
       chips:[100,250,500].filter(function(v){ return v<bal; }).map(function(v){ return {v:v,label:eur0(v)}; })
@@ -36601,14 +36657,14 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       // en crudo («2500»); aquí va con formato lo que de verdad se amortiza, ya topado al pendiente
       // (filtro de diseño 242). En euros como el campo, no con eur(), que pasa a la moneda de pantalla.
       live:function(raw){
-        const a=Math.min(parseFloat(String(raw).replace(',','.'))||0, bal);
+        const a=Math.min(importeLeido(raw)||0, bal);
         if(!(a>0)) return null;
         const rc=amortRecorte(d,a), cifra=NF.format(a)+" €";
         return rc&&rc.cut>0?"📆 "+cifra+" · "+tf("db_amortize_cut",{n:rc.cut}):cifra;
       }
-    }).then(function(raw){
-      if(raw==null) return;
-      if(doAmort(d, parseFloat(String(raw).replace(',','.'))||0)&&hecho) hecho();
+    }).then(function(amt){
+      if(amt==null) return;
+      if(doAmort(d, amt)&&hecho) hecho();
     });
   };
   const leftInfo=debtLeftInfo;
@@ -36628,7 +36684,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
-  const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
+  const hFicha={set:set,toast:showToast,abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
     editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
@@ -36665,7 +36721,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       cells:[{key:"monthly",label:t("ah_cuota"),kind:"dec",unit:"€"},{key:"day",label:t("ah_dia_cobro"),kind:"int"},
         {key:"months",label:t("ah_plazo"),kind:"int",unit:t("ah_meses")}],
       // La cuenta nace elegida (la de tus otras deudas o la del gasto diario): cambiarla es lo raro, va plegada con lo opcional.
-      more:{cells:[{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
+      more:{cells:[{key:"apr",label:t("da_rate"),kind:"dec",unit:"%"},{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
         {key:"paid",label:t("ah_pagadas"),kind:"int"}],children:
         React.createElement("div",{className:"rpa-cuentas"},
           React.createElement("div",{className:"rp4-dim rpa-k"},t("plan_conflict_account")),
@@ -37091,12 +37147,13 @@ function mesesCerradosConDatos(state, nowMs, cuantos){
 }
 // Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
 // sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`), y desde `cuotaDesde` si
-// una edición movió el ancla a hoy (`debtReancla`).
-function grmCuotaEn(d, y, m){
+// una edición movió el ancla a hoy (`debtReancla`). Antes de eso solo cuenta lo que un pago enlazado prueba
+// (`pagado`, céntimos del mes): quien corrigió el saldo sin ese campo no dejó escrito desde cuándo pagaba.
+function grmCuotaEn(d, y, m, pagado){
   if(!d||!(Number(d.monthly)>0)) return 0;
   const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
   const desde=anchor!=null&&d.months==null&&typeof d.cuotaDesde==="number"?Math.min(anchor,d.cuotaDesde):anchor;
-  if(desde!=null&&ym<desde) return 0;
+  if(desde!=null&&ym<desde) return pagado>0&&d.months==null&&debtActive(d)?Math.min(debtCuotaIn(d,y,m),pagado/100):0;
   if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
   return debtActive(d)?debtCuotaIn(d,y,m):0;
 }
@@ -37123,10 +37180,12 @@ function gastoRealMedio(state, nowMs){
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-    const diario=bruto;
+    const diario=bruto, pagado={};
     exps.forEach(function(e,i){
       const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      if(e.debtId!=null&&e.category==="deudas"&&!e.possibleDup&&(!e.status||String(e.status).toUpperCase()==="BOOK")&&!expenseIsTombstoned(e,del))
+        pagado[e.debtId]=(pagado[e.debtId]||0)+Math.round(e.amount*100);
       /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
          cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
          «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
@@ -37142,7 +37201,7 @@ function gastoRealMedio(state, nowMs){
     if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
     let cuotas=0, fin=0;
     debts.forEach(function(d){
-      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      const c=Math.round(grmCuotaEn(d,w.y,w.m,pagado[d.id])*100);
       cuotas+=c; if(d.months!=null) fin+=c;
     });
     filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});
@@ -38398,6 +38457,63 @@ function rptPie(principal,onEditar,onEliminar){
     React.createElement("button",{type:"button",className:"rpt-lnk","data-act":"ficha-editar",onClick:onEditar},t("fj_edit")),
     React.createElement("button",{type:"button",className:"rpt-lnk del","data-act":"ficha-eliminar",onClick:onEliminar},t("rpt_eliminar")))];
 }
+/* EL SALDO QUE DICE TU BANCO (26/12/2026). Hasta hoy a una deuda con interés se le restaba la cuota entera, y al editarla
+   ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
+   `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
+// Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
+// Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
+function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
+// Euros tecleados con el teclado del móvil o copiados del banco (88.339,65). null = vacío o no se sabe leer: no se guarda y se dice.
+function importeLeido(raw){
+  const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
+  // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
+  const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
+  if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
+  const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
+  return n>=0?n:null;
+}
+function importeMalEscrito(raw){ return importeLeido(raw)==null&&String(raw==null?"":raw).trim()!==""; }
+// Un saldo a 0 no: para eso está liquidarla.
+function debtSaldoLeido(raw){ return importeLeido(raw)||null; }
+// La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
+function debtContestaSaldo(d,saldo){
+  if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
+  const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
+  // También si confirma la cifra que ya veía: con el ancla vieja, un móvil sin actualizar que cambiara el tipo o la cuota la movía.
+  return r.error?null:Object.assign({},debtReancla(r.item,saldo),{saldoBanco:true});
+}
+function DebtSaldoBanco({d,h,nombre}){
+  const [txt,setTxt]=useState(""),[err,setErr]=useState("");
+  if(!debtPideSaldo(d)) return null;
+  const bal=debtBalance(d), eu=function(n){ return DISP.oculto?eur(n):NF.format(n)+" €"; };
+  const aplica=function(saldo){
+    // Sobre la deuda de ahora, no la pintada: mientras se confirma puede llegar otra de la nube.
+    h.set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?debtContestaSaldo(x,saldo)||x:x; })}); });
+    if(saldo!=null&&h.toast) h.toast(t("plan_edit_saved"));
+  };
+  const guardar=function(){
+    const n=debtSaldoLeido(txt);
+    if(n==null){ setErr("db_banco_err"); return; }
+    if(!debtContestaSaldo(d,n)){ setErr("plan_edit_invalid"); return; }
+    setErr("");
+    // Muy lejos de lo que se ve suele ser un punto o un cero de más: se confirma, no se rechaza.
+    if(Math.abs(n-bal)<=bal*0.2){ aplica(n); return; }
+    askConfirm({title:tf("db_banco_lejos",{x:NF.format(n)+" €"}),sub:tf("db_banco_ves",{x:eu(bal)}),ok:t("save")}).then(function(si){ if(si) aplica(n); });
+  };
+  return React.createElement("div",{className:"rpt-rsv","data-saldo-banco":d.id},
+    nombre&&React.createElement("span",{className:"rpt-rsv-s"},d.name),
+    React.createElement("span",{className:"rpt-rsv-t"},t("db_banco_q")),
+    React.createElement("label",{className:"dbx-tile",style:{margin:"10px 0"}},
+      React.createElement("span",null,tf("db_banco_ves",{x:eu(bal)})),
+      React.createElement("div",{className:"dbx-amt"},
+        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":!!err,value:txt,
+          onChange:function(e){ setTxt(e.target.value); setErr(""); }}),
+        React.createElement("b",null,"€"))),
+    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t(err)),
+    React.createElement("div",{className:"af-row"},
+      React.createElement("button",{type:"button",className:"btn dbx-soft",style:{flex:1},"data-act":"saldo-banco-no",onClick:function(){ aplica(null); }},t("rr_dismiss")),
+      React.createElement("button",{type:"button",className:"rpt-btn",style:{flex:1},"data-act":"saldo-banco-ok",onClick:guardar},t("save"))));
+}
 /* Ficha de una deuda: lo que debes, el interruptor, la escalera y los datos; amortizar, editar y eliminar al pie. */
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
@@ -38420,6 +38536,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
+    React.createElement(DebtSaldoBanco,{d:d,h:h}),
     viva&&React.createElement(RptRestar,{state:state,set:set,d:d,cuota:cuota}),
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
@@ -38494,6 +38611,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     falta=r.deudas.reduce(function(a,x){ return a+x.faltaC; },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });
   const hechas=enPeriodo.filter(function(d){ return porId[d.id].pagada; });
+  const pideSaldo=visibles.find(debtPideSaldo);
   const pri=esc.pasos[0], priDeuda=pri&&(state.debts||[]).find(function(x){ return x.id===pri.id; });
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
@@ -38525,6 +38643,8 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
       celdas:[{l:t("rpt_d_debes"),v:eur0(total),testid:"debts-debes"},
         priDeuda?{l:t("rpt_d_acaba_antes"),v:priDeuda.name+" · "+rptMes(pri.ultimo),testid:"debts-acaba",onClick:function(){ h.abrir(priDeuda); },aria:t("rpt_d_acaba_antes")+": "+priDeuda.name}:{l:t("rpt_d_acaba_antes"),v:"—"}]}),
     tabs,
+    // De una en una: al contestar sale la siguiente.
+    pideSaldo&&React.createElement(DebtSaldoBanco,{key:"sb-"+pideSaldo.id,d:pideSaldo,h:h,nombre:true}),
     seccion(t("rpt_d_por_pagar"),pend,"pend","pend",falta),
     seccion(t("rpt_d_pagado"),hechas,"hecha","hechas",pag),
     seccion(t("rpt_d_sin_cuota"),otras,"otra","otras"),
@@ -40394,7 +40514,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="36859e410f61f1ce1d2372e7edf07b7524321a87daab9fc792a88a5b746c8d85";
+var _rnSha="5b904f4bbeede5c3e38ecb63c5a8ba28d98ef1f897eb9b8af41872a57effed53";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45374,7 +45494,7 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
   const [day,setDay]=React.useState(item.day?String(item.day):"");
   const [when,setWhen]=React.useState(item.when||"");
   const [account,setAccount]=React.useState(review?item.account||row.bank||banks[0]||"sabadell":row.bank||banks[0]||"sabadell");
-  const [amort,setAmort]=React.useState(item.amort!=null?String(item.amort):"");
+  const [amort,setAmort]=React.useState(item.amort!=null?ahorroEditable(+item.amort):"");
   const hasSched=hasSchedule(item);
   // La fila del hub es una foto: la pausa se lee del recibo vivo para que «Reanudar» se vaya al tocarlo.
   const vivo=row.kind==="fixed"?(state.fixed||[]).find(function(e){ return e.id===row.id; }):null;
@@ -45493,10 +45613,11 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
         React.createElement("div",{className:"v4-ficha-k"}, gbTxt("gb_step_account")),
         bankListButtons(banks, account, function(b){ setAccount(b); const p=row.kind==="flow"?(item.kind==="income"?{to:b}:{from:b}):{account:b}; saveMeta(p); })),
       row.kind==="debt"&&simple && React.createElement("input",{className:"v4-bills-search",style:{marginTop:8},value:amort,placeholder:t("fj_amort"),
-        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=parseFloat(String(amort).replace(",",".")); if(!isFinite(n)) return;
+        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=importeLeido(amort); if(n==null) return;
           // Tocar el campo sin cambiar nada no escribe (rev. 237 R1): lo guardado se queda tal cual.
           if(item.amort!=null&&Math.round(item.amort*100)===Math.round(n*100)) return;
-          const c=Math.round(n*100)/100; setAmort(String(c)); saveMeta({amort:c}); }}),
+          setAmort(ahorroEditable(n)); saveMeta({amort:n}); }}),
+      row.kind==="debt"&&simple && importeMalEscrito(amort) && React.createElement("div",{role:"alert",className:"hint"},t("g_invalid")),
       review&&["cat","category"].filter(function(k){return review.fields.indexOf(k)>=0;}).map(function(k){return React.createElement("label",{key:k},t("plan_conflict_category"),React.createElement("input",{className:"v4-bills-search",value:reviewPatch[k]==null?"":String(reviewPatch[k]),onChange:function(e){saveMeta({[k]:e.target.value});}}));}),
       (reviewError||reviewCommit.error)&&React.createElement("div",{role:"alert",className:"hint"},t(reviewError||reviewCommit.error)),
       review&&React.createElement("button",{type:"button",className:"btn btn-primary btn-block",disabled:reviewCommit.pending,onClick:saveReview},t("db_savechanges")),
@@ -45537,9 +45658,8 @@ function rp4Cent(n){ return Math.round((Number(n)||0)*100); }
    preguntar o no quiere tocarla: el recibo se guarda igual y la deuda se queda como estaba.
    En euros como el campo, no con eur(), que pasa a la moneda de visualización (revisión d139d). */
 function descuentoBajaPregunta(q){
-  return askText({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
-    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(raw){
-    const baja=raw==null?0:parseNumPadRaw(raw);
+  return askImporte({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
+    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(baja){
     return baja>0?{id:q.id,paga:q.paga,baja:baja}:null;
   });
 }
@@ -45564,8 +45684,7 @@ function conDescuentoFijado(fixes,s){ return (fixes||[]).reduce(function(o,f){ r
 function descuentoAjustarGuardado(state,set,d){
   const q=descuentoDescuadreGuardado(state,d);
   if(!q) return;
-  askText({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(raw){
-    const paga=raw==null?0:parseNumPadRaw(raw);
+  askImporte({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(paga){
     if(!(paga>0)) return;
     descuentoBajaPregunta({id:q.id,name:q.name,paga:paga,baja:Math.round((paga+q.descuento)*100)/100}).then(function(f){
       if(f) set(function(s){ return conDescuentoFijado([f],s); });
@@ -51315,7 +51434,7 @@ function App(){
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
     const fijosVar=state.fixed.reduce((a,e)=>a+fixedMonthlyOf(e),0);
-    const cuotas=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d,curYear,curMonth):0),0);
+    const cuotas=state.debts.reduce((a,d)=>a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0),0);
     const fijosMensual=fijosVar+cuotas;
     const ahorroMensual=state.aportaciones.reduce((a,x)=>a+x.amount,0);
     // --- MOTOR DINÁMICO: cargos de fijos que tocan ESTE mes, por banco ---
@@ -51360,7 +51479,7 @@ function App(){
     // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
     // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
     state.debts.forEach(d=>{
-      if(!debtActive(d)) return;
+      if(!debtCuentaEnMes(d,curYear,curMonth)) return;
       const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
       if(cp.paid) acc(cp.pagado+bl,b,true);
       else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
@@ -51796,7 +51915,7 @@ function App(){
         charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm)||!(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
@@ -51876,7 +51995,7 @@ function App(){
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d) || !(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm,state)-today!==1) return;
@@ -51906,7 +52025,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
+        if(!debtCuentaEnMes(d,ny,nm)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;

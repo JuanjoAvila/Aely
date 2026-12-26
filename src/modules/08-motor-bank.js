@@ -7991,8 +7991,7 @@ function billsDescuentoSin(state, d, enPausa){
 function billsCuotasEnAno(d, curMonth, curYear){
   const cur=curYear*12+curMonth-1, anchor=(typeof d.asOf==="number")?d.asOf:cur;
   if(d.months!=null) return Math.min(12,Math.max(0,anchor+d.months-cur));
-  const a=debtAmort(d), f=debtFin(d);
-  if(f) return Math.min(12,Math.max(0,f.ym-cur+1));
+  const a=debtAmort(d);
   // Con interés, las cuotas del cuadro: hacen falta más que dividiendo el saldo entre la cuota.
   if(debtTipoMes(d)>0){ const n=debtCuotasPara(d,debtBalance(d)); return n==null?12:Math.min(12,n); }
   // En céntimos (`cuotasQueQuedan`), como el resto de cuentas de cuotas: el `-1e-9` en euros era un parche.

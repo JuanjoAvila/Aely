@@ -1400,17 +1400,11 @@ function debtBalanceAfter(d, n){
   if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
-/* Mes de la última cuota {ym} y, sin plazo con interés, lo que cobra {cuota}. null = no se sabe. Sin plazo el saldo llega
-   a 0 el día 1 de ese mes y la cuota no salía en ninguna parte. Un resto de menos del 2 % de la cuota suele ser el
-   redondeo del banco y no un cobro: no se anuncia, y sigue como estaba. */
+/* Mes de la última cuota. null = no se sabe. Sin plazo no se sabe nunca: el ancla guarda el mes en que se apuntó el
+   saldo y no si la cuota de ese mes ya estaba cobrada, así que anunciarla podía sacar un cobro de más (26/12/2026). */
 function debtFin(d){
   if(!d||!(Number(d.monthly)>0)) return null;
-  const ancla=(typeof d.asOf==="number")?d.asOf:ymNow();
-  if(d.months!=null) return d.months>=1?{ym:ancla+d.months-1}:null;
-  const r=debtTipoMes(d), q=Number(d.monthly), c=r>0?debtCuadro(d.value,q,r):null;
-  if(!c||!c.n) return null;
-  const u=Math.round((Number(d.value)+c.i-(c.n-1)*q)*100)/100;
-  return u>q*0.02?{ym:ancla+c.n,cuota:u}:null;
+  return d.months!=null&&d.months>=1?((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1:null;
 }
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,
    que lleva el ajuste. Solo cuando la cuota ES lo que amortiza (financiación al 0 %): si difieren
@@ -1418,17 +1412,10 @@ function debtFin(d){
    sabemos y se queda la cuota de siempre. El pago final va aparte (`debtBalloonIn`). */
 function debtCuotaIn(d, y, m){
   const q=Number(d&&d.monthly)||0;
-  if(!(q>0)||d.months==null&&!debtTipoMes(d)) return q;
+  if(!(q>0)||d.months==null||Math.round(debtAmort(d)*100)!==Math.round(q*100)) return q;
   if(y==null){ const p=madridYmdParts(Date.now()); y=p.y; m=p.m; }
-  if(d.months==null){
-    // Ni pagando solo capital acabaría ya: sin recorrer el cuadro, que esto se pide por cada cargo del banco.
-    if((y*12+(m-1)-(typeof d.asOf==="number"?d.asOf:ymNow())+1)*q<Number(d.value)) return q;
-    const f=debtFin(d); return f&&f.ym===y*12+(m-1)?f.cuota:q;
-  }
-  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
-  if((y*12+(m-1))!==anchor+d.months-1) return q;
-  const adj=Math.round(debtAmort(d)*100)===Math.round(q*100)?debtUltimaAjuste(d):null;
-  return adj!=null?(Math.round(q*100)+adj)/100:q;
+  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(), adj=debtUltimaAjuste(d);
+  return adj!=null&&(y*12+(m-1))===anchor+d.months-1 ? (Math.round(q*100)+adj)/100 : q;
 }
 // Financiación tipo coche: además de entrada (downPayment, ya pagada = informativa) y cuotas,
 // hay un PAGO FINAL (balloon) en el último mes del plazo. debtBalloonIn(d,y,m): balloon si (y,m 1-12)
@@ -1441,7 +1428,7 @@ function debtBalance(d){ if(!d || d.value==null) return 0; return debtBalanceAft
 /* ¿Es (y, m 1-12) el mes de la ÚLTIMA cuota de un plazo? Pagada la última, el saldo es 0 y la deuda
    deja de estar activa; pero el cargo de ese mes sigue siendo su cuota (revisión de dinero 234, H-A2). */
 function debtUltimaCuotaEn(d, y, m){
-  const f=debtFin(d); return !!f&&f.ym===y*12+(m-1);
+  return debtFin(d)===y*12+(m-1);
 }
 /* Para el motor que reconoce cuotas en lo que trae el banco: la deuda activa, o una cuya última cuota
    cae este mes o el anterior hace pocos días (el banco a veces apunta el cargo con retraso). Sin esto el
@@ -1450,17 +1437,17 @@ function debtUltimaCuotaEn(d, y, m){
 const DEBT_GRACIA_DIAS=10;
 function debtCuotaReciente(d){
   if(debtActive(d)) return true;
-  const f=debtFin(d); if(!f) return false;
+  const f=debtFin(d); if(f==null) return false;
   const p=madridYmdParts(Date.now()), now=ymAbs(p.y,p.m-1);
-  return now===f.ym||(now===f.ym+1&&p.d<=DEBT_GRACIA_DIAS);
+  return now===f||(now===f+1&&p.d<=DEBT_GRACIA_DIAS);
 }
-// ¿La clave «id|año-mes» de una cuota cae dentro del plazo? (sin final conocido, siempre).
+// ¿La clave «id|año-mes» de una cuota cae dentro del plazo? (sin plazo, siempre).
 function debtCuotaDelPlazo(d, key){
-  if(!d) return true;
+  if(!d||d.months==null) return true;
   const mm=/\|(\d+)-(\d+)$/.exec(String(key||""));
   if(!mm) return true;
-  if(d.months!=null) return Number(mm[1])*12+Number(mm[2])-1<=((typeof d.asOf==="number")?d.asOf:ymNow())+d.months-1;
-  const f=debtFin(d); return !f||Number(mm[1])*12+Number(mm[2])-1<=f.ym;
+  const anchor=(typeof d.asOf==="number")?d.asOf:ymNow();
+  return Number(mm[1])*12+Number(mm[2])-1<=anchor+d.months-1;
 }
 function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance(d); if(d.months!=null){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); return ymNow()>=anchor && (ymNow()-anchor) < d.months && bal>0.005; } return bal>0.005; }
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
@@ -1470,7 +1457,7 @@ function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
   const ym=y*12+(m-1);
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()){ if(!debtActive(d)) return false; const f=ym>ymNow()?debtFin(d):null; return !f||ym<=f.ym; }
+  if(!d||!d.monthly||d.months==null||anchor<=ymNow()){ if(!debtActive(d)) return false; const f=ym>ymNow()?debtFin(d):null; return f==null||ym<=f; }
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
@@ -1490,8 +1477,8 @@ function debtNetoDelMes(d, y, m){
   if(!debtActive(d)){
     const cierre=d.settledAt||d.archivedAt; if(cierre) x=Object.assign({},d,{settledAt:null,archivedAt:null});
     const f=debtFin(x), ym=y*12+(m-1), ancla=(typeof d.asOf==="number")?d.asOf:ymNow(), p=cierre?madridYmdParts(Date.parse(cierre)):null;
-    if(!f||f.ym<DEBT_NETO_DESDE||ym<ancla||ym>f.ym||p&&!(f.ym<=ymAbs(p.y,p.m-1))) return 0;
-    if(!(debtBalanceAfter(x,Math.max(0,ym-ancla-(d.months==null?1:0)))>0.005)) return 0;
+    if(f==null||f<DEBT_NETO_DESDE||ym<ancla||ym>f||p&&!(f<=ymAbs(p.y,p.m-1))) return 0;
+    if(!(debtBalanceAfter(x,Math.max(0,ym-ancla))>0.005)) return 0;
   }
   return debtCuotaIn(x,y,m)+debtBalloonIn(x,y,m);
 }
