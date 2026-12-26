@@ -4674,6 +4674,20 @@ function versionesDeGasto(s, faltan, rows){
   });
   return out;
 }
+/* ¿La tabla trae otra versión de un gasto de aquí (el mismo id) y nada dice aún cuál vale? El otro móvil sube primero la fila y después el
+   estado con la retirada; si el suyo choca con una revisión que no conocía, tarda más de un segundo. Quien lee entre medias enseñaba los
+   dos importes, sumados, hasta el sondeo de los 45 s (26/12/2026). */
+function gastoSinExplicar(faltan, ver, rows, delSet){
+  const cand=new Map();
+  (faltan||[]).forEach(function(e){ if(e&&isExpenseUuid(e.id)) cand.set(e.id,e); });
+  if(!cand.size) return false;
+  ver.pierde.concat(ver.cambia.concat(ver.gana).map(function(p){ return p.buena; })).forEach(function(e){ cand.delete(e.id); });
+  return (rows||[]).some(function(r){
+    const e=r&&cand.get(r.id); if(!e||r.comercio==null) return false;
+    const suya=expenseFromRow(r);
+    return keyOfExpense(suya)!==keyOfExpense(e)&&!expenseIsTombstoned(suya,delSet);
+  });
+}
 /* Lo mismo sobre el estado. La lápida de la que gana se levanta CON HORA aunque no conste: si el otro móvil
    resolvió a la vez al revés, cada uno retiraba la del otro y el gasto desaparecía de los dos. Un
    milisegundo por detrás de la retirada: en el empate exacto tampoco se pierde.
@@ -6324,6 +6338,8 @@ function estadoSyncAck(prev,owner,sent,expected,revision){
    45 s: un móvil visible añade ~1,3 peticiones de una fila sin datos por minuto. Un fallo dobla la
    espera hasta 5 min: sin red o con la nube caída no se insiste ni se avisa. */
 const STATE_PEEK_MS=45000, STATE_PEEK_MAX_MS=300000;
+/* Con un gasto a medio corregir (`gastoSinExplicar`) no se esperan los 45 s: tres miradas seguidas y se vuelve al paso normal. */
+const STATE_PEEK_PRONTO=[1500,3000,6000];
 function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
