@@ -2148,3 +2148,5 @@ Cuadre contra el banco (26/12/2026): `tests/helpers/banco-a-cifras.mjs` pasa un 
 cadena de una sincronización, un día tras otro, y mira que Inicio, Gastos, Plan, el widget del servidor y otro móvil digan lo mismo.
 Cada cambio que protege una prueba se deshace en memoria y su caso tiene que caer. `tests/traspaso-conjunta.test.mjs` vigila que pasar
 dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a quién va, se quede como estaba.
+`tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
+una persona cualquiera que lo diga cuente como antes.

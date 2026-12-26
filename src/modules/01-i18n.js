@@ -4524,7 +4524,7 @@ function underBudgetStreak(state, nowMs){
       byMonth[k].income+=Math.abs(e.amount);
       // La misma nómina que aparta el mes en curso (`monthBudgetStats`): si la racha comparara otra
       // cifra, un mes visto entero «por debajo» rompería la racha al cerrarse (26/10/2026).
-      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && esNomina(e,flows)) byMonth[k].nomina+=Math.abs(e.amount);
+      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && (esNomina(e,flows)||esPagaExtra(e,state))) byMonth[k].nomina+=Math.abs(e.amount);
     }
   });
   (state.reservaLog||[]).forEach(function(x){

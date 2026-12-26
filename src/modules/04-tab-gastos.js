@@ -83,6 +83,19 @@ function esNomina(e, flows){
   return flows.some(function(f){ return (f.to||"sabadell")===bank && flowOccursIn(f,month,year)
     && recAmtClose(Number(f.amount),Math.abs(e.amount)) && recNameMatch(f.name,e.merchant); });
 }
+/* LA PAGA EXTRA Y LOS ATRASOS DE CONVENIO TAMBIÉN SON SUELDO (cuadre contra el banco, 26/12/2026). El banco no siempre escribe
+   «nómina», y en el mes natural 980 € de paga extra devolvían todo el margen. Va aparte de `esNomina` a propósito: ni abre otro
+   ciclo ni es la nómina que espera el Plan. Vale si no nombra a nadie, si paga una empresa o si paga quien ya te paga la nómina.
+   Con cualquier duda (un Bizum, una venta, algo devuelto, una persona cualquiera) cuenta como antes. Quien llama ya ha mirado
+   que sean 200 € o más. */
+const PAGA_EXTRA_RE=/\bpagas? extra(s|ordinarias?)?\b|\batrasos (del? )?convenio\b/;
+function esPagaExtra(e, state){
+  const t=recNorm([e.merchant,e.note,e.concept].join(" "));
+  if(e.category!=="ingreso"||!PAGA_EXTRA_RE.test(t)||/\b(bizum|ventas?)\b/.test(t)||esDevolucionDeCompra(e,state)) return false;
+  const quien=sueldoPagador(e).replace(/\b(pago|navidad|verano|beneficios|convenio|colectivo)\b/g,"").trim(), flows=nominaFlowsOf(state);
+  return !quien||!debenPersonaFisica(recNorm(e.merchant).replace(/\b([sc]) ([albcp])\b/g,"$1$2"))
+    ||(state.expenses||[]).some(function(x){ return x&&x.amount<=-200&&esNomina(x,flows)&&sueldoPagador(x)===quien; });
+}
 /* Límites del período EN MILISEGUNDOS, calculados UNA vez. Antes `inPreset` se llamaba por gasto y
    se construía dentro tres o cuatro `new Date()` (startOfMonth, el mes pasado…): con un histórico
    de miles de movimientos eran decenas de miles de objetos Date por render, y era buena parte del

@@ -90,8 +90,9 @@ const otroMovil=(c,s)=>Object.assign(copia(s),{bankTx:[],expenses:copia(s.expens
 function lee(A,s){
   const c=A.c, p=c.budgetPeriodOf(s), b=c.dashboardBudgetStats(s), g=c.gastosCifraDias(s,s.expenses,p,p.startMs,p.todayEndMs,false).tot, r=c.planReparto(s,{nowMs:A.ms});
   assert.equal(dos(g.sp-g.dev),dos(b.gastado),"los días de Gastos no suman lo de Inicio");
-  assert.equal(dos(c.categorySpentByMonth(s,A.ms).reduce((t,x)=>t+x.spent,0)-g.dev),dos(b.gastado),"las categorías no suman lo de Inicio");
+  assert.equal(dos(c.categorySpentByMonth(s,A.ms,null,p).reduce((t,x)=>t+x.spent,0)-g.dev),dos(b.gastado),"las categorías no suman lo de Inicio");
   assert.equal(dos(r.gas/100),dos(b.gastado),"la fila Gastos del Plan no es la de Inicio");
+  assert.equal(dos((r.presupuesto-r.contra)/100),dos(b.remaining),"lo que queda en el Plan no es lo de Inicio");
   return {desde:dia(p.startMs+432e5),gastado:dos(b.gastado),quedan:dos(b.remaining),entra:r.entra==null?null:dos(r.entra/100),libre:r.libre==null?null:dos(r.libre/100)};
 }
 function delWidget(A,s){

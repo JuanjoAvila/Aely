@@ -5935,8 +5935,8 @@ function budgetRowSigned(e, state, period, delSet){
   return e.amount>0||e.amount<0 ? e.amount : 0;
 }
 /* ¿Esta entrada de dinero es de las que Gastos RESTA de lo gastado (los «otros ingresos» de su línea)? Entra en el
-   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconoce `esNomina`
-   (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
+   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconocen `esNomina`
+   o `esPagaExtra` (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
 /* Ingreso grande de categoría genérica dentro de Mi ciclo que no es el que lo abre: otra nómina o un
    traspaso propio sin reconocer, no el reembolso de un gasto. UNA sola regla para Gastos
    (`monthBudgetStats`) y el Plan: si cada uno decide por su cuenta, el Plan netea lo que Gastos ya no
@@ -5972,7 +5972,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
 }
 function esIngresoGrandeDeCiclo(e, state, cicloInc){
   // Una devolución que el banco manda como «ingreso» es el reembolso de un gasto: resta, igual que en el mes (22/12/2026).
-  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&!ingresoRecurrenteDeCiclo(e,state,cicloInc);
+  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&(esPagaExtra(e,state)||!ingresoRecurrenteDeCiclo(e,state,cicloInc));
 }
 // `ciclo` es true o, mejor, el ciclo entero: con varias nóminas ninguna del grupo es «otro ingreso».
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
@@ -5981,7 +5981,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   // y los grandes genéricos, que no devuelven margen).
   if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
   if(!expenseCountsBudget(e,state)) return false;
-  return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
+  return !(e.amount<=-200 && e.category!=="bizum" && (esNomina(e,flows)||esPagaExtra(e,state)));
 }
 /* Misma cifra en Gastos e Inicio; el widget pide mes explícito (2026-09-28).
    `totals.thisMonthSpent` suma TODO
@@ -6047,7 +6047,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
       // El mismo umbral que el cobro de Mi ciclo (≥200 €, sin posibles duplicados): una nómina
       // anticipada al 28 cae en SU mes de banco y allí se aparta; dos en un mes, las dos.
       if(flows && v<=-200 && e.category!=="bizum" && !e.possibleDup){
-        if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
+        if(esNomina(e,flows)||esPagaExtra(e,state)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
     }
