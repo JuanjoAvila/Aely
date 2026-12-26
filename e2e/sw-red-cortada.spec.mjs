@@ -417,6 +417,42 @@ test("la app se cierra a mitad de completarse: sin red no queda peor y la siguie
   } finally { await context.close(); await s.cierra(); }
 });
 
+/* El almacén no falla ni contesta (Chatin, 25/12/2026): sin tope, ni entraba la nueva ni salía el botón, y volver a avisar no
+   cambiaba nada. Se cuelga en los dos sitios de la cadena: al copiar las piezas y al mirar qué versión manda. */
+for (const [donde, cuelga] of [
+  ["al copiar las piezas", () => { Cache.prototype.put = () => new Promise(() => {}); }],
+  ["al mirar qué versión manda", () => { CacheStorage.prototype.keys = () => new Promise(() => {}); }],
+]) test("el almacén se cuelga " + donde + ": sale «Actualizar», como en la 4.26.330, y al tocarlo entra", async ({ context }) => {
+  test.setTimeout(150_000);
+  context.siembra = { expenses: [{ id: "g1", date: new Date().toISOString(), amount: 4, merchant: "Sintetico", category: "super", ent: "e2e", source: "manual" }] };
+  const s = await servidor(true);
+  try {
+    let page = await primeraVez(context, s.url);
+    s.nueva = true; s.corta = (r) => r !== "/index.html";
+    for (const puerta of ["", "index.html"]) {
+      s.dadas = []; page = await cierraYabre(page, context, s.url + puerta);
+      await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+      await page.waitForTimeout(2000);
+    }
+    s.corta = () => true;
+    page = await cierraYabre(page, context, s.url + "index.html");
+    await expect.poll(() => page.evaluate(() => window.mcMedias)).toBe(true);
+    await page.evaluate(cuelga);
+    await page.evaluate(() => { window.__laMisma = 1; window.__avisos = 0; window.addEventListener("mc-sw-update", () => { window.__avisos++; }); });
+    s.corta = () => false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(() => estadoSw(page), { timeout: 30_000 }).toBe("installed,activated");
+    await expect.poll(() => page.evaluate(() => window.__avisos), { message: "ni entra ni sale el botón", timeout: 15_000 }).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__laMisma), "se ha recargado sola").toBe(1);
+    // Lo mismo que hace el botón.
+    await Promise.all([page.waitForEvent("load", { timeout: 40_000 }), page.evaluate(() => { window.__mcApplyUpdate(); })]);
+    await expect.poll(() => estadoSw(page), { timeout: 40_000 }).toBe("activated");
+    await expect.poll(() => page.evaluate(() => window.mcMedias), { timeout: 10_000 }).toBe(false);
+    expect(await abierta(page)).toBe("nueva");
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").length), "gastos guardados").toBe(1);
+  } finally { await context.close(); await s.cierra(); }
+});
+
 test("la red cae mientras se instala la versión nueva: la anterior no se borra y su conversor abre", async ({ context }) => {
   test.setTimeout(90_000);
   const s = await servidor();

@@ -14976,6 +14976,13 @@ function loadState(){
 
 
 
+// LOS TEXTOS QUE LA 4.26.330 Y LA 4.26.343 AÚN USAN (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la
+// portada vieja, pero el service worker de la 4.26.330 ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba
+// «gv5_subs_none». Aquí no los lee nadie. Se quitan cuando en producción ya no mande ninguna de las dos; lo vigila
+// tests/textos-version-prod.test.mjs.
+
+
+
 /* ============================================================
    ICONOS
    ============================================================ */
@@ -42066,7 +42073,10 @@ function ReleaseNotesRetry({onReady}){
 }
 function WhatsNew({onClose, showToast, set, state}){
   useBackClose(true, onClose);
-  const [notes,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
+  const [todas,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
+  // Una nota con `resume` ya cuenta en pocas líneas todo lo que hay desde esa versión: las de en medio no llegaron a
+  // producción y saldrían doce tarjetas repitiendo lo mismo (24/12/2026). Siguen en el fichero para el panel de pruebas.
+  const notes=todas.filter(function(r,i){ return !i||!todas[0].resume||!mcIsNewer(r.v,todas[0].resume); });
   const [openV,setOpenV]=useState(null);
   useEffect(function(){
     var alive=true;
@@ -54640,7 +54650,11 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   function _mcSignalUpdate(w){
     var avisa=function(){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} };
     if(!window.mcMedias) return avisa();
-    _mcMedias().then(function(mia){ if(!mia) return avisa(); return _mcLlena(w).then(function(){ _mcEntra(w,20); }); });
+    /* El almacén puede no contestar nunca, sin dar error (Chatin, 25/12/2026): a los 8 s, el botón de siempre. Con él puesto manda
+       quien lo toca: si la copia acaba más tarde, ya no entra sola. */
+    var tope=setTimeout(function(){ if(_mcWaiting!==w&&_mcLleno!==w&&w.state==='installed') avisa(); },8000);
+    _mcMedias().then(function(mia){ if(_mcWaiting===w) return; if(!mia){ clearTimeout(tope); return avisa(); }
+      return _mcLlena(w).then(function(){ clearTimeout(tope); if(_mcWaiting!==w) _mcEntra(w,20); }); });
   }
   // La orden, cuando ninguna pantalla está pidiendo su pieza: esas peticiones son las que volvían a arrancar el viejo (ver `_mcLlena`).
   function _mcEntra(w,n){
