@@ -3433,6 +3433,13 @@ function ningunSaldoLeido(s){
 function pendingWalkEvents(state, y, m, today){
   const evs=[], leido={}, bp=fixedSaldoBp(state,y,m,today);
   const hoy=function(d){ return d!=null&&d>0&&d<today?today:(d||0); };
+  const lee=function(b){
+    if(!(b in leido)){
+      const c=cuentaDelNetoDeBanco(state.accounts,b);
+      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
+    }
+    return leido[b];
+  };
   (state.fixed||[]).forEach(function(e){
     const a=occAmountIn(e,m,y);
     if(!(a>0)||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)) return;
@@ -3450,10 +3457,7 @@ function pendingWalkEvents(state, y, m, today){
        se ancló su `value` (`lecturaDeSusRecibos`, 07, la de la marca; la misma que usa el saldo para lo
        cobrado antes de su día). Solo si la marca no lo dice —a mano, el puente de TR, o un `value` que
        escribió otro cliente— el sello de esa cuenta (`saldoLeidoDelBanco` con la cuenta). */
-    if(!(b in leido)){
-      const c=cuentaDelNetoDeBanco(state.accounts,b);
-      leido[b]=c ? (lecturaDeSusRecibos(state,b)||saldoLeidoDelBanco(state,b,c)) : saldoLeidoDelBanco(state,b);
-    }
+    lee(b);
     // Pagado por otro lado: este banco ya no lo va a cobrar (misma regla que el saldo y los totales).
     if(fixedPagadoFuera(state,e,y,m,today)) return;
     const st=fixedPaymentState(state,e,y,m,today);
@@ -3495,6 +3499,10 @@ function pendingWalkEvents(state, y, m, today){
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
     if(bl>0) evs.push({bank:b, day:hoy(st.day), amt:-bl});
+    // La última sin cobrar cuyo día pasó ya la resta el saldo por calendario: se devuelve, como el recibo de arriba.
+    const dc=debtChargeDay(d,y,m,state), l=lee(b);
+    if(dc<=today&&qf+bl>0&&debtNetoDelMes(d,y,m)>0&&(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); })&&
+      !(l>=new Date(y,m-1,dc).getTime())) evs.push({bank:b, day:-1, amt:qf+bl, yaRestado:true});
   });
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
   // Traspasos y entradas llevan su id: «¿Te llega?» enseña (y deja editar) justo los recorridos.
@@ -3720,7 +3728,7 @@ function reconcileBank(state, y, m, today){
   // cargos modelados de este mes por entidad
   const modeled=[];
   (state.fixed||[]).forEach(function(e){ const ent=accOf(e); if(!obEnts[ent]||!occursIn(e,m,y)) return; const amt=occAmountIn(e,m,y),day=dayIn(e,m,y); if(amt<=0) return; const corte=repartoCorteIn(e,y,m)&&!fixedSoloMes(e,y,m)?repartoCorteIn(e,y,m):null; modeled.push({name:e.name,amount:amt,day:day,ent:ent,id:e.id,kind:"fixed",bankAmount:corte?corte.bank:(typeof e.bankAmount==="number"?e.bankAmount:null)}); if(feedCovers(ent,day)) res.covered[e.id]=1; });
-  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtActive(d)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
+  (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtCuentaEnMes(d,y,m)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
   (state.oneoffs||[]).forEach(function(o){ const ent=o.account||"sabadell"; if(!obEnts[ent]||!oneoffOccurs(o,y,m)||(o.amount||0)<=0) return; modeled.push({name:o.name||"Cargo",amount:o.amount,day:o.day||null,ent:ent,id:o.id,kind:"oneoff",bankAmount:(typeof o.bankAmount==="number"?o.bankAmount:null)}); });
 
   const debits=month.filter(function(t){ return (t.amount||0)>0; }).map(function(t){ return Object.assign({},t,{_used:false}); });
@@ -8809,7 +8817,8 @@ function billsDescuentoSin(state, d, enPausa){
 function billsCuotasEnAno(d, curMonth, curYear){
   const cur=curYear*12+curMonth-1, anchor=(typeof d.asOf==="number")?d.asOf:cur;
   if(d.months!=null) return Math.min(12,Math.max(0,anchor+d.months-cur));
-  const a=debtAmort(d);
+  const a=debtAmort(d), f=debtFin(d);
+  if(f) return Math.min(12,Math.max(0,f.ym-cur+1));
   // Con interés, las cuotas del cuadro: hacen falta más que dividiendo el saldo entre la cuota.
   if(debtTipoMes(d)>0){ const n=debtCuotasPara(d,debtBalance(d)); return n==null?12:Math.min(12,n); }
   // En céntimos (`cuotasQueQuedan`), como el resto de cuentas de cuotas: el `-1e-9` en euros era un parche.
@@ -8836,11 +8845,11 @@ function billsHeroTotal(state, totals, curMonth, curYear){
      que publica el Hogar (13), que es otra conversación. Sin los pausados (`billsPausado`). */
   if(curMonth==null||curYear==null){ const d=new Date(); curMonth=d.getMonth()+1; curYear=d.getFullYear(); }
   const enPausa=function(e){ return billsPausado(e,curMonth,curYear); };
-  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
+  const desc=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?billsDescuentoSin(state,d,enPausa):0); },0);
   const pausado=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?fixedMonthlyOf(e):0); },0);
   if(totals&&Number.isFinite(totals.fijosMensual)) return totals.fijosMensual-pausado+desc;
   const serv=(state.fixed||[]).reduce(function(a,e){ return a+(billsPausado(e,curMonth,curYear)?0:fixedMonthlyOf(e)); },0);
-  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
+  const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
 function billsGroupRows(state, group, curMonth, curYear){
@@ -8849,7 +8858,7 @@ function billsGroupRows(state, group, curMonth, curYear){
       .map(function(e){ return {kind:"fixed",id:e.id,item:e,name:e.name,monthly:fixedMonthlyOf(e),anual:billsAnualDe(e,curMonth,curYear,state),bank:accOf(e),paused:billsPausado(e,curMonth,curYear)}; });
   }
   if(group==="debt"){
-    return (state.debts||[]).filter(debtActive)
+    return (state.debts||[]).filter(function(d){ return debtCuentaEnMes(d,curYear,curMonth); })
       .map(function(d){ const desc=billsDescuentoSin(state,d,function(e){ return billsPausado(e,curMonth,curYear); }),q=debtCuotaIn(d,curYear,curMonth);
         return {kind:"debt",id:d.id,item:d,name:d.name,monthly:desc>0?Math.round((q+desc)*100)/100:q,anual:billsCuotaAnualDe(state,d,curMonth,curYear),cash:q,descuento:desc,bank:d.account||"sabadell",locked:true}; });
   }

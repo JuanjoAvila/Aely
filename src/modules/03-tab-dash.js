@@ -410,7 +410,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       (pr6RevisarVencido({id:row.rid,day:status.day,overdue:status.overdue},today,pospuesto)?overdue:rows).push(row);
     });
     (state.debts||[]).forEach(function(d){
-      if(!debtActive(d) || !(d.monthly>0)) return;
+      if(!debtCuentaEnMes(d,tt.curYear,cm) || !(d.monthly>0)) return;
       const cp=debtCuotaPartes(state,d,tt.curYear,cm,today);
       if(cp.paid) return;
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).

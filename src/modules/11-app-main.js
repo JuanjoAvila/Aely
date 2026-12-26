@@ -3345,7 +3345,7 @@ function App(){
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
     const fijosVar=state.fixed.reduce((a,e)=>a+fixedMonthlyOf(e),0);
-    const cuotas=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d,curYear,curMonth):0),0);
+    const cuotas=state.debts.reduce((a,d)=>a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0),0);
     const fijosMensual=fijosVar+cuotas;
     const ahorroMensual=state.aportaciones.reduce((a,x)=>a+x.amount,0);
     // --- MOTOR DINÁMICO: cargos de fijos que tocan ESTE mes, por banco ---
@@ -3390,7 +3390,7 @@ function App(){
     // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
     // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
     state.debts.forEach(d=>{
-      if(!debtActive(d)) return;
+      if(!debtCuentaEnMes(d,curYear,curMonth)) return;
       const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
       if(cp.paid) acc(cp.pagado+bl,b,true);
       else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
@@ -3833,7 +3833,7 @@ function App(){
         charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm)||!(d.monthly>0)) return;
         // Sin día se avisa la víspera del 1, como siempre; pasado el 1 no hay fecha de la que avisar.
         if(!sig&&debtSinDia(d)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
@@ -3915,7 +3915,7 @@ function App(){
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d) || !(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm,state)-today!==1) return;
@@ -3945,7 +3945,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
+        if(!debtCuentaEnMes(d,ny,nm)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;
