@@ -303,6 +303,9 @@ export const E2E_MAP = [
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
+  // Un importe de seis cifras con céntimos se teclea entero y cabe (26/12/2026): teclado y hojas en 02, tamaño en el shell.
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/teclado-seis-cifras.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/teclado-seis-cifras.spec.mjs"] },
   // Saldo de una deuda con interés (26/12/2026): la cifra pintada en la ficha, contra el cuadro a mano.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-interes.spec.mjs"] },
