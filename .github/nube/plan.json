@@ -1,0 +1,11 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/categorias-buscar.spec.mjs e2e/subcategorias-817.spec.mjs e2e/revisar-beta.spec.mjs",
+  "e2e/movilidad-categorias.spec.mjs e2e/categorias-794.spec.mjs e2e/categoria-elegida.spec.mjs e2e/categoria-coche.spec.mjs e2e/categoria-belleza.spec.mjs e2e/bank-merchant-category.spec.mjs e2e/ios-traspaso-categoria.spec.mjs e2e/inicio-gastos-ronda-d.spec.mjs e2e/inicio-solape-gastos.spec.mjs e2e/recibo-cargo-en-gastos.spec.mjs",
+  "e2e/gastos-ayuda-ciclo.spec.mjs e2e/gastos-categorias-presupuesto.spec.mjs e2e/gastos-dividendo.spec.mjs e2e/gastos-fila.spec.mjs e2e/gastos-lista-ligera.spec.mjs e2e/gastos-misma-nomina.spec.mjs e2e/gastos-renombrar-sin-parpadeo.spec.mjs e2e/gastos-subs-logos.spec.mjs e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-v5-filtro.spec.mjs e2e/gastos-v5.spec.mjs",
+  "e2e/gastos-cabecera-bancos.spec.mjs e2e/gastos-concepto.spec.mjs e2e/gastos-ficha-importe.spec.mjs e2e/gastos-filtros-sin-cuenta.spec.mjs e2e/gastos-menores-235.spec.mjs e2e/gastos-orden.spec.mjs e2e/gastos-seccion-queda.spec.mjs e2e/gastos-subs-tiron.spec.mjs e2e/gastos-transfer-rename-offline.spec.mjs e2e/gastos-v5-filtros.spec.mjs",
+  "e2e/gastos-cajones.spec.mjs e2e/gastos-deudas.spec.mjs e2e/gastos-ficha-ingreso.spec.mjs e2e/gastos-fling-sin-tope.spec.mjs e2e/gastos-mes-madrid.spec.mjs e2e/gastos-periodo-categorias.spec.mjs e2e/gastos-sincronizar-alcance.spec.mjs e2e/gastos-suelta-filas.spec.mjs e2e/gastos-traspaso-propio.spec.mjs e2e/gastos-v5-secciones.spec.mjs",
+  "e2e/gastos-calendario-subs.spec.mjs e2e/gastos-diario-filtro.spec.mjs e2e/gastos-fila-salto.spec.mjs e2e/gastos-inversion-gris.spec.mjs e2e/gastos-meta-aportacion.spec.mjs e2e/gastos-pulsacion.spec.mjs e2e/gastos-subs-hueco.spec.mjs e2e/gastos-suscripciones-deteccion.spec.mjs e2e/gastos-v5-ciclos.spec.mjs e2e/gastos-v5-subs.spec.mjs"
+ ]
+}
