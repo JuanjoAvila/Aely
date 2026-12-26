@@ -4256,8 +4256,8 @@ function obReconcilePending(expenses,txs,links,ret){
   // Un banco que contesta vacío, o sin la cuenta de esa compra, no ha dicho que la soltara.
   const leida=function(e){return links.some(function(l){return l&&entFromAspsp(l.aspsp)===expenseBankOf(e)&&(l.accounts||[l]).some(function(a){return (a.transactions||[]).length&&(!e.obAcc||e.obAcc===(a.iban||a.uid));});});};
   // Un cobro igual de un día posterior puede ser esta compra u otra: sin referencia común siguen las dos
-  // (límite aprobado de FIN-15, 16/10/2026). En otra moneda manda el importe del banco: el cambio se mueve entre un día y otro.
-  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date},e.origCur&&t.origCur===e.origCur&&t.origAmount===e.origAmount?{amount:e.amount}:null))===obPendingGroup(e);});};
+  // (límite aprobado de FIN-15, 16/10/2026). Se compara en euros a propósito: por el importe original, en otra moneda contaría dos veces.
+  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date}))===obPendingGroup(e);});};
   let out=expenses;
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
