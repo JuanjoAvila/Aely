@@ -6514,7 +6514,8 @@ function esDevolucionDeCompra(e,state){
    banco, y «Te quedan» enseñaba un dinero que no había. SOLO comisiones: los dos textos tienen que decirlo, la entrada que
    devuelve, y su cargo estar (mismo banco, mismo importe, antes, sin contar). Se probó a casar cualquier devolución por sus
    palabras y se llevaba por delante dinero de verdad: Hacienda, la tienda, el reembolso del seguro médico. Un recibo
-   devuelto se queda como estaba. Cada cargo explica una sola devolución. */
+   devuelto se queda como estaba. Cada cargo explica una sola devolución.
+   → el cargo que deshace, o null: el Plan necesita saber si lo resta como recibo (`repRestaCargo`). */
 const DEVUELVE_CARGO_RE=/\b(bonific|devoluc|retroces|anulac|extorno)[a-z]*\b/;
 function deshaceCargoQueNoCuenta(e,state){
   const texto=function(x){ return recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" ")); };
@@ -6530,7 +6531,7 @@ function deshaceCargoQueNoCuenta(e,state){
     });
   };
   const cuenta=function(x){ return expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state); };
-  if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
+  if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return null;
   const banco=expenseBankOf(e), importe=Math.round(-e.amount*100), del=expenseDeletedSet(state);
   const mismos=(state.expenses||[]).filter(function(x){
     return !!x&&Math.abs(Math.round(x.amount*100))===importe&&!x.possibleDup&&expenseBankOf(x)===banco&&!expenseIsTombstoned(x,del);
@@ -6543,9 +6544,9 @@ function deshaceCargoQueNoCuenta(e,state){
     // Con una compra que sí contó y es igual, puede ser la suya: se deja como estaba.
     const x=antes.some(cuenta)?null:antes.filter(function(x){ return suyo(v,x); }).pop();
     if(x) cargos.splice(cargos.indexOf(x),1);
-    if(v===e) return !!x;
+    if(v===e) return x||null;
   }
-  return false;
+  return null;
 }
 function dashboardBudgetStats(state){
   return monthBudgetStats(state,null,null,"mes");
