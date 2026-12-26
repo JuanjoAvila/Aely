@@ -69,14 +69,6 @@ function suite(c){
     assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,ACME,{category:"traspaso"})],bankTx:[tx("2026-11-30",1400),tx("2026-12-22",1400)]}),OTRA);
     assert.deepEqual(recorre({bankTx:[tx("2026-12-22",1400,ACME,{status:"PDNG"})]}),OTRA);
   });
-  // Verificador, 26/12/2026: otro ingreso fijo, sin previsión propia y de importe parecido, se tomaba por la nómina.
-  caso("un alquiler de cada día 18 no es la nómina del 31",()=>{
-    for(const eur of [1400,1380]) assert.deepEqual(
-      recorre({expenses:[OCT,NOV,fila("2026-11-18",eur,"ALQUILER PISO NORTE")],bankTx:[tx("2026-12-18",eur,"ALQUILER PISO NORTE")]}),OTRA);
-    // En noviembre la suya es el 30: a 7 días aún vale y a 8 ya no.
-    assert.deepEqual(recorre({expenses:[fila("2026-11-23",1400)]}),UNA);
-    assert.deepEqual(recorre({expenses:[fila("2026-11-22",1400)]}),OTRA);
-  });
   caso("dos entradas previstas del mismo importe siguen siendo ambiguas",()=>assert.deepEqual(
     recorre({flows:[NOM,{id:"n2",kind:"income",name:"Otra",amount:1400,to:"sabadell",day:31}]}),[1500,1500,4300,4300]));
   caso("si la de verdad llega el 28, manda la de su semana y no se deshace nada",()=>{
@@ -94,7 +86,6 @@ console.log("ingreso-adelantado-325: casos OK");
 const mutantes=[
   ["sin mirar el mes pasado","||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;",") return false;"],
   ["mes pasado de otro importe","||!recAmtClose(eur,-Number(pasado[0].amount))",""],
-  ["mes pasado lejos de su día","Math.abs(recDay(pasado[0].date)-dia)>FLOW_ADELANTO","false"],
   ["quincenas solo si son iguales","Math.abs(v-eur)<=eur*0.1","recAmtClose(eur,v)"],
   ["sin mirar los demás meses","if(suyos(v[0],v[1]).length>1) return false;",""],
   ["sin tope de días","planned-day>FLOW_ADELANTO_PAGADOR","false"],

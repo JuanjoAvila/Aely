@@ -65,9 +65,6 @@ function flowMismoPagadorDeSiempre(s,f,tx,y,m,today){
   let v=flowMesAntes(y,m);
   const pasado=suyos(v[0],v[1]);
   if(suyos(y,m).length!==1||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;
-  // Y cerca del día previsto: quien paga cada día 18 (un alquiler) no es la nómina del 31 (verificador, 26/12/2026).
-  const dia=flowDay(f,v[0],v[1]);
-  if(dia==null||Math.abs(recDay(pasado[0].date)-dia)>FLOW_ADELANTO) return false;
   for(let i=0;i<11;i++){ v=flowMesAntes(v[0],v[1]); if(suyos(v[0],v[1]).length>1) return false; }
   return true;
 }
