@@ -2633,10 +2633,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentUnaVez"
       },
       {
@@ -2805,7 +2801,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -5395,7 +5391,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -5403,7 +5399,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -7964,7 +7960,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -7972,7 +7968,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -10074,7 +10070,7 @@
         "to": "  // Tour de bienvenida:"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",
         "to": "    natPlugin() && grp(\"updates\",\"⬇️\","
       },
@@ -14315,7 +14311,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -14323,7 +14319,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -20195,7 +20191,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -20215,7 +20211,7 @@
         "function": "obAbsorptionIndex"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -20223,7 +20219,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -22368,10 +22364,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDeOtro"
       },
       {
@@ -22407,19 +22399,19 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -22435,19 +22427,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -22463,7 +22455,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -22513,10 +22505,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -24875,10 +24863,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -24930,7 +24914,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -24938,7 +24922,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -27488,7 +27472,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -27496,7 +27480,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -31210,10 +31194,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -34495,7 +34475,7 @@
         "data": "_mcLecturaNubeCbs"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -34503,7 +34483,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -39336,10 +39316,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -39399,7 +39375,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -39407,7 +39383,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -43027,10 +43003,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -43219,7 +43191,7 @@
         "function": "BetaReviewHoja"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "            beta && (function(){",
         "to": "            (function(){\n              // La bandera CRUDA:"
       },
@@ -45879,10 +45851,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -57077,7 +57045,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -57085,7 +57053,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -62120,7 +62088,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -62128,7 +62096,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -64586,10 +64554,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -68308,7 +68272,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -68328,7 +68292,7 @@
         "function": "goalSyncStore"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -68336,7 +68300,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -70436,11 +70400,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -70448,11 +70412,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -70468,19 +70432,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -70496,7 +70460,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -70598,10 +70562,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -74215,7 +74175,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -74235,7 +74195,7 @@
         "function": "goalSyncStore"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -74243,7 +74203,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -76688,10 +76648,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -76767,19 +76723,19 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -76795,19 +76751,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -76823,7 +76779,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -76881,10 +76837,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -79320,8 +79272,8 @@
         "function": "loadState"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/14-v4-screens.js",
@@ -82876,7 +82828,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -82896,7 +82848,7 @@
         "function": "obAbsorptionMatches"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -82904,7 +82856,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -85221,10 +85173,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDeOtro"
       },
       {
@@ -85260,11 +85208,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -85272,11 +85220,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -85292,19 +85240,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -85320,7 +85268,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -85382,10 +85330,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -89492,7 +89436,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -89512,7 +89456,7 @@
         "function": "obAbsorptionIndex"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -89520,7 +89464,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -91588,11 +91532,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -91600,11 +91544,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -91620,19 +91564,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -91648,7 +91592,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -91710,10 +91654,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -97463,10 +97403,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -111381,10 +111317,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -113872,10 +113804,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -116907,10 +116835,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -123167,10 +123091,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -123295,8 +123215,8 @@
         "data": "MC_CYCLE_EASE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -130622,10 +130542,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -133117,8 +133033,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -140452,10 +140368,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -140686,7 +140598,7 @@
         "function": "slimForCloud"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncAck"
       },
       {
@@ -140786,7 +140698,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -141202,7 +141114,7 @@
         "function": "perfilSinDatosBanco"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -141322,7 +141234,7 @@
         "function": "obAbsorbedStorageKey"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -144490,7 +144402,7 @@
         "function": "goalAvisosTras"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -144506,7 +144418,7 @@
         "function": "goalAvisoTexto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -144518,11 +144430,11 @@
         "function": "goalSyncAntesDeAsentar"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
@@ -144534,19 +144446,19 @@
         "function": "goalSyncSuyo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -144562,7 +144474,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -144864,7 +144776,7 @@
         "function": "slimForCloud"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncAck"
       },
       {
@@ -144956,7 +144868,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -145480,7 +145392,7 @@
         "function": "perfilSinDatosBanco"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -145580,7 +145492,7 @@
         "function": "obAbsorbedStorageKey"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -148828,7 +148740,7 @@
         "function": "goalAvisosTras"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -148844,7 +148756,7 @@
         "function": "goalAvisoTexto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
@@ -148856,11 +148768,11 @@
         "function": "goalSyncAntesDeAsentar"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
@@ -148872,19 +148784,19 @@
         "function": "goalSyncSuyo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -148900,7 +148812,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -151675,10 +151587,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -151871,8 +151779,8 @@
         "data": "MC_HAPTIC_USAGES"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -155842,10 +155750,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -158076,10 +157980,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -163017,10 +162917,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -171731,10 +171627,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -174982,10 +174874,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -177837,10 +177725,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -180682,10 +180566,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -183559,10 +183439,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -183831,7 +183707,7 @@
         "function": "obStateCanonical"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncAck"
       },
       {
@@ -183919,7 +183795,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -184143,7 +184019,7 @@
         "function": "obConfirmedHash"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -184247,7 +184123,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -186055,15 +185931,15 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -186071,7 +185947,7 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
@@ -186087,19 +185963,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -186115,7 +185991,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -186165,10 +186041,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -188887,10 +188759,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -189176,7 +189044,7 @@
         "function": "obStateCanonical"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncAck"
       },
       {
@@ -189268,7 +189136,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPull"
       },
       {
@@ -189508,7 +189376,7 @@
         "function": "obConfirmedHash"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncReserves"
       },
       {
@@ -189616,7 +189484,7 @@
         "function": "reservaMensualNubeLeida"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -191808,15 +191676,15 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -191824,7 +191692,7 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncPierde"
       },
       {
@@ -191840,19 +191708,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncTotal"
       },
       {
@@ -191868,7 +191736,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/lazy/metas-nube.js",
+        "file": "src/modules/00-core.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -191930,10 +191798,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -194679,10 +194543,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -197651,10 +197511,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -198565,7 +198421,7 @@
         "includeTo": true
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/ajustes.js",
         "from": "[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",
         "to": "          }))",
         "includeTo": true
@@ -202985,10 +202841,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -206203,10 +206055,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -208894,10 +208742,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -213850,10 +213694,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -219080,10 +218920,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -221289,10 +221125,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentNoche"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -235056,10 +234888,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -245286,10 +245114,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -247988,10 +247812,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -252771,10 +252591,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -256740,10 +256556,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "conSaldoDeFila"
       },
       {
@@ -259377,10 +259189,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -262174,10 +261982,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedMesCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -270850,10 +270654,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -274448,10 +274248,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcaDeCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -278099,10 +277895,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -281457,10 +281249,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -281669,8 +281457,8 @@
         "function": "AskHost"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -285128,10 +284916,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -285357,8 +285141,8 @@
         "function": "Wealth"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -287920,10 +287704,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -291273,10 +291053,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentDerivedDay"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -297920,8 +297696,8 @@
         "data": "DEBT_ICO"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -304862,8 +304638,8 @@
         "function": "BankPanel"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -309146,8 +308922,8 @@
         "data": "MC_HAPTIC_DEF_USAGE"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -312696,10 +312472,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "hoyDelCargo"
       },
       {
@@ -315488,8 +315260,8 @@
         "function": "sugerenciaApuntar"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "SettingsPanel"
+        "file": "src/lazy/ajustes.js",
+        "function": "SettingsHoja"
       },
       {
         "file": "src/shell.html",
@@ -318150,10 +317922,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentUnaVez"
       },
       {
@@ -320766,10 +320534,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSobra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "reciboEsperaAlBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",

@@ -1008,8 +1008,6 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
-Desde el 26/12/2026, la unión de las metas con la nube (`cloud.pullState` → `src/lazy/metas-nube.js` → `public/metas-nube.js`).
-No es una pantalla: si no llega, la lectura falla como sin red y no se sube nada hasta la siguiente.
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
 `public/paneles.js`).
 Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
@@ -1023,7 +1021,9 @@ bróker de «Mis bancos» (`TRSync`, `MyInvestorSync`, `BrokerImport`, `BrokerAp
 `public/brokers.js`): los puentes, las sesiones, la lectura sola y lo que aplica posiciones siguen en 05 y 06, porque
 corren sin abrirlos; la puerta es `PanelBroker` (06). La hoja de añadir y editar un recibo por pasos (`ReciboPasos` →
 `src/lazy/recibo-pasos.js` → `public/recibo-pasos.js`): se pide al ver Recibos y al abrir «Tus recibos»; la puerta es
-`PuertaReciboPasos` (14). Y el informe del
+`PuertaReciboPasos` (14). Desde el 26/12/2026, el cajón de Ajustes (`SettingsHoja` → `src/lazy/ajustes.js` →
+`public/ajustes.js`): la puerta es `SettingsPanel` (10), que lo pide al premontarse en reposo y guarda los avisos que
+lleguen antes que él (abrir el histórico, el panel de beta o un grupo). Y el informe del
 mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
 Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,

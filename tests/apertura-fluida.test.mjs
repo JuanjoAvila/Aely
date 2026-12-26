@@ -269,7 +269,7 @@ test("volver de un banco no quita el aviso de la cuenta que entra mientras se es
 });
 
 test("Ajustes no pinta los bancos pedidos con la cuenta de antes", () => {
-  const src = read("src/modules/10-app-components.js");
+  const src = read("src/lazy/ajustes.js");   // el cajón de Ajustes va aparte del index (26/12/2026)
   const a = src.indexOf("    let vez=0;\n    const lee=function(e){"), z = src.indexOf("  },[uid]);", a);
   assert.ok(a >= 0 && z > a, "no se encontró la lectura de bancos de Ajustes");
   const pinta = [], pide = [];

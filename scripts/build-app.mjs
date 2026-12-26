@@ -106,10 +106,6 @@ console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(
 const copias = fs.readFileSync(path.join(root, "src", "lazy", "copias.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "copias.js"), copias);
 console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* La unión de las metas con la nube (26/12): la pide `cloud.pullState` (00-core) y, para abrir una copia, copias.js. */
-const metasNube = fs.readFileSync(path.join(root, "src", "lazy", "metas-nube.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "metas-nube.js"), metasNube);
-console.log(`  · public/metas-nube.js (${(metasNube.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Actividad, Privacidad y Sugerencias (4.26.319): se piden al abrirlas (PuertaPanel, 10-app-components). */
 const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
@@ -143,6 +139,10 @@ console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, apart
 const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
 console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* El cajón de Ajustes (26/12/2026): el panel entero. Se pide al premontar Ajustes en reposo; la puerta `SettingsPanel` sigue en 10. */
+const ajustes = fs.readFileSync(path.join(root, "src", "lazy", "ajustes.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ajustes.js"), ajustes);
+console.log(`  · public/ajustes.js (${(ajustes.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Los paneles de bróker de «Mis bancos» (25/12/2026): conectar, leer y revisar. La puerta sigue en 06. */
 const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);

@@ -736,8 +736,6 @@ export const E2E_MAP = [
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   // Copias automáticas (4.26.317): también van aparte; se listan, se abren y se comparan.
   { file: "src/lazy/copias.js", specs: ["e2e/backup-restauracion.spec.mjs", "e2e/fecha-y-cifra-pintadas.spec.mjs"] },
-  // La unión de las metas con la nube (26/12): sin ella no se lee ni se sube nada.
-  { file: "src/lazy/metas-nube.js", specs: ["e2e/metas-avisos.spec.mjs", "e2e/fin04-first-pull.spec.mjs", "e2e/backup-restauracion.spec.mjs", "e2e/compartir-perezoso.spec.mjs", "e2e/sw-red-cortada.spec.mjs"] },
   // Actividad, Privacidad y Sugerencias, y el tour guiado (4.26.319): también van aparte.
   { file: "src/lazy/paneles.js", specs: ["e2e/alta-terminos.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/logs-privacidad.spec.mjs", "e2e/sin-candados.spec.mjs"] },
   // «Contar un problema» (orden 69): los dos botones, la cola y quién lo ve.
@@ -764,6 +762,8 @@ export const E2E_MAP = [
   { file: "src/lazy/ayuda.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/help-assistant.spec.mjs", "e2e/help-preguntar-borde.spec.mjs", "e2e/hojas-con-teclado.spec.mjs", "e2e/asistente-ordenes.spec.mjs", "e2e/red-falsa-offline.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/ardilla-motor.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // La proyección de las inversiones (23/12): se despliega al pie de Cartera › Inversiones.
   { file: "src/lazy/proyeccion.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/cartera-inversiones.spec.mjs", "e2e/fin31-cartera-moneda.spec.mjs"] },
+  // El cajón de Ajustes (26/12/2026) va aparte: `ajustes-perezoso` lo abre con red, sin red y con el trozo cortado.
+  ...["src/lazy/ajustes.js", "public/ajustes.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/ajustes-perezoso.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/gesto-ligero.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // Los paneles de bróker de «Mis bancos» (25/12): conectar, leer y revisar; la puerta y los puentes siguen en 06.
   { file: "src/lazy/brokers.js", specs: ["e2e/brokers-perezoso.spec.mjs", "e2e/compartir-perezoso.spec.mjs", "e2e/brokers-selector.spec.mjs", "e2e/brokers-sesion-chip.spec.mjs", "e2e/broker-api.spec.mjs", "e2e/broker-429.spec.mjs", "e2e/bancos-d2.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/revolut-csv-import.spec.mjs", "e2e/ibkr-import.spec.mjs", "e2e/degiro-import.spec.mjs", "e2e/tr-aviso.spec.mjs", "e2e/tr-aprobar-vuelve.spec.mjs", "e2e/tr-entrada-avisos.spec.mjs", "e2e/tr-caducada-cual.spec.mjs", "e2e/tr-efectivo-total.spec.mjs", "e2e/tr-renovar-relee.spec.mjs", "e2e/textos-claros.spec.mjs", "e2e/sesion-cerrada.spec.mjs", "e2e/otra-cuenta.spec.mjs"] },
   ...["06-sync-brokers", "10-app-components", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/brokers-perezoso.spec.mjs"] })),

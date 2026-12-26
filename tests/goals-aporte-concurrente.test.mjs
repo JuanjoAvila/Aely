@@ -5,7 +5,7 @@
    `node tests/goals-aporte-concurrente.test.mjs --mutante=<n>` rompe una regla a propósito: tiene que ponerse rojo. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DUENO, V330, V352, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, V330, V352, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 // Cada una, con la prueba que la protege.
 const MUT = [
@@ -54,7 +54,7 @@ const ids = (m) => copia(m.estado().goals.map((g) => g.id)).sort();
 const dinero = (m) => copia(m.estado().expenses).map((e) => [e.id, e.date, e.amount, e.merchant, e.category]).sort();
 // Nadie queda aportando a una meta que no está, los móviles y la nube dicen lo mismo y ningún gasto ha cambiado de importe.
 function cuadra(sv, moviles, metas) {
-  const nube = leida(sv).goals.map((g) => g.id).sort();
+  const nube = sv.fila.data.goals.map((g) => g.id).sort();
   for (const m of moviles) {
     const suyas = new Set(ids(m)), sueltos = copia(m.estado().expenses).filter((e) => e.goalId && !suyas.has(e.goalId));
     assert.deepEqual(sueltos.map((e) => e.amount), [], "un gasto sigue ligado a una meta que ya no existe");
@@ -162,7 +162,7 @@ for (const reabre of [false, true]) test("creada, subida sin recibir respuesta y
   let { sv, m: [a, b] } = await banco();
   const G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada" });
   a.set((s) => Object.assign({}, s, { goals: s.goals.concat([copia(G)]) }));
-  a.red.pierde = true; await a.sube(); assert.ok(leida(sv).goals.some((g) => g.id === G.id), "la nube sí la guardó");
+  a.red.pierde = true; await a.sube(); assert.ok(sv.fila.data.goals.some((g) => g.id === G.id), "la nube sí la guardó");
   a.borraEnPlan(G.id); if (reabre) a = await a.reinicia();
   await asienta(sv, [a, b]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
@@ -182,7 +182,7 @@ test("respuesta perdida, borrada y entre medias B le aporta o la edita: vuelve",
 test("B la devolvió y luego retiró el aporte: A no se la vuelve a borrar por su cuenta", async () => {
   const { sv, m: [a, b] } = await banco();
   b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube();
-  await b.subeMarcas(); await b.lee(); await b.sube(); assert.ok(leida(sv).goals.some((g) => g.id === META.id), "B la ha devuelto");
+  await b.subeMarcas(); await b.lee(); await b.sube(); assert.ok(sv.fila.data.goals.some((g) => g.id === META.id), "B la ha devuelto");
   b.aporta(uuid(1), null); await b.subeMarcas(); await b.sube();
   await asienta(sv, [a, b]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
@@ -200,11 +200,11 @@ for (const [cual, dir] of VIEJAS) test("quitada en la " + cual + " sin red, y es
   let { sv, m: [a, b] } = await banco(2, [NUEVA, leeFuentes(dir)]);
   b.red.corta = true; b.borraEnPlan(META.id); await b.sube(); b = await b.reinicia(NUEVA);
   await asienta(sv, [b, a]);
-  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual(leida(sv).metasQuitadas.map((g) => g.id), [META.id]);
+  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual(sv.fila.data.metasQuitadas.map((g) => g.id), [META.id]);
 });
 for (const [cual, dir] of VIEJAS) for (const quita of ["el de la " + cual, "el que está al día"]) test("un móvil en la " + cual + ": quita " + quita + " y aporta el otro", async () => {
   const VIEJA = leeFuentes(dir), { sv, m: [a, b] } = await banco(2, quita === "el que está al día" ? [NUEVA, VIEJA] : [VIEJA, NUEVA]), nuevo = quita === "el que está al día" ? a : b, viejo = nuevo === a ? b : a;
-  const quitadas = () => copia((leida(sv).metasQuitadas || []).map((g) => g.id + ":" + g.saved)).sort();
+  const quitadas = () => copia((sv.fila.data.metasQuitadas || []).map((g) => g.id + ":" + g.saved)).sort();
   b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube(); await b.subeMarcas(); await b.lee(); await b.sube();
   await asienta(sv, [a, b]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
@@ -234,7 +234,7 @@ test("devuelta la única apartada, la lista se queda vacía y no resucita; quien
   const suya = b.c.goalSyncPull(ajena, Object.assign(semilla(), { goals: [copia(OTRA)] }), "tercera-persona", "r9", true);
   assert.deepEqual([copia(suya.goals).map((g) => g.id), copia(suya.metasQuitadas || [])], [[OTRA.id], []]);
   b.set((s) => Object.assign({}, s, { expenses: s.expenses.map((x) => x.id === uuid(1) ? Object.assign({}, x, { goalId: META.id, metaPend: true }) : x) }));
-  await b.subeMarcas(); await asienta(sv, [b, a]); cuadra(sv, [a, b], [META.id, OTRA.id]); assert.deepEqual(leida(sv).metasQuitadas, []);
+  await b.subeMarcas(); await asienta(sv, [b, a]); cuadra(sv, [a, b], [META.id, OTRA.id]); assert.deepEqual(sv.fila.data.metasQuitadas, []);
   a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [b, a]); cuadra(sv, [a, b], [META.id]);
 });
 

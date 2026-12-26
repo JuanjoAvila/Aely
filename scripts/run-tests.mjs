@@ -307,7 +307,6 @@ const steps = [
   ["goals-tabla", ["node", "--test", "tests/goals-tabla.test.mjs"]],
   ["goals-avisos", ["node", "--test", "tests/goals-avisos.test.mjs"]],
   ["goals-movil-viejo", ["node", "--test", "tests/goals-movil-viejo.test.mjs"]],
-  ["goals-movil-viejo-aportes", ["node", "--test", "tests/goals-movil-viejo-aportes.test.mjs"]],
   ["goals-review-remates", ["node", "--test", "tests/goals-review-remates.test.mjs"]],
   ["nube-igual-conserva", ["node", "--test", "tests/nube-igual-conserva.test.mjs"]],
   ["goals-review2-remates", ["node", "--test", "tests/goals-review2-remates.test.mjs"]],

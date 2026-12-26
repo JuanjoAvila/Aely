@@ -376,6 +376,11 @@ const MUDADOPESO=new Map([
   ["src/modules/05-dialogs-inv.js|BrokerImport",{file:"src/lazy/brokers.js",function:"BrokerImport"}],
   ["src/modules/05-dialogs-inv.js|BrokerFilePreview",{file:"src/lazy/brokers.js",function:"BrokerFilePreview"}],
   ["src/modules/05-dialogs-inv.js|BROKER_FILE_CARDS",{file:"src/lazy/brokers.js",data:"BROKER_FILE_CARDS"}],
+  // El cajón de Ajustes (26/12/2026): la función entera, y tres citas por texto que caían dentro de ella.
+  ["src/modules/10-app-components.js|SettingsPanel",{file:"src/lazy/ajustes.js",function:"SettingsHoja"}],
+  ["src/modules/10-app-components.js|            beta && (function(){",{file:"src/lazy/ajustes.js",from:"            beta && (function(){",to:"            (function(){\n              // La bandera CRUDA:"}],
+  ["src/modules/10-app-components.js|    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",{file:"src/lazy/ajustes.js",from:"    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",to:"    natPlugin() && grp(\"updates\",\"⬇️\","}],
+  ["src/modules/10-app-components.js|[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",{file:"src/lazy/ajustes.js",from:"[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",to:"          }))",includeTo:true}],
   ["src/modules/14-v4-screens.js|ReciboPasos",{file:"src/lazy/recibo-pasos.js",function:"ReciboPasos"}],
   ["src/modules/02-ui-shared.js|shareMonthReport",{file:"src/lazy/informe.js",function:"informeMes"}],
   ["src/modules/02-ui-shared.js|monthReportPreview",{file:"src/lazy/informe.js",function:"monthReportPreview"}],
@@ -384,9 +389,6 @@ const MUDADOPESO=new Map([
   ["src/modules/16-help-assistant.js|  /* El teclado móvil reduce visualViewport",{file:"src/lazy/ayuda.js",from:"  /* El teclado móvil reduce visualViewport",to:"  },[]);"}],
   ["src/modules/16-help-assistant.js|  const sheetStyle=kbPad?",{file:"src/lazy/ayuda.js",from:"  const sheetStyle=kbPad?",to:"\"data-help-kb\":kbPad?\"1\":\"0\"},"}],
   ["src/modules/16-help-assistant.js|        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",{file:"src/lazy/ayuda.js",from:"        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",to:"t(busy?\"help_wait\":\"help_send\")))\n"}],
-  // 26/12/2026: unir las metas con las de la nube no pinta nada, y sale también.
-  ...["goalSyncDevuelve","goalSyncConMias","goalSyncPull","goalSyncReserves","mergeGoalsThreeWay","goalSyncSinFecha","goalSyncPierde","goalSyncEscrita","goalSyncCampos","goalSyncMismo","goalSyncTotal","goalSyncConGuardado","goalSyncAck"]
-    .map(n=>["src/modules/00-core.js|"+n,{file:"src/lazy/metas-nube.js",function:n}]),
 ]);
 const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.data||u.from))||u;
 const limpieza129=u=>{
