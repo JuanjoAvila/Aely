@@ -1,3 +1,16 @@
+## [4.26.369] — 2026-12-26 · Hotfix de producción: una deuda con intereses baja lo que de verdad se amortiza
+
+- **Causa**: con el interés puesto y sin plazo, el pendiente restaba la cuota entera cada mes, intereses incluidos. Lo que debías, las cuotas que quedan y la fecha de fin salían mejores que en el banco, y el patrimonio también.
+- **Arreglo**: `debtInteres`, `debtTipoMes` y `debtCuadro` (07) llevan el cuadro mes a mes: primero el interés del mes y el resto de la cuota baja la deuda. Lo usan el saldo, la gráfica, las cuotas que quedan, la fecha de fin, los 12 meses de Recibos y el patrimonio.
+- **Editar y amortizar**: cambiar saldo, cuota, día o interés, y amortizar, cuentan desde hoy con el saldo que se veía (`debtReancla`). `cuotaDesde` guarda desde cuándo se paga, para que el gasto medio no pierda los meses anteriores.
+- **No cambia**: las deudas sin interés, al 0 %, y las que tienen plazo.
+- **Límites conocidos**: con plazo e interés a la vez, el pendiente sigue bajando en línea recta. Poner el interés después no recupera lo que ya se había restado de más: hay que escribir el pendiente que dice el banco. Un móvil con la versión anterior sigue restando la cuota entera hasta que se actualiza.
+- **Teclado**: el teclado de importes admite los céntimos de una cifra de seis enteros (176.328,11); antes cortaba el último.
+- **Servidor**: `presupuesto.ts` lleva la misma cuenta y se despliega aparte.
+- **Pruebas**: `deuda-interes` en Node y en el navegador (roja en la 4.26.365).
+- **Rama**: sale de la 4.26.365 de producción y no trae nada más de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.365] — 2026-12-26 · Hotfix de producción: lo que el banco devuelve de un cargo que no cuenta tampoco da margen, y un gasto corregido no sale doble 45 segundos
 
 - **Devolución, causa**: en «Mi ciclo», una comisión cobrada en el banco de los recibos no cuenta como gasto, pero su devolución sí entraba como ingreso y subía «Te queda». El cobro no restaba y la devolución sumaba.
