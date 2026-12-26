@@ -581,7 +581,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       let applied=false,appliedSnapshot=null;
       ReactDOM.flushSync(function(){set(function(s){
         applied=false;appliedSnapshot=null;
-        if(expenseSourceActionSnapshot(s,ex.id,before)!==snapshot)return s;
+        if(expenseSourceActionSnapshot(s,ex.id)!==snapshot)return s;
         const next=apply(s);if(!next||next===s)return s;applied=true;appliedSnapshot=expenseSourceActionSnapshot(next,ex.id);return next;
       });});
       if(!applied||expenseSourceActionSnapshot(withdrawalState.current,ex.id)!==appliedSnapshot)throw new Error("source intention changed");
@@ -1081,14 +1081,14 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      la fila no ha cambiado mientras tanto: otra intención por medio manda sobre esta. */
   const cambiaBanco=function(ex,b){
     if(sourceActionBusy(ex.id)) return Promise.resolve(false);
-    const era=withdrawalState.current, antes=expenseSourceActionSnapshot(era,ex.id);
+    const antes=expenseSourceActionSnapshot(withdrawalState.current,ex.id);
     return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
       if(e.id!==ex.id) return e;
       const y=Object.assign({},e,{ent:b||undefined}); delete y.bancoPend; return y;
     })}); }).then(function(ok){
       if(ok||!antes||!cloud.enabled()||mcSandbox()) return ok;
       set(function(s){
-        if(expenseSourceActionSnapshot(s,ex.id,era)!==antes) return s;
+        if(expenseSourceActionSnapshot(s,ex.id)!==antes) return s;
         return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{bancoPend:{ent:b}}):e; })});
       });
       return ok;
@@ -1331,7 +1331,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
     dichoAlEditar(s,orig,upd)),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
-    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
+    if(cloud.enabled()){
+      const owner=state._historyOwner;
+      editCola.current.pend.push({orig:orig, upd:upd, owner:owner,
+        vivo:function(){ const s=renameState.current; return s._historyOwner===owner?(s.expenses||[]).find(function(x){ return x.id===upd.id; }):null; },
+        subida:function(e){ set(function(s){ return s._historyOwner===owner?notaConfirmada(s,e):s; }); }});
+      subeEdicionesDeGasto(editCola.current);
+    }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
 

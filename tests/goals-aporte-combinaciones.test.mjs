@@ -5,7 +5,7 @@
    AELY_FUENTES=<carpeta> prueba otra versión; AELY_TROZO=i/n reparte los casos: la suite corre uno de cada cinco (salteados, tocan todas las opciones) y 0/1 los 192. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DUENO, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 const F = leeFuentes(process.env.AELY_FUENTES || undefined);
 const META = { id: "g-viaje", name: "Viaje inventado", emoji: "🎯", target: 600, saved: 15, deadline: null, monthly: 50, color: "#5FD08A", createdAt: "2026-11-01T10:00:00.000Z", done: false, doneAt: null };
@@ -30,7 +30,7 @@ const casos = [];
 for (const r of Object.keys(RESERVA)) for (const red of RED) for (const sube of [true, false]) for (const orden of [0, 1]) for (const antes of [true, false]) casos.push({ r, red, sube, orden, antes });
 
 function revisa(sv, m) {
-  const metas = leida(sv).goals, log = leida(sv).reservaLog;
+  const metas = sv.fila.data.goals, log = sv.fila.data.reservaLog;
   assert.deepEqual(metas.map((g) => g.id).sort(), [OTRA.id, META.id].sort(), "la meta con un aporte vuelve");
   for (const g of metas) {
     const suma = log.filter((l) => l.goalId === g.id && l.amount > 0 && !l.releaseOf).reduce((n, l) => n + (l.aportado ?? l.amount), 0);
