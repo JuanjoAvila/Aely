@@ -1,0 +1,10 @@
+{
+ "rojos": [],
+ "verdes": [],
+ "maquinas": [
+  "azar 1:400:330:sinfijar 3301:300:330:nombre 20001:400:330:sinfijar 22001:150:14:sinfijar 31001:400:330:sinfijar 32001:150:14:sinfijar",
+  "azar 1001:400:330:sinfijar 3601:300:330:borrar 21001:400:330:sinfijar 22501:150:14:todo 33601:300:330:borrar 32501:150:14:todo",
+  "azar 5001:400:330:todo 3001:300:330:dinero 23601:300:330:borrar 23001:300:330:dinero 33001:300:330:dinero 33301:300:330:nombre",
+  "azar 2001:150:14:sinfijar 2501:150:14:todo 25001:400:330:todo 23301:300:330:nombre 35001:400:330:todo"
+ ]
+}
