@@ -368,6 +368,7 @@ const steps = [
   ["hist-import-dup", ["node", "tests/hist-import-dup.test.mjs"]],
   ["plan-charges", ["node", "tests/plan-charges.test.mjs"]],
   ["plan-recibos-cerrado", ["node", "tests/plan-recibos-cerrado.test.mjs"]],
+  ["mes-cerrado-cobrado", ["node", "tests/mes-cerrado-cobrado.test.mjs"]],
   ["te-deben-ingresos", ["node", "--test", "--test-concurrency=1", "tests/te-deben-ingresos.test.mjs"]],
   ["recibo-cargo-pendiente", ["node", "tests/recibo-cargo-pendiente.test.mjs"]],
   ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
