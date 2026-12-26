@@ -926,8 +926,10 @@ function mcBindEdgeHaptics(root, blocked){
   const scroll=function(e){
     const el=scroller(e.target);
     if(!el||el!==e.target) return;
-    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight;
-    if(quiet()){ s.edge=edge; s.latched=edge; s.armed=false; return; }
+    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max;
+    s.max=max;
+    // Si la lista se acorta (tocar un día), la página se queda al final sola: no ha llegado el dedo.
+    if(quiet()||menos){ s.edge=edge; s.latched=edge; s.armed=false; return; }
     // El rebote de unos píxeles y otro touchstart no son una nueva llegada al mismo borde.
     const gap=Math.min(12,max/2);
     if((s.latched==="top"&&el.scrollTop>=gap)||(s.latched==="bottom"&&max-el.scrollTop>=gap)) s.latched=null;
@@ -940,7 +942,7 @@ function mcBindEdgeHaptics(root, blocked){
     if(!e.touches||e.touches.length!==1||quiet()) return;
     const el=scroller(e.target);
     if(!el) return;
-    const t=e.touches[0]; stateOf(el);
+    const t=e.touches[0]; stateOf(el).max=el.scrollHeight-el.clientHeight;
     // segPull: Plan reclama este tirón desde arriba para cambiar de segmento (marca el evento).
     g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:boundary(el),pulling:false,segPull:!!e.mcSegPull};
   };

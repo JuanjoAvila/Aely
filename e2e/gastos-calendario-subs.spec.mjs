@@ -253,6 +253,20 @@ test.describe("el toque del borde empezando en el calendario", () => {
       expect.soft(await alHacer(page, () => arrastra(page, dx, 0.9)), "de lado " + dx).toEqual(UNO);
     }
   });
+  // Con el día elegido la lista es más corta y la página se queda al final sola: sonaban los dos toques.
+  test("tocar un día cerca del final vibra una vez aunque la lista se acorte", async ({ page }) => {
+    test.setTimeout(120_000);
+    await espia(page);
+    await abre(page);
+    await listo(page);
+    const dia = cal(page).locator("[data-d]").last();
+    for (const falta of [20, 40, 40, 40, 80]) {
+      await bajaDelTodo(page, falta);
+      await page.waitForTimeout(600);
+      expect.soft(await alHacer(page, () => dia.tap()), "día a " + falta).toEqual(UNO);
+      expect.soft(await alHacer(page, () => dia.tap()), "soltarlo a " + falta).toEqual(UNO);
+    }
+  });
 });
 
 test("con «Reducir animaciones» puesto, Suscripciones no vibra", async ({ page }) => {
