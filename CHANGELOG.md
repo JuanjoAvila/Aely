@@ -1,3 +1,11 @@
+## [4.26.379] — 2026-12-26 · Candidata de beta: lo que traía la 4.26.343 y faltaba aquí, y las pruebas no salen a la red
+
+- **Actualizar desde la 4.26.330 o la 4.26.343**: tope de 8 s al guardar la versión nueva (`12-boot.js`), porque el almacén del móvil puede no contestar nunca y entonces ni entraba ni salía «Actualizar». Vuelven 68 textos que esas versiones aún piden (`01-i18n.js`, bloque final): si la descarga se corta, su portada lee los textos de esta. Los vigila `textos-version-prod`.
+- **Tutoriales sin conexión**: los cuatro dibujos de la ardilla van en el SHELL de `sw.js`. `tour.js` sigue fuera, como en la 4.26.377.
+- **Novedades**: una nota con `resume` tapa las de en medio (`10-app-components.js`). Esta no lo lleva: va en la que suba a producción.
+- **Pruebas**: ningún navegador de pruebas sale a la red (`scripts/freno-red.mjs`); en WebKit, con service worker, `context.route` no intercepta y se llegaba a la nube de verdad.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.378] — 2026-12-26 · Candidata de beta: el carrusel de pestañas va pegado al dedo
 
 - **Carrusel** (`11-app-main.js`, Android y web): de lado claro se reclama a los 12 px y no a los 36, porque un gesto de 60 ms se soltaba antes de que la página se moviera. Con la CPU a ×4 empieza 25 ms antes de soltar en vez de 1.

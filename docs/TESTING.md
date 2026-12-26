@@ -2201,3 +2201,7 @@ En el navegador, `e2e/toque-que-espera.spec.mjs` y los dos últimos casos de `e2
 Carrusel pegado al dedo (26/12/2026): `e2e/carrusel-al-dedo.spec.mjs` mueve el dedo por CDP y comprueba que la página se mueve
 antes de soltar, que en diagonal espera, que tocarla en marcha la para y que en iPhone el umbral no cambia. Las medidas, en
 `docs/LAG-DESLIZAR.md`.
+
+Textos de las versiones de antes (26/12/2026): `tests/textos-version-prod.test.mjs` comprueba que `public/i18n/*.json` conserva los que piden
+las versiones que puede tener puestas un móvil, porque su service worker recibe estos textos antes que la portada. Cuáles son
+está en `tests/textos-prod.mjs` y se cambia al publicar en producción.

@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.379",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Los tutoriales, también sin conexión",
+   "en": "Tutorials, offline too",
+   "ca": "Els tutorials, també sense connexió"
+  },
+  "items": {
+   "es": [
+    "Los tutoriales se ven completos también sin conexión."
+   ],
+   "en": [
+    "Tutorials now show in full offline too."
+   ],
+   "ca": [
+    "Els tutorials es veuen complets també sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Pon el móvil en modo avión, abre la app y, en Ajustes, Tutoriales, entra en uno. BIEN: la ardilla se ve entera. MAL: salen solo los ojos, un hueco o un aviso de error."
+   ],
+   "en": [
+    "Turn on airplane mode, open the app and, in Settings, Tutorials, open one. RIGHT: you see the whole squirrel. WRONG: only the eyes, a gap or an error message."
+   ],
+   "ca": [
+    "Posa el mòbil en mode avió, obre l'app i, a Ajustos, Tutorials, entra en un. BÉ: l'esquirol es veu sencer. MALAMENT: surten només els ulls, un buit o un avís d'error."
+   ]
+  }
+ },
+ {
   "v": "4.26.378",
   "d": "2026-12-26",
   "t": {
