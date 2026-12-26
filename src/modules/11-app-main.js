@@ -939,6 +939,13 @@ function App(){
         // Sin la pieza que une las metas no ha habido lectura del estado: lo apartado espera a la siguiente.
         rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         if(typeof goalSyncDevuelve==="function") rec.state=goalSyncDevuelve(rec.state);
+        // Solo aquí se ve la otra fila de un mismo cargo: su subcategoría se apunta antes de que se toque la de este móvil.
+        // Y solo con una lectura entera de la cartera que hay puesta: la de otra dejaría aquí sus ids.
+        if(readProof.valid&&readProof.userId===readDu&&prev._historyOwner===readDu){
+          SUB_NUBE={de:readDu,u:readOwner,filas:incoming};
+          const subs=subSanea(rec.state.subcats,rec.state.expenses,incoming);
+          if(subs!==rec.state.subcats) rec.state=Object.assign({},rec.state,{subcats:subs});
+        }
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});

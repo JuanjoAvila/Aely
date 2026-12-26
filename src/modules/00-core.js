@@ -706,8 +706,8 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
-  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
+const SUBCATS={bares:["cafe","tapas","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","podologia","parafarmacia","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
@@ -735,30 +735,93 @@ function subsOf(cat){ return Object.prototype.hasOwnProperty.call(SUBCATS,cat)?S
 function resolveSub(cat,sub){ return sub&&subsOf(cat).indexOf(sub)>=0?sub:null; }
 function subOf(e,s){
   const m=s&&s.subcats;
-  return e&&m&&typeof m==="object"?resolveSub(e.category,m[keyOfExpense(e)]):null;
+  return e&&m&&typeof m==="object"?resolveSub(e.category,subLee(m,e)):null;
+}
+/* LAS QUE UN MÓVIL SIN ACTUALIZAR NO CONOCE (23/12/2026). Al corregir importe, fecha o nombre, la 4.26.337 y las
+   de antes tiran la que no les suena, y no se distinguía de que la persona la quitara: volvía sola. En la clave del
+   gasto va su pareja, una que sí conocen: la mudan al corregir y la borran al quitarla o al cambiar de principal.
+   Cuál es de verdad lo dicen las marcas, que esas versiones llevan y traen sin tocar. Sin la pareja en su sitio
+   una marca no vale nada: lo que se haga en un móvil viejo manda siempre. */
+const SUB_PAREJA={tapas:"cafe",podologia:"medico",parafarmacia:"farmacia"};
+/* La referencia del banco antes que el id: dos móviles que leen el banco a la vez dan ids distintos al mismo cargo.
+   La del pendiente también, que al contabilizarse cambia. El id queda detrás: es la marca de cuando no había referencia.
+   Con su cuenta si se sabe: un banco repite referencia en dos cuentas y son dos cargos (24/12/2026). Detrás va sin
+   ella, solo para leer y quitar lo elegido antes de saberla. */
+function subMarcas(e){
+  const refs=(esFilaDeBanco(e)&&e.amount?[e.extId,e.obPendingRef].filter(Boolean):[]).map(function(r){ return "#"+obReferenceKey(expenseBankOf(e),r,e.amount); });
+  return (e.obAcc?refs.map(function(r){ return r+"|"+e.obAcc; }):[]).concat(refs,e.id?["#"+e.id]:[]);
+}
+function subLee(m,e){
+  const k=keyOfExpense(e),v=m[k];
+  return v&&["#="+k].concat(subMarcas(e)).map(function(x){ return m[x]; }).find(function(x){ return x&&(x===v||SUB_PAREJA[x]===v); })||v;
 }
 function subPon(map,e,sub){
   const k=keyOfExpense(e),v=sub==null?null:resolveSub(e&&e.category,sub);
   if(sub!=null&&!v) return map;
-  const out=Object.assign({},map||{});
-  if(v) out[k]=v; else delete out[k];
+  const out=Object.assign({},map||{}),nueva=SUB_PAREJA[v];
+  if(v) out[k]=nueva||v; else delete out[k];
+  // Por la clave, para otra fila que la comparta. Con referencia no se apunta por id: el otro móvil tiene otro, no podría quitarla.
+  // Elegir aquí la pareja teniendo una de las tres también se apunta: puede quedar la marca del id de otro móvil.
+  if(nueva||v&&subMarcas(e).length>1&&SUB_PAREJA[subLee(map||{},e)]===v) out["#="+k]=v; else delete out["#="+k];
+  if(e) subMarcas(e).forEach(function(x,i,todas){ if(nueva&&(i<(todas.length-1)/(e.obAcc?2:1)||!i)) out[x]=v; else delete out[x]; });
+  return subBarre(out);
+}
+// La marca de una clave que ya no tiene su pareja es de antes de corregir, de quitar o de elegir otra.
+function subBarre(out){
+  Object.keys(out).forEach(function(x){ const v=out[x.slice(2)]; if(x.slice(0,2)==="#="&&(!v||out[x]!==v&&SUB_PAREJA[out[x]]!==v)) delete out[x]; });
   return out;
+}
+/* Al bajar se quitan las marcas que un móvil viejo dejó sin valor, o elegir allí después justo la pareja las
+   revivía. La fila y las claves no llegan a la vez: con una pareja sin su gasto puede ser una corrección a medio
+   llegar, y se espera.
+   `nube`: las filas recién bajadas. Leído por dos móviles y corregido en uno, el mismo cargo son dos filas con la misma
+   referencia, y aquí solo se queda una: cambiar la suya borraba la marca de la otra (23/12/2026). Se le apunta por su id.
+   Se recuerdan, que las claves pueden llegar después, con el dueño de los datos y la cuenta que entró: otra cartera
+   salía con los ids de la anterior, y los subía (24/12/2026). Las olvida `expenseRowMemoReset`. Sin ellas no se
+   quita nada: recién abierta, la marca que aquí sobraba era la de la otra fila. Ya se hará al bajarlas. */
+let SUB_NUBE={};
+function subSanea(m,rows,nube){
+  if(!nube||!m||typeof m!=="object"||!Object.keys(m).some(function(x){ return x[0]==="#"; })) return m;
+  const out=subBarre(Object.assign({},m)),vivas=new Set(),sueltas={},claves={};
+  // Clave y marcas, una vez por fila: con años de histórico se notaba en cada bajada.
+  const todas=(rows||[]).concat(nube).map(function(e){ const k=keyOfExpense(e); vivas.add(k); return {k:k,x:subMarcas(e),id:e.id&&"#"+e.id}; });
+  const tocan=todas.filter(function(f){ return f.x.some(function(x){ return out[x]; }); });
+  tocan.forEach(function(f){ claves[f.x[0]]=new Set(); });
+  Object.keys(out).forEach(function(k){ if(k[0]!=="#"&&!vivas.has(k)) sueltas[out[k]]=1; });
+  // Con la corregida convive un rato la de antes, con el mismo id: basta con que a una le valga.
+  const vale={},sobra=[];
+  todas.forEach(function(f){ f.x.forEach(function(x){ if(claves[x]) claves[x].add(f.k); }); });
+  tocan.forEach(function(f){
+    const v=out[f.k],x=f.x[0],id=f.id,va=v&&SUB_PAREJA[out[x]]===v;
+    if(!id||x===id) return;
+    if(claves[x].size>1){ if(va) out[id]=out[x]; }
+    // Vuelve a ser una: la marca, a la referencia, que es la que puede quitar cualquier móvil.
+    else if(out[id]){ if(!va) out[x]=out[id]; delete out[id]; }
+  });
+  tocan.forEach(function(f){
+    const k=f.k,v=out[k];
+    f.x.forEach(function(x){ const p=SUB_PAREJA[out[x]]; if(p&&p===v&&out["#="+k]!==v) vale[x]=1; else if(p&&(v||!sueltas[p])) sobra.push(x); });
+  });
+  sobra.forEach(function(x){ if(!vale[x]) delete out[x]; });
+  const k=Object.keys(out);
+  return k.length===Object.keys(m).length&&k.every(function(x){ return out[x]===m[x]; })?m:out;
 }
 /* Editar importe/fecha/comercio (o el ACK de un renombrado) cambia `keyOfExpense`: la sub se
    muda a la clave nueva, o se quedaba huérfana y el gasto volvía a «sin concretar» en todos los
    móviles. Si la principal cambió y la sub no le vale, se cae. */
 function subRekey(s,old,next){
-  const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
+  const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?subLee(m,old):null;
   if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
-  const out=Object.assign({},m);delete out[k];
-  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
-  return Object.assign({},s,{subcats:out});
+  const nv=resolveSub(next.category,v),out=subPon(m,old,null);
+  return Object.assign({},s,{subcats:nv?subPon(out,next,nv):out});
 }
 /* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
    lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
-const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
-  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
-  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
+const CAT_ANTES={sub_tapas:["Bares y tapas","Bars & tapas","Bars i tapes"],sub_podologia:["Podología","Podiatry","Podologia"],
+  sub_parafarmacia:["Parafarmacia","Parapharmacy","Parafarmàcia"],
+  cat_sinonimos:["cafe:cafe desayunos;tapas:bar tapa cana cervezas;farmacia:medicinas medicamentos pastillas;podologia:podologo podologa",
+    "cafe:coffee breakfast;tapas:pub beers;farmacia:medicines medication pills;podologia:podiatrist",
+    "cafe:cafe esmorzars;tapas:bar tapa canya cerveses;farmacia:medicines medicaments pastilles;podologia:podoleg podologa"]};
 function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
 function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
@@ -5963,7 +6026,7 @@ let _expRowLista=null;   // lo que dejó convertido `lecturaARatos`, para la lec
 // también la hora de la última lectura: nunca se reutiliza un gasto de otra cuenta ni del banco
 // de pruebas, aunque hoy saliera igual (revisión independiente, 19/10/2026).
 let _expRowCtx=null;
-function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; mcSetLecturaNube(0); }
+function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; SUB_NUBE={}; mcSetLecturaNube(0); }
 function expenseRowMemoOk(h, r){
   for(let i=0;i<EXPENSE_ROW_COLS.length;i++){ if(!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false; }
   let n=0;
@@ -6302,6 +6365,7 @@ function fusionarEstado3(base, local, nube, opts){
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
   const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
+  if(f&&f.estado.subcats) f.estado.subcats=subSanea(f.estado.subcats,prev.expenses,SUB_NUBE.u===owner&&SUB_NUBE.de===prev._historyOwner&&SUB_NUBE.filas);
   /* Un móvil sin actualizar repite un día y echa de la nube el más antiguo de los 14. Aquí sí se vio: se queda
      en la base, o al corregirlo no se distinguía de uno que nadie ha tocado y no subía (23/12/2026). */
   const base=estadoSyncBase(remote),hist=base.accountBalanceHistory||{},antes=fiable&&meta&&meta.base&&meta.base.accountBalanceHistory||{};
