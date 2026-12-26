@@ -117,10 +117,7 @@ test("★ nueva meta desde la hoja, con el calendario de la app, guarda la misma
   const g = (await estado(page)).goals[0];
   expect(typeof g.id).toBe("string");
   expect(Number.isNaN(Date.parse(g.createdAt))).toBe(false);
-  // Crear fija el total, y lo escrito a mano lleva su marca (tabla v7 de metas): lo demás, campo a campo como siempre.
-  const { marca, ...resto } = sinId(g);
-  expect(marca).toEqual({ m: "=", s: 250.5, id: expect.any(String) });
-  expect(resto).toEqual(META_BASE);
+  expect(sinId(g)).toEqual(META_BASE);
 });
 
 test("cerrar la hoja de meta descarta, como el viejo «Cancelar»", async ({ page }) => {

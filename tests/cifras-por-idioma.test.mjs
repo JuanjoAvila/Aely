@@ -16,8 +16,8 @@ const plano=x=>JSON.parse(JSON.stringify(x));
 let n=0;
 function caso(nombre,fn){ fn(); n++; console.log("PASS "+nombre); }
 
-// Las respuestas del ayudante van fuera del index: se cargan aparte, con los formateadores de verdad.
-vm.runInContext(source("src/lazy/ayuda.js"),c);
+// El ayudante va detrás del corte de `loadPureLogic`: se carga aparte, con los formateadores de verdad.
+vm.runInContext(source("src/modules/16-help-assistant.js"),c);
 caso("«Pregúntame» dice los céntimos como Inicio y solo redondea la previsión de fin de mes",()=>{
   const dice=(lang,intent,snap,bank)=>en(lang,"helpFormatVars(helpAnswerFromSnap("+JSON.stringify(intent)+","+JSON.stringify(snap)+","+JSON.stringify(bank||null)+").vars)");
   for(const [lang,x] of [["es","289,80 €"],["en","289.80 €"],["ca","289,80 €"]]){

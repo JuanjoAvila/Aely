@@ -99,9 +99,9 @@ test("cada entrada de Ajustes abre lo suyo", async ({ page }) => {
   // Bancos: el grupo de siempre con «Gestionar mis bancos» dentro (vuelve el 19/11).
   await abrePantalla(page, await aLaVista(page, "bank_section", await tx(page, "bp_manage")));
 
-  // Para empezar fácil: modo sencillo y los tutoriales.
+  // Para empezar fácil: modo sencillo y el tour.
   await interruptor(page, await aLaVista(page, "v4_set_easy", await tx(page, "st_simple_lbl")));
-  await expect(await aLaVista(page, "v4_set_easy", await tx(page, "tt_tit"))).toBeVisible();
+  await expect(await aLaVista(page, "v4_set_easy", await tx(page, "v4_set_tour"))).toBeVisible();
 
   // Datos: importaciones, copia, informe del mes, novedades y sugerencias.
   await abrePantalla(page, await aLaVista(page, "st_imports", await tx(page, "ih_title")));

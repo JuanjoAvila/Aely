@@ -6,15 +6,13 @@ import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const root=new URL("../",import.meta.url);
-let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8")+fs.readFileSync(new URL("src/lazy/metas-nube.js",root),"utf8");
+let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8");
 const app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const mutant=process.env.INC0410_MUTANT;
 const mutations={
  "quitar-base":["mergeGoalsThreeWay(kept?kept.base:null,","mergeGoalsThreeWay(null,"],
- "sumar":["suyo=rw?sr:sl;","suyo=lw&&rw?goalSyncNum(sl+sr-goalSyncSuyo(old.g,ab)):rw?sr:sl;"],
- "resucitar":["if(old && !right) right={g:old.g,q:true,falta:true};","if(old && !right) right={g:old.g,falta:true};"],
- "gana-local":["if(goalSyncMismo(right.g,old.g,k)) source=left.g;","if(!goalSyncMismo(left.g,old.g,k)) source=left.g;"],
- "cumplida-vieja":["out.done=saved>=g.target&&(g.kind!==\"emergencia\"||g.target>0);","out.done=!!g.done;"]
+ "sumar":["let source=right;","let source=right; if(group[0]===\"saved\" && old && left.saved!==old.saved && right.saved!==old.saved) source=Object.assign({},right,{saved:left.saved+right.saved-old.saved});"],
+ "resucitar":["if(!right){ if(!old || !goalSyncEqual(left,old))","if(!right){ if(true)"]
  ,"quitar-proteccion-reservas":["const reject=!!kept && !dropLocal && localChanged && remoteChanged && !goalSyncEqual(localReserves,reserves)","const reject=false && !!kept && !dropLocal && localChanged && remoteChanged && !goalSyncEqual(localReserves,reserves)"]
 };
 if(mutant){const [from,to]=mutations[mutant]||[];assert.ok(from&&core.includes(from),"mutante aplicable");core=core.replace(from,to);}
@@ -27,7 +25,7 @@ function block(source,token){
 function logic(){
  const c=loadPureLogicFromFile(),storage=new Map();vm.createContext(c);
  c.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]).concat(["slimForCloud","mcLogEvent"])){vm.runInContext(block(core,"function "+name+"("),c);}
+ for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]).concat(["slimForCloud","mcLogEvent"])){vm.runInContext(block(core,"function "+name+"("),c);}
  // El efecto de subida escucha la transición del banco de pruebas (PR 265): sin transición abierta, no hay nada que cancelar.
  c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};c.mcSandboxTransition=()=>false;
  return c;
@@ -43,29 +41,12 @@ test("metas y campos disjuntos conservan ambas ediciones, incluidos campos desco
 });
 test("mismo campo: nube gana sin sumar; borrador local privado conserva el valor exacto",()=>{
  const c=logic(),base=goals(),l=clone(base),r=clone(base);l[0].saved=100.01;r[0].saved=100.02;
- const m=c.mergeGoalsThreeWay(base,l,r);assert.equal(m.goals[0].saved,100.02);assert.equal(m.conflicts[0].local.saved,100.01);assert.equal(m.conflicts.length,1);assert.deepEqual(clean(m.conflicts[0].fields),["saved"]);
+ const m=c.mergeGoalsThreeWay(base,l,r);assert.equal(m.goals[0].saved,100.02);assert.equal(m.conflicts[0].local.saved,100.01);assert.deepEqual(clean(m.conflicts[0].fields),["saved","target","done","doneAt"]);
  const prev={goals:l,_goalSync:{owner,base,revision:"r0",conflicts:[]}};
  const once=c.goalSyncPull(prev,{goals:r},owner,"r1",false);const again=c.goalSyncPull({...once,goals:l},{goals:r},owner,"r1",false);
  assert.equal(once._goalSync.conflicts.length,1);assert.equal(again._goalSync.conflicts.length,1);
  const payload=c.slimForCloud({...once,expenses:[],bankTx:[]});assert.equal(payload._goalSync,undefined);assert.equal(payload.goals[0].saved,100.02);
  assert.deepEqual(clean(c.mcLogEvent("error","GOALS_SYNC_CONFLICT","dato privado 123")),{message:"goals_sync_conflict",detail:'{"code":"goals_sync_conflict"}'});
-});
-// Objetivo y guardado son cambios distintos (tabla v7): el choque lo da solo el campo que tocaron los dos, y cumplida se vuelve a calcular.
-test("objetivo aquí y guardado allí se conservan los dos; el mismo objetivo en los dos choca con el valor exacto",()=>{
- const c=logic(),base=goals();
- for(const vuelta of [false,true]){
-  const l=clone(base),r=clone(base);(vuelta?r:l)[0].target=700;(vuelta?l:r)[0].saved=300;
-  const m=c.mergeGoalsThreeWay(base,l,r);assert.deepEqual([m.goals[0].target,m.goals[0].saved,m.conflicts.length],[700,300,0]);
- }
- const l=clone(base),r=clone(base);l[0].target=700;r[0].target=800;
- const m=c.mergeGoalsThreeWay(base,l,r);assert.equal(m.goals[0].target,800);assert.deepEqual(clean(m.conflicts[0].fields),["target"]);assert.equal(m.conflicts[0].local.target,700);
-});
-test("bajar o subir el objetivo con el guardado del otro recalcula cumplida y su fecha según el tipo",()=>{
- const c=logic(),junta=(x,l,r)=>{const g=Object.assign({},goals()[0],{done:false,doneAt:null},x);return clean(c.mergeGoalsThreeWay([g],[Object.assign({},g,l)],[Object.assign({},g,r)]).goals[0]);};
- const baja=junta({},{target:250},{saved:300});assert.equal(baja.done,true);assert.ok(baja.doneAt);
- const sube=junta({saved:900},{saved:1000,done:true,doneAt:"synthetic-time"},{target:5000});assert.deepEqual([sube.saved,sube.done,sube.doneAt],[1000,false,null]);
- const vacia=junta({kind:"emergencia"},{target:0},{saved:300});assert.deepEqual([vacia.done,vacia.doneAt],[false,null]);
- const libre=junta({kind:"libertad"},{target:250},{saved:300});assert.deepEqual([libre.done,libre.doneAt],[false,null]);
 });
 test("borrado contra base borra en ambos órdenes; una edición de esa meta gana al borrado",()=>{
  const c=logic(),base=goals(),gone=[clone(base[1])];

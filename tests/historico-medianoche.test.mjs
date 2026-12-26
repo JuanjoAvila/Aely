@@ -133,7 +133,7 @@ const app=read("src/modules/11-app-main.js").replace(/\r\n/g,"\n"),desde=app.ind
 const empuja=async(nube,mio,sync)=>{
   const ref=current=>({current}),subidas=[],read={owner:"u",ready:true,baseData:{accountBalanceHistory:{k:nube}}};
   const dep={cloudReadRef:ref(read),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref("t"),cloud:{pushState:(u,data)=>{subidas.push(plano(data.accountBalanceHistory.k));return new Promise(()=>{});}}};
-  for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken","goalNubeEscribe","goalFirmaClave"])dep[k]=c[k];
+  for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"])dep[k]=c[k];
   const push=new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep));
   const r=push("u",{accountBalanceHistory:{k:mio},...sync&&{_stateSync:sync}});
   if(!subidas.length)assert.equal((await r).unchanged,true);
@@ -196,7 +196,7 @@ const cuenta=(corte,adelante,pasos)=>{
   const sube=x=>{
     const ref=current=>({current}),dep={cloudReadRef:ref({owner:"u",ready:true,baseData:x.visto}),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref(x.rev)};let envio=null;
     dep.cloud={pushState:(u,data)=>{envio=plano(data);return new Promise(()=>{});}};
-    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken","goalNubeEscribe","goalFirmaClave"])dep[k]=c[k];
+    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"])dep[k]=c[k];
     new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep))("u",x.s);
     if(!envio)return false;
     if(nube.rev!==x.rev){baja(x);return true;}

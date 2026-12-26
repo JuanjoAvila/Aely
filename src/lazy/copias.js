@@ -16,13 +16,11 @@ function CopiasHoja({state, showToast, uid, onClose}){
   },[uid]);
   const inspect=function(day){
     setBusy(day);
-    Promise.all([cloud.getBackup(uid, day),trozoCarga("metas-nube.js","goalSyncPull")]).then(function(r){
-      const data=r[0];
+    cloud.getBackup(uid, day).then(function(data){
       if(!mounted.current) return;
       const check=validateBackupSnapshot(data);
       if(!check.ok){ showToast("✕ "+tf("bk_invalid_reason",{reason:t("bk_invalid_"+check.reason)})); return; }
-      // La copia guarda la nube tal cual: sin unir lo `apartado` enseñaría el dinero viejo de una meta (26/12/2026).
-      setPreview({day:day,data:goalNubeLee(data).data});
+      setPreview({day:day,data:data});
     }).catch(function(e){ if(mounted.current) showToast(errTxt(e)); })
       .finally(function(){ if(mounted.current) setBusy(""); });
   };
@@ -49,7 +47,7 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
   const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
   const stateFields=useMemo(function(){
     // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","_stateSync","metasFirma","_baseSalida","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
+    return backupChangedFields(snapshot,current,["_planSync","_stateSync","_baseSalida","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
   },[snapshot,current]);
   const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
   const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
