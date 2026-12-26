@@ -30,7 +30,7 @@ const toca = async (banco, ua, { carga = true, dice = false, suya = true } = {})
   cli.navigator = { userAgent: ua };
   cli.askConfirm = async () => { pasos.push("hoja"); return dice; };
   cli.trozoToque = (src, nombre, abre, falla) => { assert.equal(src + " " + nombre, "banco-pasos.js bancoPasos"); (carga ? abre : falla)(yo); };
-  cli.bancoConPasos(banco, () => pasos.push("directo"));
+  cli.bancoSale(banco, () => pasos.push("directo"));
   await new Promise((r) => setTimeout(r));
   return pasos.join();
 };
@@ -81,8 +81,8 @@ for (const [l, r] of [["es", /No uses el enlace de la app/], ["en", /Don’t use
 // Los sitios que abren un banco pasan por la puerta: tantas puertas como permisos pedidos.
 for (const [f, veces] of [["10-app-components", 1], ["11-app-main", 1]]) {
   const m = lee("src/modules/" + f + ".js");
-  assert.equal(m.split("bancoConPasos(").length - 1, veces, f);
+  assert.equal(m.split("bancoSale(").length - 1, veces, f);
   assert.equal(m.split("bankConnectOnce(").length - 1, veces, f);
-  assert.ok(m.indexOf("bancoConPasos(") < m.indexOf("bankConnectOnce("), f);
+  assert.ok(m.indexOf("bancoSale(") < m.indexOf("bankConnectOnce("), f);
 }
 console.log("banco-pasos: OK");

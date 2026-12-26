@@ -1036,7 +1036,7 @@ corren sin abrirlos; la puerta es `PanelBroker` (06). La hoja de añadir y edita
 `src/lazy/recibo-pasos.js` → `public/recibo-pasos.js`): se pide al ver Recibos y al abrir «Tus recibos»; la puerta es
 `PuertaReciboPasos` (14). Los pasos para conectar CaixaBank desde un móvil (`bancoPasos` →
 `src/lazy/banco-pasos.js` → `public/banco-pasos.js`, 26/12/2026): su página abre la app si el navegador es de móvil y la
-vuelta a la web sale bloqueada; la puerta es `bancoConPasos` (08), por la que pasan los dos sitios que abren un banco (10 y
+vuelta a la web sale bloqueada; la puerta es `bancoSale` (08), por la que pasan los dos sitios que abren un banco (10 y
 11). Si la pieza no carga, el banco se abre como siempre. imagin no pasa por ella: no deja entrar por la web. Y el informe del
 mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
 Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:

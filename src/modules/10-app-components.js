@@ -482,7 +482,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ setFicha(""); pideEntrar(); return; }
     // La ficha se cierra al salir, no al tocar: si los pasos tardan en llegar, cerrarla cuenta como irse a otra pantalla.
-    bancoConPasos(name,function(){
+    bancoSale(name,function(){
     setFicha(""); setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){

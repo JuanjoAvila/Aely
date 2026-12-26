@@ -1,5 +1,5 @@
 /* LOS PASOS PARA CONECTAR CAIXABANK DESDE UN MÓVIL (26/12/2026). Fuera del index porque casi nadie la ve: la puerta
-   (`bancoConPasos`, en 08) la pide al tocar «Conectar» o «Renovar» y se pinta en la hoja de siempre (`askConfirm`).
+   (`bancoSale`, en 08) la pide al tocar «Conectar» o «Renovar» y se pinta en la hoja de siempre (`askConfirm`).
    Los pasos salen de lo medido (Android 17): hacen falta LAS DOS cosas, el ajuste del teléfono y el modo ordenador. Y el modo
    ordenador se guarda por sitio: solo sirve puesto ANTES y en la web del banco. Puesto en Fuvy, o después, la app salta igual. */
 // En iPhone no existe ese ajuste, y su menú se dice sin prometerlo: no está probado.

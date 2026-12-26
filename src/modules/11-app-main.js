@@ -2749,7 +2749,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    bancoConPasos(aspsp,function(){
+    bancoSale(aspsp,function(){
     showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){

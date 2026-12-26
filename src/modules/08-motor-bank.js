@@ -8237,9 +8237,9 @@ function trQueFalta(m){
    Android). Antes sale una hoja con los pasos, entera en src/lazy/banco-pasos.js (también si es un móvil o no): aquí solo la
    puerta, que el index va justo de peso. Si la pieza no llega, se abre el banco como siempre. imagin NO pasa por aquí: no deja
    entrar por la web, va por su app. */
-function bancoConPasos(aspsp, sigue){
-  if(entFromAspsp(aspsp)!=="caixabank") return sigue();
-  trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
+function bancoSale(aspsp, sigue){
+  if(entFromAspsp(aspsp)==="caixabank") trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
+  else sigue();
 }
 // Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }

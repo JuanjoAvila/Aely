@@ -35376,9 +35376,9 @@ function trQueFalta(m){
    Android). Antes sale una hoja con los pasos, entera en src/lazy/banco-pasos.js (también si es un móvil o no): aquí solo la
    puerta, que el index va justo de peso. Si la pieza no llega, se abre el banco como siempre. imagin NO pasa por aquí: no deja
    entrar por la web, va por su app. */
-function bancoConPasos(aspsp, sigue){
-  if(entFromAspsp(aspsp)!=="caixabank") return sigue();
-  trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
+function bancoSale(aspsp, sigue){
+  if(entFromAspsp(aspsp)==="caixabank") trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
+  else sigue();
 }
 // Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
@@ -41173,7 +41173,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ setFicha(""); pideEntrar(); return; }
     // La ficha se cierra al salir, no al tocar: si los pasos tardan en llegar, cerrarla cuenta como irse a otra pantalla.
-    bancoConPasos(name,function(){
+    bancoSale(name,function(){
     setFicha(""); setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
@@ -42028,7 +42028,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="07f1c9552f185f1a4cf6c56e037c75a6eff21ef27ffe18b636a0176408ebe710";
+var _rnSha="89bde4f7445188d4b2b1a68169e7bc7e749e60ea42790e80fe021168a6258da0";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -51275,7 +51275,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    bancoConPasos(aspsp,function(){
+    bancoSale(aspsp,function(){
     showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
