@@ -146,6 +146,43 @@ check('3 GBP y 3 USD, o dos fechas, no son el mismo cargo aunque compartan refer
   const eur=x=>e(Object.assign({origAmount:undefined,origCur:undefined},x));
   assert.equal(c.mismoCargoOriginal(eur(),eur({amount:3.46})),false);
 });
+/* El cambio llega tarde (26/12/2026): lo que no pudo entrar espera en el extracto aunque el banco ya no lo repita. */
+const SIN={fxRates:{}}, otra=mv('t9',10,{date:'2026-11-13',merchant:'CAFE'}), con=s=>Object.assign({},s,{fxRates:FX});
+const desde=(dia,...t)=>libras(...t).map(l=>Object.assign(l,{syncFrom:dia}));
+check('sale de la ventana sin cambio, y entra una sola vez cuando llega, también pasado el margen del mes',()=>{
+  let s=lee(estado(SIN),desde('2026-09-01',mv('t1',80,{date:'2026-09-20'})));
+  for(let k=0;k<3;k++) s=lee(s,desde('2026-11-01',otra));
+  assert.deepEqual(gastos(s),[]);
+  s=con(s); for(let k=0;k<3;k++) s=lee(s,desde('2026-11-01',otra));
+  assert.deepEqual(gastos(s).sort(),[11.5,92]);
+  assert.deepEqual(s.bankTx.map(x=>x.id),['t9'],'ya apuntada, el extracto la suelta');
+});
+check('un pendiente sin cambio que el banco suelta no resucita',()=>{
+  let s=lee(estado(SIN),libras(mv('p1',80,pend),otra));
+  s=lee(s,libras(otra)); assert.deepEqual(s.bankTx.map(x=>x.id),['t9']);
+  s=con(s); for(let k=0;k<3;k++) s=lee(s,libras(otra));
+  assert.deepEqual(gastos(s),[11.5]);
+});
+check('un pendiente sin cambio que se contabiliza con otra referencia entra una vez',()=>{
+  let s=lee(estado(SIN),libras(mv('p1',80,pend)));
+  s=lee(s,libras(mv('b1',80))); s=con(s); for(let k=0;k<3;k++) s=lee(s,libras(mv('b1',80)));
+  assert.deepEqual(gastos(s),[92]);
+});
+check('dos móviles, uno con cambio y otro sin él: una sola vez en los dos',()=>{
+  const l=desde('2026-11-01',mv('t1',80)), luego=desde('2026-11-13',otra);
+  // El que no tenía cambio lo recibe antes o después de bajar la compra que apuntó el otro.
+  [true,false].forEach(bajaAntes=>{
+    let a=lee(estado(),l), b=lee(lee(estado(SIN),l),luego); assert.deepEqual([gastos(a),gastos(b)],[[92],[]]);
+    const deA=a.expenses.map(sube); b=Object.assign({},b,{fxRates:{GBP:1.2}});
+    if(bajaAntes) b=baja(b,deA);
+    b=lee(b,luego); const filas=[...deA,...b.expenses.map(sube)];
+    [a,b].forEach(s=>{ s=lee(baja(lee(baja(s,filas),luego),filas),luego); assert.equal(s.expenses.filter(e=>e.merchant==='BOOKSHOP MAPLE').length,1,bajaAntes+' '+JSON.stringify(gastos(s))); });
+  });
+});
+check('control: en euros el extracto no lleva la marca ni guarda lo que el banco deja de enviar',()=>{
+  const eur=(...t)=>banco(cuenta('EUR',t)); let s=lee(estado(),eur(mv('t1',80),otra)); s=lee(s,eur(otra));
+  assert.deepEqual(s.bankTx.map(x=>x.id),['t9']); assert.equal(s.bankTx.some(x=>'espera' in x),false); assert.deepEqual(gastos(s).sort(),[10,80]);
+});
 check('la app pasa el estado al leer el extracto y Gastos pinta el aviso',()=>{
   assert.match(js,/flattenBankTx\(links, prev\.bankTx, prev\)/);
   assert.match(js,/createElement\(ComprasSinCambio,\{state:state\}\)/);
