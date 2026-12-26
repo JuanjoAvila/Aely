@@ -11432,7 +11432,7 @@ function separaIguales(rows,incoming,delSet,leidas){
     // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
     const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
     e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
+      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes; delete x.obDia;
       if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
       (i<e.obAccAntes.length?out:alFinal).push(x);
     });
@@ -11484,6 +11484,8 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
     const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
     const nuevas=ellas.map(function(x){
       const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
+      // El día que trajo el banco y el que había, para no confundirlo con que lo cambie él (`expenseSourceActionSnapshot`). Solo local.
+      if(y.date!==x.date) y.obDia=[y.date,x.obDia&&x.date===x.obDia[0]?x.obDia[1]:x.date];
       if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
       return y;
     });
@@ -33239,8 +33241,9 @@ function expenseSourceActionSnapshot(s,id){
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía.
-  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
+  // Con la cuenta puede venir otro día: se compara con el que tenía. Si la fecha ya no es la que trajo el banco, la
+  // cambió él, y eso sí invalida el acuse: `obDia` se queda, para que tampoco pase por el día de antes al volver a él.
+  if(e.obDia&&e.date===e.obDia[0]){ row.date=e.obDia[1];delete row.obDia; }
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
@@ -42266,7 +42269,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="a8d2e6e3f9bcb6a55718820ba3415f7bdaae18409af3a71b223a579e7edaac2a";
+var _rnSha="ab39b3c47ad36d4c800f26add143a147fa7a6bda5b5e8d73e0a30ab630a670ed";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
