@@ -168,3 +168,20 @@ test("tras Marcar pagado, la fila vuelve a su sitio andando (338 px de golpe)", 
   expect(Math.max(...r.x.filter((v) => v != null)) - r.x[0], "la acción se dispara").toBeGreaterThan(250);
   expect(Math.max(...pasos(r).slice(r.sueltas[0]).map(Math.abs)), "ningún salto al volver").toBeLessThan(120);
 });
+
+const PERFIL = { x0: 206, eje: "w", dedoEje: "y", mira: ".profile-pull", sinHuella: true };
+async function abrePerfil(page) {
+  await page.locator(".v4-avatar:visible").first().click();
+  await expect(page.locator(".profile-pull")).toHaveClass(/open/);
+  await page.waitForTimeout(900);
+}
+test("el perfil se abre y se cierra pegado al dedo (13 px de golpe), y si aún volvía se coge donde está", async ({ page }) => {
+  await abre(page, GASTOS);
+  pegada(await dedo(page, { ...PERFIL, y0: 200, ...SUAVE }), { tope: 6 });
+  await expect(page.locator(".profile-pull")).not.toHaveClass(/open/);
+  await abrePerfil(page);
+  const r = await dedo(page, { ...PERFIL, y0: 40, ...SUAVE, luego: [{ espera: 3, x0: 206, y0: 60, ...SUAVE }] });
+  pegada(r, { sentido: -1, tope: 6 });
+  pegada(r, { toque: 1, desde: 3, sentido: -1, tope: 6 });
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
+});
