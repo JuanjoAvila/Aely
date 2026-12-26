@@ -1,3 +1,15 @@
+## [4.26.365] — 2026-12-26 · Hotfix de producción: lo que el banco devuelve de un cargo que no cuenta tampoco da margen, y un gasto corregido no sale doble 45 segundos
+
+- **Devolución, causa**: en «Mi ciclo», una comisión cobrada en el banco de los recibos no cuenta como gasto, pero su devolución sí entraba como ingreso y subía «Te queda». El cobro no restaba y la devolución sumaba.
+- **Devolución, arreglo**: `deshaceCargoQueNoCuenta` (08) reconoce la entrada que dice ser una devolución y que tiene su cargo delante: mismo banco, mismo importe, hasta 45 días y que no cuenta. Solo comisiones: los dos textos tienen que decirlo, la entrada no puede nombrar nada ajeno al cargo y no puede haber una compra igual que sí contó. Un recibo devuelto y todo lo demás, como antes. Cada cargo explica una sola devolución. Lo usan `budgetRowSigned`, `esOtroIngresoDeGastos` y `monthBudgetStats`; el widget lo recibe con los traspasos.
+- **No cambia**: un ingreso de verdad en otro banco sigue dando margen, la devolución de una compra que sí contó sigue restando y el mes natural queda igual.
+- **Gasto doble, causa**: al corregir un importe se sube primero la fila y después el estado con la retirada de la versión vieja. Quien leía entre medias sumaba las dos hasta el sondeo de los 45 s.
+- **Gasto doble, arreglo**: `gastoSinExplicar` (00) detecta otra versión del mismo id que nadie explica aún, y el sondeo (11) mira a los 1,5, 3 y 6 s. No decide cuál vale ni borra nada. Si la retirada tarda más de unos 10 s, sigue doble hasta el sondeo de siempre.
+- **Pruebas**: `sondeo-estado`, `devolucion-de-cargo-que-no-cuenta` (roja en la 4.26.343).
+- **Novedades**: la nota resumen de la 4.26.343 sigue tapando las de la 331 a la 342 aunque haya una más nueva encima; antes solo si era la primera.
+- **Rama**: sale de la 4.26.343 de producción y no trae nada más de la beta. El número es uno que la beta se saltó.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.343] — 2026-12-23 · Candidata de beta: la app pregunta qué suscripciones trae cada recibo, y una puede ir dentro de otra
 
 - **Por qué**: las suscripciones que vienen con la línea de móvil solo se podían apuntar de una en una, desde un «+» suelto, y siempre colgadas de un recibo.
