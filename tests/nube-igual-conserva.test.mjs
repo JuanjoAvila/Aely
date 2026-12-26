@@ -14,7 +14,7 @@ import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const lee=f=>fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
-const core=lee("00-core.js")+lee("../lazy/metas-nube.js"),app=lee("11-app-main.js"),owner="synthetic-owner";
+const core=lee("00-core.js"),app=lee("11-app-main.js"),owner="synthetic-owner";
 function block(s,t){const mask=codeMask(s),start=mask.indexOf(t);assert.ok(start>=0,t);let i=mask.indexOf("{",start)+1,n=1;for(;n&&i<mask.length;i++){if(mask[i]==="{")n++;if(mask[i]==="}")n--;}return s.slice(start,i);}
 const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const semilla=()=>({accounts:[{id:"a",name:"Sintética",balance:100}],investments:[{id:"i",value:5}],debts:[{id:"d",total:50}],fixed:[{id:"f",amount:9}],
@@ -30,7 +30,7 @@ function movil(inicial,pack,reloj){
   vm.runInContext(block(lee("02-ui-shared.js"),"function netWorthDay("),c);
   if(reloj){const Real=Date;c.Date=class extends Real{constructor(...a){super(...(a.length?a:[reloj.ms]));}static now(){return reloj.ms;}};}
   c.localStorage={getItem:k=>disco.get(k)??null,setItem:(k,v)=>disco.set(k,String(v)),removeItem:k=>disco.delete(k)};c.window.localStorage=c.localStorage;
-  for(const n of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|nubePuedeConservar)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
+  for(const n of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|nubePuedeConservar)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
   c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};c.document={visibilityState:"visible",addEventListener(){},removeEventListener(){}};c.mcSandboxTransition=()=>false;
   let state=copy(inicial);const subidas=[],timers=new Map();let sig=0;
   const d={cloudMergeKey:{current:Symbol("merge")},cloudPullRef:{current:null},cloudReadRef:{current:{owner,ready:true}},obAbsorbedWriteBlocked:{current:false},

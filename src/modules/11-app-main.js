@@ -602,8 +602,7 @@ function App(){
       if(!cloudPullRef.current&&!(read&&read.planInvalid&&planSyncEditToken(snapshot)===read.editIntent)) syncFromCloud(sessionRef.current);
       return Promise.resolve(null);
     }
-    // Se compara y se acusa lo que viaja (`goalNubeEscribe`).
-    const sent=goalNubeEscribe(slimForCloud(snapshot),snapshot._goalSync),expected=cloudUpdatedAtRef.current;
+    const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
     /* Un día repetido por un móvil sin actualizar echa de la nube el más antiguo de los 14 que viajan. La base
        lo recuerda (`estadoSyncPull`): si aquí vale lo mismo no hay nada que subir, y si se ha corregido, sí.
        Sin ese recuerdo se sube una vez, y el acuse ya lo deja apuntado (23/12/2026). */
@@ -621,7 +620,7 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
-      return obStateCanonical(goalFirmaClave(value));
+      return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
     // El contador sobrevive a las relecturas: un envío anterior aún puede cambiar la nube.
@@ -875,7 +874,7 @@ function App(){
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
-        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu, function(e){ set(function(prev){ return sessionRef.current!==readSession?prev:notaConfirmada(prev,e); },false); }); });
         backfill=backfill.filter(function(e){ return !aparte.has(e); });
         incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
         set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
@@ -936,9 +935,7 @@ function App(){
         const rec=reconcileObDupes(fixMovInvasion(promo.state),prev);
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         // Aquí y no al bajar el estado: hasta leer la tabla no se sabe si el otro móvil aportó a una meta ya quitada.
-        // Sin la pieza que une las metas no ha habido lectura del estado: lo apartado espera a la siguiente.
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
-        if(typeof goalSyncDevuelve==="function") rec.state=goalSyncDevuelve(rec.state);
+        rec.state=goalSyncDevuelve(reconcileGemelosAutomaticos(rec.state,prev));
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1073,7 +1070,7 @@ function App(){
       read.waiting=false;clearTimeout(plazo);
       mensualPuerta.lee(cloudPack);
       // INC-0410 mensual: límite de la lectura válida.
-      const cloudCruda=cloudPack ? cloudPack.data : null, cloudState=goalNubeLee(cloudCruda).data;
+      const cloudState=cloudPack ? cloudPack.data : null;
       if(cloudPullRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return;
       // No confundir datos corruptos, una revisión ausente o un error con una cuenta nueva.
       if(cloudPack && (!validCloudState(cloudState)||!cloudPack.updated_at)){
@@ -1106,7 +1103,7 @@ function App(){
       }
       obAbsorbedWriteBlocked.current=false;
       if(cloudState && validCloudState(cloudState)){
-        read.baseData=cloudCruda;
+        read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
         // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
@@ -1140,15 +1137,13 @@ function App(){
           // lo deshace el estado más antiguo del otro. Ver `lapidasUnion` y `recibosBorradosUnion`.
           // Solo con lo local del MISMO titular: la lápida de otra cuenta que hubo en este móvil
           // escondería un gasto de esta que coincidiera en día, importe y comercio.
-          const goalState=goalSyncPull(prev,cloudCruda,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
+          const goalState=goalSyncPull(prev,cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           const planState=planSyncPull(Object.assign({},prev,{expenses:sameOwner?merged.list:cloudState.expenses||[]}),cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
           Object.assign(baseObj,goalState,planState);
           // Las apartadas van con las metas: las que no trae quien gana, y las de otro titular, no se heredan de lo que había aquí.
           if(!goalState.metasQuitadas) delete baseObj.metasQuitadas;
-          // La firma es de la fila, y aquí la recuerda `_goalSync`: en el estado, cada subida del otro la cambiaría y repintaría la app.
-          delete baseObj.metasFirma;
           /* La marca de la migración de la 238 (`_netoUnaCuenta`) va con las CUENTAS, no con quien gane
              el resto. Si las cuentas vienen de la nube sin marca (las subió esta versión antes de migrar,
              o un móvil viejo), la local no puede quedarse: `seedFlows` no las migraría y el arranque
@@ -1187,8 +1182,7 @@ function App(){
           }
           baseObj._stateSync=estadoSync._stateSync;
           delete baseObj.obAbsorbedIssue;
-          // Con lo que un móvil viejo se llevó sin querer al quitar una meta ya repuesto, igual que lo ha contado `goalSyncPull`.
-          const reserveSource=goalState._goalSync.keepLocalReserves?prev:goalNubeSinMeta({data:cloudState},sameOwner&&!sinBase?prev._goalSync:null).data;
+          const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
           baseObj.reservaLog=despensaJunta(goalSyncCopy(reserveSource.reservaLog||[]),sameOwner?prev.reservaLog:[],cloudState.reservaLog);
           // Una separación pertenece a su titular; la cuenta anterior de este móvil no decide aquí.
