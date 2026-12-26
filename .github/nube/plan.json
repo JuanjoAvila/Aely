@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/regla8-medida.spec.mjs --repeat-each=5", "e2e/regla8-medida.spec.mjs --repeat-each=5", "e2e/regla8-medida.spec.mjs --repeat-each=5", "e2e/regla8-medida.spec.mjs --repeat-each=5", "e2e/regla8-forzada.spec.mjs --repeat-each=5", "e2e/regla8-forzada.spec.mjs --repeat-each=5"]}
