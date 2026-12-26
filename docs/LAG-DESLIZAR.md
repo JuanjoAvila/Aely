@@ -55,7 +55,7 @@ al soltar salía siempre la misma curva de 420 ms, fuera cual fuera su velocidad
 
 1. **Umbral de 36 a 12 px** si va claramente de lado (más de 3 veces lo que sube o baja) y la última
    muestra lo sigue yendo. En diagonal, en el fondo de la lista y hacia Ajustes sigue el de antes.
-2. **Muelle en `rAF` al soltar**, desde donde está el dedo y con su velocidad de los últimos ~40 ms.
+2. **Muelle en `rAF` al soltar**, con la velocidad del dedo de los últimos ~40 ms (de dónde sale, abajo).
    No rebota. La curva de 420 ms queda para los toques en la barra; iOS usa su propio muelle.
 3. **Tocar el carrusel en marcha lo para** y lo engancha. Si el dedo acaba sin ir de lado, se asienta
    en la pestaña a la que iba; si sube o baja, lo suelta a los 5 px. Eso se mira en **captura**: Plan
@@ -73,6 +73,16 @@ Medido con el mismo guion y la CPU a ×4, 10 pasadas, en px de su pantalla (ante
 **Lo que se miró y NO era:** `goTab` pinta en 5-8 ms; el fotograma caro (~30 ms) es el de reclamar el
 gesto, que antes caía justo al soltar. Al reclamar antes se va de ahí solo. Y **adelantar el dedo**
 2-3 fotogramas no se ha puesto: no hizo falta y puede temblar. Guardián: `e2e/carrusel-al-dedo.spec.mjs`.
+
+**El mismo día, dos tirones que se veían en un vídeo a 120 Hz.** Cifras en puntos reales de pantalla por fotograma:
+
+- **Salto al llegar** (último paso de 2 a 4,6 puntos). Eran dos cosas: el muelle se cortaba a medio px, y
+  `offsetWidth` redondea, así que en una pantalla de ancho con decimales el carrusel paraba corrido y la página
+  fija lo corregía de golpe. Ahora el ancho lleva decimales y la cola va de punto en punto.
+- **Frenazo y acelerón al soltar** (28 → 12 → 35). El muelle salía del dedo: el primer paso era solo lo que
+  faltaba hasta él. Ahora sale de lo último **pintado** y de su hora, y acelera ×1,3 por fotograma como mucho.
+
+Guardián: `e2e/carrusel-sin-temblor.spec.mjs`, con reloj de mentira a 120 Hz (`VER_MEDIDAS=1` enseña cada paso).
 
 ---
 
@@ -329,4 +339,5 @@ Lo permanente que sí queda como guardián:
   con el dedo puesto y vuelva solo.
 - `e2e/carrusel-al-dedo.spec.mjs` — que la página se mueva antes de soltar, que en diagonal espere,
   que tocarla en marcha la pare y que en iPhone el umbral siga en 36 px.
+- `e2e/carrusel-sin-temblor.spec.mjs` — que al soltar no frene y acelere de golpe, y que no salte al llegar.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.
