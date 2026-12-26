@@ -90,6 +90,34 @@ test("el NO deja la cifra de siempre, no vuelve a preguntar y la ficha lo dice",
   await expect((await ficha(page)).getByTestId("exp-adelanto")).toHaveText("Dijiste que no es la del día 31.");
 });
 
+test("★ enlazarla a mano en Plan ya es el sí: no pregunta ni la suma el 31, y Deshacer lo devuelve todo", async ({ page }) => {
+  const q = await abre(page), plan = page.locator('.page-live .v4-screen > [data-seg="recibos"]'), hoja = page.locator('.v4-sheet[data-sheet="flujo"]');
+  await expect(q).toBeVisible();
+  const enlaza = async () => {
+    await pestana(page, "plan");
+    await plan.getByTestId("plan-income").locator('[data-flujo="flow_nom"]').click();
+    await hoja.locator('[data-act="llego"]').click();
+    await hoja.locator(`[data-cargo="${NOMINA.id}"]`).click();
+    await expect(hoja).toHaveCount(0);
+    await expect(plan.getByTestId("plan-entrado").locator('[data-flujo="flow_nom"]')).toHaveCount(1);
+  };
+  await enlaza();
+  await page.getByTestId("plan-deshacer").getByRole("button").click();
+  await expect(plan.getByTestId("plan-income").locator('[data-flujo="flow_nom"]')).toHaveCount(1);
+  await pestana(page, "gastos");
+  await expect(q).toBeVisible();
+  await enlaza();
+  await pestana(page, "gastos");
+  await expect(q).toHaveCount(0);
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
+  await elDia31(page);
+  await expect(q).toHaveCount(0);
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
+  await guardadas(page, 0);
+  // El saldo leído no se toca y no hay ancla: solo queda dicho cuál es su movimiento.
+  expect(await page.evaluate(() => { const s = loadState(), f = s.flows[0]; return [s.accounts[0].value, f.paidDay ?? null, Object.values(f.llegadas).map((l) => l.expenseId)]; })).toEqual([1500, null, [NOMINA.id]]);
+});
+
 for (const [lang, textSize] of [["es", "normal"], ["es", "huge"], ["en", "huge"], ["ca", "huge"]]) {
   test(`cabe en 320 px, con dianas de 44 px (${lang}, letra ${textSize})`, async ({ page }) => {
     // Con su nombre, que es el texto más largo de los dos.
