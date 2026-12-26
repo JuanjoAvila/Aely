@@ -1992,7 +1992,8 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
   no paran la lectura; confirmar cambia el permiso de una vez; y un banco ya a medias se recupera.
 - `tests/bank-permiso-largo.test.mjs` (en `run-tests` y `STEPS_SUPABASE`): `bank-connect` real con listas
   inventadas de Enable Banking. Pide el tope del banco menos un día; con el dato ausente, raro, tarde o con
-  error, 89 días; y ante `WRONG_REQUEST_PARAMETERS` con la fecha larga, un solo reintento con 89.
+  error, 89 días; y ante un 400 o 422 con la fecha larga, un solo reintento con 89. Si la
+  lista falló o tardó, una línea en el registro sin banco ni usuario.
 - Cupos (P2-06): `prices.test.ts`, `help-assistant`, `categorize-handler` (dos mutantes nuevos) y
   `sec02-edge-limits-replay` fijan el reparto por antigüedad de cuenta de `_shared/cupos.ts`.
 
