@@ -825,12 +825,13 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
     const apr=planEditNumber(form.apr,true);
     if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
-    if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
+    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+    if(months>0 && m<=0) m=+(apr>0?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
     else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
-    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo, si cuadra con la cuota, manda el cuadro (`debtPlazo`).
     if(apr!=null) it.apr=apr;
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
