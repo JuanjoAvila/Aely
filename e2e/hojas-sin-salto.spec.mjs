@@ -80,7 +80,8 @@ async function apuntar(page) {
 
 test("Apuntar: abrir y cerrar la fecha y la moneda", async ({ page }) => {
   const hoja = await apuntar(page), fecha = page.getByTestId("ap-date"), moneda = hoja.locator(".v4-ficha-currency");
-  suave(await sigue(page, hoja, () => fecha.click()), "abrir la fecha");
+  // La hoja solo puede subir 73 px hasta su alto máximo, y el calendario los llena en dos fotogramas: se mira lo que se despliega.
+  suave(await sigue(page, ".v4-exp-sheet .v4-ficha-fold:has(.mc-cal)", () => fecha.click(), { mira: "offsetHeight" }), "abrir la fecha");
   suave(await sigue(page, hoja, () => fecha.click()), "cerrar la fecha");
   suave(await sigue(page, hoja, () => moneda.click()), "abrir la moneda");
   suave(await sigue(page, hoja, () => moneda.click()), "cerrar la moneda");
@@ -221,11 +222,12 @@ async function ordena(page, filas, fin) {
   return r;
 }
 for (const [que, clave, entra] of [["cuentas", "data-account-key"], ["brókers", "data-broker-key", true]]) test(`ordenar ${que}: al soltar, las filas van andando; si el sistema corta el gesto, nada cambia`, async ({ page }) => {
-  await abre(page, "cartera", entra && { investments: [{ id: "fa", ent: "trade_republic", name: "Fondo A", value: 5200 }, { id: "fb", ent: "myinvestor", name: "Fondo B", value: 900 }] });
+  await abre(page, "cartera", entra ? { investments: [{ id: "fa", ent: "trade_republic", name: "Fondo A", value: 5200 }, { id: "fb", ent: "myinvestor", name: "Fondo B", value: 900 }] }
+    : { obAccounts: [{ id: "ob-cx", key: "cx", ent: "caixabank", name: "Cuenta sintética", value: 1800, cur: "EUR" }] });
   if (entra) { await page.getByRole("button", { name: "Ver todas tus inversiones" }).click(); await page.waitForTimeout(700); }
   const filas = page.locator((entra ? ".v4-investments-full" : ".v4-card-list") + ` button.v4-mov[${clave}]`);
   const orden = () => filas.evaluateAll((l, k) => l.map((e) => e.getAttribute(k)), clave);
-  const guardado = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); return JSON.stringify([s.accounts, s.obAccounts, s.settings.secOrder]); });
+  const guardado = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); return JSON.stringify([s.accounts, s.obAccounts, s.settings.secOrder, s.settings.accountListOrder]); });
   const antes = await orden(), escrito = await guardado();
   expect(antes.length).toBeGreaterThan(1);
   quieto(await ordena(page, filas, "touchCancel"), "corte del sistema");
