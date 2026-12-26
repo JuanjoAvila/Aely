@@ -4520,8 +4520,9 @@ function obReconcilePending(expenses,txs,links){
     const suyos=function(lista,k){return lista.filter(function(x){return mismaCuenta(e,{acc:x[k]});}).length;};
     return suyos(out.filter(function(x){return x&&!removed.has(x)&&!x.obPending&&esFilaDeBanco(x)&&obPendingGroup(x)===group;}),"obAcc")>suyos(Array.from(con.values()).concat(sinRef.get(group)||[]),"acc");
   };
-  if(books.size)(out||[]).forEach(function(e,i){
-    if(!e||!obRefFabricada(e.extId))return;
+  // Por orden de referencia y no de lista: con dos iguales, cada móvil se la daba a una distinta y al juntarse se perdía una (26/12/2026).
+  if(books.size)(out||[]).map(function(e,i){return{e:e,i:i};}).filter(function(x){return x.e&&obRefFabricada(x.e.extId);}).sort(function(a,b){return String(a.e.extId).localeCompare(String(b.e.extId));}).forEach(function(x){
+    const e=x.e,i=x.i;
     const tx=conRef(e,function(k){return !used.has(k);})||(covered(e)&&sobran(e)?conRef(e,function(k){return unclaimed.has(k);}):null);if(!tx)return;
     const k=obReferenceKey(tx.ent,tx.id,tx.amount),doble=unclaimed.delete(k)?existing.get(k):null;
     used.add(k);if(doble)removed.add(doble);

@@ -8096,12 +8096,16 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
   // Un pull anterior al asiento puede traer el mismo UUID aún pendiente: no puede restaurar
   // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó. Y si otro
   // móvil la vio ya con la del banco, la fabricada cede: es la misma compra (22/12/2026).
-  const versions=new Map(),previousRefs=new Map(),firmeza=function(e){return !e?-1:e.obPending?0:obRefFabricada(e.extId)?1:2;};
-  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id;if(firmeza(e)>firmeza(versions.get(k)))versions.set(k,e);if(e.obPendingRef&&!e.obPending){const p=obReferenceKey(scope(e),e.obPendingRef,e.amount);if(firmeza(e)>=firmeza(previousRefs.get(p)))previousRefs.set(p,e);}});
+  const versions=new Map(),previousRefs=new Map(),fabricadas=new Set(),firmeza=function(e){return !e?-1:e.obPending?0:obRefFabricada(e.extId)?1:2;};
+  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id;if(firmeza(e)>firmeza(versions.get(k)))versions.set(k,e);if(e.obPendingRef&&!e.obPending){const p=obReferenceKey(scope(e),e.obPendingRef,e.amount);if(firmeza(e)>=firmeza(previousRefs.get(p)))previousRefs.set(p,e);if(obRefFabricada(e.extId))fabricadas.add(p);}});
+  // Otro móvil pudo dejarla contabilizada con la referencia que tenía de pendiente: también es ella y toma la fabricada, que
+  // es la que sabe recibir después la del banco (26/12/2026).
+  const blanda=function(e){return fabricadas.size>0&&firmeza(e)===2&&!e.obPendingRef&&!!e.extId&&fabricadas.has(obReferenceKey(scope(e),e.extId,e.amount));};
   yield* tramos(list,function(e,i){
-    if(!e||firmeza(e)===2||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.obPending?e.extId:e.obPendingRef,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
-    if(firmeza(v)>firmeza(e)){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
+    if(!e||!esFilaDeBanco(e))return;
+    const suelta=blanda(e),f=suelta?0:firmeza(e);if(f===2)return;
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.obPending||suelta?e.extId:e.obPendingRef,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    if(v!==e&&firmeza(v)>f){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
   yield* tramos(out,function(e,i){
@@ -31790,8 +31794,9 @@ function obReconcilePending(expenses,txs,links){
     const suyos=function(lista,k){return lista.filter(function(x){return mismaCuenta(e,{acc:x[k]});}).length;};
     return suyos(out.filter(function(x){return x&&!removed.has(x)&&!x.obPending&&esFilaDeBanco(x)&&obPendingGroup(x)===group;}),"obAcc")>suyos(Array.from(con.values()).concat(sinRef.get(group)||[]),"acc");
   };
-  if(books.size)(out||[]).forEach(function(e,i){
-    if(!e||!obRefFabricada(e.extId))return;
+  // Por orden de referencia y no de lista: con dos iguales, cada móvil se la daba a una distinta y al juntarse se perdía una (26/12/2026).
+  if(books.size)(out||[]).map(function(e,i){return{e:e,i:i};}).filter(function(x){return x.e&&obRefFabricada(x.e.extId);}).sort(function(a,b){return String(a.e.extId).localeCompare(String(b.e.extId));}).forEach(function(x){
+    const e=x.e,i=x.i;
     const tx=conRef(e,function(k){return !used.has(k);})||(covered(e)&&sobran(e)?conRef(e,function(k){return unclaimed.has(k);}):null);if(!tx)return;
     const k=obReferenceKey(tx.ent,tx.id,tx.amount),doble=unclaimed.delete(k)?existing.get(k):null;
     used.add(k);if(doble)removed.add(doble);
@@ -42106,7 +42111,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="ffea66ac93d9de7ba36112587aaf44955e4fd9e27ed3f65772ca46a5cba48b65";
+var _rnSha="db4285b53f3370a4d26377249f729fc99cc544746d186044f56cc6fcb97d9c1a";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

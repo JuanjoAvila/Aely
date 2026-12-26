@@ -3529,12 +3529,16 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
   // Un pull anterior al asiento puede traer el mismo UUID aún pendiente: no puede restaurar
   // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó. Y si otro
   // móvil la vio ya con la del banco, la fabricada cede: es la misma compra (22/12/2026).
-  const versions=new Map(),previousRefs=new Map(),firmeza=function(e){return !e?-1:e.obPending?0:obRefFabricada(e.extId)?1:2;};
-  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id;if(firmeza(e)>firmeza(versions.get(k)))versions.set(k,e);if(e.obPendingRef&&!e.obPending){const p=obReferenceKey(scope(e),e.obPendingRef,e.amount);if(firmeza(e)>=firmeza(previousRefs.get(p)))previousRefs.set(p,e);}});
+  const versions=new Map(),previousRefs=new Map(),fabricadas=new Set(),firmeza=function(e){return !e?-1:e.obPending?0:obRefFabricada(e.extId)?1:2;};
+  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id;if(firmeza(e)>firmeza(versions.get(k)))versions.set(k,e);if(e.obPendingRef&&!e.obPending){const p=obReferenceKey(scope(e),e.obPendingRef,e.amount);if(firmeza(e)>=firmeza(previousRefs.get(p)))previousRefs.set(p,e);if(obRefFabricada(e.extId))fabricadas.add(p);}});
+  // Otro móvil pudo dejarla contabilizada con la referencia que tenía de pendiente: también es ella y toma la fabricada, que
+  // es la que sabe recibir después la del banco (26/12/2026).
+  const blanda=function(e){return fabricadas.size>0&&firmeza(e)===2&&!e.obPendingRef&&!!e.extId&&fabricadas.has(obReferenceKey(scope(e),e.extId,e.amount));};
   yield* tramos(list,function(e,i){
-    if(!e||firmeza(e)===2||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.obPending?e.extId:e.obPendingRef,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
-    if(firmeza(v)>firmeza(e)){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
+    if(!e||!esFilaDeBanco(e))return;
+    const suelta=blanda(e),f=suelta?0:firmeza(e);if(f===2)return;
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.obPending||suelta?e.extId:e.obPendingRef,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    if(v!==e&&firmeza(v)>f){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
   yield* tramos(out,function(e,i){
