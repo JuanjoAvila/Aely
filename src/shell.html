@@ -4210,7 +4210,9 @@ window.mcPon=function(s){
       dos capas nuevas, nunca a medias; si no llegan, la plana, y sin dejar en marcha el vaivén, que no acaba solo. */
   l.mcViste=function(){
     if(!l.contains(salto)||ojo.classList.contains("ard-osc")===oscura()) return;
-    Promise.all(["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(); },
+    // Las dos se guardan hasta ponerlas: sueltas, el navegador podía tirarlas y volver a pedirlas, y ella salía un fotograma sin cuerpo.
+    var nuevas=["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i; });
+    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(); nuevas=null; },
       function(){ sale(false); l.classList.add("mcl-plana"); if(l.mcArd) l.mcArd.anims.forEach(function(a){ a.cancel(); }); });
   };
   l.classList.add("mcl-espera");
