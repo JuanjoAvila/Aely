@@ -1356,7 +1356,8 @@ entraban dos filas con la misma clave, o una, según el orden, y el pull las fun
 gasto retira la clave vieja y levanta la nueva si constaba (10 → 12 → 10 escondía el gasto), y
 en la nube es un solo UPDATE por id (`subeEdicionesDeGasto`, `cloud.updateExpense`), condicionado a que la
 fila siga como se leyó; `created_at` lo renueva Postgres (`"now"`), como hacía el alta de antes. Si no llega, la
-edición espera en una cola en memoria hasta la siguiente edición o el evento `online`. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
+edición espera en una cola en memoria hasta la siguiente edición o el evento `online`; solo se repite en el acto si
+salió, se perdió la respuesta y hay otra corrección detrás. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
 arregla la lectura siguiente desde el 23/12/2026: `versionesDeGasto` compara lo corregido aquí con la
 fila de su mismo id y, si la lápida es posterior a la fila, `subeVersion` la cambia. Con un banco, una
 cuenta o una referencia conocidos y distintos no se toca. Si dos móviles corrigen el mismo apunte a mano

@@ -4752,9 +4752,10 @@ function subeEdicionesDeGasto(cola){
     p.pisa=p.pisa||{};
     return escribeEdicionNube(p.orig, upd, p.owner, p.subida, p.pisa).then(function(hecho){
       if(!hecho){
-        // Salió y se perdió la respuesta: se comprueba en el acto, una vez. Parada aquí, la corrección de detrás no subía
-        // y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026).
-        if(p.pisa.enviada&&!p.pisa.repasada){ p.pisa.repasada=true; return paso(); }
+        // Salió y se perdió la respuesta con otra corrección detrás: se comprueba en el acto, una vez. Parada aquí, la de detrás
+        // no subía y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026). La que va sola espera al siguiente
+        // intento: si llegaba y luego se borraba sin red, el otro móvil la volvía a dar de alta (26/12/2026).
+        if(p.pisa.enviada&&!p.pisa.repasada&&cola.pend[1]){ p.pisa.repasada=true; return paso(); }
         return; // sin red: se queda en la cola, como antes
       }
       cola.pend.shift();

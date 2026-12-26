@@ -41,7 +41,8 @@ function mundo(filaMas) {
             if (!m.red) return copy(caido);
             if (tabla === "app_state") return { data: { data: copy(nube.estado), updated_at: iso() }, error: null };
             if (tabla !== "expenses") return { data: [], error: null };
-            // `m.pierde`: esa escritura tarda dos segundos, se escribe y la respuesta no llega; con "y cae", la red tampoco vuelve.
+            // `m.pierde`: esa escritura tarda dos segundos, se escribe y la respuesta no llega; con "y cae", la red tampoco vuelve; con "antes", no llega a escribirse.
+            if (m.pierde === "antes" && (op === "update" || op === "upsert")) { m.pierde = null; nube.t += 2000; return copy(caido); }
             if (m.pierde && (op === "update" || op === "upsert")) { const cae = m.pierde === "y cae"; m.pierde = null; nube.t += 2000; return q.then(() => { m.red = !cae; return copy(caido); }); }
             const hit = nube.rows.filter(casa);
             if (op === "delete") nube.rows = nube.rows.filter((r) => !hit.includes(r));
@@ -487,6 +488,17 @@ await test("A borra y, con el borrado de camino a la nube, B lo corrige: queda l
     A.g.cloud.deleteExpense = async (...a) => { if (!corregido++) { w.nube.t += 3000; await B.corrige({ amount: 12 }); await B.estado(); } return borra(...a); };
     await A.quita(); A.g.cloud.deleteExpense = borra; assert.equal(corregido, 1); await A.vuelve(orden); await asienta(w, A, B);
     assert.deepEqual(deTodos(w, A, B), Array(3).fill("12@12-20 Panaderia"), quienes(x) + " " + orden);
+  }
+});
+/* UNA CORRECCIÓN SUELTA QUE NO LLEGA Y EL GASTO SE BORRA SIN RED (26/12/2026). Repetirla en el acto la dejaba en la nube el tiempo justo
+ * para que A la leyera; borrada ya la fila, A la daba de alta otra vez al volver y se quedaba ahí sin que ningún móvil la enseñara. */
+await test("B corrige y la petición se pierde, B lo borra sin red y A vuelve leyendo antes la tabla que lo borrado: no queda en ningún sitio", async () => {
+  for (const x of COMBOS4) for (const v of [{ amount: 15 }, { merchant: "Horno" }, T19]) for (const orden of ["lee,estado,sube", "sube,lee,estado"]) for (const cierra of [false, true]) {
+    const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+    B.pierde = "antes"; await B.corrige(v); await B.estado(); w.nube.t += MIN / 3; await A.vuelve("sube,estado,lee");
+    w.nube.t += 20 * MIN; B.red = false; await B.quita(); if (cierra) B.cierra();
+    w.nube.t += 30 * MIN; B.red = true; await B.borrados(); await B.vuelve(orden); w.nube.t += 12000; await A.vuelve(orden); await asienta(w, A, B);
+    assert.deepEqual(deTodos(w, A, B), Array(3).fill("nada"), [quienes(x), JSON.stringify(v), orden, cierra ? "cierra" : ""].join(" "));
   }
 });
 await test("borrar y deshacer enseguida: el gasto que otro móvil había cambiado vuelve a los dos", async () => {
