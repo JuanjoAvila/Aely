@@ -39,6 +39,8 @@ async function duracionDelPermiso(jwt: string, nombre: unknown, pais: string): P
     if (!topes.length || !topes.every(creible)) return PERMISO_DE_SIEMPRE_MS;
     return Math.min(...topes) * 1000 - DIA_MS;
   } catch {
+    // Sin esta línea nadie sabría que se están dando permisos cortos. Ni banco, ni usuario, ni error.
+    console.error("bank-connect permiso de 89 días: la lista de bancos " + (corte.signal.aborted ? "tardó" : "falló"));
     return PERMISO_DE_SIEMPRE_MS;
   } finally {
     clearTimeout(reloj);
@@ -96,11 +98,11 @@ Deno.serve(withCors(async (req: Request) => {
       return { auth, validUntil };
     };
     const duracion = await duracionDelPermiso(jwt, aspsp_name, aspsp_country);
-    // Si aun así no admite la fecha larga, UN intento con la de siempre. Enable Banking no tiene un
-    // código propio para la fecha: `WRONG_REQUEST_PARAMETERS` es el de «petición mal formada», y lo
-    // único que cambia respecto a la que ya funcionaba es la fecha. Cualquier otro fallo no se repite.
+    // Si aun así rechaza la petición, UN intento con la de siempre. Enable Banking no documenta con qué
+    // código rechaza una fecha, así que vale cualquier 400 o 422: lo único que cambia respecto a la
+    // petición que ya funcionaba es la fecha. Credenciales, cupo o caída (401, 403, 429, 5xx) no se repiten.
     const { auth, validUntil } = await pide(duracion).catch((e) => {
-      if (duracion <= PERMISO_DE_SIEMPRE_MS || ebFailure(e).code !== "WRONG_REQUEST_PARAMETERS") throw e;
+      if (duracion <= PERMISO_DE_SIEMPRE_MS || ![400, 422].includes(ebFailure(e).status)) throw e;
       return pide(PERMISO_DE_SIEMPRE_MS);
     });
 
