@@ -70,18 +70,19 @@ const vistoEl = (st, iso, y, m, fin) => {
   const pack = c.planChargesMonth(st, m, y, fin), proof = c.paymentEvidenceUI(st, y, m, fin);
   const avisos = c.planRecibosAvisos(st, pack, proof, y, m, fin), v = c.planRecibosVista(pack, proof, fin, avisos, {});
   const distinto = v.review.filter((x) => x.rv === "diff" || x.rv === "up").reduce((t, x) => t + cent(Math.abs(x.amount)), 0);
-  // «Ya pagados» suma lo que cobró el banco (auditoría 226, P2-8); el resumen del mes cerrado cuenta lo
-  // previsto y la diferencia la dice aparte («cambia», «sube»): se le quita para comparar lo mismo.
+  // «Ya pagados» suma lo que cobró el banco (auditoría 226, P2-8) y, desde el 26/12/2026, el resumen del
+  // mes cerrado también: eran dos cifras del mismo mes en la misma pantalla.
   const cobradoDeMas = v.paid.filter(c.planChargeChanged).reduce((t, x) => t + cent(x.paidAmount) - cent(x.plannedBankAmount), 0);
-  return { cent: cent(v.paidTotal) - cobradoDeMas + distinto, cobradoDeMas, late: v.review.filter((x) => x.rv === "late").length, foto: c.planRecibosConFoto(st, y, m, fin, pack, proof) };
+  return { cent: cent(v.paidTotal) + distinto, cobradoDeMas, late: v.review.filter((x) => x.rv === "late").length, foto: c.planRecibosConFoto(st, y, m, fin, pack, proof) };
 };
 const bSep = vistoEl(s, "2026-09-30T21:00:00+02:00", 2026, 9, 30); s = bSep.foto;
 const bOct = vistoEl(s, "2026-10-31T21:00:00+01:00", 2026, 10, 31); s = bOct.foto;
 pon("2026-11-03T12:00:00+01:00");
 assert.ok(s.settings.pr6Fotos[2026 * 12 + 9] && s.settings.pr6Fotos[2026 * 12 + 10], "fotos de septiembre y octubre");
 
-// Vía A: la cuenta a mano. Octubre: Luz 50 + Netflix 12,99 + Agua 20 (tu parte) + Coche 100.
-const A_OCT = 5000 + 1299 + 2000 + 10000, A_SEP = A_OCT + 4000, OCT_YM = 2026 * 12 + 10;
+// Vía A: la cuenta a mano, con lo cobrado. Octubre: Luz 58,30 + Netflix 13,99 + Agua 20 (tu parte) + Coche 100.
+// Septiembre: Luz 45,10 + Netflix 12,99 + Agua 20 + Coche 100 + Gimnasio 40.
+const A_OCT = 5830 + 1399 + 2000 + 10000, A_SEP = 4510 + 1299 + 2000 + 10000 + 4000, OCT_YM = 2026 * 12 + 10;
 const r = c.planRecibosMesCerrado(s, 2026, 11);
 assert.ok(r, "hay resumen de octubre");
 assert.equal(r.y, 2026); assert.equal(r.m, 10); assert.equal(r.ym, 2026 * 12 + 10);
@@ -95,7 +96,7 @@ assert.equal(r.noLlegaron, 1, "solo el Gimnasio");
 assert.equal(bOct.late, 1, "Plan lo enseñaba como «No ha llegado»");
 same(r.sube, { id: "fixed_luz", name: "Luz", cent: 5830 - 4510 }, "el que más subió contra septiembre, con el cargo real");
 same(r.cambia, { id: "fixed_nfx", name: "Netflix", cent: 100 }, "Netflix cobró 1,00 más de lo previsto; Luz cambia cada mes y no cuenta");
-assert.equal(r.cent - r.prev.cent, -4000, "40,00 menos que septiembre: el Gimnasio no llegó");
+assert.equal(r.cent - r.prev.cent, -4000 + 1320 + 100, "el Gimnasio no llegó (−40,00), la Luz +13,20 y Netflix +1,00");
 
 // B1 · ALTA posterior: un recibo dado de alta el 2/11 no existía en octubre ni en septiembre.
 {
@@ -179,11 +180,11 @@ assert.equal(r.cent - r.prev.cent, -4000, "40,00 menos que septiembre: el Gimnas
   pon("2026-11-03T12:00:00+01:00");
   v = Object.assign({}, v, { bankTx: octTx.filter((x) => x.date >= "2026-10-24") });
   const e = c.planRecibosMesCerrado(v, 2026, 11);
-  const MANO = 3150 + 4590 + 3800;   // tu parte prevista, igual en los dos meses
+  const MANO = 3150 + 4590 + 3770, MANO_SEP = 3150 + 4590 + 3840;   // lo cobrado: Naturgy 37,70 y 38,40
   assert.equal(e.cent, MANO, "octubre");
   assert.equal(vo.cent, MANO, "octubre = lo que Plan enseñaba el 31/10");
-  same(e.prev, { y: 2026, m: 9, cent: MANO }, "septiembre reconstruido con las pruebas guardadas");
-  assert.equal(e.cent - e.prev.cent, 0, "igual que septiembre");
+  same(e.prev, { y: 2026, m: 9, cent: MANO_SEP }, "septiembre reconstruido con las pruebas guardadas");
+  assert.equal(e.cent - e.prev.cent, -70, "0,70 menos que septiembre");
   // Si a uno le falta la prueba guardada (casó solo por el extracto, ya caducado) → sin datos.
   const sinPrueba = Object.assign({}, v, { fixed: v.fixed.map((f) => f.id === "tel" ? Object.assign({}, f, { paymentProofs: Object.assign({}, f.paymentProofs, { [2026 * 12 + 9]: undefined }), paidYm: undefined, paidDay: undefined }) : f) });
   sinPrueba.fixed.forEach((f) => { if (f.paymentProofs) Object.keys(f.paymentProofs).forEach((k) => { if (f.paymentProofs[k] === undefined) delete f.paymentProofs[k]; }); });

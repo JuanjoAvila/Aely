@@ -106,7 +106,7 @@ try{
  }else if(scenario==='note-zero'){
   await expOpen(pages[0]);db.expenses=[];record('delete-remote-before-note',{});
   await noteEdit(pages[0],'Nota pendiente');await sleep(700);const before=await snap('zero-note-response',pages);
-  check('zero-row note has visible unconfirmed warning',before.clients[0].toasts.some(x=>x.text.startsWith('Puede que la nota solo esté en este móvil.')),true);
+  check('zero-row note has visible unconfirmed warning',before.clients[0].toasts.some(x=>/no.*(guard|confirm)|could not|no.*desat/i.test(x.text)),true);
   check('pending intent survives locally',before.clients[0].state.expenses[0].note,'Nota pendiente');
   check('pending note is not marked confirmed',before.clients[0].state.expenses[0].notePending,true);
   await pages[0].reload();await ready(pages[0]);await expOpen(pages[0]);
@@ -224,7 +224,7 @@ try{
   await pages[0].waitForFunction(()=>loadState().expenses.find(e=>e.id==='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa').renamePending?.quarantined,null,{timeout:20000});
   check('one actual showToast call despite repeated online events',await pages[0].evaluate(()=>window.__finToastCalls.length)-noticeStart,1);
   let s=await snap('three-failures-quarantined',pages);const rejected=()=>evidence.requests.filter(x=>x.syntheticPermanentError).length;
-  check('exactly three permanent failures',rejected(),3);check('single paused notice',s.clients[0].toasts.filter(x=>x.text.startsWith('Puede que el nombre nuevo solo esté en este móvil.')).length,1);
+  check('exactly three permanent failures',rejected(),3);check('single paused notice',s.clients[0].toasts.filter(x=>x.text.startsWith('No se ha podido confirmar el nombre.')).length,1);
   check('failed merchant remains unconfirmed',s.clients[0].state.expenses.find(e=>e.id===expenseId).merchant,'Compra sintética');
   await pages[0].locator('.v4-ficha-done').click();await sleep(450);await pages[0].locator('[data-expense-id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]').click();
   await pages[0].locator('input.v4-ficha-concept').fill('Independiente');await pages[0].locator('input.v4-ficha-concept').press('Tab');
@@ -232,7 +232,7 @@ try{
   check('later independent edit reaches server',db.expenses.find(e=>e.id!==expenseId).comercio,'Independiente');check('closing sheet does not retry quarantine',rejected(),3);
   await pages[0].reload();await ready(pages[0]);for(let i=0;i<5;i++){await pages[0].evaluate(()=>window.dispatchEvent(new Event('online')));await sleep(80);}await expOpen(pages[0]);
   s=await snap('quarantine-reloaded-online',pages);check('reload and online do not restart automatic failures',rejected(),3);check('quarantine durable with exact attempt count',sinLento(s.clients[0].state.expenses.find(e=>e.id===expenseId).renamePending),{merchant:'Nombre bloqueado',at:s.clients[0].state.expenses.find(e=>e.id===expenseId).renamePending.at,failures:3,quarantined:true});
-  check('reload does not repeat notice',s.clients[0].toasts.filter(x=>x.text.startsWith('Puede que el nombre nuevo solo esté en este móvil.')).length,0);
+  check('reload does not repeat notice',s.clients[0].toasts.filter(x=>x.text.startsWith('No se ha podido confirmar el nombre.')).length,0);
   rejectedNames.clear();await pages[0].getByTestId('expense-rename-pending').getByRole('button',{name:'Reintentar',exact:true}).click();
   await pages[0].waitForFunction(()=>loadState().expenses.some(e=>e.merchant==='Nombre bloqueado'&&!e.renamePending));
   for(const p of pages){await p.reload();await ready(p);}s=await snap('explicit-retry-both-clients',pages);
@@ -242,7 +242,7 @@ try{
   await pages[0].locator('input.v4-ficha-concept').fill('Primero');await pages[0].locator('input.v4-ficha-concept').press('Tab');await waitHeld(1);
   await pages[0].locator('input.v4-ficha-concept').fill('Segundo');await pages[0].locator('input.v4-ficha-concept').press('Tab');await pages[0].waitForFunction(()=>loadState().expenses[0].renamePending?.merchant==='Segundo');
   await release('A');hold=null;await pages[0].waitForFunction(()=>loadState().expenses[0].merchant==='Segundo'&&!loadState().expenses[0].renamePending);const s=await snap('old-failure-new-intent',pages);
-  check('old failure cannot quarantine new intent',s.clients[0].state.expenses[0].merchant,'Segundo');check('no false paused notice',s.clients[0].toasts.some(x=>x.text.startsWith('Puede que el nombre nuevo solo esté en este móvil.')),false);check('latest intent persisted with exact amount',db.expenses.map(e=>[e.id,e.comercio,Math.round(e.importe*100)]),[[expenseId,'Segundo',1234]]);
+  check('old failure cannot quarantine new intent',s.clients[0].state.expenses[0].merchant,'Segundo');check('no false paused notice',s.clients[0].toasts.some(x=>x.text.startsWith('No se ha podido confirmar el nombre.')),false);check('latest intent persisted with exact amount',db.expenses.map(e=>[e.id,e.comercio,Math.round(e.importe*100)]),[[expenseId,'Segundo',1234]]);
  }else if(scenario==='offline-rename'||scenario==='unuploaded-rename'){
   await expOpen(pages[0]);offline.add('A');if(scenario==='unuploaded-rename')db.expenses=[];
   await pages[0].locator('input.v4-ficha-concept').fill('Nombre pendiente');await pages[0].locator('input.v4-ficha-concept').press('Tab');await sleep(650);

@@ -39,6 +39,6 @@ check('lo llama el pull de gastos y lo borra también en la nube',()=>{
   const main=read('src/modules/11-app-main.js');
   assert.match(main,/const promo=quitaPublicidadNoti\(base\);/);
   assert.match(main,/borrarGastoNube\(e,"noti-publicidad"\)/);
-  assert.match(main,/reconcileObDupes\(fixMovInvasion\(promo\.state\),prev\)/);
+  assert.match(main,/reconcileObDupes\(fixMovInvasion\(promo\.state\)\)/);
 });
 console.log(checks+' checks');

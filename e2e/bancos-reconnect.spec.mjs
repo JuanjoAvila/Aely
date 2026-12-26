@@ -73,11 +73,10 @@ test("la noti de banco caído aterriza en Cartera: ni Mis bancos ni OAuth", asyn
   expect(await page.evaluate(() => window.__e2eConnects)).toBe(0);
 });
 
-// Con CaixaBank, en un móvil salen antes sus pasos: eso va en `banco-pasos`.
 test("el banner de Cartera lanza UNA autorización al tocarlo", async ({ page }) => {
   await appLista(page, {
     hasBankLink: true,
-    bankIssues: [{ aspsp: "Banco de Sabadell", ent: "sabadell", kind: "expired" }],
+    bankIssues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "expired" }],
   });
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await expect(page.locator(".v4-bank-issue")).toBeVisible();

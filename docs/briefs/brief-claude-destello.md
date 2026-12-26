@@ -224,7 +224,7 @@ Regla nueva (dejar): `.cursor/rules/claude-personal.mdc` (flujo Cursor↔Claude 
 7. **Hornear `--season-glow-top` en `.page-scroll-host` background** (.12) — mismo: se tapa al scrollear; tiñe chrome.
 8. **PowerShell `>` redirect de `adb exec-out screencap`** — PNG corrupto. Usar:  
    `cmd /c "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe exec-out screencap -p > tools\movil\_x.png"`
-9. **`adb shell input swipe`** a veces no dispara el gesto de tabs de la app — usar CDP `Input.dispatchTouchEvent` / scripts en `tools/movil/cdp-swipe.mjs`, `png-pixel.mjs`.
+9. **`adb shell input swipe`** a veces no dispara el gesto de tabs de la app — usar CDP `Input.dispatchTouchEvent` / scripts en `tools/movil/cdp-swipe.mjs`, `verify-season-fix.mjs`, `png-pixel.mjs`.
 
 ### Causas reales ya demostradas
 
