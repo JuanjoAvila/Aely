@@ -83,7 +83,7 @@ function flowPaidIn(s,f,y,m,today){
 function flowLlegoIn(s,f,y,m,today){
   const confirmed=flowConfirmedDay(f,y,m);
   return flowPaid(f,y,m,today) || confirmed!=null&&confirmed<=today
-    || flowBankPaid(s,f,y,m,today);
+    || flowAdelantado(s,f,y,m)!=null || flowBankPaid(s,f,y,m,today);
 }
 /* El saldo guardado se calculó con la fecha PREVISTA. Al guardar una confirmación anterior,
    desplazamos la base exactamente lo que cambia el saldo pintado: instalar la actualización o
@@ -238,6 +238,8 @@ function flowFilasElegibles(s,f,y,m,today){
     if(!o) return;
     if(o!==f&&o.id!==f.id){ const l=flowLlegadaFila(o,y,m); if(l) usadas.add(l.expenseId); }
     [antes,despues].forEach(function(v){ const l=flowLlegadaFila(o,v[0],v[1]); if(l) usadas.add(l.expenseId); });
+    // Lo que dijo que era otra entrada adelantada tampoco paga esta.
+    const ad=o.id!==f.id&&adelantoSi(s,o,y,m), ax=ad&&adelantoFila(s,ad); if(ax) usadas.add(ax.id);
   });
   flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
     const d=recDay(x.date);
@@ -336,6 +338,8 @@ function flowEstadoMes(s,f,y,m,today){
   if(enlazada) return fila(enlazada,false);
   const mano=flowLlegadaAMano(f,y,m);
   if(mano!=null&&mano<=today) return {llego:cuenta,day:cuenta?mano:planned,aMano:true};
+  const ad=adelantoSi(s,f,y,m), ax=ad&&adelantoFila(s,ad);
+  if(ax) return fila(ax,true);
   /* Si esta entrada ES la parte de alguien de «Te deben» y «Te deben» ya casó su pago (también uno a
      medias, que el casado de la entrada no acepta por importe), es el mismo hecho: se enseña ese. */
   const gem=flowGemelaDe(s,f,y,m,today), pago=gem&&flowPagoGemela(s,f,y,m,today,gem);
@@ -345,6 +349,8 @@ function flowEstadoMes(s,f,y,m,today){
   // El abono del extracto sin fila en Gastos (aún no importada): llega igual, como hoy.
   const cd=flowConfirmedDay(f,y,m), tx=cd==null?flowEarlyBankTx(s,f,y,m,today):null;
   if(cd!=null&&cd<=today||tx) return {llego:true,day:cd!=null?cd:recDay(tx.date),bank:flowBancoEntra(f),amount:Number(f.amount),extracto:true};
+  // Borrada la fila de la que dijo que sí, el día sigue siendo el de su llegada.
+  const da=ad&&flowAdelantado(s,f,y,m); if(da) return {llego:true,day:da,sinMov:true};
   if(cuenta) return {llego:true,day:planned,sinMov:true};
   return {llego:false,day:planned,overdue:planned!=null&&planned<today};
 }
@@ -6787,6 +6793,113 @@ function nominaDeshace(s,e,ahora){
   const v=g.cab[0].v, a=g.cab.length===1&&v.p.length===1&&reg.dichos.get(v.p[0]);
   const deSalida=a&&v.r==="si"&&a.r==="si"&&!a.s&&nominaIgual(a.e,e)&&JSON.stringify(a.n)===JSON.stringify(v.n)&&(v.s||v.x.length>a.x.length);
   return nominaDice(s,e,deSalida?{r:"si",n:a.n,x:a.x}:{r:"nada"},ahora);
+}
+/* ¿ES TU NÓMINA DEL DÍA 31, QUE HA LLEGADO ANTES? (26/12/2026). La de diciembre entra hacia el 22: el banco ya la trae y su
+   día la sumaba otra vez hasta volver a leer. Hasta 7 días se reconoce sola (`flowEarlyBankMatches`); más allá, adivinarla
+   confundía un alquiler, un Bizum o el sueldo de otra empresa y quitaba dinero que sí iba a entrar. Se pregunta.
+   La respuesta viaja como las de arriba (misma fila, `p` = las que ya conocía) con otro prefijo, que una versión anterior
+   conserva sin leerlo. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
+   inmediato, dos móviles dan lo mismo, y si cambia el día, el importe o el banco de la previsión se recalcula solo. */
+const ADELANTO_DICHO=TRASPASO_NO+"|adelanto|", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
+// Ni un anticipo, ni la extra, ni lo que manda una persona es la nómina del mes, aunque el importe se parezca.
+const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion)\b/;
+function adelantoDichos(s){
+  const no=s&&s.reciboNo;
+  if(!no||!no.length) return [];
+  let l=adelantoCache.get(no);
+  if(l) return l;
+  const citados=new Set(); l=[];
+  no.forEach(function(k){
+    if(String(k).indexOf(ADELANTO_DICHO)!==0) return;
+    try{ const v=JSON.parse(k.slice(ADELANTO_DICHO.length)); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),v:v}); }catch(_){}
+  });
+  l=l.filter(function(d){ return !citados.has(d.h); });
+  adelantoCache.set(no,l);
+  return l;
+}
+/* La misma fila: por su id, por la referencia del banco o por el apunte con su cuenta. Aquí el importe no cuenta: que el banco lo
+   corrija, o que él borre la fila, no quita que aquella nómina ya esté en el saldo. */
+function adelantoMisma(a,b){ return a[0]===b[0]||!!a[3]&&a[3]===b[3]&&nominaApunte(a)[0]===nominaApunte(b)[0]||a[1]===b[1]&&dividendoMisma(a,b)===true; }
+// → lo último dicho de esa fila (`r`: «si», «no», «nada» o, si dos móviles dijeron cosas distintas, «conflicto»), o null.
+function adelantoDe(s,q){
+  const cab=adelantoDichos(s).filter(function(d){ return adelantoMisma(d.v.e,q); }), v=cab[0]&&cab[0].v;
+  return v?{cab:cab,v:v,r:cab.some(function(d){ return d.v.r!==v.r||d.v.r!=="nada"&&(d.v.f!==v.f||d.v.m!==v.m); })?"conflicto":v.r}:null;
+}
+// El «sí» que vale para esa entrada ese mes. «No es este», dicho luego en Plan, lo quita.
+function adelantoSi(s,f,y,m){
+  const d=adelantoDichos(s).find(function(d){
+    const v=d.v;
+    return v.r==="si"&&v.f===String(f.id)&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)&&f.kind==="income"&&adelantoDe(s,v.e).r==="si"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0]);
+  });
+  return d?d.v:null;
+}
+function adelantoFila(s,v){
+  const del=expenseDeletedSet(s);
+  return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
+}
+/* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
+   nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
+function flowAdelantado(s,f,y,m){
+  const v=adelantoSi(s,f,y,m);
+  if(!v||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
+  const d=recDay(v.a[1]), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f))), r=l.getDate();
+  return l.getFullYear()*12+l.getMonth()+1===v.m&&d<=r&&r<flowDay(f,y,m)?d:null;
+}
+/* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, de 8 a 15 días antes (del
+   18 al 31 van 13). Diciendo «nómina» o con su nombre, hasta un 10 % de diferencia (la de diciembre lleva la regularización); sin
+   nada de eso, casi al céntimo y que no sea quien ya pagaba por esas fechas el mes pasado (un inquilino). Se va sola al cobrarse la
+   previsión, al llegar otra que casa con ella o al leer el banco ya en su día: entonces la cifra es buena sin preguntar. */
+function adelantoPreguntas(s,nowMs){
+  const now=new Date(nowMs!=null?nowMs:Date.now()), y=now.getFullYear(), m=now.getMonth()+1, hoy=now.getDate(), out=[];
+  if(!Array.isArray(s&&s.expenses)) return out;
+  const texto=function(x){ return recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")); };
+  const casa=function(f,x){ return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant); };
+  const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName), del=expenseDeletedSet(s);
+  let ps=null;
+  (s.flows||[]).forEach(function(f){
+    if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)||!flowOccursIn(f,m,y)) return;
+    const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f))), want=Number(f.amount), enlace=flowLlegadaGuardada(f,y,m);
+    if(pl==null||l.getFullYear()!==y||l.getMonth()+1!==m||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||enlace&&enlace.expenseId==null) return;
+    if(s.accounts.filter(function(a){ return a.ent===flowBancoEntra(f)&&accFixed(a); }).length!==1) return;   // con dos no se sabe en cuál entró
+    flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
+      const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
+      if(!(antes>FLOW_ADELANTO&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)||enlace&&enlace.expenseId!==x.id) return;
+      if(!nominaAsentada(x)||!nominaLibre(x)||!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+      const g=adelantoDe(s,nominaFila(x)), txt=texto(x), suyo=casa(f,x);
+      if(g&&(g.r==="si"||g.r==="no")||ADELANTO_NO_RE.test(txt)) return;
+      if(suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*0.1:!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
+      // Lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
+      const reg=nominaRegistro(s), id=String(x.id);
+      if(reg.fuera.has(id)||traspasosPropiosDe(s).has(id)) return;
+      if(!reg.suyas.has(id)&&nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length>1) return;
+      // Otra entrada que la reconoce sola, la parte de alguien de «Te deben», o la de verdad, que ya ha llegado.
+      if((s.flows||[]).some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m)); })) return;
+      ps=ps||teDebenPersonasMes(s,y,m,hoy);
+      if(flowGemelaDe(s,f,y,m,hoy,ps)||flowNombraPersona(s,x,null,ps)) return;
+      if(flowFilasElegibles(s,f,y,m,hoy).some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m); })) return;
+      out.push({tipo:"adelanto",e:x,f:f,dia:pl,ns:[],ss:[],g:g,conflicto:!!g&&g.r==="conflicto",ord:[suyo?0:1,Math.abs(amt-want),antes]});
+    });
+  });
+  function otroMes(x){
+    const a=flowMesAntes(y,m), quien=recNorm(x.obName||x.merchant), d=recDay(x.date);
+    return flowFilasDelMes(s,flowYm(a[0],a[1])).some(function(o){ return Number(o.amount)<0&&recNorm(o.obName||o.merchant)===quien&&Math.abs(recDay(o.date)-d)<=3; });
+  }
+  return out.sort(function(a,b){ return a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||a.ord[2]-b.ord[2]||(String(a.e.id)<String(b.e.id)?-1:1); });
+}
+/* Lo que pregunta Gastos, de una en una. Primero «¿es la misma?»: con su «sí» esa llegada es un traspaso suyo y ya no hay
+   adelanto del que hablar; al revés se le preguntaría por el día de algo que quizá no es ni nómina. */
+function gastosPreguntas(s,nowMs){ const l=nominaPreguntas(s,nowMs); return l.length?l:adelantoPreguntas(s,nowMs); }
+function adelantoDice(s,e,r,f,ym,ahora){
+  const q=nominaFila(e), g=adelantoDe(s,q);
+  return reciboNoPon(s,[ADELANTO_DICHO+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
+}
+function adelantoDeshace(s,e,ahora){ const g=adelantoDe(s,nominaFila(e)); return g?adelantoDice(s,e,"nada",g.v.f,g.v.m,ahora):null; }
+// Para la ficha: lo que contestó de esta fila y el día de esa previsión. `viva`: aún se puede cambiar (un mes cerrado no se mueve).
+function adelantoDicha(s,x,nowMs){
+  const g=x&&Number(x.amount)<0?adelantoDe(s,nominaFila(x)):null, f=g&&(g.r==="si"||g.r==="no")&&(s.flows||[]).find(function(o){ return o&&String(o.id)===g.v.f; });
+  if(!f) return null;
+  const m=(g.v.m-1)%12+1, y=(g.v.m-m)/12, d=new Date(nowMs!=null?nowMs:Date.now());
+  return g.r==="si"&&!adelantoSi(s,f,y,m)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1===g.v.m};
 }
 // → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
 function nominaDicha(s,x){

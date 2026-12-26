@@ -6002,21 +6002,27 @@ Object.assign(LANG.es,{
   nq_h_e:"Llegada", nq_h_n:"Nómina", nq_h_s:"Salida", nq_ninguna:"Ninguna de estas",
   nq_si:"Sí, es la misma", nq_no:"No, es otra", nq_si_sal:"Sí", nq_no_sal:"No",
   nq_ok_si:"Se cuenta una sola vez", nq_ok_no:"Cuentan las dos", nq_ok_sal:"Esa salida ya no cuenta", nq_ok_sal_no:"Esa salida sigue contando",
-  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta."
+  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta.",
+  nq_q_ad:"¿Es tu nómina del día {d}, que ha llegado antes?", nq_q_ad_n:"¿Es «{n}» del día {d}, que ha llegado antes?", nq_ok_ad:"Se sigue esperando el día {d}",
+  nq_f_ad:"Es la del día {d}, que llegó antes.", nq_f_ad_no:"Dijiste que no es la del día {d}."
 });
 Object.assign(LANG.en,{
   nq_t:"To review", nq_q:"Is it the same salary?", nq_q_sal:"Did that salary leave from here?", nq_conf:"Two phones gave different answers.",
   nq_h_e:"Arrived", nq_h_n:"Salary", nq_h_s:"Left", nq_ninguna:"None of these",
   nq_si:"Yes, the same", nq_no:"No, another one", nq_si_sal:"Yes", nq_no_sal:"No",
   nq_ok_si:"Counted only once", nq_ok_no:"Both count", nq_ok_sal:"That payment no longer counts", nq_ok_sal_no:"That payment still counts",
-  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts."
+  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts.",
+  nq_q_ad:"Is this your salary for day {d}, arrived early?", nq_q_ad_n:"Is this «{n}» for day {d}, arrived early?", nq_ok_ad:"Still expected on day {d}",
+  nq_f_ad:"It is the one for day {d}, arrived early.", nq_f_ad_no:"You said it is not the one for day {d}."
 });
 Object.assign(LANG.ca,{
   nq_t:"Per revisar", nq_q:"És la mateixa nòmina?", nq_q_sal:"Va sortir d'aquí aquella nòmina?", nq_conf:"En dos mòbils es va contestar diferent.",
   nq_h_e:"Arribada", nq_h_n:"Nòmina", nq_h_s:"Sortida", nq_ninguna:"Cap d'aquestes",
   nq_si:"Sí, és la mateixa", nq_no:"No, és una altra", nq_si_sal:"Sí", nq_no_sal:"No",
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
-  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
+  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta.",
+  nq_q_ad:"És la teva nòmina del dia {d}, que ha arribat abans?", nq_q_ad_n:"És «{n}» del dia {d}, que ha arribat abans?", nq_ok_ad:"Es continua esperant el dia {d}",
+  nq_f_ad:"És la del dia {d}, que va arribar abans.", nq_f_ad_no:"Vas dir que no és la del dia {d}."
 });
 // LOS TEXTOS QUE LA 4.26.330 AÚN USA (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la portada
 // de la 4.26.330, pero su service worker ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba «gv5_subs_none». Aquí no

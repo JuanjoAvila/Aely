@@ -1251,6 +1251,10 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   if(!(r>0)) return 0;
   const l=new Date(r), ym=y*12+m;
   if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
+  // Y la nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y esa lectura ya la traía.
+  const antes=(s.flows||[]).reduce(function(n,f){
+    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
+  },0);
   let nodo=_devueltoMemo;
   [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
     const o=k&&typeof k==="object"?k:_sinDato;
@@ -1260,7 +1264,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   // El casado mira cuántas cuentas de recibos tiene el banco: va en la clave, como la lectura.
   const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
   const clave=[ent,y,m,t,r,fijas].join("|");
-  if(porClave.has(clave)) return porClave.get(clave);
+  if(porClave.has(clave)) return porClave.get(clave)-antes;
   const rd=l.getDate();
   let bp, conBp=false, devuelve=0;
   (s.fixed||[]).forEach(function(e){
@@ -1276,7 +1280,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
     devuelve+=occAmountIn(e,m,y);
   });
   porClave.set(clave, devuelve);
-  return devuelve;
+  return devuelve-antes;
 }
 /* ¿El «Tienes hoy» de su banco lleva ya restado este recibo (TU parte, `occAmountIn`)? Solo en un
    banco con cuenta de recibos (las de gasto diario no llevan `paidNet`) y con `fixedRestaDelSaldo`.
