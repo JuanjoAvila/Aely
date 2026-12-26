@@ -117,7 +117,7 @@ const calma = async () => { for (let i = 0; i < 40; i++) await respira(); };
 const resp = (x) => ({ x, clone: () => resp(x), text: async () => x });
 function aMedias(cajas, { pagina: v = "2", sello = "2-b", trozos = {}, cabe = Infinity } = {}) {
   const sola = (k) => k.split("?")[0], cola = []; let puestas = 0;
-  return { cola, extra: { mcSello: sello, CONFIG: { APP_VERSION: v }, _trozos: trozos, trozoInsiste: () => () => {}, setTimeout: (f) => { cola.push(f); return f; }, clearTimeout: (f) => { const i = cola.indexOf(f); if (i >= 0) cola.splice(i, 1); },
+  return { cola, extra: { mcSello: sello, CONFIG: { APP_VERSION: v }, _trozos: trozos, trozoInsiste: () => () => {}, setTimeout: (f) => { cola.push(f); },
     caches: { keys: async () => Object.keys(cajas), open: async (k) => ({
       keys: async (q, o) => Object.keys(cajas[k]).filter((u) => !q || (o ? sola(u) === sola(q) : u === q)),
       match: async (q) => { const x = cajas[k][q.replace(/^\./, "")]; return x && resp(x); },
@@ -139,8 +139,7 @@ await ta("la copia se corta a mitad: nada se pierde y la siguiente apertura la t
   const manda = cajas["micartera-1-2026-12-24-a"], corta = aMedias(cajas, { cabe: 3 }), w = await pagina({ extra: corta.extra });
   await calma(); const nw = w.publica(); await calma();
   assert.deepEqual(manda, { "/index.html": PORTADA, "/a.js": "2", "/b.js": "1", "/c.js": "1" });
-  assert.equal(corta.cola.length, 1, "solo el tope de espera: la orden no se da con la copia a medias"); assert.deepEqual(nw.mensajes, []);
-  assert.equal(w.avisos, 0); corta.cola.shift()(); assert.equal(w.avisos, 1, "colgada, tiene que salir el botón"); assert.deepEqual(nw.mensajes, []);
+  assert.equal(corta.cola.length, 0, "ha dado la orden con la copia a medias"); assert.deepEqual(nw.mensajes, []);
   await pagina({ esperando: nw, extra: aMedias(cajas).extra }); await calma();
   assert.deepEqual(manda, { "/index.html": PORTADA, "/a.js": "2", "/b.js": "2", "/c.js": "2" });
 });

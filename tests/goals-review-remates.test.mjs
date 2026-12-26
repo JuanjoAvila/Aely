@@ -15,7 +15,7 @@ const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),owner="synth
 function logic(){
  const c=loadPureLogicFromFile(),data=new Map(),writes=[];vm.createContext(c);
  c.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{data.set(k,v);writes.push({key:k,bytes:Buffer.byteLength(v)});},removeItem:k=>data.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
+ for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
  return {c,data,writes};
 }
 function seed(){return {accounts:[],investments:[],debts:[],fixed:[],expenses:[],bankTx:[{id:"local-feed"}],goals:[{id:"g",target:500,saved:0,done:false,doneAt:null}],budget:1000,settings:{reservaRules:[{id:"r",value:1}]},reservaLog:[],_savedAt:10,_historyOwner:owner};}
