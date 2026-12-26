@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.369",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tu hipoteca y tus préstamos, con sus intereses",
+   "en": "Your mortgage and loans, with their interest",
+   "ca": "La teva hipoteca i els teus préstecs, amb els seus interessos"
+  },
+  "items": {
+   "es": [
+    "Si una deuda tiene interés, lo que te queda por pagar baja solo por la parte de la cuota que no son intereses. Antes bajaba la cuota entera.",
+    "Si la cifra no coincide con la de tu banco, escribe en la deuda el pendiente que te dice él: desde ahí sigue sola."
+   ],
+   "en": [
+    "If a debt has interest, what you still owe goes down only by the part of the payment that is not interest. Before, it went down by the whole payment.",
+    "If the figure does not match your bank's, enter the balance your bank shows in the debt: it carries on from there."
+   ],
+   "ca": [
+    "Si un deute té interès, el que et queda per pagar baixa només per la part de la quota que no són interessos. Abans baixava la quota sencera.",
+    "Si la xifra no coincideix amb la del teu banc, escriu al deute el pendent que et diu ell: des d'aquí continua sol."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre una deuda con interés y sin plazo y escribe el pendiente que dice tu banco. BIEN: al mes siguiente baja menos que la cuota. MAL: baja la cuota entera."
+   ],
+   "en": [
+    "In Plan, open a debt with interest and no term and enter the balance your bank shows. RIGHT: next month it goes down by less than the payment. WRONG: it goes down by the whole payment."
+   ],
+   "ca": [
+    "A Pla, obre un deute amb interès i sense termini i escriu el pendent que diu el teu banc. BÉ: el mes següent baixa menys que la quota. MALAMENT: baixa la quota sencera."
+   ]
+  }
+ },
+ {
   "v": "4.26.365",
   "d": "2026-12-26",
   "t": {
