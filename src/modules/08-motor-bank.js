@@ -34,40 +34,6 @@ function sellarAbonoTraspasos(s){
   const n=new Date();
   return Object.assign({},s,{trasAbonoDesde:n.getFullYear()*10000+(n.getMonth()+1)*100+n.getDate()});
 }
-/* LA NÓMINA QUE LLEGA MÁS DE 7 DÍAS ANTES (26/12/2026: prevista el 31 y cobrada el 22, el saldo la sumaba
-   otra vez el 31 hasta leer el banco). Tan lejos de su día solo vale si el mes pasado ese MISMO pagador
-   ingresó un importe parecido justo una vez: así no se come al que paga cada quincena ni a quien paga dos
-   veces algún mes, y sin historia (o con un texto que no dice quién paga) se queda la previsión. Una «PAGA
-   EXTRA» no lleva el texto del mes pasado, y sin ese aviso su importe suele ser otro. A más de 15 días es
-   más fácil que sea la del mes anterior con retraso. */
-const FLOW_ADELANTO_PAGADOR=15;
-const FLOW_SIN_PAGADOR=/\b(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|septiembre|oct|octubre|nov|noviembre|dic|diciembre|gener|febrer|marc|maig|juny|juliol|agost|setembre|novembre|desembre|recibida|inmediata|instantanea|sepa|orden|ordenante|favor)\b/g;
-// Todas las palabras del texto menos códigos, meses y «recibida de…» («NOMINA ACME NOV 2026» y «… DIC 2026» son el mismo).
-function flowPagador(texto){
-  const n=recNorm(texto).replace(FLOW_SIN_PAGADOR," ");
-  return comercioBase(n)||(/\bnomina\b/.test(n)?"nomina":"");
-}
-function flowMismoPagadorDeSiempre(s,f,tx,y,m,today){
-  const quien=flowPagador(tx.merchant);
-  if(!quien) return false;
-  const bank=f.to||"sabadell", eur=-Number(tx.amount);
-  // Para ver si paga más de una vez basta un importe del orden: dos quincenas casi nunca son iguales.
-  const suyo=function(x,texto){ const v=-Number(x.amount); return v>0&&!x.possibleDup&&Math.abs(v-eur)<=eur*0.1&&flowPagador(texto)===quien; };
-  // La misma entrada está en el extracto y en Gastos: vale la lista que más trae, no la suma. Y si en Gastos
-  // es un traspaso tuyo, el extracto (que no trae categoría) no prueba nada.
-  const suyos=function(yy,mm){
-    const ym=flowYm(yy,mm), hoy=yy===y&&mm===m?today:31;
-    const filas=flowFilasDelMes(s,ym).filter(function(x){ return esFilaDeBanco(x)&&expenseBankOf(x)===bank&&recDay(x.date)<=hoy&&suyo(x,x.obName!=null?x.obName:x.merchant); });
-    if(filas.some(function(x){ return CAT_NEUTRAS[x.category]; })) return [];
-    const banco=(s.bankTx||[]).filter(function(x){ return x&&x.ent===bank&&String(x.date||"").slice(0,7)===ym&&recDay(x.date)<=hoy&&suyo(x,x.merchant); });
-    return filas.length>banco.length?filas:banco;
-  };
-  let v=flowMesAntes(y,m);
-  const pasado=suyos(v[0],v[1]);
-  if(suyos(y,m).length!==1||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;
-  for(let i=0;i<11;i++){ v=flowMesAntes(v[0],v[1]); if(suyos(v[0],v[1]).length>1) return false; }
-  return true;
-}
 /* Un ingreso previsto puede entrar antes de su día editable. El saldo del banco ya lo incluye:
    volver a proyectarlo sumaría la misma nómina dos veces (feedback 27/9). Solo adelantamos el
    estado con UN abono confirmado en ese banco y mes; otro ingreso similar queda pendiente. */
@@ -80,20 +46,16 @@ function flowEarlyBankMatches(s,f,y,m,today){
   // El extracto va por entidad, no por cuenta. Con dos cuentas de recibos del mismo banco no se
   // sabe en cuál entró la nómina, y adelantarla movería el neto de la que lo carga sin pruebas.
   if((s.accounts||[]).filter(function(a){ return a.ent===bank && accFixed(a); }).length>1) return [];
-  const lejos=[];
-  const cerca=(s.bankTx||[]).filter(function(tx){
+  return (s.bankTx||[]).filter(function(tx){
     if(!tx||tx.ent!==bank||!(Number(tx.amount)<0)||String(tx.date||"").slice(0,7)!==ym) return false;
     if(String(tx.status||"").toUpperCase()!=="BOOK") return false;
     const day=recDay(tx.date);
-    if(day==null||day>today||day>=planned||planned-day>FLOW_ADELANTO_PAGADOR) return false;
+    if(day==null||day>today||day>=planned||planned-day>7) return false;
     // «No es este» desde Plan también lo aparta del extracto: si no, la volvía a dar por llegada.
     if(reciboVetado(s,flowVetoId(f),fixedPaymentIdentity(tx.ent,tx))) return false;
     const actual=-Number(tx.amount);
-    if(planned-day>FLOW_ADELANTO){ if(f.kind==="income"&&!tx.possibleDup&&recAmtClose(amount,actual)) lejos.push(tx); return false; }
     return recNameMatch(f.name,tx.merchant) ? recAmtClose(amount,actual) : Math.abs(amount-actual)<=0.01;
   });
-  // La que llega en su semana manda. Dos lejanas son una duda, y la duda deja la previsión como estaba.
-  return cerca.length ? cerca : lejos.length!==1||flowMismoPagadorDeSiempre(s,f,lejos[0],y,m,today) ? lejos : [];
 }
 function flowEarlyBankTx(s,f,y,m,today){
   const matches=flowEarlyBankMatches(s,f,y,m,today);
