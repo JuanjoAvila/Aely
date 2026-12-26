@@ -21,7 +21,7 @@ function block(s,t){const m=codeMask(s),a=m.indexOf(t);assert.ok(a>=0,t);let b=m
 function logic(){
  const c=loadPureLogicFromFile(),data=new Map(),reads=[];vm.createContext(c);
  c.localStorage={getItem:k=>{reads.push(k);return data.get(k)??null;},setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw|mcResetSandbox)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
+ for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw|mcResetSandbox)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
  return {c,data,reads};
 }
 const seed=()=>({accounts:[{id:"account",value:400}],debts:[{id:"debt",value:100}],investments:[],fixed:[],expenses:[],bankTx:[{id:"local-feed"}],
