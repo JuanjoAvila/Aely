@@ -400,6 +400,7 @@ const steps = [
   ["recibos-238-fijos-dobles", ["node", "--test", "tests/recibos-238-fijos-dobles.test.mjs"]],
   ["recibos-240-saldo", ["node", "--test", "tests/recibos-240-saldo.test.mjs"]],
   ["cuota-dos-veces", ["node", "--test", "tests/cuota-dos-veces.test.mjs"]],
+  ["saldo-negativo", ["node", "--test", "tests/saldo-negativo.test.mjs"]],
   ["saldos-240", ["node", "--test", "tests/saldos-240.test.mjs"]],
   ["dinero-240-clientes", ["node", "--test", "tests/dinero-240-clientes.test.mjs"]],
   ["dinero-ciclo", ["node", "--test", "tests/dinero-ciclo.test.mjs"]],

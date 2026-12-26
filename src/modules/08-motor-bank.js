@@ -2697,6 +2697,8 @@ function bankCallbackErrorToast(msg){
 // 22,06 €. `pickBankBalance` caía a `balances[0]` si no reconocía el tipo, y un ITAV/XPCD
 // negativo ganaba aunque hubiera un CLBD positivo. Un saldo en rojo inventado es peor que
 // dejar el de antes: si no hay tipo conocido, o si el elegido es <0 y hay otro ≥0, no se pinta.
+// Si vienen TODOS en negativo, la cuenta está en rojo y se enseña (26/12/2026): callarlo dejaba
+// 130 € en pantalla con −70 € en el banco.
 /* ⚠ 11/9 — SU PADRE: «Revolut no tiene ese dinero y le cambia el valor constantemente sin
    tocar la cuenta». Distinto del −204,54 € de agosto (aquello era la caída ciega a balances[0], ya
    arreglada). Aquí la cifra BAILA entre sincronizaciones.
@@ -2729,11 +2731,10 @@ function pickBankBalanceInfo(balances){
   const picked=known(balances);
   if(picked==null) return { valor:null, tipo:null, tipos:tipos };
   if(picked.valor<0){
-    const pos=balances.filter(function(x){ return num(x)>=0; });
-    if(!pos.length) return { valor:null, tipo:null, tipos:tipos };
+    const pos=balances.filter(function(x){ const n=num(x); return n!=null&&n>=0; });
     const better=known(pos);
     if(better!=null) return { valor:better.valor, tipo:better.tipo+"+", tipos:tipos };
-    return { valor:num(pos[0]), tipo:"fallback", tipos:tipos };
+    if(pos.length) return { valor:num(pos[0]), tipo:"fallback", tipos:tipos };
   }
   return { valor:picked.valor, tipo:picked.tipo, tipos:tipos };
 }

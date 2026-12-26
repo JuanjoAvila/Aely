@@ -141,9 +141,18 @@ t("el rastro también cuenta cuando el negativo se descarta", () => {
   assert.deepEqual(inf.tipos, ["ITAV", "CLBD"]);
 });
 
+// Hasta el 26/12/2026 un único saldo negativo se callaba. Órdenes 367 y 369: si TODOS vienen en
+// negativo, la cuenta está en descubierto y se enseña. Lo que no se inventa es un tipo desconocido.
+t("todos en negativo: se enseña el descubierto y queda el rastro de cuál", () => {
+  const inf = ctx.pickBankBalanceInfo([{ type: "CLBD", amount: "-9.10" }, { type: "ITAV", amount: "-5" }]);
+  assert.equal(inf.valor, -5);
+  assert.equal(inf.tipo, "ITAV");
+  assert.equal(ctx.pickBankBalance([{ type: "ITAV", amount: "-5" }, { type: "CLBD" }]), -5, "un saldo sin importe no es un cero");
+});
+
 t("sin saldos utilizables, el rastro no inventa un tipo", () => {
-  const inf = ctx.pickBankBalanceInfo([{ type: "ITAV", amount: -5 }]);
-  assert.equal(inf.valor, null, "solo basura negativa → se conserva el saldo de antes");
+  const inf = ctx.pickBankBalanceInfo([{ type: "ZZZ", amount: -5 }]);
+  assert.equal(inf.valor, null, "tipo desconocido → se conserva el saldo de antes");
   assert.equal(inf.tipo, null);
 });
 
@@ -170,8 +179,13 @@ t("pickBankBalance: tipo desconocido en [0] no inventa un negativo", () => {
   ]), 22.06);
 });
 
-t("pickBankBalance: solo basura negativa → null (se queda el saldo de antes)", () => {
-  assert.equal(ctx.pickBankBalance([{ type: "ITAV", amount: -204.54 }]), null);
+t("pickBankBalance: un cero en el mismo envío manda sobre el negativo", () => {
+  assert.equal(ctx.pickBankBalance([{ type: "ITAV", amount: -204.54 }, { type: "CLBD", amount: 0 }]), 0);
+});
+
+// Órdenes 367 y 369 (26/12/2026): antes daba null. Ver «todos en negativo», arriba.
+t("pickBankBalance: solo negativos → el negativo; de un tipo desconocido → null", () => {
+  assert.equal(ctx.pickBankBalance([{ type: "ITAV", amount: -204.54 }]), -204.54);
   assert.equal(ctx.pickBankBalance([{ type: "ZZZ", amount: -1 }]), null);
 });
 
