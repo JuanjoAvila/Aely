@@ -290,10 +290,10 @@ function rptPie(principal,onEditar,onEliminar){
 /* EL SALDO QUE DICE TU BANCO (26/12/2026). Hasta hoy a una deuda con interés se le restaba la cuota entera, y al editarla
    ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
    `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
-// Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
+// Cerrada, o con un tipo que no cuadra con la cuota, no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
 // Con plazo no se pregunta: el saldo sale del cuadro desde lo que se pidió, también recién dada de alta.
 // Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
-function debtPideSaldo(d){ return !!d&&d.months==null&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
+function debtPideSaldo(d){ return !!d&&d.months==null&&!d.saldoBanco&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
 // Euros tecleados con el teclado del móvil o copiados del banco (88.339,65). null = vacío o no se sabe leer: no se guarda y se dice.
 function importeLeido(raw){
   const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
@@ -314,7 +314,7 @@ function debtContestaSaldo(d,saldo){
   return r.error?null:Object.assign({},debtReancla(r.item,saldo),{saldoBanco:true});
 }
 function DebtSaldoBanco({d,h,nombre}){
-  const [txt,setTxt]=useState(""),[err,setErr]=useState("");
+  const [txt,setTxt]=useState(""),[err,setErr]=useState(false);
   if(!debtPideSaldo(d)) return null;
   const bal=debtBalance(d), eu=function(n){ return DISP.oculto?eur(n):NF.format(n)+" €"; };
   const aplica=function(saldo){
@@ -324,9 +324,7 @@ function DebtSaldoBanco({d,h,nombre}){
   };
   const guardar=function(){
     const n=debtSaldoLeido(txt);
-    if(n==null){ setErr("db_banco_err"); return; }
-    if(!debtContestaSaldo(d,n)){ setErr("plan_edit_invalid"); return; }
-    setErr("");
+    if(n==null||!debtContestaSaldo(d,n)){ setErr(true); return; }
     // Muy lejos de lo que se ve suele ser un punto o un cero de más: se confirma, no se rechaza.
     if(Math.abs(n-bal)<=bal*0.2){ aplica(n); return; }
     askConfirm({title:tf("db_banco_lejos",{x:NF.format(n)+" €"}),sub:tf("db_banco_ves",{x:eu(bal)}),ok:t("save")}).then(function(si){ if(si) aplica(n); });
@@ -337,10 +335,10 @@ function DebtSaldoBanco({d,h,nombre}){
     React.createElement("label",{className:"dbx-tile",style:{margin:"10px 0"}},
       React.createElement("span",null,tf("db_banco_ves",{x:eu(bal)})),
       React.createElement("div",{className:"dbx-amt"},
-        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":!!err,value:txt,
-          onChange:function(e){ setTxt(e.target.value); setErr(""); }}),
+        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":err,value:txt,
+          onChange:function(e){ setTxt(e.target.value); setErr(false); }}),
         React.createElement("b",null,"€"))),
-    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t(err)),
+    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t("db_banco_err")),
     React.createElement("div",{className:"af-row"},
       React.createElement("button",{type:"button",className:"btn dbx-soft",style:{flex:1},"data-act":"saldo-banco-no",onClick:function(){ aplica(null); }},t("rr_dismiss")),
       React.createElement("button",{type:"button",className:"rpt-btn",style:{flex:1},"data-act":"saldo-banco-ok",onClick:guardar},t("save"))));
