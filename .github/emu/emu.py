@@ -510,6 +510,30 @@ def ordenador():
     banco(); nota("abierto solo hacia ad.caixabank.es", len(ips))   # www.caixabank.es sigue cerrado: basta con ver que Chrome va hacia alli
     bloque([("salida", "hoy", "tarde", "real")], 1); bloque([("ambos", "hoy", "tarde", "real")], 2)
     nota("la opcion del menu se llama", sorted(MENU))
+def web_banco(ordenador):
+    """La persona abre ANTES la web del banco (otro subdominio que el de los enlaces) y la deja en ordenador o en movil."""
+    v = uid(); abre_chrome(f"{WEB}/entra?u={v}")
+    if not espera(lambda: visto(WEB, "/listo", v), 45): raise RuntimeError("la web del banco no se pinta")
+    pon_modo(v, WEB, ordenador)
+def quita(modo):
+    """Con «Abrir enlaces» QUITADO. antes = ordenador puesto en la web del banco antes de conectar; despues = salta la app, vuelve a Chrome y lo pone en la pagina que se encuentra."""
+    limpia(CH); web_banco(modo == "antes"); alfrente(); web()
+    if modo != "despues": return ordena("salida" if modo == "salida" else "movil", "hoy", "tarde", "ad")
+    f = ordena("movil", "hoy", "tarde", "ad"); f["modo"] = modo; f["primero"] = f["res"]; u = f["u"]; n = len(saltados())
+    sh(f"am start -n {CH}/com.google.android.apps.chrome.Main"); time.sleep(3); f["vuelve_a"] = barra(); menu_ordenador()
+    espera(lambda: len(saltados()) > n or visto(WEB, "/listo", u), 15); time.sleep(4); f["ad_luego"] = "movil" if es_movil(ua_de(u, APP, "/ad")) else "ordenador"; f["barra"] = barra()
+    f["res"] = "vuelve a saltar" if len(saltados()) > n else "se queda en la web" if visto(WEB, "/listo", u) else "otro"; shot(f"despues-{f['res']}"); return f
+def quitado():
+    """«Sitio para ordenador» con el ajuste de enlaces de la app QUITADO («En el navegador»): lo que se hizo en un movil de verdad."""
+    banco(); nota("ajuste de enlaces QUITADO", (sh(f"pm set-app-links-allowed --user 0 --package {BANCO} false"), " ".join(sh(f"pm get-app-links --user 0 {BANCO}").split())[-300:]))
+    for rep in range(1, 4):
+        for modo in ("antes", "movil", "salida", "despues"): repite("quitado", "tarde:ad", modo, rep, lambda: quita(modo))
+    resumen()
+    import socket; ips = sorted({x[4][0] for x in socket.getaddrinfo("ad.caixabank.es", 443, socket.AF_INET, socket.SOCK_STREAM)})
+    for ip in ips: sh(f"iptables -w -I OUTPUT 1 -p tcp --dport 443 -d {ip} -j ACCEPT")
+    nota("abierto solo hacia ad.caixabank.es", len(ips)); repite("quitado", "tarde:real", "movil", 1, lambda: ordena("movil", "hoy", "tarde", "real"))
+    for rep in (1, 2): repite("quitado", "tarde:real", "banco", rep, lambda: ordena("banco", "hoy", "tarde", "real"))
+    nota("la opcion del menu se llama", sorted(MENU))
 def resumen():
     tab = {}
     for m in MU:

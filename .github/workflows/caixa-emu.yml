@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  ordenador37:
+  quitado37:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -53,10 +53,10 @@ jobs:
           ANDROID_AVD_HOME: ${{ runner.temp }}/avd
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 -u .github/emu/emu.py ordenador out "$RUNNER_TEMP/b"
+          python3 -u .github/emu/emu.py quitado out "$RUNNER_TEMP/b"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ordenador37
+          name: quitado37
           path: out
           retention-days: 5
