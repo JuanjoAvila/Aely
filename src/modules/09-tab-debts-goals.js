@@ -1487,7 +1487,7 @@ const PRECIOS_VIEJOS_MS=48*60*60*1000;
 // meta-libertad-cartera vigila que las dos fórmulas no se separen.
 function carteraInvertidaEur(state, ins){
   const base=((state&&state.investments)||[]).reduce(function(a,i){ return a+(invValueEur(i,state)||0); },0);
-  return base+(ins.roundup||0)+(ins.saveback||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+  return base+(ins.roundup||0)+(ins.saveback||0)+planInversionEnCamino(state, ins.monthlyInvest)+(ins.rewardsPending||0);
 }
 function metaLibertadProgreso(state, totals, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
@@ -1514,7 +1514,7 @@ function metaLibertadProgreso(state, totals, nowMs){
     const cC=Math.round(c*100), sb=Math.min(Math.max(0,cC), sbPorInv[i.id]||0);
     costeC+=cC-sb; sbC+=sb; mercadoC+=Math.round(v*100)-cC;
   });
-  const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
+  const caminoC=Math.round(((ins.roundup||0)+planInversionEnCamino(state, ins.monthlyInvest))*100);
   const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
   const lp=invDatosAtMs(state);
   return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,

@@ -5357,7 +5357,7 @@ function applyTrCash(state, cash, totals){
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a))});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.

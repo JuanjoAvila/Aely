@@ -1147,20 +1147,21 @@ function anclaConReglas(a, r){
   const m=a&&a.anclaReglas;
   return !!m&&typeof m==="object"&&Number(m.r)>=(r==null?ANCLA_REGLAS:r)&&Math.abs((Number(m.v)||0)-(Number(a.value)||0))<=0.005;
 }
-function selloAncla(value, t){ return {r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}; }
+// `plan`: el plan de inversión que se restó al anclar (`planAnclado`, 01) o la marca de antes, que ya lo lleva.
+function selloAncla(value, t, plan){ return Object.assign({r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}, plan&&plan.p>0?{p:plan.p, n:plan.n||0}:null); }
 /* La cuenta con otro `value` que NO cambia con qué reglas se ancló (desplazar para conservar lo pintado,
    pasarse el neto entre hermanas, cambiar de rol, migrar, resolver un posible repetido): si la marca
    valía, se renueva con el `value` nuevo y la misma hora. Sin esto, reordenar una cuenta de Open
    Banking la dejaba sin marca y su cierre siguiente la trataba como anclada por un cliente viejo
    (revisión 240-saldos, segunda vuelta, P2-B punto 2). */
 function conValor(a, v){
-  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t)}:null);
+  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t, a.anclaReglas)}:null);
 }
 // Lo mismo sobre la cuenta en su sitio, para el código que ya muta una copia o el estado recién cargado.
 function ponValor(a, v){
   const vale=anclaConReglas(a);
   a.value=v;
-  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t);
+  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t, a.anclaReglas);
 }
 // Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
 function lecturaDeSusRecibos(s, ent){

@@ -3619,6 +3619,56 @@ function insumosSaldoGasto(state){
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
     rewardsPending:recompensasPendientes(state, Date.now()) };
 }
+/* EL PLAN DE INVERSIÓN DEL MES, UNA VEZ EN EL PATRIMONIO (26/12/2026). El saldo pintado resta el plan
+   (`monthlyInvest`) desde el día 1 y lo invertido lo suma como «en camino»: cuadra mientras nadie haya
+   leído el efectivo este mes. Al leerlo, el saldo se re-ancla al del banco y deja de llevar esa resta;
+   seguir sumando el plan lo contaba dos veces todo el mes (7.000 leídos + 1.000 en posiciones = 8.050).
+   → euros que aún hay que sumar a lo invertido. No suma nada si, con el efectivo leído este mes:
+   · la fila del plan ya compró su posición (`investInvId`), o
+   · Trade Republic dio las posiciones este mes, no antes que el efectivo ni que la fila del plan: cobrado,
+     va en la posición; sin cobrar, sigue en la cuenta.
+   En cualquier otro caso (posiciones a mano o de antes, saldo tecleado, destino en otro bróker) la app no
+   puede saber dónde está ese dinero y suma el plan entero, como siempre. La marca de la lectura
+   (`selloAncla`, 07) lleva `p`, el plan que se restó al anclar (si lo cambió después, el saldo ya baja la
+   diferencia), y `n`, cuántas filas del plan conocía: la que llega después resta del saldo otra vez. */
+function filasDelPlan(state, acc, plan){
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps), del=expenseDeletedSet(state), desde=+startOfMonth(ahoraDelSaldo(state));
+  const c=Math.round(plan*100), p=Math.round(((acc.anclaReglas&&acc.anclaReglas.p)||plan)*100);
+  return exps.filter(function(e,i){
+    if(!(marcas[i]>=desde) || e.category!=="inversion" || expenseBankOf(e)!==acc.ent) return false;
+    const k=Math.round(Number(e.amount)*100);
+    return (k===c||k===p) && !e.possibleDup && !recompensaDe(e) && !expenseIsTombstoned(e,del);
+  });
+}
+// Lo que la marca de la lectura guarda del plan; null si la cuenta no lo resta.
+function planAnclado(state, acc){
+  const p=accDaily(acc)?(acc.monthlyInvest||0):0;
+  return p>0?{p:p, n:filasDelPlan(state,Object.assign({},acc,{anclaReglas:null}),p).length}:null;
+}
+function planInversionEnCamino(state, plan){
+  if(!(plan>0)) return plan||0;
+  const acc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const sello=acc&&anclaConReglas(acc)?acc.anclaReglas:null;
+  if(!sello||!(sello.p>0)) return plan;
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const desde=+startOfMonth(ahoraDelSaldo(state)), saldo=Math.max(ms(acc.saldoLeidoAt), ms(sello.t));
+  if(saldo<desde) return plan;
+  const falta=Math.max(0, +(plan-sello.p).toFixed(2)), filas=filasDelPlan(state,acc,plan);
+  if(filas.some(function(e){ return !!e.investInvId; })) return falta;
+  const pos=ms(state.lastTrSync);
+  if(acc.ent!=="trade_republic" || pos<desde) return plan;
+  // La lectura pone el ISIN a lo que reconoce: sin él, esa posición no la ha traído Trade Republic.
+  const invs=state.investments||[], tr=invs.filter(function(i){ return i&&!i.fileGone&&i.ent==="trade_republic"; });
+  const id=acc.monthlyInvestTo||acc.rewardInv, elegido=id?invs.find(function(i){ return i&&i.id===id; }):null;
+  const destino=elegido?tr.filter(function(i){ return i===elegido; }):tr;
+  if(!destino.length || !destino.every(function(i){ return !!i.isin; })) return plan;
+  // La fila del banco solo trae el día: la del mismo día de la lectura no dice cuál fue antes.
+  const antes=filas.length>0 && filas.every(function(e){ const d=dateMs(e.date); return esFilaDeBanco(e)?d<new Date(pos).setHours(0,0,0,0):d<=pos; });
+  // Efectivo y posiciones se sellan en la misma lectura con milisegundos de diferencia.
+  const margen=5*60000;
+  if(filas.length>(sello.n||0)) return antes && pos>saldo+margen ? falta : plan;
+  return antes || pos+margen>=saldo ? falta : plan;
+}
 function applyAccountRole(s, totals, id, r){
   const pn=function(i){ return paidNetDeCuenta(i, totals.paidNetByBank); };
   const ruM=totals.roundupThisMonth||0, miM=totals.monthlyInvestThisMonth||0;

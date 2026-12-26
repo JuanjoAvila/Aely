@@ -968,9 +968,9 @@ enlazada por el MOTOR por nombre («PRESTAMO COCHE») sigue pendiente, igual que
 con 641,27. Guardianes en `tests/debt-payment-state` (motor por nombre y por alias con 59 € no pagan; a mano sí;
 `~mano` ida y vuelta) y en `plan-cuota-contabilizada` (cargo59 del motor no paga; marcado a mano sí). Está en `E2E_MAP` para `14-v4-screens`, `02-ui-shared`,
 `08-motor-bank`, `01-i18n` y `shell.html`.
-La tarjeta cuenta lo cobrado, igual que «Ya pagados», y un cargo no paga dos cosas: `tests/mes-cerrado-cobrado.test.mjs`. Tanda 6: `tests/plan-recibos-cerrado.test.mjs` (en `npm test`) guarda las fotos de septiembre y
+El plan de inversión del mes está una vez en el patrimonio (en la cuenta o en la cartera): `tests/plan-inversion-una-vez.test.mjs`. La tarjeta cuenta lo cobrado, igual que «Ya pagados», y un cargo no paga dos cosas: `tests/mes-cerrado-cobrado.test.mjs`. Tanda 6: `tests/plan-recibos-cerrado.test.mjs` (en `npm test`) guarda las fotos de septiembre y
 octubre con el reloj en su último día y calcula el resumen el 3/11, en céntimos y por dos vías: la
-cuenta a mano (octubre 182,99, septiembre 222,99) y lo que pintaba Plan › Recibos ese día
+cuenta a mano (octubre 192,29, septiembre 218,09) y lo que pintaba Plan › Recibos ese día
 (`planRecibosVista` de 14: «Ya pagados» + lo que cobró distinto). Fija lo de la revisión NO-GO
 del 31/10: un alta de noviembre (`createdYm`) no toca octubre ni septiembre; borrar en octubre un
 recibo pagado en septiembre no cambia septiembre; sin foto, o con una foto del día 20 y el cargo

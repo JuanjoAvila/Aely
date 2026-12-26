@@ -3194,7 +3194,7 @@ function App(){
     const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);
     const investedCost=state.investments.reduce((a,i)=>a+(invCostEur(i, state)||0),0);
     const rewardsPending=ins.rewardsPending;
-    const invested=investedBase + roundupThisMonth + savebackThisMonth + monthlyInvestThisMonth + rewardsPending;
+    const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;
     const assetsTotal=state.assets.reduce((a,i)=>a+i.value,0);
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
