@@ -602,7 +602,8 @@ function App(){
       if(!cloudPullRef.current&&!(read&&read.planInvalid&&planSyncEditToken(snapshot)===read.editIntent)) syncFromCloud(sessionRef.current);
       return Promise.resolve(null);
     }
-    const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    // Las metas viajan como las puede unir un móvil sin actualizar (`goalNubeEscribe`): se compara y se acusa eso mismo.
+    const sent=goalNubeEscribe(slimForCloud(snapshot),snapshot._goalSync),expected=cloudUpdatedAtRef.current;
     /* Un día repetido por un móvil sin actualizar echa de la nube el más antiguo de los 14 que viajan. La base
        lo recuerda (`estadoSyncPull`): si aquí vale lo mismo no hay nada que subir, y si se ha corregido, sí.
        Sin ese recuerdo se sube una vez, y el acuse ya lo deja apuntado (23/12/2026). */
@@ -1070,7 +1071,7 @@ function App(){
       read.waiting=false;clearTimeout(plazo);
       mensualPuerta.lee(cloudPack);
       // INC-0410 mensual: límite de la lectura válida.
-      const cloudState=cloudPack ? cloudPack.data : null;
+      const cloudCruda=cloudPack ? cloudPack.data : null, cloudState=goalNubeLee(cloudCruda).data;
       if(cloudPullRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return;
       // No confundir datos corruptos, una revisión ausente o un error con una cuenta nueva.
       if(cloudPack && (!validCloudState(cloudState)||!cloudPack.updated_at)){
@@ -1103,7 +1104,7 @@ function App(){
       }
       obAbsorbedWriteBlocked.current=false;
       if(cloudState && validCloudState(cloudState)){
-        read.baseData=cloudState;
+        read.baseData=cloudCruda;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
         // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
@@ -1137,7 +1138,7 @@ function App(){
           // lo deshace el estado más antiguo del otro. Ver `lapidasUnion` y `recibosBorradosUnion`.
           // Solo con lo local del MISMO titular: la lápida de otra cuenta que hubo en este móvil
           // escondería un gasto de esta que coincidiera en día, importe y comercio.
-          const goalState=goalSyncPull(prev,cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
+          const goalState=goalSyncPull(prev,cloudCruda,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           const planState=planSyncPull(Object.assign({},prev,{expenses:sameOwner?merged.list:cloudState.expenses||[]}),cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
