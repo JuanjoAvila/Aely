@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.387",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Suscripciones también vibra",
+   "en": "Subscriptions now vibrates too",
+   "ca": "Subscripcions també vibra"
+  },
+  "items": {
+   "es": [
+    "El calendario de Suscripciones vibra al pasar de mes, al tocar un día y al elegir una opción, como el resto de la app."
+   ],
+   "en": [
+    "The Subscriptions calendar vibrates when you change month, tap a day or pick an option, like the rest of the app."
+   ],
+   "ca": [
+    "El calendari de Subscripcions vibra en passar de mes, en tocar un dia i en triar una opció, com la resta de l'app."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre Suscripciones, pasa de mes con el dedo y toca un día. BIEN: vibra una vez por mes y una vez por día. MAL: no vibra, o vibra dos veces seguidas.",
+    "En la misma pantalla, desliza hacia arriba empezando sobre el calendario hasta llegar al final. BIEN: vibra una vez al llegar. MAL: no vibra."
+   ],
+   "en": [
+    "In Spending, open Subscriptions, swipe to another month and tap a day. RIGHT: it vibrates once per month and once per day. WRONG: it does not vibrate, or vibrates twice in a row.",
+    "On the same screen, swipe up starting on the calendar until you reach the end. RIGHT: it vibrates once when you get there. WRONG: it does not vibrate."
+   ],
+   "ca": [
+    "A Despeses, obre Subscripcions, passa de mes amb el dit i toca un dia. BÉ: vibra una vegada per mes i una vegada per dia. MALAMENT: no vibra, o vibra dues vegades seguides.",
+    "A la mateixa pantalla, llisca cap amunt començant sobre el calendari fins arribar al final. BÉ: vibra una vegada en arribar-hi. MALAMENT: no vibra."
+   ]
+  }
+ },
+ {
   "v": "4.26.386",
   "d": "2026-12-26",
   "t": {

@@ -760,6 +760,8 @@ function calHoja(o){
   }
   function ve(k,conDedo){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
+    // Un mes es como una sección: vibra igual, uno por hoja, y no si la del dedo vuelve a su sitio.
+    if(k!==meta) mcTickHaptic();
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
     if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
@@ -1066,16 +1068,17 @@ function calLetras(){
     // Recibos y suscripciones, cada grupo en su sitio.
     var sitios=function(es,fn){ return [false,true].map(function(sub){
       var l=f.donde.filter(function(o){ return !!o.sub===sub; });
-      return l.length>0&&h("div",{key:sub?"s":"r",className:"cs-pills","data-sitios":sub?"subs":"recibos"},l.map(function(o){ return pill(o.key,o,es===o.key,hace(function(){ return fn(o,es===o.key); })); }));
+      return l.length>0&&h("div",{key:sub?"s":"r",className:"cs-pills","data-sitios":sub?"subs":"recibos"},l.map(function(o){ return pill(o.key,o,es===o.key,hace(function(){ mcTickHaptic(); return fn(o,es===o.key); })); }));
     }); };
     if(f.modo==="nueva"){
       var sel=f.sel, propias=f.propias, l=CONOCIDAS.slice(0,f.mas?CONOCIDAS.length:DE_ENTRADA).concat(propias), rx=f.recibo;
       var otraMas=f.mas?t("rp5_otra"):t("cs_mas");
       cuerpo=[cab(rx?tf("cs_inc_q",{x:rx.name}):t("cs_cual")),
-        h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ p.elige(n); }); }).concat(
+        h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ mcTickHaptic(); p.elige(n); }); }).concat(
           h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas))),
         !rx&&sel.length>0&&h("div",{key:"l",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); })),
-        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
+        // Vibra lo que en Recibos: añadir y «Sí, es este». Abrir, decir que no, dar de baja y Deshacer, tampoco allí.
+        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ mcTickHaptic(); return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
         rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
     }
     else if(f.modo!=="info"){
@@ -1091,7 +1094,7 @@ function calLetras(){
         it.vuelve&&h("div",{key:"v",className:"cs-dos"},h("span",{className:"cs-rev"},t("gv5_sub_vuelve"))),
         dos&&h("div",{key:"d",className:"cs-dos"},h("span",{className:"cs-rev"},t("cs_dos")),rec&&h("span",{className:"cs-me"},tf("cs_yava",{x:rec.nombre}))),
         otra&&h("div",{key:"m",className:"cs-lleva"},h("span",{className:"cs-me"},tf("cs_misma",{x:otraNom})),h("div",{className:"cs-que par"},
-          h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ return act.misma(it,true); })},t("cs_misma_si")),
+          h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ mcTickHaptic(); return act.misma(it,true); })},t("cs_misma_si")),
           h("button",{type:"button","data-sub-accion":"otra",onClick:hace(function(){ return act.misma(it,false); })},t("cs_misma_no")))),
         !it.ojo&&(f.donde.length>0||rec)&&h("div",{key:"l",className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
           f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
@@ -1344,7 +1347,7 @@ function calLetras(){
           var a=api.current; if(!a||a.comido(e)) return; var b=e.target.closest("button");
           if(b&&b.dataset.f){ if(!b.disabled) a.paso(+b.dataset.f); return; }
           if(a.volando()) return;
-          var d=b&&b.dataset.d&&+b.dataset.d!==dia?+b.dataset.d:null; if(d==null&&dia==null) return; a.elige(d); marca(d);
+          var d=b&&b.dataset.d&&+b.dataset.d!==dia?+b.dataset.d:null; if(d==null&&dia==null) return; mcTickHaptic(); a.elige(d); marca(d);
         }},
         // Con la letra Enorme el calendario mide menos de 320 y la ardilla pisaba la «i»: encoge con él.
         h("div",{className:"cs-ardilla",ref:refs.ardilla,"aria-hidden":true,style:{zoom:Math.max(.6,Math.min(1,(W-150)/170))}},h(Ardilla)),

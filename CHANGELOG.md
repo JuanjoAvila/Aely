@@ -1,3 +1,11 @@
+## [4.26.387] — 2026-12-26 · Candidata de beta: la vibración de Suscripciones funciona como en el resto de la app
+
+- **Causa**: el calendario de Suscripciones no llamaba a `mcTickHaptic` en ningún gesto. Además, el toque de llegar al borde (`mcBindEdgeHaptics`, 02) descartaba todo dedo que empezara en un `data-noswipe`, y el calendario lo es; y el dibujo de fondo asoma 6 px de lado, así que la página pasaba por carrusel y Suscripciones se quedaba sin borde.
+- **Arreglo**: un toque por mes al pasar la hoja, con flecha o con el dedo, y ninguno si la hoja vuelve a su sitio (`calendario-hoja.js`); uno al tocar un día, al elegir una pastilla, al guardar la elección y en «Sí, es este» (`calendario-subs.js`). El borde sale también si el dedo empieza en el calendario (`data-cal`).
+- **No cambia**: la fuerza y la duración son las de siempre, los demás `data-noswipe` siguen fuera del borde y con la vibración apagada no vibra nada.
+- **Pruebas**: `gastos-calendario-subs` cuenta los toques de cada gesto.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.386] — 2026-12-26 · Candidata de beta: una deuda con intereses baja lo que de verdad se amortiza
 
 - **Causa**: con el interés puesto y sin plazo, el pendiente restaba la cuota entera cada mes, intereses incluidos. Lo que debías, las cuotas que quedan y la fecha de fin salían mejores que en el banco, y el patrimonio también.
