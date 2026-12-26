@@ -151,8 +151,19 @@ test('FIN17R beta141 conflicto de reservas conserva cloudOnly y union compacta',
  a.state.goals=[{...goal,saved:150}];a.state.settings={...base.settings,reservaRules:[{...base.settings.reservaRules[0],value:100}]};
  const remote={...base,_savedAt:1,goals:[{...goal,saved:300}],obAbsorbedConfirmed:a.c.obConfirmedPack([record(a)],uid)};
  db.appState={data:remote,updated_at:'remote-cas'};await a.pull();
- assert.equal(a.state._goalSync.cloudOnly,true);assert.equal(a.state.goals[0].saved,300);assert.equal(a.state.settings.reservaRules[0].value,50);
- assert.equal(a.state.obAbsorbedConfirmed.length,1);assert.equal(a.spent(),320);assert.equal(a.c.obConfirmedRead(uid).length,1);
+ // Tabla v7 (R2 y R5b): el total lo tocaron los dos y gana la nube; la regla solo se tocó aquí y se conserva, así que queda algo por subir.
+ assert.equal(a.state._goalSync.cloudOnly,false);assert.equal(a.state.goals[0].saved,300);assert.equal(a.state.settings.reservaRules[0].value,100);
+ // Los 150 de aquí no se pierden ni se suman: quedan apartados, también al releerlos del disco.
+ const choque=l=>l.filter(x=>x.code==='goals_field_conflict'&&x.goalId===goal.id).map(x=>x.local.saved);
+ assert.deepEqual(choque(Array.from(a.state._goalSync.conflicts)),[150]);
+ assert.deepEqual(choque(Array.from(a.c.goalSyncRecords(JSON.parse(JSON.stringify(a.state._goalSync.conflicts))))),[150]);
+ const absorcion=e=>{assert.equal(e.state.obAbsorbedConfirmed.length,1);assert.equal(e.spent(),320);assert.equal(e.c.obConfirmedRead(uid).length,1);};
+ absorcion(a);
+ // Se sube y un tercer móvil lo lee de cero: las mismas cifras y ninguna suma de más.
+ const subidas=(db.stateWrites||[]).length;await a.cloud.pushState(uid,a.c.slimForCloud(a.state),'remote-cas');assert.equal(db.stateWrites.length,subidas+1);
+ const subido=db.stateWrites[subidas].data;assert.equal(subido.goals[0].saved,300);assert.equal(subido.settings.reservaRules[0].value,100);
+ db.appState={data:subido,updated_at:'tercero-cas'};const tercero=client(db,'C',{...seed(),_savedAt:0});await tercero.pull();
+ assert.equal(tercero.state.goals[0].saved,300);assert.equal(tercero.state.settings.reservaRules[0].value,100);absorcion(tercero);
 });
 test('FIN17R F3 registro compacto reduce bytes conservando identidad',()=>{
  const {a}=make(),list=Array.from({length:1000},(_,i)=>record(a,i+1));const before=Buffer.byteLength(JSON.stringify({owner:uid,confirmed:list}));a.c.obConfirmedPersist(uid,list);

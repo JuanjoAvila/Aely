@@ -205,11 +205,12 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
       React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
     groups.map(function(g){
       // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
-      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
+      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g), sinConc=!!(g.viaje&&typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"v",g.id).length>0); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
       React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
       React.createElement("div",{style:{flex:1,minWidth:0}},
         React.createElement("div",{className:"sh-name"}, g.name),
         g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
+        sinConc&&React.createElement("div",{className:"sh-sub","data-testid":"viaje-sin-conciliar",style:{color:"var(--coral)",fontWeight:600}}, t("pg_sin_conciliar")),
         React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
       React.createElement("span",{className:"sh-arrow"}, "›")
     ); }),
@@ -343,7 +344,8 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
   if(!uid){
     return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
       React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint"}, t("hh_need_login"))
+      React.createElement("div",{className:"hint",style:{marginBottom:10}}, t("hh_need_login")),
+      React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"hh-entrar",onClick:function(){ mcPideEntrar(showToast); }}, mcSesTxt("ses_entrar"))
     );
   }
 

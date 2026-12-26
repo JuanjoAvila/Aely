@@ -10,7 +10,7 @@ import {cargarMotor,base,mov,dia} from "./helpers/plan-reparto-fixture.mjs";
 const lee=f=>fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const copia=x=>JSON.parse(JSON.stringify(x));
 const corta=(t,a,b)=>{ const i=t.indexOf(a),j=i<0?-1:t.indexOf(b,i); assert.ok(j>0,"sin ancla: "+a); return t.slice(i,j); };
-const H=lee("14-v4-screens.js"), HOJA=H.slice(H.indexOf("function ReciboPasos("));
+const H=lee("14-v4-screens.js"), HOJA=lee("../lazy/recibo-pasos.js");
 const CUERPO=corta(HOJA,"  const borrador=function(){\n","  const guardar=function(){\n");
 const GUARDA=corta(HOJA,"      const cambio=function(s){\n","      if(Object.keys(cambios).length){\n");
 // Lo que hace la hoja cuando lo elegido deja de valer, y lo que escribe el botón de guardar.

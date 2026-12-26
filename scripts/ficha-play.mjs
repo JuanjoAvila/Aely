@@ -16,6 +16,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { conFreno } from "./freno-red.mjs";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, padTeclea } from "../e2e/fixtures.mjs";
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -150,7 +151,7 @@ async function captura(nav, base, l, nombre, out) {
   await p.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort()));
   await installFixtureClock(p, AHORA);
   // El saludo sale del correo de la sesión de pruebas («Hola, E2e»): aquí, una persona inventada.
-  await seedLoggedInDashboard({ addInitScript: (f, a) => p.addInitScript("(" + String(f).replace("e2e@test.local", "alex@example.com") + ")(" + JSON.stringify(a) + ")") }, estado(l));
+  await seedLoggedInDashboard({ context: () => p.context(), addInitScript: (f, a) => p.addInitScript("(" + String(f).replace("e2e@test.local", "alex@example.com") + ")(" + JSON.stringify(a) + ")") }, estado(l));
   await p.goto(base + "/index.html");
   await p.locator(".botnav").waitFor({ timeout: 30_000 });
   await p.waitForFunction(() => !document.getElementById("mc-load"));
@@ -222,7 +223,7 @@ async function main() {
   const solo = arg("--solo") && arg("--solo").split(",");
   const toca = (id) => !solo || solo.includes(id);
   const s = await sirve(), base = "http://127.0.0.1:" + s.address().port;
-  const nav = await chromium.launch({ headless: true });
+  const nav = await chromium.launch(await conFreno({ headless: true }));
   try {
     for (const l of Object.keys(T)) for (const n of Object.keys(PANTALLAS)) if (toca(l + "/" + n)) {
       try { await captura(nav, base, l, n, out); console.log("captura", l, n); }

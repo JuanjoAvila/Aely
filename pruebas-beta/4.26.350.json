@@ -1,0 +1,28 @@
+{
+  "que": "al abrir la app, o al volver a ella, ya no se queda parada mientras se pone al día",
+  "e2e": [
+    "pestanas-aparte",
+    "volver-cifras-de-ahora",
+    "otra-cuenta",
+    "persistencia",
+    "smoke"
+  ],
+  "node": [
+    "pull-a-ratos",
+    "nube-igual-conserva",
+    "gasto-real-medio",
+    "deuda-filas",
+    "recibo-sin-marca-cache",
+    "recibo-variable-memo",
+    "cuenta-corregida",
+    "fin19-r3-scope-cost",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "ci-reparto-e2e",
+    "i18n-keys",
+    "security",
+    "presupuesto-rendimiento",
+    "docs-frescura"
+  ]
+}
