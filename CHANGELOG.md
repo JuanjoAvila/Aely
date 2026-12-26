@@ -1,3 +1,10 @@
+## [4.26.382] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
+
+- **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.
+- **Arreglo**: fuera esa función y sus dos usos (`quitarCargoDeRecibo` y `desmarcarCargoEnlazado`). La espera que pone una lectura real del banco sigue igual. Quitar el enlace no mueve el saldo ni cuenta el cargo dos veces; el día del recibo resta el recibo. Cambia lo aceptado en la 4.26.363, que dejaba dos cifras para la misma situación.
+- **Pega conocida**: enlazar, soltar y volver a enlazar con el recibo ya vencido resta el recibo hasta la siguiente lectura del banco (es lo mismo que enlazar vencido por primera vez). Un móvil que guardó la espera antigua (betas 4.26.363 a 4.26.381) la conserva hasta otra lectura o fin de mes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.381] — 2026-12-26 · Candidata de beta: metas compartidas con un móvil sin actualizar
 
 - **Lo del móvil nuevo va aparte**: un móvil anterior a la 377 guarda la meta entera y pisaba lo que el nuevo acababa de sumar. Ahora eso queda en `apartado`, dentro de la fila, y vuelve a la cifra cuando se sabe que nadie viejo la ha movido. Si la movió un viejo, manda la nube, con aviso y copia de lo apartado.
