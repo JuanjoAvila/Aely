@@ -29213,7 +29213,7 @@ function planChargesMonth(s,m,y,today){
     var rep=repartoDelMes(s,e,y,m,today), deben=rep?rep.filter(function(x){ return !repartoDescuentaDe(s,x,e); }):[];
     // Quien ya pagó, a mano o con un ingreso suyo: lo mismo que dice la hoja «Te deben».
     if(deben.length&&!debenMes) debenMes=teDebenMes(s,y,m,today);
-    r.push(conMes({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
+    r.push(conMes({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,pagadoConId:status.expense?status.expense.id:null,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
       // Lo que cobra el banco (entero en un compartido): con eso se mira si llega (SPEC §6).
       bankAmt:fixedCargoBanco(e,m,y),
       teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null},mesDelDia(status,m)));
@@ -37618,7 +37618,9 @@ function SavingsPlanCard({state, set, totals, showToast}){
       if(viene.length) row.viene=viene; else delete row.viene;
       return row;
     }).filter(function(a){ return a.amount>0 || prev[a.id]; });   // una fila nueva vacía no se guarda
-    set(function(s){ return Object.assign({},s,{aportaciones:next}); });
+    // Lo que llegó con el editor abierto («Añadir 100 €» en la hoja del Plan, otro móvil) no está en el borrador: guardar
+    // solo `next` se lo llevaba. Una fila quitada aquí sí está, marcada «fuera», y no vuelve.
+    set(function(s){ return Object.assign({},s,{aportaciones:next.concat((s.aportaciones||[]).filter(function(a){ return a&&!drafts.some(function(d){ return d.id===a.id; }); }))}); });
     setDrafts(null);
     if(showToast) showToast(t("sv_saved"));
   };
@@ -38375,6 +38377,12 @@ const repEsRecibo=function(x){ return x.kind!=="debt"&&x.kind!=="balloon"&&x.kin
 /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
    hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
 const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0)); };
+// El año y mes en que salió el dinero de un cargo del mes `mm`. `dayMes`: cobrado unos días antes, en el mes anterior.
+// En el mes natural es de su mes, se cobre cuando se cobre.
+const repMesDelCargo=function(P, x, mm){
+  const m=P.cycle&&x.dayMes||mm.m;
+  return {y:mm.y+(m-mm.m>6?-1:m-mm.m<-6?1:0),m:m};
+};
 /* LOS CARGOS DE UN MES, para el límite sugerido: {"<id>|<mes>":1}. Un límite mensual resta cada recibo y cada cuota mensual UNA vez, caiga
    donde caiga. Mirar solo las fechas fallaba en los bordes: del 31/01 al 28/02 un alquiler del 30 no cae en ningún mes, y la luz de
    diciembre cobrada el 30/11 se leía como 30/12; se proponía de más justo lo que costaban (repaso del 23/12/2026).
@@ -38399,9 +38407,8 @@ function repCargosDeUnMes(state, P, aMano){
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(!repEsRecibo(x)) return;
       const mensual=!!seguido[x.id]&&seguido[x.id](mm.m);
-      // `dayMes`: cobrado unos días antes, en el mes anterior. En el mes natural es de su mes, se cobre cuando se cobre.
-      const m=P.cycle&&x.dayMes||mm.m, y=mm.y+(m-mm.m>6?-1:m-mm.m<-6?1:0);
-      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,y,m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual,m!==mm.m);
+      const q=repMesDelCargo(P,x,mm);
+      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,q.y,q.m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual,q.m!==mm.m);
     });
     (state.debts||[]).forEach(function(d){
       if(d&&debtCuentaEnMes(d,mm.y,mm.m)) apunta("debt_"+d.id,i,repCts(debtCuotaIn(d,mm.y,mm.m))+repCts(debtBalloonIn(d,mm.y,mm.m)),repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d))),true);
@@ -38432,7 +38439,7 @@ function planReparto(state, o){
   const viva=function(e){ return repViva(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={}, contados=new Set(); // `contados`: cargos que ya van en una fila del Plan
   // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
   const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
   const cicloInc=cicloPay&&cicloPay.inc;
@@ -38476,7 +38483,7 @@ function planReparto(state, o){
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
        de gasto diario: recibos y cuotas que cobra ese banco), que ya van en Recibos y Deudas: se contaban
        dos veces (22/11: 814 € en Gastos y 1.527 € en el Plan). */
-    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; }
+    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; contados.add(e.id); }
     else if(b==="meta"){ const id=metaDeGasto(e); metaGastos[id]=(metaGastos[id]||0)+c; }
     else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback"){ inversion+=c; inversionIds.push(e.id); }
   });
@@ -38490,12 +38497,20 @@ function planReparto(state, o){
   /* `o.unMes`: solo los cargos de UN mes, para el límite sugerido. Con la nómina retrasada, o con el recibo del ciclo siguiente ya
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
+  /* En «Mi ciclo», pagado cuenta el día que salió el dinero, que puede ser del mes de antes: el agua de diciembre
+     cobrada el 30/11 se ponía el 30/12 y el ciclo del 28/11 decía 0 € de recibos (22/12/2026). Por eso mira también el
+     mes que sigue. Y un cargo cuenta una sola vez: no entra si ya va en Gastos (ahí está hasta que empieza el mes de
+     su recibo) ni si ya pagó otra fila (la luz del día 1 cobrada el 30 da por pagados los dos meses). */
+  const mesesRec=repMesesDeCargos(P), ultimo=mesesRec[mesesRec.length-1];
   let recC=0, recQ=0, nRec=0;
-  repMesesDeCargos(P).forEach(function(mm){
+  mesesRec.concat(P.cycle&&!unMes?[{y:ultimo.y+(ultimo.m===12?1:0),m:ultimo.m%12+1}]:[]).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(!repEsRecibo(x)) return;
-      if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      const q=repMesDelCargo(P,x,mm), suDia=x.id+"|"+q.m+"|"+x.day;
+      if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,q.y,q.m,x.day,true)) return;
+      if(!unMes&&q.m!==mm.m&&(contados.has(suDia)||contados.has(x.pagadoConId))) return;
+      contados.add(suDia); if(x.pagadoConId!=null) contados.add(x.pagadoConId);
       const c=repCosteRecibo(x);
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
@@ -38787,6 +38802,17 @@ function limiteCuenta(sug, k){
   return {s:n[0], r:-n[1], d:-n[2], q:q, a:queda-sug.c<1000?0:q-Math.round(sug.c/100*k)};
 }
 
+/* La aportación que propone la hoja de Ahorro cuando no hay ninguna y en el periodo ya se ha invertido (petición del
+   dueño, 21/12/2026): lo detectado, en la bolsa de inversión, para que pase a plan sin cambiar el total. El banco solo si
+   todos esos movimientos salen del mismo y es un bróker; si no, «Sin banco» (`ent` vacío, como lo guarda la tarjeta: sin
+   el campo, su formulario pondría MyInvestor, que nadie ha dicho). null = nada que proponer. */
+function aportacionDetectada(state,r){
+  if(!r||!r.sinAportacion||!(r.inversion>0)) return null;
+  const bancos=(state.expenses||[]).filter(function(e){ return e&&r.inversionIds.indexOf(e.id)>=0; }).map(expenseBankOf);
+  const ent=bancos.every(function(b){ return b===bancos[0]; })?bancos[0]:"";
+  return {bolsa:"inversion",amount:r.inversion/100,ent:bolsaEnBroker({ent:ent})?ent:""};
+}
+
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
    Se guarda como un asiento NEGATIVO y sin meta en `reservaLog`, el registro que ya restan del límite la app, el servidor y las
    versiones anteriores: así suben a la vez Inicio, Gastos, Plan, el mes cerrado, la racha, el widget y los avisos, sin tocar
@@ -38999,12 +39025,20 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     /* El ahorro al mes es la suma del plan por bróker y banco (`SavingsPlanCard`, `state.aportaciones`), como antes del
        «Ahorro al mes» de la hoja del presupuesto (quitado el 30/11/2026 por orden del dueño). */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
+    const detectada=set?aportacionDetectada(state,r):null;
+    // Se mira otra vez DENTRO del updater: con dos toques seguidos el segundo llega antes de repintar y añadiría otra igual.
+    const anadirDetectada=function(){
+      const nueva=Object.assign({id:uid(),name:t("bolsa_inversion")},detectada);
+      set(function(s){ return (s.aportaciones||[]).some(function(a){ return a&&Number(a.amount)>0; })?s:Object.assign({},s,{aportaciones:(s.aportaciones||[]).concat([nueva])}); });
+      if(showToast) showToast(t("sv_saved"));
+    };
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
       React.createElement("div",{className:"rpt-sg"},/* Sin ninguna aportación, «0,00 €» parecía un fallo con dinero ya invertido (bug 2, 21/12/2026): se dice que
-           no hay plan y, si hay algo invertido, se sugiere lo detectado sin inventar un plan. */
+           no hay plan y, si hay algo invertido, se propone añadir lo detectado: entra al plan solo si se toca el botón. */
         r.sinAportacion?rptKv(t("bud_ahorro_mes"),t("rpt_sin_aportacion"),"sinap"):rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),
         r.sinAportacion&&r.inversion>0?React.createElement("div",{className:"hint",key:"sug","data-testid":"rpt-aho-sugerencia"},tf("rpt_aho_detectado",{x:rptC(r.inversion)})):null,
+        detectada?React.createElement("button",{type:"button",className:"rpt-btn",key:"anadir","data-testid":"rpt-aho-anadir",style:{width:"100%",margin:"10px 0 14px"},onClick:anadirDetectada},tf("rpt_aho_anadir",{x:reservaEur(detectada.amount)})):null,
         rptKv(t("rpt_invertido"),rptC(r.inversion)),
         (r.inversionIds||[]).map(function(id){ const e=(state.expenses||[]).find(function(x){ return x&&x.id===id; });
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
@@ -42004,7 +42038,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f19c1590af77b4bf5cc08a6c3bf73383d9c894853922db1aa198028afe9298b2";
+var _rnSha="8740f5362f67e6acd22f58c0989c00f815a8a46a3d428990176e3c5274760cce";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

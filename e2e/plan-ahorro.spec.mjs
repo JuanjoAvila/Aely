@@ -6,7 +6,7 @@
  * → Guardar, lo que se ve, que Cancelar no escribe nada y que sobrevive a recargar. Y que un importe
  * largo no se corta. */
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
 const aportaciones = [
   { id: "ap1", ent: "myinvestor", name: "MSCI World", amount: 200 },
@@ -153,4 +153,75 @@ test("sin selector de apartado: el nombre siempre editable y la bolsa vieja se c
     const k = localStorage.getItem("_mcSandbox") === "1" ? "micartera_sandbox" : "micartera_v3";
     return JSON.parse(localStorage.getItem(k)).aportaciones.map((a) => [a.id, a.amount, a.bolsa || null]);
   }), { timeout: 5_000 }).toEqual([["e1", 120, "emergencia"], ["ap1", 200, null]]);
+});
+
+/* «Añadir X €» en Plan › Tu sueldo › Ahorro (petición del dueño, 21/12/2026): con dinero ya invertido y ninguna
+   aportación, la hoja propone lo detectado y un toque lo pasa a plan. Cifras inventadas; reloj del 26/09/2026. */
+const mov = (id, d, amount, extra) => Object.assign({ id, date: "2026-09-" + d + "T10:00:00.000Z", amount, category: "super", merchant: "Comercio " + id, ent: "sabadell", source: "manual" }, extra || {});
+async function abreAhorroDelPlan(page) {
+  await installFixtureClock(page);
+  await seedLoggedInDashboard(page, { __seedOnce: true, aportaciones: [], goals: [], debts: [], flows: [], oneoffs: [], bankTx: [], reservaLog: [], budget: 900,
+    settings: { autoPrices: false, theme: "green", lang: "es", expenseBanks: ["sabadell"] },
+    accounts: [{ id: "sb", ent: "sabadell", name: "Cuenta", value: 2380, role: "diario", spendFrom: true }],
+    fixed: [{ id: "r1", name: "Comunidad", amount: 95, freq: "mes", day: 28, account: "sabadell" }], // sin recibos, Plan no enseña «Tu sueldo»
+    expenses: [mov("n1", "03", -2100, { category: "ingreso", merchant: "Nómina Empresa SL" }), mov("g1", "05", 120.5),
+      mov("i1", "10", 100, { category: "inversion", merchant: "Fondo sintético", ent: "trade_republic" })] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.getByTestId("plan-reparto-chip").click();
+  const cascada = page.getByTestId("plan-reparto-hoja");
+  const fila = cascada.locator('.cas-row[data-k="aho"]');
+  await expect(fila).toBeVisible();
+  const cifras = async () => [await fila.getAttribute("data-c"), await page.getByTestId("plan-reparto-cifra").innerText()];
+  const antes = await cifras();
+  await fila.click();
+  const det = page.getByTestId("plan-reparto-detalle");
+  return { cascada, fila, cifras, antes, det, boton: det.getByTestId("rpt-aho-anadir"), filas: det.locator("[data-savings-row]") };
+}
+const guardadas = (page) => page.evaluate(() => {
+  const k = localStorage.getItem("_mcSandbox") === "1" ? "micartera_sandbox" : "micartera_v3";
+  return JSON.parse(localStorage.getItem(k)).aportaciones.map((a) => [a.name, a.amount, a.bolsa || null, a.ent]);
+});
+
+test("«Añadir 100 €»: un toque pasa a plan lo invertido, una sola vez y sin mover el total", async ({ page }) => {
+  const { cascada, fila, cifras, antes, det, boton, filas } = await abreAhorroDelPlan(page);
+  expect(antes[0]).toBe("10000");
+  await expect(det.getByTestId("rpt-aho-sugerencia")).toHaveText(/^Este mes has invertido 100,00\s*€\.$/);
+  await expect(boton).toHaveText(/^Añadir 100\s*€$/);
+  // Dos toques antes de repintar: los dos encuentran el botón y solo cuenta el primero.
+  await boton.evaluate((b) => { b.click(); b.click(); });
+  await expect(det.locator("[data-savings-total]")).toHaveText(/^100,00\s*€\/mes$/);
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toHaveText(/^InversiónTrade Republic100,00\s*€\/mes$/);
+  await expect(boton).toHaveCount(0);
+  await expect(det.getByTestId("rpt-aho-sugerencia")).toHaveCount(0);
+  await expect.poll(() => guardadas(page), { timeout: 5_000 }).toEqual([["Inversión", 100, "inversion", "trade_republic"]]);
+  // La cascada dice lo mismo que antes, y al volver a abrir ya no se propone nada.
+  await det.locator(".rpt-sback").click();
+  await expect(fila).toBeVisible();
+  expect(await cifras()).toEqual(antes);
+  await cascada.locator(".rpt-sx").click();
+  await expect(cascada).toHaveCount(0);
+  await page.getByTestId("plan-reparto-chip").click();
+  await fila.click();
+  await expect(filas).toHaveCount(1);
+  await expect(boton).toHaveCount(0);
+});
+
+// «Guardar» de la tarjeta escribía la lista de su borrador entera: lo añadido con el botón mientras estaba abierto se perdía.
+test("«Añadir 100 €» con la tarjeta a medio editar: guardarla no se lleva lo recién añadido", async ({ page }) => {
+  const { det, boton, filas } = await abreAhorroDelPlan(page);
+  await det.locator("[data-savings-edit]").click();
+  const borrador = det.locator("[data-savings-draft]");
+  await borrador.getByLabel("Concepto de la aportación").fill("Hucha");
+  await borrador.getByLabel("Importe al mes").fill("25");
+  await boton.click();
+  await expect(boton).toHaveCount(0);
+  await det.locator("[data-savings-save]").click();
+  await expect(filas).toHaveCount(2);
+  await expect(det.locator("[data-savings-total]")).toHaveText(/^125,00\s*€\/mes$/);
+  await expect.poll(() => guardadas(page), { timeout: 5_000 }).toEqual([["Hucha", 25, null, "myinvestor"], ["Inversión", 100, "inversion", "trade_republic"]]);
 });

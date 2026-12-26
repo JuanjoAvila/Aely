@@ -133,12 +133,20 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     /* El ahorro al mes es la suma del plan por bróker y banco (`SavingsPlanCard`, `state.aportaciones`), como antes del
        «Ahorro al mes» de la hoja del presupuesto (quitado el 30/11/2026 por orden del dueño). */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
+    const detectada=set?aportacionDetectada(state,r):null;
+    // Se mira otra vez DENTRO del updater: con dos toques seguidos el segundo llega antes de repintar y añadiría otra igual.
+    const anadirDetectada=function(){
+      const nueva=Object.assign({id:uid(),name:t("bolsa_inversion")},detectada);
+      set(function(s){ return (s.aportaciones||[]).some(function(a){ return a&&Number(a.amount)>0; })?s:Object.assign({},s,{aportaciones:(s.aportaciones||[]).concat([nueva])}); });
+      if(showToast) showToast(t("sv_saved"));
+    };
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
       React.createElement("div",{className:"rpt-sg"},/* Sin ninguna aportación, «0,00 €» parecía un fallo con dinero ya invertido (bug 2, 21/12/2026): se dice que
-           no hay plan y, si hay algo invertido, se sugiere lo detectado sin inventar un plan. */
+           no hay plan y, si hay algo invertido, se propone añadir lo detectado: entra al plan solo si se toca el botón. */
         r.sinAportacion?rptKv(t("bud_ahorro_mes"),t("rpt_sin_aportacion"),"sinap"):rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),
         r.sinAportacion&&r.inversion>0?React.createElement("div",{className:"hint",key:"sug","data-testid":"rpt-aho-sugerencia"},tf("rpt_aho_detectado",{x:rptC(r.inversion)})):null,
+        detectada?React.createElement("button",{type:"button",className:"rpt-btn",key:"anadir","data-testid":"rpt-aho-anadir",style:{width:"100%",margin:"10px 0 14px"},onClick:anadirDetectada},tf("rpt_aho_anadir",{x:reservaEur(detectada.amount)})):null,
         rptKv(t("rpt_invertido"),rptC(r.inversion)),
         (r.inversionIds||[]).map(function(id){ const e=(state.expenses||[]).find(function(x){ return x&&x.id===id; });
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
