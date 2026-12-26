@@ -2937,7 +2937,10 @@ function applyNumPadKey(raw, ch, sep){
     if(raw.indexOf(",")>=0 || raw.indexOf(".")>=0) return raw;
     return (raw||"0")+sep;
   }
-  if(raw.replace(/[.,]/g,"").length>=7) return raw;
+  // El tope es de la parte ENTERA (7 cifras) y los céntimos siempre caben: contándolos juntos, 176.328,11 se quedaba
+  // en 176.328,1 y se guardaba mal sin avisar (26/12/2026). Más de dos decimales (tipo de interés, divisa), hasta 7 cifras en total.
+  const p=raw.replace("-","").split(/[.,]/), ent=p[0].length;
+  if(p.length>1?p[1].length>=2&&ent+p[1].length>=7:ent>=7) return raw;
   return raw==="0"?ch:(raw+ch);
 }
 function numPadDecSep(){
@@ -3082,7 +3085,7 @@ function AddHoja(p){
               onFocus:function(){ setAct(null); },onBlur:function(){ if(!p.amtDis) setAct(function(a){ return a||amtKey; }); },onChange:function(e){ p.setName(e.target.value); }})),
           React.createElement("div",{className:"rp4-amt"},
             React.createElement("span",{className:"rp4-dim"}, p.amtLabel),
-            React.createElement("button",{type:"button",className:"serif num rp4-amt-v rpa-amt",[attr]:amtKey,"aria-label":p.amtLabel,disabled:!!p.amtDis,
+            React.createElement("button",{type:"button",className:"serif num rp4-amt-v rpa-amt"+(ver(raw).length>9?" largo":""),[attr]:amtKey,"aria-label":p.amtLabel,disabled:!!p.amtDis,
               onClick:function(){ pick(amtKey); }}, raw?ver(raw)+" €":React.createElement("span",{className:"rpa-ph"},p.amtPh||"0 €"))),
           p.cells.length>0&&grid(p.cells),
           p.children||null,
@@ -3604,7 +3607,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         // La mayúscula va en el texto: `capitalize` subía cada palabra y en catalán salía «Dv., 18 De Set.».
         React.createElement("button",{type:"button",className:"v4-ficha-date","data-testid":(testPrefix||"expense")+"-date",onClick:onDate},pr6Cap(dateLabel)))),
       React.createElement("div",{className:"v4-ficha-amount-row"},
-        React.createElement("button",{type:"button",className:"v4-ficha-amount v4-apuntar-amt serif num"+(amountEmpty?" empty":""),
+        React.createElement("button",{type:"button",className:"v4-ficha-amount v4-apuntar-amt serif num"+(amountEmpty?" empty":"")+(String(amount).length>8?" largo":""),
           "aria-label":t("f_amount_aria"),"aria-expanded":plegado&&!locked?!!numpadOpen:null,onClick:locked?onLocked:(onAmount||undefined)},amount),
         /* Sin la tarjeta «Lo trajo una notificación…» (16/11, «eso a la persona le da igual») y sin
            candado dibujado (los retiró de toda la app, 18/9): el importe del banco no se toca y, al

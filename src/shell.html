@@ -1526,6 +1526,8 @@
   html.hugetext .rp4-amt > .rp4-dim{display:none;}
   /* Los importes grandes van SIN recuadro detrás, ni elegidos ni a punto de sustituirse (feedback 26/11: «es horrible»). */
   .rp4-amt-v{font-size:44px;font-weight:600;border-radius:12px;padding:0 8px;}
+  /* De 100.000,00 en adelante, en una línea a 360 y con la letra más grande (26/12/2026). */
+  .rp4-amt-v.largo{font-size:min(44px,calc(10vw / var(--zoom,1)));white-space:nowrap;}
   .rp4-var,.rp4-mode,.rp4-mes{border:1px solid var(--line-soft);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer;
     transition:background .2s ease,color .2s ease,border-color .2s ease;}
   .rp4-var{height:36px;padding:0 14px;border-radius:18px;font-size:13px;color:var(--muted);}
@@ -2472,6 +2474,7 @@
      cifra medía 107 px y al teclear la primera tecla bajaba a 58, así que la hoja daba un salto y el
      teclado de Apuntar no cabía de entrada (auditoría 14/11). Se queda con el relleno de siempre. */
   .v4-ficha-amount.empty{color:var(--muted-2);padding:4px 0 10px;}
+  .v4-ficha-amount.largo{font-size:min(56px,calc(10vw / var(--zoom,1)));}
   .v4-ficha-currency{height:30px;min-width:58px;padding:0 9px;border-radius:15px;background:var(--sur);border:1px solid var(--line-soft);
     color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;}
   .v4-ficha-currency.locked{color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:5px;}
