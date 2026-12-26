@@ -94,6 +94,7 @@ const steps = [
   ["lo-descuento-undo", ["node", "--test", "tests/lo-descuento-undo.test.mjs"]],
   ["deudas-tae-descuento", ["node", "tests/deudas-tae-descuento.test.mjs"]],
   ["refund-polarity", ["node", "--test", "tests/refund-polarity.test.mjs"]],
+  ["retencion-soltada", ["node", "--test", "--test-concurrency=1", "tests/retencion-soltada.test.mjs"]],
   ["fin10-absorption-scope", ["node", "--test", "tests/fin10-absorption-scope.test.mjs"]],
   ["deudas-plazo-aviso", ["node", "tests/deudas-plazo-aviso.test.mjs"]],
   ["deuda-globo", ["node", "tests/deuda-globo.test.mjs"]],

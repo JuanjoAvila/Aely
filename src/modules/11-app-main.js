@@ -1338,6 +1338,8 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
+        // Solo las retenciones que acaba de soltar el banco: los demás borrados tienen su propio reintento.
+        borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
         // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
@@ -1393,8 +1395,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
-        const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map()};
+        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at, pend.altas);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la

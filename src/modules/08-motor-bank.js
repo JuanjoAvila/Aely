@@ -4170,18 +4170,38 @@ function obCoveredPending(txs){
   });
   return covered;
 }
-function obReconcilePending(expenses,txs,links){
+/* LA RETENCIÓN QUE SE SUELTA, O QUE SE COBRA POR OTRO IMPORTE, DÍA O NOMBRE (26/12/2026). El banco deja de
+   enseñar el pendiente y no hay cobro igual que lo adopte: la fila seguía contando para siempre, sola o
+   sumada al cobro de verdad. Con una respuesta completa que cubre su día se esconde: la fila se queda aquí
+   con su categoría y su nota, tapada por una lápida de SU id y de la referencia que tenía. Hay bancos que
+   dejan de enseñarla un día y la confirman al siguiente: ese cobro la adopta, cambia la referencia y vuelve a
+   contar tal como él la dejó. Nunca por día, importe y nombre: taparía otra compra igual.
+   `ret`: del (lápidas), fuera y vuelve (clave → fila, lo que decide esta pasada). */
+function obRetiradaKey(e){ return "expense-id|"+e.id+"|"+e.extId; }
+function obAplicaRetiradas(s,ret,at,altas){
+  let out=s;
+  ret.fuera.forEach(function(e,k){
+    out=Object.assign({},out,lapidaPon(out,k,at));
+    // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
+    if(cloud.enabled()&&isExpenseUuid(e.id)) out.borradosPend=borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})]);
+  });
+  // La que vuelve se sube otra vez: su fila de la nube ya se había borrado.
+  ret.vuelve.forEach(function(e,k){
+    out=Object.assign({},out,lapidaLevanta(out,k,at),{borradosPend:borradosPendQuita(out.borradosPend,[{id:e.id,lapida:k}])});
+    altas[e.id]=1;
+  });
+  return out;
+}
+function obReconcilePending(expenses,txs,links,ret){
   const response=obPendingResponses.get(txs)||{};
   links=links||response.links||[];
-  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
+  const refs=new Map(), prior=new Map(), fresh=new Set(), books=new Map(), sinCobrar=new Map(), del=ret&&ret.del||{}, used=new Set(), existing=new Map(), unclaimed=new Set(), removed=new Set(), coveredBooks=new Set();
   (response.previous||[]).forEach(function(tx){if(tx.id&&obIsPending(tx))prior.set(obReferenceKey(tx.ent,tx.id,tx.amount),tx);});
   (expenses||[]).forEach(function(e){if(e&&esFilaDeBanco(e)&&e.extId){const k=obReferenceKey(expenseBankOf(e),e.extId,e.amount);used.add(k);existing.set(k,e);if(!e.obPending&&!e.obPendingRef&&!prior.has(k)&&(!response.expenseIds||response.expenseIds.has(e.id)))unclaimed.add(k);}});
   (txs||[]).forEach(function(tx){
     if(!tx.id||!(tx.amount>0))return;
     const k=obReferenceKey(tx.ent,tx.id,tx.amount), old=refs.get(k);if(!old||obIsBooked(tx))refs.set(k,tx);
-    if(obIsBooked(tx)){
-      const group=obPendingGroup(tx);if(!books.has(group))books.set(group,new Map());books.get(group).set(String(tx.id),tx);
-    }
+    const group=obPendingGroup(tx), by=obIsBooked(tx)?books:sinCobrar;if(!by.has(group))by.set(group,new Map());by.get(group).set(String(tx.id),tx);
   });
   links.forEach(function(l){
     const ent=entFromAspsp(l&&l.aspsp);if(!ent)return;
@@ -4191,18 +4211,31 @@ function obReconcilePending(expenses,txs,links){
   const covered=function(e){const bank=expenseBankOf(e),day=String(e.date).slice(0,10);return links.some(function(l){
     return l&&entFromAspsp(l.aspsp)===bank&&l.syncFrom&&l.syncFrom<=day&&!l.expired&&l.ok!==false&&!l.truncated&&!l.readReason&&!(l.accounts||[]).some(function(a){return !a||a.ok===false||a.truncated||a.transactionError||a.readReason;});
   });};
+  // Un banco que contesta vacío, o sin la cuenta de esa compra, no ha dicho que la soltara.
+  const leida=function(e){return links.some(function(l){return l&&entFromAspsp(l.aspsp)===expenseBankOf(e)&&(l.accounts||[l]).some(function(a){return (a.transactions||[]).length&&(!e.obAcc||e.obAcc===(a.iban||a.uid));});});};
+  // Un cobro igual de un día posterior puede ser esta compra u otra: sin referencia común siguen las dos
+  // (límite aprobado de FIN-15, 16/10/2026).
+  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date}))===obPendingGroup(e);});};
   let out=expenses;
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
-    const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key);
+    const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key), clave=obRetiradaKey(e), oculta=!!del[clave];
+    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida.
+    if(oculta&&Date.now()-dateMs(e.date)>30*86400000){removed.add(e);return;}
     const previous=prior.get(key),wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e));
     let next=wasPending&&!e.obPending?Object.assign({},e,{obPending:true}):e;
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
     else if(same&&obIsPending(same)&&fresh.has(key)&&!e.obPending)next=Object.assign({},e,{obPending:true});
     if(wasPending&&!(same&&obIsBooked(same))){
-      const group=books.get(obPendingGroup(e)), present=fresh.has(key);
-      const tx=group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});
-      if(tx&&(present||(!same&&covered(e)))){
+      const present=fresh.has(key), libre=function(by){const group=by.get(obPendingGroup(e));return group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});};
+      const tx=libre(books), otra=!tx&&!present&&!same&&libre(sinCobrar);
+      // Sigue pendiente con otra referencia: es la misma, y el importador no la vuelve a apuntar.
+      if(otra){
+        used.add(obReferenceKey(otra.ent,otra.id,otra.amount));
+        if(oculta)next=Object.assign({},next,{extId:otra.id});
+      }
+      else if(!tx&&!present&&!same&&!oculta&&ret&&ret.fuera&&!e.debtId&&!e.goalId&&!e.investInvId&&covered(e)&&leida(e)&&!dudosa(e))ret.fuera.set(clave,e);
+      if(tx&&(present||(!same&&covered(e))||(!same&&oculta))){
         used.add(obReferenceKey(tx.ent,tx.id,tx.amount));
         unclaimed.delete(obReferenceKey(tx.ent,tx.id,tx.amount));
         if(existing.has(obReferenceKey(tx.ent,tx.id,tx.amount)))removed.add(existing.get(obReferenceKey(tx.ent,tx.id,tx.amount)));
@@ -4210,6 +4243,7 @@ function obReconcilePending(expenses,txs,links){
         else{next=Object.assign({},e,{extId:tx.id});next.obPendingRef=e.extId;delete next.obPending;}
       }
     }
+    if(oculta&&ret.vuelve&&(same||next.extId!==e.extId))ret.vuelve.set(clave,e);
     if(next!==e){if(out===expenses)out=expenses.slice();out[item.i]=next;}
   });
   if(removed.size)out=out.filter(function(e){return !removed.has(e);});
@@ -4355,7 +4389,7 @@ function importObExpenses(s, txs, links){
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
   // en esta respuesta. Solo se pueden reconciliar filas que existían ANTES de importarla.
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
-  const settled=obReconcilePending(s.expenses||[],txs,links), coveredPending=obCoveredPending(txs);
+  const settled=obReconcilePending(s.expenses||[],txs,links,{del:expenseDeletedSet(s)}), coveredPending=obCoveredPending(txs);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
@@ -7794,8 +7828,8 @@ function trasQuitarBanco(s, name, elige){
    Reglas: solo rellena huecos (nunca pisa un concepto que ya hay) y NUNCA toca los que el usuario
    escribió a mano (noteEdited). Devuelve el MISMO array si no hay nada que cambiar, para no
    provocar un render de más. */
-function enrichNotesFromBankTx(expenses, txs){
-  expenses=obReconcilePending(expenses,txs).expenses;
+function enrichNotesFromBankTx(expenses, txs, ret){
+  expenses=obReconcilePending(expenses,txs,null,ret).expenses;
   if(!expenses || !expenses.length || !txs || !txs.length) return expenses;
   const byExt={}, byKey={};
   const kOf=function(d,a,m){ return String(d).slice(0,10)+"|"+Math.abs(Number(a)||0).toFixed(2)+"|"+String(m||"").toLowerCase(); };
