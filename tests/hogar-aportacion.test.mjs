@@ -280,10 +280,10 @@ t("(e) la previsión entra en Plan una vez, sigue al importe y no es nómina", (
   assert.equal(cli.flowFilaEncaja(hog[0], aporte), true);
   assert.equal(cli.flowFilaEncaja(hog[0], ingreso), false);
   assert.equal(cli.flowFilaEncaja(s.flows[0], aporte), false);
-  // Cambiar el importe en Ajustes la actualiza; terminar la convivencia la quita.
+  // Cambiar el importe en Ajustes la actualiza; quitarla la saca de Plan.
   const sube = cli.convivenciaActivar(s, { importe: 650 });
   assert.equal(sube.flows.filter((f) => f.hogar)[0].amount, 650);
-  const fin = cli.convivenciaTerminar(sube, "2027-06-30");
+  const fin = cli.convivenciaQuitarPrevision(sube);
   assert.equal(fin.flows.filter((f) => f.hogar).length, 0);
   assert.equal(fin.flows.length, 1);
   assert.equal(cli.convivenciaQuitarPrevision(s).flows.length, 1);

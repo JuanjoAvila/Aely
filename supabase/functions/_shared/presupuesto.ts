@@ -554,13 +554,30 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   const cts = (x: unknown) => Math.round((Number(x) || 0) * 100);
   // deno-lint-ignore no-explicit-any
   const amort = (d: any) => d.amort != null ? d.amort : (d.monthly || 0);
-  // Espejo de `debtAprNum`, `debtInteres` y `debtTipoMes` (07): con interés y sin plazo, cada cuota baja solo su capital.
+  // Espejo de `debtAprNum`, `debtInteres`, `debtTipoMes`, `debtCuotaVale` y `debtPlazo` (07): con interés, cada cuota baja
+  // solo su capital, y el resto que nace del redondeo se lo lleva la última.
   // deno-lint-ignore no-explicit-any
   const apr = (d: any): number => { const v = d.apr == null || d.apr === "" ? NaN : Number(String(d.apr).replace(",", ".")); return Number.isFinite(v) ? v : 0; };
+  const cuotaVale = (v: number, q: number, r: number, n: number, fin: number) => { const z = Math.pow(1 + r, -n); return Math.round(q * 100) >= (v - 0.005 - fin * z) * r / (1 - z) * 100 - 1.001; };
+  const frances = (v: number, q: number, r: number, n: number) => { const g = Math.pow(1 + r, n); return v * g - q * (g - 1) / r; };
+  // deno-lint-ignore no-explicit-any
+  const plazo = (d: any): { r: number; ultima: number } | null => {
+    const q = Number(d.monthly) || 0, v = Number(d.value) || 0, fin = Number(d.balloon) || 0;
+    if (d.settledAt || d.archivedAt || !(d.months >= 1) || !(q > 0) || !(apr(d) > 0)) return null;
+    if (d.amort != null && Math.abs(d.amort - q) > 0.005 && !(Math.abs(d.amort - (v - fin) / d.months) < 0.0051)) return null;
+    const es = (x: unknown) => x != null && cts(x) === cts(v);
+    const marca = [cts(v), cts(q), apr(d), d.months, cts(fin), Number(d.day) || 1].join("|"); // `debtCuadroDe`
+    if (es(d.restoDe) || (d.cuadro ? d.cuadro !== marca : !es(d.original))) return null;
+    const r = apr(d) / 1200;
+    if (!(v > 0.005) || v * r >= q) return null;
+    const u = frances(v, q, r, d.months - 1) * (1 + r) - fin;
+    return u > 0.005 && cuotaVale(v, q, r, d.months, fin) ? { r, ultima: Math.round(u * 100) / 100 } : null;
+  };
   // deno-lint-ignore no-explicit-any
   const tipoMes = (d: any): number => {
     if (d.settledAt || d.archivedAt) return 0;
-    if (d.months != null || !(Number(d.monthly) > 0) || !(apr(d) > 0)) return 0;
+    if (d.months != null) return plazo(d)?.r || 0;
+    if (!(Number(d.monthly) > 0) || !(apr(d) > 0)) return 0;
     if (d.amort != null && Math.abs(d.amort - d.monthly) > 0.005) return 0;
     const r = apr(d) / 1200;
     return Number(d.value) * r < Number(d.monthly) ? r : 0;
@@ -594,8 +611,12 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   const saldo = (d: any) => {
     if (d.value == null) return 0;
     let n = pagadas(d);
-    if (d.months != null) { n = Math.min(n, d.months); if (n >= d.months && ultimaAjuste(d) != null) return 0; }
     const r = tipoMes(d);
+    if (d.months != null) {
+      n = Math.min(n, d.months);
+      if (n >= d.months && (r > 0 || ultimaAjuste(d) != null)) return 0;
+      if (r > 0) return n > 0 ? Math.max(0, frances(Number(d.value), Number(d.monthly), r, n)) : Number(d.value);
+    }
     if (r > 0) { let s = Number(d.value); for (let i = 0; i < n && s > 0; i++) s = s + s * r - Number(d.monthly); return Math.max(0, s); }
     let b = d.value - amort(d) * n;
     if (d.balloon > 0 && d.months != null && n >= d.months) b -= d.balloon;
@@ -618,9 +639,12 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   // deno-lint-ignore no-explicit-any
   const cuotaEn = (d: any, y: number, m: number) => {
     const q = Number(d.monthly) || 0;
-    if (!(q > 0) || d.months == null || cts(amort(d)) !== cts(q)) return q;
-    const adj = ultimaAjuste(d);
-    return adj != null && (y * 12 + (m - 1)) === anchorOf(d) + d.months - 1 ? (cts(q) + adj) / 100 : q;
+    if (!(q > 0) || d.months == null) return q;
+    if (y * 12 + (m - 1) !== anchorOf(d) + d.months - 1) return q;
+    const pl = plazo(d);
+    if (pl) return pl.ultima;
+    const adj = cts(amort(d)) === cts(q) ? ultimaAjuste(d) : null;
+    return adj != null ? (cts(q) + adj) / 100 : q;
   };
   // Lo que se descuenta de recibos compartidos ese mes (`deudaDescuentoMes`), solo deudas sin interés.
   // deno-lint-ignore no-explicit-any

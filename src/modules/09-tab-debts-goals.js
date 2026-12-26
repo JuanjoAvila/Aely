@@ -50,6 +50,7 @@ function deudaAmortizada(x, bal, amt){
   // Con interés se cuenta desde hoy: quitarlo del ancla vieja le restaría también los intereses de esos meses.
   const o=debtInteres(x)>0?debtReancla(x,remaining):Object.assign({},x,{value:+(x.value-applied).toFixed(2)});
   const paid=debtCuotasDesdeAncla(x), vencida=x.months!=null&&paid>=x.months, am=debtAmort(x);
+  if(debtPlazo(x)){ if(remaining>0.005) return debtPlazoCambia(x,remaining,debtLeft(x)); o.value=+(am*paid).toFixed(2); }
   if(remaining<=0.005){
     // Vencida, el plazo y el pago final ya están contados: quitarlos dejaría el pago final debido.
     if(!vencida){ if(x.months!=null) o.months=paid; delete o.balloon; }
@@ -120,6 +121,47 @@ function debtEditMonths(d,balance,am,paid){
   if(viaM>0&&perMonth<=0) return null;
   return paid+(viaM>0?Math.ceil(viaM/perMonth):(d.balloon>0&&balance>0.005?1:0));
 }
+/* Cuotas que encajan con deber `balance` y acabar en `n` meses, con intereses: de la que lo salda justo a la última que
+   aún no lo salda un mes antes. */
+function debtPlazoRango(d,balance,n){
+  const r=debtAprNum(d)/1200,fin=Number(d.balloon)||0;
+  const q=function(k){ const g=Math.pow(1+r,k); return Math.ceil((balance*g-fin)*r/(g-1)*100-1e-6); };
+  if(!(n>0)||!(balance>fin)) return null;
+  const lo=q(n),hi=n>1?q(n-1)-1:null;
+  return hi==null||hi>=lo?{n:n,min:lo/100,max:hi==null?null:hi/100}:null;
+}
+/* Editar una deuda con plazo cuando antes o después cuadra con sus intereses (`debtPlazo`). `next` ya trae lo tecleado.
+   null = no es de estas y sigue la lineal. */
+function debtEditPlazo(d,next,balance,toca){
+  const era=debtPlazo(d);
+  if(next.months==null||d.months==null||!(balance>0.005)||!(next.monthly>0)||debtBajadaPropia(d)) return null;
+  const k=debtCuotasDesdeAncla(next);
+  if(era&&!debtTieneInteres(next)){
+    // Sin interés vuelve la lineal, desde el pendiente que se veía y en las cuotas que quedan.
+    const quedan=next.months-k,fin=Number(next.balloon)||0;
+    if(quedan<=0) return {error:"db_err_paid"};
+    if(balance<=fin) return null;
+    const am=+((balance-fin)/quedan).toFixed(2);
+    return {item:Object.assign({},next,{amort:am,value:+(balance+am*k).toFixed(2)})};
+  }
+  if(!debtTieneInteres(next)) return null;
+  if(era){
+    if(!toca.term&&!toca.quota) return {item:debtPlazoCambia(next,balance,debtLeft(d))};
+    if(toca.term&&next.months<=k) return {error:"db_err_paid"};
+    const n=debtPlazoDesde(next,balance,next.months); if(n) return {item:n};
+    const rango=toca.term?null:debtPlazoRango(next,balance,next.months-k);
+    return rango?{error:"db_err_term_quota",range:rango}:{error:"db_err_term_quota"};
+  }
+  if(!toca.apr&&!toca.amount&&!toca.term&&!toca.quota) return null;
+  /* Hasta hoy se veía la lineal. Si con lo tecleado cuadra desde el principio, el pendiente pasa a ser el del banco;
+     si cuadra desde el saldo escrito con las cuotas que quedan, manda ese saldo. La marca de antes ya no cuenta. */
+  if(!toca.amount){
+    const x=Object.assign({},next,{cuadro:0,amort:+(((Number(next.value)||0)-(Number(next.balloon)||0))/next.months).toFixed(2)});
+    if(debtPlazo(x)) return {item:Object.assign(x,{cuadro:debtCuadroDe(x)})};
+  }
+  const n=debtPlazoDesde(next,balance,next.months);
+  return n?{item:n}:null;
+}
 function debtEditResult(d,form){
   const balance=planEditNumber(form.balance),monthly=planEditNumber(form.monthly),day=planEditNumber(form.day),
     months=planEditNumber(form.months,true),apr=planEditNumber(form.apr,true);
@@ -163,8 +205,15 @@ function debtEditResult(d,form){
   // Cambiar lo que baja re-ancla `value` (si no, el saldo de hoy cambiaría hacia atrás: value − amort×pagadas).
   // Con interés, antes o después, también el tipo: el pendiente que se ve no salta al ponerlo ni al quitarlo.
   const conInteres=next.months==null&&(debtInteres(d)>0||debtInteres(next)>0);
-  if(aprChanged&&conInteres) Object.assign(next,debtReancla(next,balance));
-  if(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged){
+  /* Cerrada y sigue a 0: re-anclarla borraba su pasado de la gráfica. La cuota contaría hacia atrás: no se toca. */
+  const cerrada=conInteres&&!!(d.settledAt||d.archivedAt)&&!(oldBalance>0.005)&&!(balance>0.005);
+  if(cerrada&&(quotaChanged||amortChanged)) return {error:"db_finished_edit_hint"};
+  if(aprChanged&&conInteres&&!cerrada) Object.assign(next,debtReancla(next,balance));
+  const conPlazo=(amountChanged||quotaChanged||dayChanged||termChanged||aprChanged)&&!amortChanged?
+    debtEditPlazo(d,next,balance,{amount:amountChanged,quota:quotaChanged,term:termChanged,apr:aprChanged}):null;
+  if(conPlazo&&conPlazo.error) return conPlazo;
+  if(conPlazo){ Object.assign(next,conPlazo.item); next.settledAt=null; next.archivedAt=null; }
+  else if(!cerrada&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)){
     const am=debtAmort(next),paid=debtCuotasDesdeAncla(next);
     // Plazo y cuota deben cancelar el pendiente: ni cuotas a cero ni principal sin pagar.
     // La última fracción es válida; amort y pago final mantienen su contrato original.
@@ -219,6 +268,10 @@ function debtEditResult(d,form){
     }
     if(balance>0.005){ next.settledAt=null; next.archivedAt=null; }
   }
+  /* `saldoBanco` = el saldo de esta deuda con interés lo escribió la persona: no se le pregunta (`debtPideSaldo`, 18).
+     Poner solo el tipo cuando ya se habían restado cuotas enteras deja el saldo en duda otra vez. */
+  if(amountChanged&&conInteres&&debtInteres(next)>0) next.saldoBanco=true;
+  else if(d.saldoBanco===true&&!(debtTipoMes(d)>0)&&debtTipoMes(next)>0&&balance!==+Number(d.value).toFixed(2)) delete next.saldoBanco;
   // «Restar del presupuesto» en la hoja de edición; un borrador sin el campo no lo toca.
   if(form.restarPres!==undefined&&(form.restarPres===true)!==(d.restarPres===true)){ if(form.restarPres===true) next.restarPres=true; else delete next.restarPres; }
   return {item:JSON.stringify(next)===JSON.stringify(d)?d:next};
@@ -226,6 +279,10 @@ function debtEditResult(d,form){
 function debtEditExtension(d,form){
   const monthly=planEditNumber(form.monthly),months=planEditNumber(form.months,true);
   if(d.months==null||months!==d.months||!(monthly>0&&monthly<(d.monthly||0))||debtEditResult(d,form).error!=="db_err_term_quota") return null;
+  if(debtPlazo(d)){
+    const x=debtPlazoDesde(Object.assign({},d,{monthly:+monthly.toFixed(2),day:planEditNumber(form.day),apr:planEditNumber(form.apr,true)}),planEditNumber(form.balance));
+    return x&&x.months>months?{months:x.months}:null;
+  }
   // El interés sin amortización conocida no permite prometer un plazo con el modelo lineal.
   if(d.amort==null&&(debtTieneInteres(d)||planEditNumber(form.apr,true)>0)) return {error:"db_extend_unknown"};
   const next=Object.assign({},d,{monthly:+monthly.toFixed(2),day:planEditNumber(form.day)});
@@ -653,6 +710,15 @@ function amortRecorte(d,amt){
   const am=debtAmort(d);
   // Bajada por debajo de medio céntimo: no hay cuotas que contar (ver `deudaAmortizada`).
   const r=debtTipoMes(d);
+  if(r&&d.months!=null){
+    // Por debajo del pago final queda un solo cobro, con los intereses de ese mes.
+    const q=Number(d.monthly), fin=Number(d.balloon)||0, bal=debtBalance(d), nb=+(bal-amt).toFixed(2), hoy=debtLeft(d);
+    const t=nb>fin?debtPlazoDesde(d,nb,d.months)||debtPlazoDesde(d,nb):null;
+    if(nb>fin&&!t) return null;
+    const n=t?t.months-debtPaidCount(d):nb>0.005?1:0;
+    const x=q*(hoy-1)+debtPlazo(d).ultima+fin-bal, y=t?q*(n-1)+debtPlazo(t).ultima+fin-nb:nb*r;
+    return {leftNow:hoy, leftNew:n, cut:Math.max(0,hoy-n), ahorro:Math.max(0,x-y)};
+  }
   if(r){
     const q=Number(d.monthly), bal=debtBalance(d), a=debtCuadro(bal,q,r), z=debtCuadro(+(bal-amt).toFixed(2),q,r);
     return a&&z?{leftNow:a.n, leftNew:z.n, cut:Math.max(0,a.n-z.n), ahorro:Math.max(0,a.i-z.i)}:null;
@@ -729,7 +795,7 @@ const DEBT_ICO={
   person:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
-const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",restarPres:false};
+const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -782,10 +848,17 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
     if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
-    if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
+    const apr=planEditNumber(form.apr,true);
+    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
+    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo, si cuadra con la cuota, manda el cuadro (`debtPlazo`).
+    if(apr!=null) it.apr=apr;
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
     // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
@@ -921,7 +994,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     const a=pagoAviso; clearTimeout(pagoAvisoT.current); setPagoAviso(null);
     if(a&&a.u) set(function(s){ return deudaDeshacerPago(s,a.u); });
   };
-  const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
+  const hFicha={set:set,toast:showToast,abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
     editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); },
     confirmarPago:function(e,debtId){
       // Deshacer: se guarda dentro del `set` cómo estaba la deuda antes y cómo queda (PR #375).
@@ -967,7 +1040,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       cells:[{key:"monthly",label:t("ah_cuota"),kind:"dec",unit:"€"},{key:"day",label:t("ah_dia_cobro"),kind:"int"},
         {key:"months",label:t("ah_plazo"),kind:"int",unit:t("ah_meses")}],
       // La cuenta nace elegida (la de tus otras deudas o la del gasto diario): cambiarla es lo raro, va plegada con lo opcional.
-      more:{cells:[{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
+      more:{cells:[{key:"apr",label:t("da_rate"),kind:"dec",unit:"%"},{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
         {key:"paid",label:t("ah_pagadas"),kind:"int"}],children:
         React.createElement("div",{className:"rpa-cuentas"},
           React.createElement("div",{className:"rp4-dim rpa-k"},t("plan_conflict_account")),
