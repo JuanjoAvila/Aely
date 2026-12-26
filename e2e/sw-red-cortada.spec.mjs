@@ -161,11 +161,12 @@ for (const puertas of [["", "index.html"], ["index.html", ""]]) test("con el wor
     page = await cierraYabre(page, context, s.url + puertas[1]);
     await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
     await page.waitForTimeout(2000);
-    const suyas = await page.evaluate(async () => {
+    // El worker viejo guarda la portada después de darla, y en una máquina cargada tarda más de 2 s (3 de 16, 26/12/2026).
+    const suyas = () => page.evaluate(async () => {
       const c = await caches.open((await caches.keys()).find((k) => k.startsWith("micartera-")));
       return Promise.all(["./", "./index.html"].map(async (u) => (await (await c.match(u)).text()).match(/APP_VERSION: ?"([^"]+)"/)[1]));
     });
-    expect(suyas).toEqual(["9.99.999", "9.99.999"]);
+    await expect.poll(suyas, { timeout: 15_000 }).toEqual(["9.99.999", "9.99.999"]);
     s.corta = () => true;
     const otra = await cierraYabre(page, context, s.url + puertas[1]);
     expect(await abierta(otra)).toBe("anterior");
