@@ -2028,7 +2028,8 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     if(open&&on) busy.current=false;
     return function(){ if(tm.current) clearTimeout(tm.current); };
   },[open,on]);
-  const close=function(){
+  // `s`: la velocidad del dedo al soltar (ver `mcCurvaDedo`). Desde el botón llega el toque, y sale de parado.
+  const close=function(s){
     if(busy.current) return;
     // Una hoja por pasos que solo vuelve un paso no se va: la página regresa a su sitio y el
     // carril de pasos hace la animación. Antes salía volando entera y reaparecía de golpe un paso
@@ -2040,8 +2041,12 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const el=ref.current;
     if(!el||mcReduced()){ cb.current&&cb.current(); return; }
     busy.current=true;
+    // Al soltar, la página sigue a la velocidad del dedo: frenaba a la mitad y volvía a acelerar (26/12/2026). Antes de poner
+    // la transición se pinta lo último que movió, y los -8 ms se saltan el fotograma parado con que empieza cualquiera.
+    const suelta=typeof s==="number";
+    if(suelta) void el.offsetWidth;
     el.classList.remove("mc-page-dragging");
-    el.style.transition="transform .42s cubic-bezier(.32,.72,0,1), opacity .34s ease";
+    el.style.transition="transform .42s "+(suelta?mcCurvaDedo(s)+" -8ms":"cubic-bezier(.32,.72,0,1)")+", opacity .34s ease";
     el.style.setProperty("transform","translate3d(104%,0,0) rotateY(-1.2deg)","important");
     /* `opaca`: la hija sale entera, sin fundido. Con el fundido, en Mis bancos (encima de Ajustes)
        se leían a través las filas de Ajustes durante ~120 ms: texto doble (filtro de diseño 19/11). */
@@ -2145,11 +2150,12 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const target=e.target;
     if(target&&target.closest&&target.closest("input,textarea,select,[data-noswipe]")) return;
     const t=e.touches[0];
-    dr.current={x:t.clientX,a:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null};
+    dr.current={x:t.clientX,a:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null,m:[[e.timeStamp,t.clientX]]};
   };
   const motion=function(e){
     if(!dr.current||busy.current||!(e.touches&&e.touches[0])) return;
     const t=e.touches[0], dx=t.clientX-dr.current.x, dy=t.clientY-dr.current.y;
+    dr.current.m=dr.current.m.slice(-4).concat([[e.timeStamp,t.clientX]]);
     if(dr.current.axis===null){
       dr.current.axis=gestureAxis(dx,dy);
       if(!dr.current.axis){ dr.current.a=t.clientX; return; }
@@ -2165,16 +2171,20 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     if(e.cancelable) e.preventDefault();
     if(e.stopPropagation) e.stopPropagation();
   };
-  const fin=function(no){
+  const fin=function(no,ts){
     const d=dr.current; dr.current=null;
     if(!d) return;
     // Un toque para abrir categoría no ha arrastrado nada: no imponer una matriz al scroller.
     if(opts.plainScroll&&(d.axis!=="x"||d.d<=0)) return;
     const w=mcAnchoGesto((ref.current&&ref.current.clientWidth)||window.innerWidth||360);
-    if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){ close(); return; }
+    if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){
+      const u=d.m[d.m.length-1][1], v=Math.max(0,u-d.m[0][1])/Math.max(1,ts-d.m[0][0]);
+      close(v*420/Math.max(1,(ref.current?ref.current.offsetWidth:360)*1.04-(u-d.a)));
+      return;
+    }
     reset();
   };
-  const end=function(){ fin(false); }, cancel=function(){ fin(true); };
+  const end=function(e){ fin(false,e.timeStamp); }, cancel=function(){ fin(true); };
   return {close:close};
 }
 

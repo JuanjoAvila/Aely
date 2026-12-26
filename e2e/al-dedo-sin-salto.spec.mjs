@@ -113,3 +113,11 @@ test("volver atrás arrastrando arranca pegado al dedo (12 px de golpe), y si a�
   pegada(r, { toque: 1, desde: 4 });
   expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
 });
+
+test("al soltar, la página que se va sigue a la velocidad del dedo (caía a la mitad y volvía a acelerar)", async ({ page }) => {
+  await abre(page, PLAN);
+  await abreBancos(page); await quieta(page, BANCOS.mira);
+  const r = await dedo(page, { ...BANCOS, ...RAPIDO });
+  sinBache(r);
+  expect(r.sigue, "la página se va").toBe(false);
+});
