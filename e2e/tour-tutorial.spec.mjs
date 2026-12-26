@@ -5,8 +5,11 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 import { espera, saltar } from "./helpers/bienvenida.mjs";
+import { nubeFalsa } from "./helpers/nube-falsa.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 755 }, serviceWorkers: "block", locale: "es-ES" });
+// Al acabar la bienvenida la app habla con la nube: aquí, siempre con la simulada (26/12/2026).
+test.beforeEach(({ context }) => nubeFalsa(context));
 
 const boc = (page) => page.locator(".tt .boc");
 const aro = async (page) => { await page.waitForTimeout(1200); const a = await page.locator(".tt .aro").first().boundingBox(); return [a.x + a.width / 2, a.y + a.height / 2]; };

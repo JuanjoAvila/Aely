@@ -17,7 +17,9 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
   ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
 
 // El worker que tienen los aparatos con la 4.26.330: guarda la portada nueva nada más bajar, sin mirar sus trozos.
-const SW330 = fs.readFileSync(path.resolve("tests/fixtures/sw-4.26.330.txt"), "utf8");
+// La 4.26.330 llevaba Ajustes dentro de la portada. Aquí la versión anterior se hace con la portada de hoy, que lo pide
+// aparte (26/12/2026): su worker lo guarda como guardaba los demás trozos de la suya. Lo que hace el worker no se toca.
+const SW330 = fs.readFileSync(path.resolve("tests/fixtures/sw-4.26.330.txt"), "utf8").replace('"./conversor.js"', '"./conversor.js", "./ajustes.js"');
 
 /** Con `de330`, la versión anterior lleva ese worker, y cada una su número en la portada y en la caché, como publicadas. */
 async function servidor(de330 = false) {
