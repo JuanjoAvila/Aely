@@ -90,7 +90,11 @@ function BizumConceptoPuerta(p){
   const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
   return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
 }
+window.__z={ev:[],pin:[],me:[],app:[]};
+window.__V=function(c){ return (document.documentElement.dataset.v||"").indexOf(c)>=0; };
+window.__zf=function(n,a){ const b=performance.now(); window.__z.me.push([n,a,b]); try{ performance.measure("z:"+n,{start:a,end:b}); }catch(e){} };
 function App(){
+  const __r=performance.now(); useLayoutEffect(function(){ window.__z.app.push([__r,performance.now()]); window.__zf("App",__r); });
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
   const [modeChangePending,setModeChangePending]=useState(false);
@@ -4327,6 +4331,7 @@ function App(){
        el usuario está scrolleando y hace falta cada milisegundo. */
     if(!el || off==null || !dragging.current || axis.current!=="x") return;
     el.style.transform="translate3d("+off+"px,0,0)";
+    window.__z.pin.push([now,performance.now(),off,"d"]); performance.mark("z:pinta");
     pintado.current=anotaPintado(pintado.current,now,off);
     dragRaf.current=requestAnimationFrame(pintarArrastre);
   };
@@ -4444,9 +4449,9 @@ function App(){
       if(pgs[k]&&pgs[k].classList) pgs[k].classList.remove("page-scroll-host");
     }
     scrollHostOn.current=false;
-    if(hostTabRef.current!==-1){ hostTabRef.current=-1; setHostTab(-1); }
+    if(hostTabRef.current!==-1){ hostTabRef.current=-1; if(!window.__V("e")) setHostTab(-1); }
     try{ if(viewportRef.current) viewportRef.current.classList.remove("scroll-host-open"); }catch(e){}
-    try{ if(appShellRef.current) appShellRef.current.classList.remove("scroll-host-on"); }catch(e){}
+    try{ if(appShellRef.current&&!window.__V("g")) appShellRef.current.classList.remove("scroll-host-on"); }catch(e){}
   };
   const enterScrollHost=function(i){
     const el=trackRef.current; if(!el) return;
@@ -4464,6 +4469,7 @@ function App(){
     for(let k=0;k<pgs.length;k++){
       if(!pgs[k]||!pgs[k].classList) continue;
       pgs[k].classList.toggle("page-scroll-host", k===i);
+      pgs[k].style.willChange=window.__V("c")&&k!==i?"transform":"";
     }
     // Host ya lleva el padding: quitar el modo gesto (si no, anula el padding del .app).
     el.classList.remove("scroll-host-swipe");
@@ -4640,7 +4646,7 @@ function App(){
       const muelle=function(now){
         if(gen!==settleGen.current) return;
         const d=paso(now);
-        el.style.transform="translate3d("+(toX+d)+"px,0,0)";
+        el.style.transform="translate3d("+(toX+d)+"px,0,0)"; window.__z.pin.push([now,performance.now(),toX+d,"a"]);
         if(d){ settleRaf.current=requestAnimationFrame(muelle); return; }
         settleRaf.current=0; settleTo.current=-1;
         navSinBlur(false);
@@ -4783,7 +4789,7 @@ function App(){
         const pages0=trackRef.current&&trackRef.current.children;
         const pg0=pages0&&pages0[tab];
         if(pg0){
-          const st0=pg0.scrollTop||0, max0=pg0.scrollHeight-pg0.clientHeight;
+          const __g=performance.now(); const st0=pg0.scrollTop||0, max0=pg0.scrollHeight-pg0.clientHeight; window.__zf("guarda",__g);
           const atTop=st0<=2;
           const mid0=st0>2 && max0-st0>2;
           const atBottom=max0>0 && (max0-st0)<=2;
@@ -4837,20 +4843,20 @@ function App(){
              en la posición visible, solo cuando el eje horizontal ya es nuestro. */
           const enAsiento=asentando()||parado;
           if(parado) startT.current=Date.now();   // el rato que lo tuvo parado no es parte del gesto
-          const desde=enAsiento?trackPxAhora():-(tab*(trackW.current||360));
+          const __a0=performance.now(); const desde=enAsiento?trackPxAhora():-(tab*(trackW.current||360)); window.__zf("trackPxAhora",__a0);
           if(enAsiento){
             cortarAsiento();
             settleGen.current++; settleTo.current=-1;
           }
           arrastreDesde.current=desde;
           pintado.current=null;
-          pinNavVisible(1400);   // barra fija durante el swipe y el asiento
-          leaveScrollHost();   // salir del fixed: el carrusel vuelve a translate3d
+          const __a1=performance.now(); pinNavVisible(1400); window.__zf("pinNavVisible",__a1);   // barra fija durante el swipe y el asiento
+          const __a2=performance.now(); leaveScrollHost(); window.__zf("leaveScrollHost",__a2);
           if(trackRef.current) trackRef.current.classList.add("dragging");
-          navSinBlur(true);   // ver `navSinBlur`: el desenfoque de la barra se paga POR FRAME
+          const __a3=performance.now(); navSinBlur(true); window.__zf("navSinBlur",__a3);
           // Congela el scroll de la página: sin esto, el momentum vertical de Deudas/Metas
           // pelea con el translateX del track (mismo patrón que el perfil, 2026-07-18).
-          freezeShell(true,"tab");
+          const __a4=performance.now(); freezeShell(true,"tab"); window.__zf("freezeShell",__a4);
         }
       } else if(axis.current==="y" && tab===0 && ddy>0){
         const pages=trackRef.current&&trackRef.current.children;
@@ -4955,8 +4961,8 @@ function App(){
        re-render… pero no se ahorra la llamada, ni la comprobación, ni el trabajo de programar la
        actualización: en un arrastre son ~35 veces para no cambiar nada. Con una marca por gesto
        basta, porque montar es idempotente y la dirección no cambia a mitad de arrastre. */
-    if(dx.current<-24 && base<tabIds.length-1 && prepped.current!==1){ prepped.current=1; prepMountTab(base+1); }
-    else if(dx.current>24 && base>0 && prepped.current!==-1){ prepped.current=-1; prepMountTab(base-1); }
+    if(dx.current<-24 && base<tabIds.length-1 && prepped.current!==1){ prepped.current=1; const __p=performance.now(); prepMountTab(base+1); window.__zf("prepMount",__p); }
+    else if(dx.current>24 && base>0 && prepped.current!==-1){ prepped.current=-1; const __p=performance.now(); prepMountTab(base-1); window.__zf("prepMount",__p); }
   };
   const onEnd=()=>{
     if(!dragging.current) return;
@@ -5162,7 +5168,11 @@ function App(){
     try{ cloud.logUso("tab_"+(tabIds[tab]||"inicio")); }catch(e){}
   },[tab, tabIds]);
   const gestRef=useRef({});
-  gestRef.current={ s:onStart, m:onMove, e:function(e){ soltadoEn.current=e.timeStamp; onEnd(); }, c:onCancel, v:soltarEnganche };
+  gestRef.current={
+    s:function(e){ const a=performance.now(), x=e.touches[0].clientX; onStart(e); window.__zf("onStart",a); window.__z.ev.push(["s",e.timeStamp,a,performance.now(),x]); },
+    m:function(e){ const a=performance.now(), x=e.touches[0].clientX, k=axis.current; onMove(e); const q=k===null&&axis.current==="x"; window.__zf(q?"RECLAMA":"onMove",a); window.__z.ev.push([q?"R":"m",e.timeStamp,a,performance.now(),x]); },
+    e:function(e){ const a=performance.now(); soltadoEn.current=e.timeStamp; onEnd(); window.__zf("onEnd",a); window.__z.ev.push(["e",e.timeStamp,a,performance.now(),0]); },
+    c:function(e){ window.__z.ev.push(["c",e.timeStamp,performance.now(),performance.now(),0]); onCancel(e); }, v:soltarEnganche };
   const hapticBlockRef=useRef(null);
   hapticBlockRef.current=function(){
     return locked||state.onboarded===false||gestureMode.current==="profile"||gestureMode.current==="drawer"||gestureMode.current==="tab"||
@@ -5592,7 +5602,7 @@ function App(){
     mcSandbox() && React.createElement("button",{type:"button",className:"sandbox-bar",
       onClick:function(){ mcExitSandbox(); mcSandboxReload(); }},
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
-    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
+    React.createElement("div",{className:"app-shell"+((window.__V("g")||(window.__V("e")?hostTabRef.current:hostTab)>=0)?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
         React.createElement("div",{className:"track"+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef}, paginas)
       ),

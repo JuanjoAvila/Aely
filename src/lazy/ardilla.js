@@ -134,7 +134,7 @@
     // Aparcar Inicio o abrir una hoja solo se nota en las clases de sus padres o en los hijos de body. Ahí no se mide: obligaría
     // a colocar la página entera antes de pintar lo que se acaba de tocar (a CPU x6, 90 ms en vez de 15; 22/12/2026). Se
     // vuelve a observar el botón e `io` avisa cuando ya está todo colocado.
-    mo=new MutationObserver(function(){ io.unobserve(boton); io.observe(boton); });
+    mo=new MutationObserver(function(){ if(window.__V&&window.__V("f")&&document.documentElement.classList.contains("scroll-host-swipe")) return; io.unobserve(boton); io.observe(boton); });
     for(n=boton.parentNode;n&&n.classList;n=n.parentNode) mo.observe(n,{attributes:true,attributeFilter:["class"],childList:n===document.body});
     yo.fin=function(){
       if(vivo!==yo) return; vivo=null; libre=false; arma(); io.disconnect(); mo.disconnect(); oye("remove"); para();
