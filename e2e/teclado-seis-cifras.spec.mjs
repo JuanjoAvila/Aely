@@ -16,14 +16,19 @@ async function abre(page, extra) {
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
 }
-// Ni se sale de la pantalla ni se corta dentro de su caja, y va en una línea.
+// Ni se sale de la pantalla ni se corta dentro de su caja, y va en una línea. En Apuntar la letra encoge con una
+// transición de 0,3 s: se espera a que asiente y se mira el tamaño final.
 async function cabe(loc) {
-  const m = await loc.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); const c = r.getBoundingClientRect(), s = getComputedStyle(n);
-    return { izq: c.left, der: c.right, alto: c.height, linea: parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.5, corta: n.scrollWidth - n.clientWidth, ancho: innerWidth }; });
-  expect(m.izq, JSON.stringify(m)).toBeGreaterThanOrEqual(0);
-  expect(m.der, JSON.stringify(m)).toBeLessThanOrEqual(m.ancho);
-  expect(m.corta, JSON.stringify(m)).toBeLessThanOrEqual(1);
-  expect(m.alto, JSON.stringify(m)).toBeLessThan(m.linea * 1.6);
+  await expect(async () => {
+    const m = await loc.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); const c = r.getBoundingClientRect(), s = getComputedStyle(n);
+      return { quieto: n.getAnimations().length === 0, izq: c.left, der: c.right, alto: c.height, linea: parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.5, corta: n.scrollWidth - n.clientWidth, ancho: innerWidth, letra: s.fontSize }; });
+    const d = JSON.stringify(m);
+    expect(m.quieto, d).toBe(true);
+    expect(m.izq, d).toBeGreaterThanOrEqual(0);
+    expect(m.der, d).toBeLessThanOrEqual(m.ancho);
+    expect(m.corta, d).toBeLessThanOrEqual(1);
+    expect(m.alto, d).toBeLessThan(m.linea * 1.6);
+  }).toPass({ timeout: 5_000 });
 }
 async function editar(page) {
   await page.locator('.botnav-tab[data-tour="plan"]').click();
