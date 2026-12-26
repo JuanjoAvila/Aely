@@ -384,9 +384,6 @@ const MUDADOPESO=new Map([
   ["src/modules/16-help-assistant.js|  /* El teclado móvil reduce visualViewport",{file:"src/lazy/ayuda.js",from:"  /* El teclado móvil reduce visualViewport",to:"  },[]);"}],
   ["src/modules/16-help-assistant.js|  const sheetStyle=kbPad?",{file:"src/lazy/ayuda.js",from:"  const sheetStyle=kbPad?",to:"\"data-help-kb\":kbPad?\"1\":\"0\"},"}],
   ["src/modules/16-help-assistant.js|        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",{file:"src/lazy/ayuda.js",from:"        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",to:"t(busy?\"help_wait\":\"help_send\")))\n"}],
-  // 26/12/2026: unir las metas con las de la nube no pinta nada, y sale también.
-  ...["goalSyncDevuelve","goalSyncConMias","goalSyncPull","goalSyncReserves","mergeGoalsThreeWay","goalSyncSinFecha","goalSyncPierde","goalSyncEscrita","goalSyncCampos","goalSyncMismo","goalSyncTotal","goalSyncConGuardado","goalSyncAck"]
-    .map(n=>["src/modules/00-core.js|"+n,{file:"src/lazy/metas-nube.js",function:n}]),
 ]);
 const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.data||u.from))||u;
 const limpieza129=u=>{
