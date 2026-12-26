@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.392",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Pasar de pestaña, más natural",
+   "en": "Switching tabs feels more natural",
+   "ca": "Canviar de pestanya, més natural"
+  },
+  "items": {
+   "es": [
+    "Al soltar, la página frena sola; ya no va un rato a velocidad fija.",
+    "Ajustes entra y sale con la misma frenada suave.",
+    "Al abrir la app con otro tema, la ardilla ya no parpadea."
+   ],
+   "en": [
+    "When you let go, the page slows down by itself; it no longer moves at a fixed speed for a moment.",
+    "Settings slides in and out with the same gentle slowdown.",
+    "When the app opens with a different theme, the squirrel no longer flickers."
+   ],
+   "ca": [
+    "En deixar-la anar, la pàgina frena sola; ja no va una estona a velocitat fixa.",
+    "Ajustos entra i surt amb la mateixa frenada suau.",
+    "En obrir l'app amb un altre tema, l'esquirol ja no parpelleja."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Pasa de pestaña con el dedo varias veces, unas despacio y otras deprisa. BIEN: al soltar, la página va frenando poco a poco hasta su sitio. MAL: sigue un rato a la misma velocidad y frena de golpe.",
+    "En Inicio, desliza hacia la derecha para abrir Ajustes y vuelve deslizando al revés. BIEN: entra y sale frenando suave. MAL: da un tirón o se para antes de llegar."
+   ],
+   "en": [
+    "Swipe between tabs several times, some slowly and some quickly. RIGHT: when you let go, the page slows down little by little into place. WRONG: it keeps the same speed for a moment and then brakes suddenly.",
+    "On Home, swipe right to open Settings and swipe back to close it. RIGHT: it slides in and out, slowing down gently. WRONG: it jerks or stops before arriving."
+   ],
+   "ca": [
+    "Canvia de pestanya amb el dit diverses vegades, unes a poc a poc i altres de pressa. BÉ: en deixar-la anar, la pàgina va frenant fins al seu lloc. MALAMENT: segueix una estona a la mateixa velocitat i frena de cop.",
+    "A Inici, llisca cap a la dreta per obrir Ajustos i torna lliscant al revés. BÉ: entra i surt frenant suau. MALAMENT: fa una estrebada o s'atura abans d'arribar."
+   ]
+  }
+ },
+ {
   "v": "4.26.391",
   "d": "2026-12-26",
   "t": {
