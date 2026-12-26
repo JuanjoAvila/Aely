@@ -4,8 +4,9 @@ import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtu
 /* AJUSTES Y GESTOS SEGUIDOS SIN TEMBLOR (26/12/2026). En su vídeo, Ajustes se paraba un fotograma al soltar y salía
    disparado, y pasando pestañas a toda prisa 1 de cada 4 gestos tenía un bache: el dedo afloja al levantarse y la
    página volvía a acelerar. Se quitó no dejándola ir más deprisa que el dedo, y salió LA CINTA: unos 20 fotogramas a
-   velocidad fija y luego el frenazo, que se notaba «raro». Ahora afloja desde que se suelta. Reloj de mentira a 120 por segundo, como `carrusel-sin-temblor`, pero aquí sigue puesto de un
-   gesto al siguiente, y mueve también las transiciones de CSS. `VER_MEDIDAS=1` enseña cada gesto, en puntos de pantalla. */
+   velocidad fija y luego el frenazo, que se notaba «raro». Ahora afloja desde que se suelta. Reloj de mentira a 120 por
+   segundo, como `carrusel-sin-temblor`, pero aquí sigue puesto de un gesto al siguiente, y mueve también las
+   transiciones de CSS. `VER_MEDIDAS=1` enseña cada gesto, en puntos de pantalla. */
 const F = 1000 / 120, DPR = 4, Y = 200;
 const MIN_ARRANQUE = 3.6 * DPR;   // puntos por fotograma: por debajo, acelerar no se ve (0,43 px/ms)
 test.use({ viewport: { width: 360, height: 792 }, deviceScaleFactor: DPR });
@@ -74,7 +75,8 @@ const gesto = (page, { x0, pasos, resto = 0, alza = 3, muestras = 2, sigue = 80 
 /** Lo que avanza por fotograma hacia donde va el gesto, en puntos de pantalla. `k`: el primero ya sin dedo. */
 function mira(serie, k, sentido) {
   const av = serie.slice(1).map((v, i) => (v - serie[i]) * sentido * DPR), tras = av.slice(k), dedo = av[k - 1];
-  const pico = Math.max(...av.map(Math.abs)), quedan = serie.slice(k).map((v) => Math.abs(serie.at(-1) - v));
+  // La máxima del gesto, sin el fotograma en que la página sale de donde estaba aparcada: son 2.800 puntos que no se ven.
+  const pico = Math.max(dedo, ...av.slice(Math.max(0, k - 4)).map(Math.abs)), quedan = serie.slice(k).map((v) => Math.abs(serie.at(-1) - v));
   let bache = 1, minimo = Infinity, acel = 0, cambio = 0, cinta = 0;
   tras.forEach((v, i) => {
     const previo = i ? tras[i - 1] : dedo;
