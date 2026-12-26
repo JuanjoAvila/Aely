@@ -49,9 +49,7 @@ function flowPagador(texto){
 }
 function flowMismoPagadorDeSiempre(s,f,tx,y,m,today){
   const quien=flowPagador(tx.merchant);
-  // Tan lejos de su día, el texto tiene que decir que es la nómina (o llamarse como la previsión): un Bizum o un
-  // alquiler del mismo importe, sin día fijo, también caía cerca el mes pasado (verificador, 26/12/2026).
-  if(!quien||!esNomina(Object.assign({},tx,{category:"ingreso"}),[f])) return false;
+  if(!quien) return false;
   const bank=f.to||"sabadell", eur=-Number(tx.amount);
   // Para ver si paga más de una vez basta un importe del orden: dos quincenas casi nunca son iguales.
   const suyo=function(x,texto){ const v=-Number(x.amount); return v>0&&!x.possibleDup&&Math.abs(v-eur)<=eur*0.1&&flowPagador(texto)===quien; };
@@ -65,11 +63,6 @@ function flowMismoPagadorDeSiempre(s,f,tx,y,m,today){
     return filas.length>banco.length?filas:banco;
   };
   let v=flowMesAntes(y,m);
-  // Si en ese banco entra otro pagador de un importe del orden (la nómina de la pareja sin prevista), no se sabe
-  // cuál de los dos es el previsto.
-  const meses=[flowYm(v[0],v[1]),flowYm(y,m)], otro=function(x,texto){ return -Number(x.amount)>=eur*0.5&&flowPagador(texto)!==quien; };
-  if((s.bankTx||[]).some(function(x){ return x&&x.ent===bank&&meses.indexOf(String(x.date||"").slice(0,7))>=0&&otro(x,x.merchant); })
-    ||meses.some(function(ym){ return flowFilasDelMes(s,ym).some(function(x){ return expenseBankOf(x)===bank&&!CAT_NEUTRAS[x.category]&&otro(x,x.obName!=null?x.obName:x.merchant); }); })) return false;
   const pasado=suyos(v[0],v[1]);
   if(suyos(y,m).length!==1||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;
   // Y el mes pasado, en su día (tres de margen, un fin de semana), y este claramente antes: quien paga cada 18 o
