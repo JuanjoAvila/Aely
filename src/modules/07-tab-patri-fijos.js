@@ -730,7 +730,6 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       );
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
@@ -739,11 +738,10 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         .then(function(entRaw){
           if(entRaw==null) return;
           const ent=banks.some(function(b){ return b.ent===entRaw; }) ? entRaw : banks[0].ent;
-          askText({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
+          askImporte({ title:t("ef_cajero_title"), sub:tf("ef_cajero_sub",{bank:entOf(ent).label}), ph:"200", ok:t("ef_cajero_ok"),
             chips:[{v:50,label:"50 €"},{v:100,label:"100 €"},{v:200,label:"200 €"}] })
-            .then(function(raw){
-              if(raw==null) return;
-              const amt=parseAmt(raw);
+            .then(function(amt){
+              if(amt==null) return;
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
               set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
@@ -751,23 +749,20 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         });
     };
     const doEntradaEfectivo=function(id){
-      askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
+      askImporte({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=parseAmt(raw);
+        .then(function(amt){
+          if(amt==null) return;
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
           set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
     const doAddEfectivo=function(){
-      askText({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
-        .then(function(raw){
-          if(raw==null) return;
-          const amt=raw===""?0:parseAmt(raw);
-          if(raw!=="" && !(amt>=0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return ensureEfectivoAccount(s, amt); });
+      askImporte({ title:t("ef_create_title"), sub:t("ef_create_sub"), ph:"120", ok:t("ef_create_ok") })
+        .then(function(amt){
+          if(amt==null) return;
+          set(function(s){ return ensureEfectivoAccount(s, amt||0); });
           toast(t("ef_create_done"));
         });
     };

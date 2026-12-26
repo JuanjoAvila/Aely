@@ -3612,7 +3612,7 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
   const [day,setDay]=React.useState(item.day?String(item.day):"");
   const [when,setWhen]=React.useState(item.when||"");
   const [account,setAccount]=React.useState(review?item.account||row.bank||banks[0]||"sabadell":row.bank||banks[0]||"sabadell");
-  const [amort,setAmort]=React.useState(item.amort!=null?String(item.amort):"");
+  const [amort,setAmort]=React.useState(item.amort!=null?ahorroEditable(+item.amort):"");
   const hasSched=hasSchedule(item);
   // La fila del hub es una foto: la pausa se lee del recibo vivo para que «Reanudar» se vaya al tocarlo.
   const vivo=row.kind==="fixed"?(state.fixed||[]).find(function(e){ return e.id===row.id; }):null;
@@ -3731,10 +3731,11 @@ function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,revie
         React.createElement("div",{className:"v4-ficha-k"}, gbTxt("gb_step_account")),
         bankListButtons(banks, account, function(b){ setAccount(b); const p=row.kind==="flow"?(item.kind==="income"?{to:b}:{from:b}):{account:b}; saveMeta(p); })),
       row.kind==="debt"&&simple && React.createElement("input",{className:"v4-bills-search",style:{marginTop:8},value:amort,placeholder:t("fj_amort"),
-        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=parseFloat(String(amort).replace(",",".")); if(!isFinite(n)) return;
+        onChange:function(e){ setAmort(e.target.value); }, onBlur:function(){ const n=importeLeido(amort); if(n==null) return;
           // Tocar el campo sin cambiar nada no escribe (rev. 237 R1): lo guardado se queda tal cual.
           if(item.amort!=null&&Math.round(item.amort*100)===Math.round(n*100)) return;
-          const c=Math.round(n*100)/100; setAmort(String(c)); saveMeta({amort:c}); }}),
+          setAmort(ahorroEditable(n)); saveMeta({amort:n}); }}),
+      row.kind==="debt"&&simple && importeMalEscrito(amort) && React.createElement("div",{role:"alert",className:"hint"},t("g_invalid")),
       review&&["cat","category"].filter(function(k){return review.fields.indexOf(k)>=0;}).map(function(k){return React.createElement("label",{key:k},t("plan_conflict_category"),React.createElement("input",{className:"v4-bills-search",value:reviewPatch[k]==null?"":String(reviewPatch[k]),onChange:function(e){saveMeta({[k]:e.target.value});}}));}),
       (reviewError||reviewCommit.error)&&React.createElement("div",{role:"alert",className:"hint"},t(reviewError||reviewCommit.error)),
       review&&React.createElement("button",{type:"button",className:"btn btn-primary btn-block",disabled:reviewCommit.pending,onClick:saveReview},t("db_savechanges")),
@@ -3775,9 +3776,8 @@ function rp4Cent(n){ return Math.round((Number(n)||0)*100); }
    preguntar o no quiere tocarla: el recibo se guarda igual y la deuda se queda como estaba.
    En euros como el campo, no con eur(), que pasa a la moneda de visualización (revisión d139d). */
 function descuentoBajaPregunta(q){
-  return askText({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
-    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(raw){
-    const baja=raw==null?0:parseNumPadRaw(raw);
+  return askImporte({title:tf("rp6_desc_q",{x:NF.format(q.paga)+" €"}),sub:q.name,value:rp4Raw(q.baja),ph:NF.format(0)+" €",
+    ok:t("rp6_desc_ok"),cancel:t("rp6_desc_no")}).then(function(baja){
     return baja>0?{id:q.id,paga:q.paga,baja:baja}:null;
   });
 }
@@ -3802,8 +3802,7 @@ function conDescuentoFijado(fixes,s){ return (fixes||[]).reduce(function(o,f){ r
 function descuentoAjustarGuardado(state,set,d){
   const q=descuentoDescuadreGuardado(state,d);
   if(!q) return;
-  askText({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(raw){
-    const paga=raw==null?0:parseNumPadRaw(raw);
+  askImporte({title:t("rp6_pasas_q"),sub:q.name,value:rp4Raw(q.paga),ph:NF.format(0)+" €",ok:t("ask_ok")}).then(function(paga){
     if(!(paga>0)) return;
     descuentoBajaPregunta({id:q.id,name:q.name,paga:paga,baja:Math.round((paga+q.descuento)*100)/100}).then(function(f){
       if(f) set(function(s){ return conDescuentoFijado([f],s); });

@@ -13,12 +13,13 @@ function HogarMesCard({state, set, showToast, uid:userId}){
   const abrirForm=function(){
     const mm=cfg.matcher||{};
     const fl=convivenciaFlujo(state);
-    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
+    setForm({persona:cfg.persona||"", importe:ahorroEditable(+(cfg.importe||CONVIVENCIA_DEF.importe)), desde:cfg.desde||convYm(y,m)+"-01",
       texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
       banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
   };
   const guardar=function(){
-    const imp=parseFloat(String(form.importe).replace(",","."));
+    const imp=importeLeido(form.importe);
+    if(importeMalEscrito(form.importe)&&showToast) showToast("⚠ "+t("g_invalid"));
     if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
     set(function(s){
       let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
@@ -127,7 +128,9 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const addPerson=function(g){ const nm=(newPerson||"").trim(); if(!nm||g.people.indexOf(nm)>=0) return; upd(g.id,function(x){ return Object.assign({},x,{people:x.people.concat([nm])}); }); setNewPerson(""); };
   const startAddE=function(g){ setEForm({desc:"",amount:"",payer:g.people[0]||"",parts:g.people.slice()}); setAddingE(true); };
   const addExpense=function(g){
-    const amt=parseFloat(String(eForm.amount).replace(',','.'))||0; if(amt<=0) return;
+    const amt=importeLeido(eForm.amount);
+    if(importeMalEscrito(eForm.amount)&&showToast) showToast("⚠ "+t("g_invalid"));
+    if(!(amt>0)) return;
     const parts=(eForm.parts&&eForm.parts.length)?eForm.parts:g.people.slice();
     const ex={id:uid(),desc:eForm.desc||t("sh_exp"),amount:+amt.toFixed(2),payer:eForm.payer||g.people[0],parts:parts,date:new Date().toISOString()};
     upd(g.id,function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });

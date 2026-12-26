@@ -739,7 +739,7 @@ function AmortAdvisor({state, onEdit}){
   const d=debts.find(function(x){ return x.id===selId; })||debts[0];
   const bal=debtBalance(d);
   const apr=debtAprNum(d);
-  const amt=Math.min(Math.max(0,parseFloat(String(amtStr).replace(',','.'))||0), bal);
+  const amt=Math.min(importeLeido(amtStr)||0, bal);
   const rc=amortRecorte(d,amt), leftNow=rc?rc.leftNow:null, leftNew=rc?rc.leftNew:null, cut=rc?rc.cut:null;
   // El mes mostrado parte de Madrid, también cuando el dispositivo aún está en otro mes.
   const inMonths=function(k){ const p=madridYmdParts(Date.now()), m=p.m-1+k; return monthLong(m%12)+" "+(p.y+Math.floor(m/12)); };
@@ -778,6 +778,7 @@ function AmortAdvisor({state, onEdit}){
           React.createElement("span",null,t("da_amount")),
           React.createElement("div",{className:"dbx-amt"},React.createElement("input",{className:"serif num",inputMode:"decimal",value:amtStr,onChange:function(e){ setAmtStr(e.target.value); }}),
             React.createElement("b",{className:"serif"},"€")))),
+      importeMalEscrito(amtStr) && React.createElement("div",{className:"dbx-help",role:"alert"}, t("g_invalid")),
       apr==null && React.createElement("div",{className:"dbx-help"}, t("da_rate_hint")),
       React.createElement("div",{className:"chips dbx-quick"},
         [100,250,500].filter(function(v){ return v<=bal; }).map(function(v){
@@ -945,7 +946,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // `hecho`: lo que sigue a una amortización aplicada (la ficha se cierra); cancelar o un 0 no lo llaman.
   const amortize=(d,hecho)=>{
     const bal=debtBalance(d);
-    askText({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
+    askImporte({ title:tf("db_amortize_prompt",{name:d.name}), sub:tf("db_amortize_sub",{x:eur(bal)}),
       ph:NF.format(0)+" €", ok:t("db_amortize"),
       // atajos: los importes redondos que quepan + «todo» para liquidarla de un toque
       chips:[100,250,500].filter(function(v){ return v<bal; }).map(function(v){ return {v:v,label:eur0(v)}; })
@@ -955,14 +956,14 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       // en crudo («2500»); aquí va con formato lo que de verdad se amortiza, ya topado al pendiente
       // (filtro de diseño 242). En euros como el campo, no con eur(), que pasa a la moneda de pantalla.
       live:function(raw){
-        const a=Math.min(parseFloat(String(raw).replace(',','.'))||0, bal);
+        const a=Math.min(importeLeido(raw)||0, bal);
         if(!(a>0)) return null;
         const rc=amortRecorte(d,a), cifra=NF.format(a)+" €";
         return rc&&rc.cut>0?"📆 "+cifra+" · "+tf("db_amortize_cut",{n:rc.cut}):cifra;
       }
-    }).then(function(raw){
-      if(raw==null) return;
-      if(doAmort(d, parseFloat(String(raw).replace(',','.'))||0)&&hecho) hecho();
+    }).then(function(amt){
+      if(amt==null) return;
+      if(doAmort(d, amt)&&hecho) hecho();
     });
   };
   const leftInfo=debtLeftInfo;
