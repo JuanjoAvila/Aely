@@ -154,10 +154,10 @@ function debtEditPlazo(d,next,balance,toca){
   }
   if(!toca.apr&&!toca.amount&&!toca.term&&!toca.quota) return null;
   /* Hasta hoy se veía la lineal. Si con lo tecleado cuadra desde el principio, el pendiente pasa a ser el del banco;
-     si cuadra desde el saldo escrito con las cuotas que quedan, manda ese saldo. */
+     si cuadra desde el saldo escrito con las cuotas que quedan, manda ese saldo. La marca de antes ya no cuenta. */
   if(!toca.amount){
-    const x=Object.assign({},next,{amort:+(((Number(next.value)||0)-(Number(next.balloon)||0))/next.months).toFixed(2)});
-    if(debtPlazo(x)) return {item:x};
+    const x=Object.assign({},next,{cuadro:0,amort:+(((Number(next.value)||0)-(Number(next.balloon)||0))/next.months).toFixed(2)});
+    if(debtPlazo(x)) return {item:Object.assign(x,{cuadro:debtCuadroDe(x)})};
   }
   const n=debtPlazoDesde(next,balance,next.months);
   return n?{item:n}:null;

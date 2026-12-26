@@ -1446,7 +1446,7 @@ function debtPlazo(d){
 /* La marca guarda todos los datos del cuadro: con `value` solo, un móvil sin actualizar que cambiara el tipo la dejaba
    valiendo y aquí salía una tercera cifra, ni la de antes ni la suya (Grok, 26/12/2026). El día también: su botón «El banco
    cobra el día N» guarda solo eso y, si cruza hoy, cambia las cuotas pagadas (6.000 pasaba a 6.260). */
-function debtCuadroDe(d){ const e=function(x){ return Math.round((Number(x)||0)*100); }; return [e(d.value),e(d.monthly),debtAprNum(d),d.months,e(d.balloon),Number(d.day)||1].join("|"); }
+function debtCuadroDe(d){ const e=function(x){ return Math.round((Number(x)||0)*100); }; return [e(d.value),e(d.monthly),debtAprNum(d),d.months,e(d.balloon),d.day||1].join("|"); }
 // ¿Salda `q` (o pasa de) v en n meses? El banco redondea la cuota al céntimo, como mucho uno por debajo de la exacta;
 // el otro medio céntimo es el de `v`, que al editar sale de un pendiente redondeado.
 function debtCuotaVale(v, q, r, n, fin){ return Math.round(q*100)>=debtCuotaExacta(v-0.005,r,n,fin)*100-1.001; }
