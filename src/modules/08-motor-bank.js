@@ -6512,28 +6512,30 @@ function esDevolucionDeCompra(e,state){
 /* LA DEVOLUCIÓN DE UN CARGO QUE NO CUENTA TAMPOCO CUENTA (fallo real, 26/12/2026). El banco de los recibos cobró una
    comisión y la devolvió: el cargo no es del día a día y no sumaba, pero en Mi ciclo resta cualquier entrada de
    cualquier banco, y «Te quedan» enseñaba un dinero que no había. Hace falta que la entrada DIGA que devuelve algo y
-   que su cargo esté: mismo banco, mismo importe, antes, y que los dos hablen de lo mismo. Sin eso último, la
-   devolución de una tienda se quedaba con un traspaso igual que hubiera por medio y dejaba de restar. Un Bizum o un ingreso de verdad en otro banco sigue dando
-   margen (decisión del dueño, 28/9), y sin su cargo no se adivina. Cada cargo explica una sola devolución. */
+   que su cargo esté (mismo banco, mismo importe y antes) y que no quepa otra lectura: ante la duda, como estaba.
+   Una palabra en común no basta: «Madrid», «online» o el nombre del titular salen en apuntes que no tienen que ver.
+   Una transferencia, un traspaso o el cajero tampoco son un cargo del banco. Un Bizum o un ingreso de verdad en otro
+   banco sigue dando margen (decisión del dueño, 28/9). Cada cargo explica una sola devolución. */
 const DEVUELVE_CARGO_RE=/\b(devolucion|devoluciones|devuelt[oa]|reembolso|retroces[a-z]*|anulacion|extorno|bonific[a-z]*|refund|reversal|chargeback)\b/;
 function deshaceCargoQueNoCuenta(e,state){
   const texto=function(x){ return recNorm([x.merchant,x.note,x.concept,x.obName].filter(Boolean).join(" ")); };
-  const comis=/\bcomision(es)?\b/;
-  const dice=function(x){
-    const q=texto(x);
-    return x.category!=="bizum"&&!/\bbizum\b/.test(q)&&(DEVUELVE_CARGO_RE.test(q)||/\babono\b/.test(q)&&comis.test(q));
-  };
-  // Lo que dice de quién es: sin las palabras que lleva cualquier apunte del banco.
+  const comis=/\bcomision(es)?\b/, movido=/\b(transferencias?|transfer|traspasos?|bizum|recargas?|cajeros?|reintegros?|retirada|efectivo|ahorros?|inversion|fondos?)\b/;
+  const dice=function(x){ const q=texto(x); return x.category!=="bizum"&&!movido.test(q)&&DEVUELVE_CARGO_RE.test(q); };
+  // Las palabras que dicen de quién es: ni las de cualquier apunte del banco, ni meses, ni referencias.
   const propias=function(q){
     return q.split(/[^a-z0-9]+/).filter(function(w){
-      return w.length>2&&!/^\d+$/.test(w)&&!DEVUELVE_CARGO_RE.test(w)&&!/^(recibos?|adeudos?|cargos?|cobros?|pagos?|abonos?|transferencias?|cuenta|compras?|tarjeta|banco|comision(es)?|intereses|del|los|las|por|con|una|para|sepa|ref)$/.test(w);
+      return w.length>2&&!/\d/.test(w)&&!DEVUELVE_CARGO_RE.test(w)&&!/^(recibos?|adeudos?|cargos?|cobros?|pagos?|abonos?|cuenta|compras?|tarjeta|banco|intereses|del|los|las|por|con|una|para|sepa|ref|slu?|sau?|espana|spain|madrid|barcelona|online|web|www|com|servicios?|clientes?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/.test(w);
     });
   };
+  // El cargo es SUYO si los dos son la comisión del banco, o si la devolución no nombra nada que el cargo no nombre.
   const suyo=function(v,x){
-    const a=texto(v), b=texto(x), pa=propias(a), pb=propias(b);
-    if(comis.test(a)||comis.test(b)) return comis.test(a)&&comis.test(b);
-    return pa.some(function(w){ return pb.indexOf(w)>=0; });
+    const a=texto(v), b=texto(x);
+    if(CAT_NEUTRAS[x.category]||movido.test(b)) return false;
+    if(comis.test(a)||comis.test(b)) return comis.test(a)&&comis.test(b)&&!/\b(ventas?|comercial|agente|liquidacion|nomina|factura)\b/.test(a);
+    const pa=propias(a), pb=propias(b);
+    return pa.length>0&&pa.every(function(w){ return pb.indexOf(w)>=0; });
   };
+  const cuenta=function(x){ return expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state); };
   if(!(e&&e.amount<0)||!state||e.possibleDup||!dice(e)) return false;
   const banco=expenseBankOf(e), importe=Math.round(-e.amount*100), del=expenseDeletedSet(state);
   const mismos=(state.expenses||[]).filter(function(x){
@@ -6543,10 +6545,11 @@ function deshaceCargoQueNoCuenta(e,state){
   const vueltas=mismos.filter(function(x){ return x.amount<0&&dice(x); });
   for(let i=0;i<vueltas.length;i++){
     const v=vueltas[i], dia=diaMadrid(v.date), desde=dateMs(v.date)-(RECIBO_DEVUELTO_DIAS+1)*864e5;
-    let k=cargos.length-1;
-    while(k>=0&&!(diaMadrid(cargos[k].date)<=dia&&dateMs(cargos[k].date)>=desde&&suyo(v,cargos[k]))) k--;
-    const x=k>=0?cargos.splice(k,1)[0]:null;
-    if(v===e) return !!x&&!(expenseCountsBudget(x,state)&&!repCuotasSinEnlazar(state).has(x)&&!reciboSinMarca(x,state));
+    const antes=cargos.filter(function(x){ return diaMadrid(x.date)<=dia&&dateMs(x.date)>=desde; });
+    // Con una compra que sí contó y es igual, puede ser la suya: se deja como estaba.
+    const x=antes.some(cuenta)?null:antes.filter(function(x){ return suyo(v,x); }).pop();
+    if(x) cargos.splice(cargos.indexOf(x),1);
+    if(v===e) return !!x;
   }
   return false;
 }
