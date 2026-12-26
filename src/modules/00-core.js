@@ -5067,16 +5067,15 @@ function saqueRestaSolo(state, a, e){
   if(!accDaily(a)) return false;
   const sin=(state.expenses||[]).filter(function(x){ return x&&x.id!==e.id; });
   const ve=function(exps){ return saldoCuentaMostrada(a, insumosSaldoGasto(Object.assign({}, state, {expenses:exps}))); };
-  return Math.abs(ve(sin)-ve([e].concat(sin)))>0.005||saqueSinCerrar(state, a, e);
+  return Math.abs(ve(sin)-ve([e].concat(sin)))>0.005||saqueSinCerrar(state, e);
 }
 /* CON LA APP ABIERTA DESDE EL MES PASADO, ESE MES SIGUE SIN CERRAR (26/12/2026). El cierre corre al abrir o al leer la
    nube: hasta entonces el saque de diciembre ya no se pinta el 2 de enero, pero tampoco está dentro del saldo, y lo
    restará el cierre. Mirando solo el reloj se daba por cerrado: al borrarlo el sobre se quedaba los 50 y el banco
-   también. Lo dice `trAnchor`, el primer mes sin cerrar, con las mismas puertas que `gastoDelCierre`. */
-function saqueSinCerrar(state, a, e){
+   también. Lo dice `trAnchor`, el primer mes sin cerrar. */
+function saqueSinCerrar(state, e){
   const mes=mkOf(new Date(e.date));
-  if(!a.spendFrom||!state.trAnchor||mes<state.trAnchor||mes>=mkOf(new Date())) return false;
-  return expenseCountsCash(e, state)&&!!gastoDelMesPorBanco([e], a.ent)[a.ent];
+  return mes>=state.trAnchor&&mes<mkOf(new Date())&&expenseCountsCash(e, state);
 }
 // La cuenta a mano a la que hay que bajarle el `value` por el saque `e`, o null si ya resta solo o lo trae el banco.
 function pagaSaque(state, e){

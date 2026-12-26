@@ -637,14 +637,15 @@ const NOCHE = "2026-12-31T18:00:00Z", dosTR = [diariaTR(), recibosSB()], justo =
 const alCambiarDeMes = (nombre, sale, dic, ene, op) => t("dos móviles, " + nombre, () => {
   const d = enFecha(DIC, () => { const x = dosMoviles(dosTR, Object.assign({ mes: "2026-12" }, op)); dic(x); return x; }), { A, B } = d;
   enFecha(ENE, () => {
-    ene(d); for (let i = 0; i < 2; i++) for (const m of [A, B]) { abreApp(m); d.baja(m); d.sube(m); }
+    ene(d); if (op && op.ya) assert.deepEqual(op.ya(d).ve(), sale, "nada más leer");
+    for (let i = 0; i < 2; i++) for (const m of [A, B]) { abreApp(m); d.baja(m); d.sube(m); }
     assert.deepEqual([A.ve(), B.ve()], [sale, sale]); d.quieto(nombre);
   });
   enFecha(FEB, () => { for (const m of [A, B]) { abreApp(m); d.baja(m); d.sube(m); } assert.deepEqual([A.ve(), B.ve()], [sale, sale], "en febrero"); });
 });
 const sacaA = (d) => { d.hace(d.A, (m) => m.saca(TR, 50)); }, sacaYsube = (d) => { sacaA(d); d.sube(d.A); }, losDos = (d) => { sacaYsube(d); d.baja(d.B); d.sube(d.B); d.baja(d.A); };
-alCambiarDeMes("el otro lee el saque ya en enero", justo, sacaYsube, (d) => { d.baja(d.B); d.sube(d.B); });
-alCambiarDeMes("el otro cerró diciembre antes de leer el saque", justo, sacaYsube, (d) => { abreApp(d.B); d.baja(d.B); d.sube(d.B); });
+alCambiarDeMes("el otro lee el saque ya en enero", justo, sacaYsube, (d) => { d.baja(d.B); }, { ya: (d) => d.B });
+alCambiarDeMes("el otro cerró diciembre antes de leer el saque", justo, sacaYsube, (d) => { abreApp(d.B); d.baja(d.B); }, { ya: (d) => d.B });
 alCambiarDeMes("el saque sin subir, y el otro cierra y sube", justo, sacaA, (d) => { abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); });
 alCambiarDeMes("corregido a 80 sin subir, y el otro cierra y sube", ["sb:1000", "tr:920", "zz:180"], (d) => { losDos(d); d.hace(d.A, (m) => m.edita({ amount: "80" })); },
   (d) => { abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); });
@@ -653,6 +654,57 @@ alCambiarDeMes("borrado en enero sin subir, y el otro cierra y sube", nada, losD
 alCambiarDeMes("el banco cambiado en enero en el otro", ["sb:950", "tr:1000", "zz:150"], losDos, (d) => { d.hace(d.A, (m) => m.pon({ ent: "sabadell" })); d.sube(d.A); d.baja(d.B); d.sube(d.B); });
 alCambiarDeMes("el otro sin actualizar lee el saque ya en enero", justo, sacaYsube, (d) => { d.baja(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); }, { sinSaques: true, viejo: true });
 alCambiarDeMes("el otro, sin actualizar, lo borra en enero antes de cerrar", nada, losDos, (d) => { d.hace(d.B, (m) => m.borra()); abreApp(d.A); abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); }, { sinSaques: true, viejo: true });
+
+t("dos móviles, el banco cambiado aquí sin subir no lo deshace otro saque que llega del otro", () => {
+  enFecha(DIC, () => {
+    const d = dosMoviles(dosTR, { mes: "2026-12" }), { A, B } = d; losDos(d);
+    d.hace(B, (m) => m.pon({ ent: "sabadell" })); d.hace(A, (m) => m.saca(TR, 20)); d.sube(A); d.bajaEstado(B);
+    assert.equal(B.caja.s.expenses.find((e) => e.amount === 50).ent, "sabadell");
+  });
+});
+
+/* Cada condición de lo de arriba, suelta: lo que baja (`llega`) sobre lo que había aquí (`habia`), el 2 de enero. */
+const saqueDe = (o) => { const e = ctx.saqueFila("x", Object.assign({ v: 50, d: "2026-12-30T11:00:00.000Z", ent: TR }, o)); return Object.assign({ v: e.amount, k: ctx.expenseDeletionKey(e), ent: e.ent, d: e.date }, o); };
+const estadoCon = (ancla, tr, zz, ySobre, yBanco, x) => Object.assign(partida([banco("tr", TR, tr, "diario", yBanco ? { saques: { x: yBanco } } : {})], [Object.assign(sobre("zz", "Efectivo", zz), ySobre ? { saques: { x: ySobre } } : {})]), { trAnchor: ancla, deleted: [] }, x);
+const alLeer = (habia, llega) => enFecha(ENE, () => { const s = ctx.saquesAlDia(llega, habia); return [valores(s).join(" "), s.expenses.length]; });
+const IB = (s) => { s.accounts.forEach((a) => { if (a.id === "tr") a.bankIban = IBAN.bankIban; }); return s; };
+t("mes cerrado aquí y el saque llega después: se resta una vez, y solo si falta", () => {
+  const E = "2027-01", y = saqueDe(), no = ["tr:1000 zz:150", 0], habia = estadoCon(E, 1000, 100);
+  assert.deepEqual(alLeer(habia, estadoCon(E, 1000, 150, y)), ["tr:950 zz:150", 0]);
+  for (const [caso, h, l] of [
+    ["ya lo pagó el otro", habia, estadoCon(E, 1000, 150, saqueDe({ q: 1 }))],
+    ["borrado", habia, estadoCon(E, 1000, 150, y, null, { deleted: [y.k] })],
+    ["con otra clave", habia, estadoCon(E, 1000, 150, saqueDe({ k: "otra" }))],
+    ["ya apuntado en el banco", habia, estadoCon(E, 1000, 150, y, y)],
+    ["con IBAN lo trae el banco", IB(estadoCon(E, 1000, 100)), IB(estadoCon(E, 1000, 150, y))],
+    ["aquí ya se sabía", estadoCon(E, 1000, 150, y), estadoCon(E, 1000, 150, y)],
+    ["de este mes, espera a su fila", habia, estadoCon(E, 1000, 150, saqueDe({ d: "2027-01-02T09:00:00.000Z" }))],
+    ["aquí aún no se había cerrado", estadoCon("2026-12", 1000, 100), estadoCon(E, 1000, 150, y)],
+  ]) if (caso !== "borrado") assert.deepEqual(alLeer(h, l), no, caso); else assert.equal(alLeer(h, l)[0].slice(0, 7), "tr:1000", caso);
+  const D = "2026-12", aun = estadoCon(D, 1000, 100);
+  assert.equal(alLeer(aun, estadoCon(D, 1000, 150, y))[1], 1, "sin cerrar, se escribe la fila");
+  assert.equal(alLeer(aun, estadoCon(D, 1000, 150, y, null, { deleted: [y.k] }))[1], 0, "borrado, no vuelve");
+});
+t("lo cerró el otro sin el saque de aquí: se resta una vez, y solo si falta", () => {
+  const D = "2026-12", E = "2027-01", y = saqueDe(), fila = { expenses: [ctx.saqueFila("x", y)] };
+  const con = (s, nube) => Object.assign(s, { _stateSync: { base: nube } }), vio = estadoCon(D, 1000, 100), cerro = estadoCon(E, 1000, 100);
+  const habia = con(estadoCon(D, 1000, 150, y, null, fila), vio), llega = (tr, ys) => estadoCon(E, tr, 150, ys || y, null, fila);
+  assert.equal(alLeer(habia, con(llega(1000), cerro))[0], "tr:950 zz:150");
+  // Aquí también se había cerrado ya, con el saque: el saldo que gana es el del otro, sin él.
+  assert.equal(alLeer(con(estadoCon(E, 950, 150, y, null, fila), vio), con(llega(1000), cerro))[0], "tr:950 zz:150");
+  for (const [caso, h, l, sale] of [
+    ["el saldo no es el del otro", habia, con(llega(990), cerro), "tr:990 zz:150"],
+    ["ya pagado", habia, con(llega(1000, saqueDe({ q: 1 })), cerro), "tr:1000 zz:150"],
+    ["con IBAN lo trae el banco", IB(con(estadoCon(D, 1000, 150, y, null, fila), vio)), IB(con(llega(1000), IB(estadoCon(E, 1000, 100)))), "tr:1000 zz:150"],
+    ["recién restado", con(estadoCon(E, 1000, 100), vio), con(estadoCon(E, 1000, 150, y), estadoCon(E, 950, 150, y)), "tr:950 zz:150"],
+  ]) assert.equal(alLeer(h, l)[0], sale, caso);
+});
+t("un saque está sin cerrar entre `trAnchor` y el mes pasado", () => enFecha(ENE, () => {
+  const s = estadoCon("2026-12", 1000, 100), de = (d, x) => Object.assign(ctx.saqueFila("x", { v: 50, d: d, ent: TR }), x);
+  assert.equal(ctx.saqueSinCerrar(s, de("2026-12-30T11:00:00Z")), true);
+  assert.equal(ctx.saqueSinCerrar(Object.assign({}, s, { trAnchor: undefined }), de("2026-12-30T11:00:00Z")), false);
+  for (const e of [de("2026-11-30T11:00:00Z"), de("2027-01-01T11:00:00Z"), de("2026-12-30T11:00:00Z", { possibleDup: true })]) assert.equal(ctx.saqueSinCerrar(s, e), false);
+}));
 
 t("la lectura de la nube ajusta los saques antes de cerrar el mes", () => {
   assert.ok(fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8").includes("reconcileTR(saquesAlDia(baseObj,prev))"));
