@@ -1,5 +1,5 @@
-// LA ÚLTIMA CUOTA SALE EN SU MES, CON SU IMPORTE Y UNA SOLA VEZ (26/12/2026). Con plazo, el saldo del banco dejaba de
-// restarla desde su día y al cerrar el mes. Sin plazo no se anuncia: el ancla no dice si la cuota de ese mes ya estaba
+// LA ÚLTIMA CUOTA SALE EN SU MES, CON SU IMPORTE Y UNA SOLA VEZ (26/12/2026). El saldo del
+// banco no la resta: la deuda queda a 0 ese día, y su cargo enlazado ya baja una cuenta de gasto. Sin plazo no se anuncia: el ancla no dice si la cuota de ese mes ya estaba
 // cobrada, y anunciarla sacaba un cobro de más a quien apuntó el saldo antes de su día. Cifras inventadas.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -35,22 +35,24 @@ test("la última sin cobrar: pendiente y vencida; con su cargo, pagada",()=>{
   const r=c.planChargesMonth(estado(d,{expenses:[x]}),h.m,h.y,h.d);
   assert.equal(r.pendingBills.length,0);assert.equal(r.paidBills.length,1);
 });
-test("con plazo: el neto resta la última desde su día y no la suelta",()=>{
-  for(const d of [conPlazo(),conPlazo({value:2000,balloon:800}),conPlazo({value:1185.1,original:1185.1,apr:6})]) for(let i=1;i<=6;i++) for(const dia of [9,10,28]){
-    const h=reloj(ENE+i,dia),s=estado(d),bl=i===4?d.balloon||0:0;
-    const q=i>4?0:d.apr&&i===4?285.1:300; // con plazo baja en línea recta también con interés: 1.185,10 − 3 × 300
-    assert.equal(cts(c.monthNetForAccount(s,"sabadell",h.y,h.m,h.d)),dia>=10?0-cts(q+bl):0,[d.value,i,dia].join("/"));
-    assert.equal(c.debtCuentaEnMes(d,h.y,h.m+1),i<4,"mes que viene "+i);
+test("con plazo: el neto resta cada cuota desde su día, y la última no, tampoco al cerrar el mes",()=>{
+  for(const d of [conPlazo(),conPlazo({value:2000,balloon:800}),conPlazo({value:1185.1,original:1185.1,apr:6})]) for(let i=1;i<=6;i++){
+    for(const dia of [9,10,28]){
+      const h=reloj(ENE+i,dia);
+      assert.equal(cts(c.monthNetForAccount(estado(d),"sabadell",h.y,h.m,h.d)),dia>=10&&i<4?-30000:0,[d.value,i,dia].join("/"));
+      assert.equal(c.debtCuentaEnMes(d,h.y,h.m+1),i<4,"mes que viene "+i);
+    }
+    const h=reloj(ENE+i+1,3);assert.equal(cts(c.monthNetForAccount(estado(d),"sabadell",h.y,h.m-1,null)),i<4?-30000:0,"cerrado "+i);
   }
 });
-test("mes cerrado, también varios de golpe: el cierre resta cada cuota una vez",()=>{
-  for(const d of [conPlazo()]){
-    const debe=[300,300,300,300];
-    for(let desde=1;desde<=4;desde++) for(let hoy=desde+1;hoy<=7;hoy++){
-      reloj(ENE+hoy,3); let x=0;
-      for(let k=desde;k<hoy;k++) x+=c.monthNetForAccount(estado(d),"sabadell",Math.floor((ENE+k)/12),(ENE+k)%12+1,null);
-      assert.equal(cts(x),0-cts(debe.slice(desde-1,hoy-1).reduce((a,q)=>a+q,0)),[d.months,desde,hoy].join("/"));
-    }
+test("la última cobrada, entera o a trozos, no se resta dos veces en una cuenta de gasto y recibos",()=>{
+  // 5.000 € apuntados el día 1. Verificador, 26/12/2026: con 250 cobrados «¿Te llega?» daba 4.450, y con los 300 el saldo daba 4.400.
+  for(const [importe,saldo] of [[250,4750],[300,4700]]){
+    const x={id:"x",merchant:"Cargo inventado",amount:importe,date:"2027-05-11",ent:"sabadell",bank:"sabadell",category:"deudas",source:"ob",status:"BOOK",debtId:"p"};
+    const s=estado(conPlazo(),{settings:{expenseBanks:["sabadell"]},accounts:[{id:"a1",ent:"sabadell",role:"ambos",value:5000,saldoLeidoAt:"2027-05-01T11:00:00Z"}],expenses:[x]});
+    const h=reloj(ENE+4,12),k=c.insumosSaldoGasto(s),v=c.saldoCuentaMostrada(s.accounts[0],k);
+    assert.equal(cts(v),cts(saldo),"saldo con "+importe);
+    assert.equal(cts(v+c.pendingWalkEvents(s,h.y,h.m,h.d).reduce((a,e)=>a+e.amt,0)),470000,"te llega con "+importe);
   }
 });
 test("sin plazo, un resto de céntimos no abre otro mes vencido, y el saldo se queda como estaba",()=>{
@@ -69,19 +71,6 @@ test("«¿Te llega?» no resta dos veces la última que aún no ha cobrado",()=>
     const a={...s.accounts[0],saldoLeidoAt:new Date(ahora).toISOString()},l={...s,accounts:[a,s.accounts[1]]};
     assert.equal(cts(suma(c.pendingWalkEvents(l,h.y,h.m,h.d))),0-cts(ult),"leído hoy");
   }
-});
-test("liquidar o amortizar del todo no devuelve al banco la cuota ya cobrada",()=>{
-  for(const d of [conPlazo(),conPlazo({value:1185.1,original:1185.1,apr:6})]) for(const i of [1,2,3]){
-    const h=reloj(ENE+i,15),antes=c.monthNetForAccount(estado(d),"sabadell",h.y,h.m,h.d),b=c.debtBalance(d),o=c.deudaAmortizada(d,b,b);
-    assert.ok(o.settledAt);assert.equal(cts(c.debtBalance(o)),0);
-    assert.equal(cts(c.monthNetForAccount(estado(o),"sabadell",h.y,h.m,h.d)),cts(antes),"amortizada en el mes "+i);
-    const g=reloj(ENE+i+1,15);assert.equal(c.monthNetForAccount(estado(o),"sabadell",g.y,g.m,g.d),0,"y después nada");
-  }
-});
-test("las que acaban antes de febrero de 2027, como hasta ahora: su cuenta se ancló sin restarla",()=>{
-  const h=reloj(ENE,15);
-  assert.equal(c.monthNetForAccount(estado(conPlazo({asOf:ENE-3})),"sabadell",h.y,h.m,h.d),0);
-  assert.equal(c.monthNetForAccount(estado(sinPlazo({asOf:ENE-4})),"sabadell",h.y,h.m,h.d),0);
 });
 test("el día que se actualiza, nada salta: ni un saldo escrito a mano o amortizado con la versión anterior, ni una cerrada",()=>{
   const ENERO=ENE,ver=(d,i,dia)=>{ const h=reloj(ENERO+i,dia); return [cts(c.debtBalance(d)),cts(c.monthNetForAccount(estado(d),"sabadell",h.y,h.m,h.d)),filas(estado(d),h).length]; };

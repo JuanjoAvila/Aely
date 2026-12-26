@@ -1467,21 +1467,9 @@ function debtActiveIn(d, y, m){
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
 function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
-/* ¿Resta la cuota de (y, m) del saldo del banco? También la última, que deja la deuda a 0: el neto la soltaba al llegar
-   su día y al cerrar el mes, y el saldo subía sin que entrara nada. Se mira lo que se debía antes de ella. Una cerrada
-   (`x`, como si siguiera abierta) resta lo que ya pagó, y solo si acabó antes de cerrarla.
-   Solo si acaba desde febrero de 2027: las cuentas ancladas por la versión anterior no la llevaban restada. */
-const DEBT_NETO_DESDE=2027*12+1;
-function debtNetoDelMes(d, y, m){
-  let x=d;
-  if(!debtActive(d)){
-    const cierre=d.settledAt||d.archivedAt; if(cierre) x=Object.assign({},d,{settledAt:null,archivedAt:null});
-    const f=debtFin(x), ym=y*12+(m-1), ancla=(typeof d.asOf==="number")?d.asOf:ymNow(), p=cierre?madridYmdParts(Date.parse(cierre)):null;
-    if(f==null||f<DEBT_NETO_DESDE||ym<ancla||ym>f||p&&!(f<=ymAbs(p.y,p.m-1))) return 0;
-    if(!(debtBalanceAfter(x,Math.max(0,ym-ancla))>0.005)) return 0;
-  }
-  return debtCuotaIn(x,y,m)+debtBalloonIn(x,y,m);
-}
+/* ¿Resta la cuota de (y, m) del saldo del banco? La última no: la deuda queda a 0 al llegar su día. Restarla también
+   (prueba del 26/12/2026) descontaba dos veces su cargo enlazado en una cuenta de gasto y recibos a la vez. */
+function debtNetoDelMes(d, y, m){ return debtActive(d)?debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m):0; }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos

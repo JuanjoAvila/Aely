@@ -3220,7 +3220,7 @@ function pendingWalkEvents(state, y, m, today){
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
     if(bl>0) evs.push({bank:b, day:hoy(st.day), amt:-bl});
-    // La última sin cobrar cuyo día pasó ya la resta el saldo por calendario: se devuelve, como el recibo de arriba.
+    // Con un trozo cobrado y su día pasado, el saldo ya la resta entera por calendario: se devuelve, como el recibo de arriba.
     const dc=debtChargeDay(d,y,m,state), l=lee(b);
     if(dc<=today&&qf+bl>0&&debtNetoDelMes(d,y,m)>0&&(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); })&&
       !(l>=new Date(y,m-1,dc).getTime())) evs.push({bank:b, day:-1, amt:qf+bl, yaRestado:true});
