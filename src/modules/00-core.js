@@ -4205,7 +4205,9 @@ function borrarGastoNube(e, donde){
    (Deshacer, una copia restaurada), ese gasto vive y no se borra. */
 const BORRADOS_PEND_MAX=500;
 function borradoPendiente(s,e){
-  return {owner:(s&&s._historyOwner)||null,lapida:expenseDeletionKey(e),id:e.id,date:e.date,amount:e.amount,merchant:e.merchant,at:Date.now()};
+  const b={owner:(s&&s._historyOwner)||null,lapida:expenseDeletionKey(e),id:e.id,date:e.date,amount:e.amount,merchant:e.merchant};
+  borradoSinIntentar.add(b);
+  return b;
 }
 function borradosPendPon(list,nuevos){
   return (list||[]).filter(function(b){ return !nuevos.some(function(n){ return n.id===b.id&&n.lapida===b.lapida; }); }).concat(nuevos).slice(-BORRADOS_PEND_MAX);
@@ -4225,9 +4227,11 @@ function borradosPorSubir(s){
    cierre del componente se quedaba fuera del trozo (ReferenceError en cinco suites). */
 const borradoEnVuelo={};
 function subirBorrado(b, set){
-  const k=b.lapida+"|"+b.id, recien=b.at<=Date.now()&&Date.now()-b.at<BORRADO_RECIEN_MS;
+  const k=b.lapida+"|"+b.id, primero=borradoSinIntentar.delete(b), sale=Date.now();
   if(borradoEnVuelo[k]) return borradoEnVuelo[k];
-  const lee=recien&&cloud.enabled()&&cloud.filaDeGasto&&isExpenseUuid(b.id)?cloud.filaDeGasto(b,b.owner).catch(function(){ return null; }):null;
+  const lee=primero&&cloud.enabled()&&cloud.filaDeGasto&&isExpenseUuid(b.id)?cloud.filaDeGasto(b,b.owner).then(function(fila){
+    return Math.abs(Date.now()-sale)<BORRADO_LEE_MS?fila:null;
+  }).catch(function(){ return null; }):null;
   const borra=function(){ return borrarGastoNube(b,"gastos-borrar"); };
   const p=(lee?lee.then(function(fila){ retiraVersion(b,fila,set); return borra(); }):borra()).then(function(ok){
     delete borradoEnVuelo[k];
@@ -4239,10 +4243,13 @@ function subirBorrado(b, set){
 /* SE BORRA EL GASTO, NO SOLO LA VERSIÓN QUE SE VEÍA (26/12/2026). La lápida lleva día, importe y nombre: si otro móvil lo
    había corregido y aquí aún no se sabía, su versión tiene otra clave, el otro la volvía a subir y el gasto borrado
    reaparecía. Antes de borrar se lee la fila por su id:
-     · Recién borrado: lo que hay en la nube es anterior al borrado. Se retira también, para todos, y
+     · Al pulsar Borrar, con red: lo que hay en la nube es lo que se borra. Se retira también, para todos, y
        Deshacer la devuelve con él (`lapidaLevanta`).
-     · Borrado sin red y subido después: la corrección pudo ser posterior, así que no se retira. */
-const BORRADO_RECIEN_MS=5000, versionRetirada=new Map();
+     · Sin red, o si la nube tarda más de `BORRADO_LEE_MS`: la corrección pudo ser posterior, así que no se retira.
+   Manda que sea el primer intento, no cuánto hace: con «hace menos de 5 s», quien borraba sin red y la recuperaba
+   enseguida se llevaba la corrección que otro móvil había hecho después. La marca vive en memoria, así que un
+   reintento o un borrado leído al reabrir la app nunca cuentan como recién pulsados. */
+const BORRADO_LEE_MS=2000, borradoSinIntentar=new WeakSet(), versionRetirada=new Map();
 function retiraVersion(b, fila, set){
   if(!fila||fila.comercio==null) return;
   const vieja=expenseFromRow(fila), base=keyOfExpense(vieja), k=expenseDeletionKey(vieja);

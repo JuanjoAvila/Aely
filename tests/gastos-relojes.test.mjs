@@ -57,7 +57,7 @@ function mundo(filaMas) {
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
     guion.runInContext(c); m.ctx = c;
     const g = m.g = vm.runInContext("cloud.enabled=()=>true;({cloud,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,subirGasto,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,borradoPendiente,borradosPendPon,borradosPendQuita,borradosPorSubir,subirBorrado,lapidaLevanta,reabre:()=>{if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();if(typeof versionRetirada!=='undefined')versionRetirada.clear();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
-    if (anterior) g.cloud.updateExpense = null;
+    if (anterior) g.cloud.updateExpense = g.cloud.filaDeGasto = null;
     m.cierra = () => { m.cola.pend = []; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
     const set = (x) => { m.s = Object.assign({}, m.s, x, { _savedAt: ctx.hora() }); g.mcSaveRaw(g.mcStateKey(), m.s); };
@@ -82,9 +82,9 @@ function mundo(filaMas) {
     // Borrar desde la ficha y Deshacer, por el camino de la app. El móvil anterior solo borra la fila: no mira qué versión había.
     const pone = (f) => { const v = f(m.s); if (v !== m.s) set(v); };
     m.quita = async () => {
-      const e = m.gasto(), b = g.borradoPendiente(m.s, e); if (anterior) b.at = 0; m.quitado = { e, b };
+      const e = m.gasto(), b = g.borradoPendiente(m.s, e); m.quitado = { e, b };
       set(Object.assign({ expenses: m.s.expenses.filter((x) => x.id !== ID), borradosPend: g.borradosPendPon(m.s.borradosPend, [b]) }, g.lapidaPon(m.s, g.expenseDeletionKey(e))));
-      await m.borrados();
+      await g.subirBorrado(b, pone); // también sin red, como la app
     };
     m.borrados = async () => { if (m.red) for (const b of g.borradosPorSubir(m.s)) await g.subirBorrado(b, pone); };
     m.deshace = async () => {
@@ -471,6 +471,25 @@ for (const que of Object.keys(DESPUES)) for (const primero of ["A", "B"])
       if (x[0] && x[1]) antes[c] = ve; else assert.deepEqual(ve, x[0] ? antes[c] : [0, 0, 0, 0], dicho + ": A al borrar, al volver y al final, y B");
     }
   });
+/* A BORRA SIN RED Y B LO CORRIGE DESPUÉS (Chatin, 26/12/2026): al recuperar A la red en menos de 5 s, el gasto desaparecía de los
+ * tres sitios. La corrección es posterior y se queda, tarde lo que tarde A en volver y aunque cierre la app entre medias. */
+for (const [que, v, sale] of [["el importe y el nombre", { amount: 12, merchant: "Horno" }, "12@12-20 Horno"], ["el día", T19, "10@12-19 Panaderia"]])
+  await test(`A borra sin red, B le corrige después ${que} y A vuelve a los 0, 1, 4 o 6 s: queda la corrección`, async () => {
+    for (const x of COMBOS4) for (const s of [0, 1, 4, 6]) for (const min of [-5, 0, 5]) for (const cierra of [false, true]) for (const orden of ORDENES) {
+      const w = mundo(), A = w.movil(min * MIN, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+      A.red = false; await A.quita(); await B.corrige(v); await B.estado(); w.nube.t += s * 1000; if (cierra) A.cierra();
+      A.red = true; await A.borrados(); await A.vuelve(orden); await asienta(w, A, B);
+      assert.deepEqual(deTodos(w, A, B), Array(3).fill(sale), [quienes(x), s + " s", min + " min", cierra ? "cierra" : "", orden].join(" "));
+    }
+  });
+await test("A borra con una red tan lenta que B lo corrige antes de que la nube conteste: queda la corrección", async () => {
+  for (const x of COMBOS4) {
+    const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+    const lee = A.g.cloud.filaDeGasto; if (lee) A.g.cloud.filaDeGasto = async (...a) => { w.nube.t += 3000; await B.corrige({ amount: 12 }); await B.estado(); return lee(...a); };
+    await A.quita(); if (!lee) { await B.corrige({ amount: 12 }); await B.estado(); } A.g.cloud.filaDeGasto = lee; await A.vuelve(); await asienta(w, A, B);
+    assert.deepEqual(deTodos(w, A, B), Array(3).fill("12@12-20 Panaderia"), quienes(x));
+  }
+});
 await test("borrar y deshacer enseguida: el gasto que otro móvil había cambiado vuelve a los dos", async () => {
   for (const x of COMBOS4) for (const orden of ORDENES) {
     const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
