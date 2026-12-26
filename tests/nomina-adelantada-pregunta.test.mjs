@@ -305,4 +305,20 @@ for(const [file,de,a] of MUTANTES){
   if(casos.every(([,f])=>{ el("2026-12-25"); try{ f(); return true; }catch(e){ return false; } })) vivos.push(de+" → "+a);
 }
 assert.deepEqual(vivos,[],"mutantes vivos");
+/* DOS MÓVILES, UNO DICE SÍ Y EL OTRO NO. Cada uno pone lo suyo delante en `reciboNo`; el orden no es un cambio que subir, o se
+   reescribirían la nube el uno al otro sin parar (26/12/2026). Se ejecuta el `pushAppState` de la App. */
+{
+  c=carga((f,t)=>t); el("2026-12-25");
+  const app=source("src/modules/11-app-main.js"), desde=app.indexOf("  const pushAppState=function("), hasta=app.indexOf("  const notifyGoalConflicts=",desde);
+  assert.ok(desde>0&&hasta>desde);
+  const sube=(nube,mio)=>{ const ref=current=>({current}); let n=0;
+    const dep={cloudReadRef:ref({owner:"u",ready:true,baseData:nube}),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref("t"),cloud:{pushState:()=>{ n++; return new Promise(()=>{}); }}};
+    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"]) dep[k]=c[k];
+    new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep))("u",mio); return n; };
+  const s=estado([NOM()]), si=dice(s,"si"), no=dice(s,"no",null,null,ahora+60000), a=Object.assign({},si,c.reciboNoUnion(si,no)), b=Object.assign({},no,c.reciboNoUnion(no,si));
+  assert.notDeepEqual(copia(a.reciboNo),copia(b.reciboNo),"cada uno, con lo suyo delante");
+  assert.equal(pinta(a),pinta(b),"la misma cifra en los dos");
+  assert.equal(sube(copia(b),a)+sube(copia(a),b),0,"el orden no se sube");
+  assert.equal(sube(copia(no),a),1,"una respuesta que falta en la nube, sí");
+}
 console.log("nomina-adelantada-pregunta: "+casos.length+" casos OK ("+MUTANTES.length+" mutantes cazados)");

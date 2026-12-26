@@ -569,6 +569,9 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      /* Los «no es este» también: `reciboNoUnion` pone delante lo de cada móvil, y uno que dice sí y otro que no a la
+         nómina adelantada se reescribían la misma lista sin parar (26/12/2026). */
+      if(value.reciboNo) value.reciboNo=value.reciboNo.slice().sort();
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
