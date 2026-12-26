@@ -82,15 +82,24 @@ caso("la devolución de una tienda no se queda con un traspaso o una comisión d
     const con=mira([NOM,CENA,compra,x,dev]), sin=mira([NOM,CENA,compra,dev]);
     assert.equal(con.entra,45,x.merchant); assert.deepEqual([...con.fuera],[],x.merchant); assert.equal(sin.entra,45);
   }
-  // Cruzadas: cada devolución, con lo suyo.
+  // Un traspaso devuelto no es un cargo del banco: se queda como estaba.
   const tras=fila("t","bancod","2026-12-05T11:00:00.000Z",45,"Traspaso a ahorro","traspaso"), devT=fila("td","bancod","2026-12-12T11:00:00.000Z",-45,"Devolucion traspaso","ingreso");
-  const r=mira([NOM,CENA,tras,compra,devT,dev]); assert.equal(r.entra,45); assert.deepEqual([...r.fuera],[c.keyOfExpense(devT)]);
+  const r=mira([NOM,CENA,tras,compra,devT,dev]); assert.equal(r.entra,90); assert.deepEqual([...r.fuera],[]);
 });
 caso("un ingreso de verdad que dice «devolución» o «bonificación» y no es de ese cargo sigue dando margen",()=>{
   const g=fila("g","bancod","2026-12-22T13:00:00.000Z",100,"Tienda Grande","compras");
-  for(const [cargo,entra] of [["Intereses Y/o Comisiones Cuenta","Bonificacion amigo plan"],["Recibo Agua Ejemplo","Devolucion Agencia Tributaria"],["Traspaso a ahorro","Reembolso fianza piso"],["Compra fondo indexado","Bonificacion cashback"],["Intereses Y/o Comisiones Cuenta","Liquidacion comisiones ventas"]]){
+  for(const [cargo,entra] of [["Intereses Y/o Comisiones Cuenta","Bonificacion amigo plan"],["Recibo Agua Ejemplo","Devolucion Agencia Tributaria"],["Traspaso a ahorro","Reembolso fianza piso"],["Compra fondo indexado","Bonificacion cashback"],["Intereses Y/o Comisiones Cuenta","Liquidacion comisiones ventas"],
+    // El segundo no del verificador: una palabra suelta en común (nombre, ciudad, mes, referencia) no los une.
+    ["Transferencia a Ana Ejemplo Prueba","Devolucion AEAT Prueba Ejemplo Ana"],["Recibo Seguro Ejemplo Madrid","Devolucion Tasa Madrid"],["Recibo Gimnasio diciembre","Devolucion diciembre"],
+    ["Recibo Salud Ejemplo Seguros","Reembolso Salud Ejemplo consulta medica"],["Recibo N2026 servicios online","Devolucion N2026 servicios online"],["Comision mantenimiento","Abono comisiones ventas empresa"]]){
     const r=mira([NOM,g,CENA,fila("k","bancof","2026-12-20T11:00:00.000Z",45,cargo,"recibos"),fila("x","bancof","2026-12-24T11:00:00.000Z",-45,entra,"ingreso")]);
     assert.equal(r.entra,45,entra); assert.equal(r.quedan,437,entra); assert.deepEqual([...r.fuera],[],entra);
+  }
+});
+caso("con una compra igual que sí contó, la devolución sigue restando aunque comparta palabra con otro cargo",()=>{
+  for(const [compra,otro,dev] of [["Amazon","Recarga Amazon","Devolucion compra Amazon"],["Tienda online Ejemplo","Traspaso online","Anulacion compra online"],["Tienda Ejemplo","Comision Ejemplo","Devolucion comision Ejemplo"]]){
+    const r=mira([NOM,CENA,fila("g","bancod","2026-12-10T13:00:00.000Z",45,compra,"compras"),fila("t","bancod","2026-12-15T11:00:00.000Z",45,otro,"traspaso"),fila("d","bancod","2026-12-20T11:00:00.000Z",-45,dev,"ingreso")]);
+    assert.equal(r.entra,45,dev); assert.deepEqual([...r.fuera],[],dev);
   }
 });
 caso("en el mes natural nada cambia: el otro banco ya no contaba",()=>{
