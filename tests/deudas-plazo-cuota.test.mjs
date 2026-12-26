@@ -24,7 +24,7 @@ const mutations={
  // Revisión d139c: el error dice qué cuota encaja, y una cuota a 0 con pendiente no se guarda aunque no amortice.
  sinRango:{find:"return {error:\"db_err_term_quota\",range:",replace:"if(0)return {error:\"db_err_term_quota\",range:",witness:"rango-cuota-limites-exactos"},
  rangoCorrido:{find:"hi=remaining>1?Math.ceil(principal/(remaining-1))-1:null",replace:"hi=remaining>1?Math.ceil(principal/(remaining-1)):null",witness:"rango-cuota-limites-exactos"},
- heredadaConRango:{find:"&&!(d.amort==null&&d.apr>0))",replace:")",witness:"rango-no-en-heredada-con-tae"},
+ heredadaConRango:{find:"&&!(d.amort==null&&debtTieneInteres(d)))",replace:")",witness:"rango-no-en-heredada-con-tae"},
  floorMin:{find:"const lo=remaining>0?Math.ceil(principal/remaining):0",replace:"const lo=remaining>0?Math.floor(principal/remaining):0",witness:"rango-centimos-exactos"},
  ceroLibre:{find:"if(quotaChanged&&!(next.monthly>0)&&balance>0.005) return",replace:"if(false) return",witness:"no-ligada-cuota-cero-rechazada"}
 };

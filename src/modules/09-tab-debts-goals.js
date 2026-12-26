@@ -10,10 +10,10 @@ function planEditNumber(raw,optional){
   const n=Number(text.replace(",","."));
   return Number.isFinite(n)&&n>=0?n:NaN;
 }
-/* «Baja cada mes» (`amort`) solo se ofrece sin interés: con TAE la cuota lleva intereses y el modelo
+/* «Baja cada mes» (`amort`) solo se ofrece sin interés: con él la cuota lleva intereses y el modelo
    lineal no sabe separarlos (`deudaDescontable`, rev. t5 R1). El préstamo familiar dado de alta con
    plazo guardaba `amort` = saldo/plazo y no había forma de corregirlo (feedback 1/11/2026). */
-function debtEditAmortable(d){ return !(Number(d&&d.apr)>0); }
+function debtEditAmortable(d){ return !debtTieneInteres(d); }
 // Los decimales se enseñan con coma, como en el resto de la app («4,5», no «4.5»); `planEditNumber` ya acepta las dos (filtro 253).
 const debtEditNum=function(n){ return String(n).replace(".",","); };
 function debtEditDraft(d){
@@ -45,7 +45,8 @@ function deudaAmortizada(x, bal, amt){
   const current=debtBalance(x);
   if(current<=0.005 || Math.abs(current-bal)>0.005) return x;
   const applied=Math.min(amt,current), remaining=+(current-applied).toFixed(2);
-  const o=Object.assign({},x,{value:+(x.value-applied).toFixed(2)});
+  // Con interés se cuenta desde hoy: quitarlo del ancla vieja le restaría también los intereses de esos meses.
+  const o=debtInteres(x)>0?debtReancla(x,remaining):Object.assign({},x,{value:+(x.value-applied).toFixed(2)});
   const paid=debtCuotasDesdeAncla(x), vencida=x.months!=null&&paid>=x.months, am=debtAmort(x);
   if(remaining<=0.005){
     // Vencida, el plazo y el pago final ya están contados: quitarlos dejaría el pago final debido.
@@ -68,6 +69,12 @@ function cuotasQueQuedan(viaM, am){
   const v=Math.round(viaM*100), a=Math.round(am*100);
   return v>0&&a>0?Math.ceil(v/a):0;
 }
+// Cuotas que faltan para cancelar `bal` en una deuda sin plazo, con sus intereses si los lleva. null = no se acaba.
+function debtCuotasPara(d, bal){
+  const r=debtTipoMes(d);
+  if(!r) return cuotasQueQuedan(bal,debtAmort(d));
+  const c=debtCuadro(bal,Number(d.monthly),r); return c?c.n:null;
+}
 /* PRÉSTAMO CON PAGO FINAL (el coche del 08/12: entrada 15.000, 48 × 134,97, pago final 23.636). El modelo
    es nominal y lineal: lo financiado es cuotas × plazo + pago final (30.114,56; la entrada va aparte) y
    cada cuota baja lo suyo. Metido el PRECIO TOTAL A PLAZOS (con la entrada, 45.114,42) y sin plazo, las
@@ -83,13 +90,11 @@ function debtEditFit(am,n,balloon){
   const a=Math.round(am*100);
   return n>0&&a>0?(a*n+Math.round((balloon||0)*100))/100:null;
 }
-// Intereses de un mes si la cuota NO los cubre en una deuda sin plazo (la TAE pasada a mes): no se acaba
+// Intereses de un mes si la cuota NO los cubre en una deuda sin plazo: no se acaba
 // nunca y no hay fecha de fin que dar. null = la cuota sí los cubre o no aplica.
 function debtCuotaNoCubre(d,balance){
-  const a=Number(d&&d.apr)||0;
-  if(!(a>0)||d.amort!=null||d.months!=null) return null;
-  const q=Number(d.monthly)||0, x=Math.ceil(balance*(Math.pow(1+a/100,1/12)-1)*100)/100;
-  return balance>0.005&&q>0&&q<=x?x:null;
+  const x=balance*debtInteres(d);
+  return balance>0.005&&x>0&&Number(d.monthly)<=x?Math.ceil(x*100)/100:null;
 }
 /* Cuotas que quedan {n,tot}: las financiaciones lo saben por su plazo; sin plazo (hipoteca/préstamo
    a mano) se ESTIMA con el ritmo de amortización actual. Contadas en céntimos como el resto: en euros,
@@ -100,7 +105,10 @@ function debtLeftInfo(d){
   if(left!=null) return {n:left, tot:d.months||left};
   const am=debtAmort(d), bal=debtBalance(d);
   if(!(Math.round(am*100)>0) || !(bal>0.005) || debtCuotaNoCubre(d,bal)!=null) return null;
-  return {n:cuotasQueQuedan(bal,am), tot:cuotasQueQuedan(d.original||bal,am)};
+  const r=debtTipoMes(d);
+  if(!r&&debtInteres(d)>0) return null; // un interés que no cuadra con la cuota no da ningún final
+  const n=debtCuotasPara(d,bal), tot=debtCuotasPara(d,d.original||bal);
+  return n==null?null:{n:n, tot:r?Math.max(n,tot||0):tot};
 }
 // Un plazo agotado puede dejar céntimos de redondeo o saldo legado: aún debe poder corregirse.
 function debtEditFinished(d){ return d.months!=null&&debtPaidCount(d)>=d.months&&debtBalance(d)<=0.005; }
@@ -113,13 +121,13 @@ function debtEditMonths(d,balance,am,paid){
 function debtEditResult(d,form){
   const balance=planEditNumber(form.balance),monthly=planEditNumber(form.monthly),day=planEditNumber(form.day),
     months=planEditNumber(form.months,true),apr=planEditNumber(form.apr,true);
-  // Vacío o sin el campo (deuda con TAE, borradores de antes) = no se toca lo que baja.
+  // Vacío o sin el campo (deuda con interés, borradores de antes) = no se toca lo que baja.
   const amortIn=debtEditAmortable(d)&&!(apr>0)?planEditNumber(form.amort,true):null;
   if(!form.name.trim() || [balance,monthly,day,months,apr,amortIn].some(function(n){ return Number.isNaN(n); }) ||
     !Number.isInteger(day)||day<1||day>31 || months!=null&&!Number.isInteger(months)) return {error:"plan_edit_invalid"};
   const next=Object.assign({},d),oldBalance=+debtBalance(d).toFixed(2);
   const amountChanged=balance!==oldBalance,quotaChanged=monthly!==(d.monthly||0),dayChanged=day!==debtChargeDay(d),
-    termChanged=months!==(d.months==null?null:d.months),aprChanged=apr!==(d.apr==null?null:d.apr),
+    termChanged=months!==(d.months==null?null:d.months),aprChanged=apr!==(debtTieneInteres(d)?debtAprNum(d):d.apr==null?null:d.apr),
     // Tecleada en la hoja (`amortSet`) también cuenta si es la de antes pero la cuota ligada se movió:
     // si no, «cuota 197, baja 250» en una deuda que bajaba 250 se guardaba bajando 197 (rev. lo-descuento B1).
     tiedMoves=quotaChanged&&(d.amort==null||Math.abs(d.amort-(d.monthly||0))<=0.005),
@@ -146,10 +154,14 @@ function debtEditResult(d,form){
   if(next.balloon>0&&next.months==null&&balance>0.005&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)) return {error:"db_err_globo_plazo"};
   // Plazo nuevo en un préstamo con pago final que no lo tenía: son las cuotas que QUEDAN, desde la próxima.
   if(next.balloon>0&&d.months==null&&termChanged){ const hoy=ymNow(); next.asOf=hoy+(debtCuotasDesdeAncla(Object.assign({},next,{asOf:hoy}))>0?1:0); next.startMonth=next.asOf; }
-  // Cambiar nombre/TAE o guardar lo mismo nunca re-ancla ni redondea una deuda heredada.
+  // Cambiar el nombre o guardar lo mismo nunca re-ancla ni redondea una deuda heredada; el interés, solo en
+  // las que se calculan con él (abajo).
   // Si cambia el saldo, se conserva el contrato anterior: ancla nueva sin plazo, cuotas pagadas
   // intactas con plazo. Mover día/cuota conserva el pendiente real antes de proyectarlo de nuevo.
   // Cambiar lo que baja re-ancla `value` (si no, el saldo de hoy cambiaría hacia atrás: value − amort×pagadas).
+  // Con interés, antes o después, también el tipo: el pendiente que se ve no salta al ponerlo ni al quitarlo.
+  const conInteres=next.months==null&&(debtInteres(d)>0||debtInteres(next)>0);
+  if(aprChanged&&conInteres) Object.assign(next,debtReancla(next,balance));
   if(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged){
     const am=debtAmort(next),paid=debtCuotasDesdeAncla(next);
     // Plazo y cuota deben cancelar el pendiente: ni cuotas a cero ni principal sin pagar.
@@ -164,9 +176,9 @@ function debtEditResult(d,form){
         // Con solo la cuota tocada se dice qué cuota encaja: «no encajan» a secas dejaba a la
         // hipoteca heredada sin forma de saber qué valor aceptaba (revisión d139c).
         const lo=remaining>0?Math.ceil(principal/remaining):0,hi=remaining>1?Math.ceil(principal/(remaining-1))-1:null;
-        // Sin `amort` y con TAE, la cuota real lleva intereses que este cálculo no ve: el rango saldría
+        // Sin `amort` y con interés, la cuota real lleva intereses que este cálculo no ve: el rango saldría
         // muy por debajo de lo que paga (481 frente a 700 en la revisión d139d) y engañaría.
-        if(quotaChanged&&!termChanged&&principal>0&&lo>0&&(hi==null||hi>=lo)&&!(d.amort==null&&d.apr>0))
+        if(quotaChanged&&!termChanged&&principal>0&&lo>0&&(hi==null||hi>=lo)&&!(d.amort==null&&debtTieneInteres(d)))
           return {error:"db_err_term_quota",range:{n:remaining,min:lo/100,max:hi==null?null:hi/100}};
         // Con pago final dice qué pendiente encaja con ese plazo y esa cuota, con botón para usarlo (08/12).
         const fit=next.balloon>0?debtEditFit(am,remaining,next.balloon):null;
@@ -177,7 +189,12 @@ function debtEditResult(d,form){
     // por la cuenta de arriba, así que se guardaba sin aviso (revisión d139c: 1.000 € y cuota 0).
     if(quotaChanged&&!(next.monthly>0)&&balance>0.005) return {error:"db_edit_quota_zero"};
     if(termChanged&&months!=null&&balance>0.005&&months<=paid) return {error:"db_err_paid"};
-    if(amountChanged&&next.months==null){ next.asOf=ymNow(); next.value=+balance.toFixed(2); }
+    if(conInteres){
+      Object.assign(next,debtReancla(next,balance));
+      // Reabrir una que estaba a cero no la hace pagada en los meses de en medio.
+      if(oldBalance<=0.005) delete next.cuotaDesde;
+    }
+    else if(amountChanged&&next.months==null){ next.asOf=ymNow(); next.value=+balance.toFixed(2); }
     else if(next.months!=null&&paid>=next.months&&!termChanged){
       /* Plazo ya VENCIDO (dato heredado con pendiente): se corrige lo que se debe y el plazo se queda.
          Alargarlo desde las cuotas sin tope la reactivaba y, con el día de cargo pasado, Recibos daba
@@ -207,8 +224,8 @@ function debtEditResult(d,form){
 function debtEditExtension(d,form){
   const monthly=planEditNumber(form.monthly),months=planEditNumber(form.months,true);
   if(d.months==null||months!==d.months||!(monthly>0&&monthly<(d.monthly||0))||debtEditResult(d,form).error!=="db_err_term_quota") return null;
-  // La TAE sin amortización conocida no permite prometer un plazo con el modelo lineal.
-  if(d.amort==null&&(d.apr>0||planEditNumber(form.apr,true)>0)) return {error:"db_extend_unknown"};
+  // El interés sin amortización conocida no permite prometer un plazo con el modelo lineal.
+  if(d.amort==null&&(debtTieneInteres(d)||planEditNumber(form.apr,true)>0)) return {error:"db_extend_unknown"};
   const next=Object.assign({},d,{monthly:+monthly.toFixed(2),day:planEditNumber(form.day)});
   if(d.amort!=null&&Math.abs(d.amort-(d.monthly||0))<=0.005) next.amort=next.monthly;
   const n=debtEditMonths(next,planEditNumber(form.balance),debtAmort(next),debtCuotasDesdeAncla(next));
@@ -256,11 +273,11 @@ function goalKindEditResult(g,form,state){
 }
 function planEditSame(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function debtEditRateError(s,before,next){
-  if(Number(before&&before.apr)>0||!(Number(next&&next.apr)>0)) return "";
+  if(debtTieneInteres(before)||!debtTieneInteres(next)) return "";
   const linked=function(r){ return Array.isArray(r)&&r.some(function(x){ return x&&x.via==="debt"&&x.debtId===before.id; }); };
   const p=madridYmdParts(Date.now()),cur=p.y*12+p.m;
   // La relación sigue viva aunque el recibo esté pausado o aún no toque cobrarlo. Los repartos
-  // congelados de pagos anteriores se conservan: quitarlos no es requisito para cambiar la TAE.
+  // congelados de pagos anteriores se conservan: quitarlos no es requisito para cambiar el interés.
   const has=(s.fixed||[]).some(function(e){
     if(linked(e.reparto)) return true;
     return Object.keys(e.soloMes||{}).some(function(k){
@@ -1334,11 +1351,13 @@ function mesesCerradosConDatos(state, nowMs, cuantos){
   return out;
 }
 // Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
-// sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`).
+// sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`), y desde `cuotaDesde` si
+// una edición movió el ancla a hoy (`debtReancla`).
 function grmCuotaEn(d, y, m){
   if(!d||!(Number(d.monthly)>0)) return 0;
   const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
-  if(anchor!=null&&ym<anchor) return 0;
+  const desde=anchor!=null&&d.months==null&&typeof d.cuotaDesde==="number"?Math.min(anchor,d.cuotaDesde):anchor;
+  if(desde!=null&&ym<desde) return 0;
   if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
   return debtActive(d)?debtCuotaIn(d,y,m):0;
 }

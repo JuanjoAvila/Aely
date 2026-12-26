@@ -314,7 +314,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-poner-dia",onClick:function(){ onClose(); h.ponerDia(d); }},t("rpt_d_poner_dia"))),
     proponDia!=null&&React.createElement("div",{className:"rpt-kv","data-testid":"debt-dia-banco",style:{marginTop:10}},React.createElement("span",null,tf("rpt_d_banco_dia",{d:proponDia})),
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-dia-banco",onClick:function(){
-        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?Object.assign({},x,{day:proponDia}):x; })}); });
+        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ if(x.id!==d.id) return x; const n=Object.assign({},x,{day:proponDia}); return debtInteres(x)>0?debtReancla(n,debtBalance(x)):n; })}); });
       }},tf("rpt_d_banco_ok",{d:proponDia}))),
     desc&&desc.amt>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-descuento"},tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")})),
     descuentoDescuadreGuardado(state,d)&&React.createElement("button",{type:"button",className:"chip","data-act":"debt-descuadre",style:{alignSelf:"flex-start",marginTop:6},
@@ -327,7 +327,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
       rptKv(t("rpt_d_cuota"),eur(d.monthly||0)),day==null?null:rptKv(t("rpt_d_dia_cobro"),String(day)),
       li?rptKv(t("rpt_d_cuotas"),tf("rpt_d_n_de",{n:li.n,tot:li.tot})):null,paso?rptKv(t("rpt_d_acaba_k"),rptMes(paso.ultimo)):null,
       d.balloon>0?rptKv(t("rpt_d_pago_final"),eur(d.balloon)):null,
-      rptKv(t("rpt_d_interes"),d.apr>0?String(d.apr).replace(".",",")+" %":t("rpt_d_sin_interes")),
+      rptKv(t("rpt_d_interes"),debtTieneInteres(d)?String(d.apr).replace(".",",")+" %":t("rpt_d_sin_interes")),
       rptKv(t("plan_conflict_account"),entOf(d.account||"sabadell").label))));
 }
 /* La lista de Deudas: cabecera «Este mes pagas», por pagar, ya pagado, terminadas y sin cuota este mes. */

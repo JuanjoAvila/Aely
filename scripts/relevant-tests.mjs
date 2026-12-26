@@ -303,6 +303,10 @@ export const E2E_MAP = [
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
+  // Saldo de una deuda con interés (26/12/2026): la cifra pintada en la ficha, contra el cuadro a mano.
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-interes.spec.mjs"] },
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-interes.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   // La última cuota de un plazo se lleva el redondeo (revisión externa 15/11/2026): Recibos y Deudas.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
