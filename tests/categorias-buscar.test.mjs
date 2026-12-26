@@ -91,8 +91,8 @@ function elige(cat, sub, { fila = banco(), sFila, subs, ocupada = "" } = {}) {
   const antes = plano(cli.__s);
   ev(`(function(){ const exp=__exp, set=function(f){ __s=f(__s); }, showToast=null, recognizeWithdrawal=function(){ __retiradas++; };
     const withdrawalPending={current:${ocupada === "retirada" ? "{[exp.id]:true}" : "{}"}}, sourceActionBusy=function(id){ return ${ocupada === "accion"}&&id===exp.id; };
-    const subeCat=function(e,c){ __nube.push(c); };
-    ${entre("  const setSub=function(", "  // Durable en la tabla")}
+    const cloud={enabled:function(){ return true; },setExpenseCat:function(e,c){ __nube.push(c); return Promise.resolve(0); }};
+    ${entre("  const setSub=function(", "  // `sub`: la de dentro elegida a la vez")}
     ${entre("  const setCat=function(", "\n  };\n")}\n  };
     return ${alElegir}; })()`)(cat, sub);
   const e = plano(cli.__s).expenses[0];

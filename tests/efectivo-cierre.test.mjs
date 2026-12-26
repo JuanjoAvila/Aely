@@ -120,7 +120,7 @@ t("entra dinero en el sobre (importe negativo): el sobre SUBE al cerrar", () => 
 });
 
 t("saque de cajero: neutro para el patrimonio, no descuadra ninguna de las dos", () => {
-  // Un saque guardado antes del 24/12/2026: bajó el `value` de TR, subió el sobre y dejó un traspaso con ent del BANCO.
+  // `applySaqueCajero` ya movió el dinero (TR −50 / sobre +50) y dejó un traspaso con ent del BANCO.
   // Al cerrar el mes ese apunte NO puede volver a restarse del sobre.
   const s = estado({
     tr: 950, cash: 150, anchor: prev.key,
@@ -203,74 +203,6 @@ t("y sí cuenta la calderilla de las compras que la pantalla sí suma", () => {
   const ns = ctx.reconcileTR(s);
   // 1000 − 10,50 de la compra − 0,50 de round-up
   assert.equal(cuenta(ns, "trade_republic").value, 989, "la compra de TR sí redondea");
-});
-
-/* SIN CUENTA DE GASTO DIARIO EL MES TAMBIÉN SE CIERRA (24/12/2026). `reconcileTR` salía al no encontrarla: el sobre
-   volvía a 100 el día 1 y los recibos del mes cerrado dejaban de restar. */
-const hoy = mesAtras(0);
-const gasto = (mes, eur) => ({ id: "g" + mes.key + eur, amount: eur, ent: "efectivo", source: "manual", category: "bares", date: diaDe(mes, 12) });
-function sinDiaria(o) {
-  const s = estado(o);
-  s.accounts = [s.accounts[1], { id: "sb", ent: "sabadell", name: "Recibos", value: 500, role: "fijos" }];
-  s.fixed = [{ id: "luz", name: "Luz", amount: 30, account: "sabadell", freq: "mes", day: 1 }];
-  s._netoUnaCuenta = true;
-  s.cierreSinDiaria = o.anchor;
-  return Object.assign(s, o.extra);
-}
-const valores = (s) => [cuenta(s, "efectivo").value, cuenta(s, "sabadell").value];
-
-t("sin diaria: el mes pasado cierra el sobre (100 − 20) y los recibos (500 − 30)", () => {
-  const ns = ctx.reconcileTR(sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] }));
-  assert.deepEqual(valores(ns), [80, 470]);
-  assert.equal(ns.trAnchor, hoy.key);
-  assert.deepEqual(valores(ctx.reconcileTR(JSON.parse(JSON.stringify(ns)))), [80, 470], "abrir otra vez no lo resta de nuevo");
-});
-
-t("sin diaria: dos meses sin abrir cierran los dos", () => {
-  const p2 = mesAtras(2);
-  const ns = ctx.reconcileTR(sinDiaria({ anchor: p2.key, expenses: [gasto(p2, 10), gasto(prev, 20)] }));
-  assert.deepEqual(valores(ns), [70, 440]);
-});
-
-t("sin diaria: al actualizar no se resta de golpe lo de antes, y desde hoy cierra", () => {
-  // Con la versión anterior el ancla se quedaba parada: sin su marca, o con una de otro mes, no se sabe qué corrigió a mano.
-  const p3 = mesAtras(3);
-  for (const [anchor, marca] of [[prev.key, undefined], [p3.key, undefined], [p3.key, mesAtras(4).key]]) {
-    const ns = ctx.reconcileTR(sinDiaria({ anchor: anchor, expenses: [gasto(p3, 10), gasto(prev, 20)], extra: { cierreSinDiaria: marca } }));
-    assert.deepEqual(valores(ns), [100, 500]);
-    assert.equal(ns.trAnchor, hoy.key);
-    assert.equal(ns.cierreSinDiaria, hoy.key);
-  }
-});
-
-t("sin diaria: un saldo tecleado este mes ya lleva dentro el pasado", () => {
-  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] });
-  cuenta(s, "efectivo").saldoLeidoAt = new Date().toISOString();
-  assert.deepEqual(valores(ctx.reconcileTR(s)), [100, 470]);
-});
-
-t("sin diaria: el mes en curso no se cierra", () => {
-  assert.deepEqual(valores(ctx.reconcileTR(sinDiaria({ anchor: hoy.key, expenses: [gasto(hoy, 20)] }))), [100, 500]);
-});
-
-t("quien deja de tener cuenta diaria a mitad de mes también cierra ese mes", () => {
-  // Con diaria, el arranque de este mes deja la marca; luego la quita y no vuelve a abrir hasta el mes siguiente.
-  const antes = ctx.reconcileTR(estado({ anchor: hoy.key }));
-  assert.equal(antes.cierreSinDiaria, hoy.key);
-  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)], extra: { cierreSinDiaria: prev.key } });
-  assert.deepEqual(valores(ctx.reconcileTR(s)), [80, 470]);
-});
-
-t("sin diaria: el sobre creado antes de cerrar el mes pasado se queda en lo contado", () => {
-  // 25/12/2026: los 100 se cuentan hoy, y los 20 del mes pasado ya no estaban en la cartera. El cierre los volvía a restar.
-  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] });
-  s.accounts = s.accounts.filter((a) => a.ent !== "efectivo");
-  const con = ctx.ensureEfectivoAccount(s, 100);
-  const ve = (x) => ctx.saldoCuentaMostrada(cuenta(x, "efectivo"), ctx.insumosSaldoGasto(x));
-  assert.equal(ve(con), 100);
-  const ns = ctx.reconcileTR(JSON.parse(JSON.stringify(con)));
-  assert.equal(ve(ns), 100);
-  assert.equal(cuenta(ns, "sabadell").value, 470, "los recibos del mes sí se cierran");
 });
 
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }

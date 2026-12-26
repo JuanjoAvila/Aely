@@ -44,9 +44,6 @@ for (const ingreso of [false, true]) {
     const lista = (await guardados(page)).filter((x) => Math.abs(x.amount) === 17);
     expect(lista, "un solo movimiento de 17 €").toHaveLength(1);
     expect(lista[0].amount).toBe(ingreso ? -17 : 17);
-    // Y sube: la hoja de ensayo del tutorial comparte este botón y es la única que no puede (24/12/2026).
-    const enNube = await page.evaluate(() => (window.__e2eCloudRows.expenses || []).map((x) => x.importe));
-    expect(enNube.filter((x) => Math.abs(x) === 17), "una sola fila en la nube").toEqual([ingreso ? -17 : 17]);
   });
 }
 

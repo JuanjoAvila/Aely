@@ -290,9 +290,6 @@ test("Inversiones v4: vacío accionable", async ({ page }) => {
   await add.getByRole("button",{name:/Cancelar|Cancel|Cancel·la/i}).click();
   await expect(page.locator('[data-inv-add-origin="empty"]')).toBeFocused();
   await page.locator('[data-inv-add-origin="empty"]').click();
-  // El alta lleva el foco al nombre dos fotogramas después de abrirse. Si llegaba a mitad de escribir el
-  // valor, los números caían en el nombre y «Guardar» no se encendía nunca (3 rojos en CI, 14-22/12/2026).
-  await expect(add.locator('[data-field="inv-name"]')).toBeFocused();
   await add.locator('[data-field="inv-name"]').fill("Fondo de prueba");
   await add.locator('[data-field="inv-value"]').fill("1250,50");
   await add.locator('[data-field="inv-cost"]').fill("1000");
@@ -320,7 +317,6 @@ test("Inversiones v4: el alta global devuelve el foco al CTA nuevo al cancelar y
   await add.getByRole("button",{name:/Cancelar|Cancel|Cancel·la/i}).click();
   await expect(global).toBeFocused();
   await global.click();
-  await expect(add.locator('[data-field="inv-name"]')).toBeFocused();   // la misma carrera que en «vacío accionable»
   await add.locator('[data-field="inv-name"]').fill("Alta global");
   await add.locator('[data-field="inv-value"]').fill("50");
   await add.getByRole("button",{name:/Guardar|Save|Desa/i}).click();

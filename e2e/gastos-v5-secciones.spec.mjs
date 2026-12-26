@@ -188,17 +188,15 @@ test("el tirón arriba del todo recorre Movimientos → Categorías → Suscripc
   expect(await toques()).toBe(antes + 4);
 });
 
-test("al salir de Gastos y volver por la barra sigue la sección; «Ver todo» de Inicio lleva a Movimientos", async ({ page }) => {
+test("al salir de Gastos y volver se aterriza en Movimientos (todas las puertas vienen a ver movimientos)", async ({ page }) => {
   await abre(page);
   await gastosSeccion(page, "cats");
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "inicio");
-  await page.waitForTimeout(2_500);   // más que el hueco libre en el que Gastos suelta lo suyo al salir
+  // Con Inicio activa, Gastos no es la página anfitriona: se lee de su raíz directamente.
+  await expect(page.locator(".gx-root")).toHaveAttribute("data-secc", "movs", { timeout: 5_000 });
+  // Inicio «Ver gastos ›» lleva a la lista, no a la última sección que se miró.
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
-  await expect(tab(page, "cats")).toHaveAttribute("aria-selected", "true");
-  await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "inicio");
-  await page.getByTestId("inicio-recent").locator(".v4-section-h .link").click();
   await expect(tab(page, "movs")).toHaveAttribute("aria-selected", "true");
   await expect(panel(page, "movs").locator("button.v4-mov").first()).toBeVisible();
 });

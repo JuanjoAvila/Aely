@@ -1,0 +1,28 @@
+{
+  "que": "El saldo de una deuda con intereses cuadra con el banco",
+  "e2e": [
+    "deuda-interes",
+    "comision-devuelta",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "deuda-interes",
+    "deudas-metas-edicion",
+    "deudas-plazo-cuota",
+    "fin37-debt-startday-once",
+    "inicio-transito-intereses",
+    "devolucion-de-cargo-que-no-cuenta",
+    "month-budget-stats",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}
