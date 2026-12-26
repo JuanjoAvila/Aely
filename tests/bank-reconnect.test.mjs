@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
-  CLIENTES, DAY, Demand, FLOOR, MS, NOW, Reconnect, SYNC, WINDOW, acuseDe, banco, conecta, cuenta, day, haceDias, handlerSrc, limpio,
+  CLIENTES, DAY, Demand, FLOOR, MS, NOW, Reconnect, SYNC, WINDOW, acuseDe, banco, conecta, ctx, cuenta, day, haceDias, handlerSrc, limpio,
   llama, movil, read, recibe, reloj, vuelve,
 } from "./helpers/banco-sintetico.mjs";
 
@@ -454,6 +454,10 @@ await t("enlace anterior a guardar el hash (solo IBAN) que reconecta con hash y 
   assert.equal(link.last_sync, cursor);
   assert.deepEqual(link.accounts.map((a) => [a.hash, a.currency]), [["h2", "GBP"]], "y desde ahora sí queda guardado");
   const state = movil();
+  // Aquí GBP solo es «otra divisa conocida» para la regla del enlace. Desde que una cuenta en libras entra
+  // convertida, un móvil sin ese cambio no apunta ninguna: lo que se mide es el cursor, no el cambio, así
+  // que este móvil lo tiene. El que lo recibe tarde va en el caso siguiente (26/12/2026).
+  state.fxRates = { GBP: 1.2 };
   const r = await llama(SYNC, tabla, bank, CLIENTES.nuevo(state));
   // Lo que hace segura la regla: con el cursor conservado la ventana se pide igual de entera.
   assert.ok(r.calls.some((c) => !c.to && c.from === WINDOW), "la ventana de siempre, desde su primer día");
@@ -462,6 +466,32 @@ await t("enlace anterior a guardar el hash (solo IBAN) que reconecta con hash y 
   const presses = 1 + await pulsa(tabla, link, bank, state, "nuevo");
   return limpio(Object.assign({ presses }, cuenta(state, bank, day(-60))));
 });
+
+// El cambio llega tarde (26/12/2026). El acuse avanza en cada lectura, así que lo leído sin cambio no lo
+// repite el banco al salir de su ventana: se perdían 12 de 290, y 154 si tardaba cinco lecturas más.
+for (const [cuando, divisa, extra] of [["despues", "GBP", 0], ["despues", "GBP", 5], ["desde-inicio", "GBP", 0], ["despues", "EUR", 0]]) {
+  await t("cuenta en " + divisa + ", cambio " + cuando + " y " + extra + " lecturas más sin él: cero perdidos y cero repetidos", async () => {
+    const bank = banco();
+    const { tabla, link } = await conectado(60);
+    Object.assign(link, { accounts: [], account_uid: "cx", iban: IBAN_A });
+    bank.alias("cx-b", "cx");
+    await reconecta(tabla, [cuentaEB("cx-b", IBAN_A, { identification_hash: "h2", currency: divisa })]);
+    const state = movil();
+    const lee = async () => {
+      const r = await llama(SYNC, tabla, bank, CLIENTES.nuevo(state));
+      const txs = ctx.flattenBankTx(r.data.links, state.bankTx, state);   // el extracto que guarda la app
+      recibe(state, r.data.links, "nuevo");
+      state.bankTx = txs;
+    };
+    if (cuando === "desde-inicio") state.fxRates = { GBP: 1.2 };
+    for (let k = 0; k <= extra; k++) await lee();
+    if (cuando === "despues" && divisa === "GBP") assert.equal(state.expenses.length, 0, "sin cambio no se inventa ningún importe");
+    state.fxRates = { GBP: 1.2 };
+    for (let k = 0; k < 4; k++) await lee();
+    const presses = extra + 5;
+    return limpio(Object.assign({ presses }, cuenta(state, bank, day(-60))));
+  });
+}
 
 await t("bank-callback no escribe last_sync cuando conserva y lo pone a null cuando no", () => {
   const src = read("supabase/functions/bank-callback/index.ts");
