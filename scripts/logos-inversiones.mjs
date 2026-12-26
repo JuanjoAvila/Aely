@@ -19,15 +19,17 @@
  * ⚠ DOS FUENTES: llegué a decir que «TSMC y Micron no tienen logo disponible» cuando lo cierto
  * era que no estaban en `simple-icons`. `@iconify-json/logos` (CC0) los tiene.
  *
- * Uso:  node scripts/logos-inversiones.mjs          (regenera public/logos/inv/*.svg)
+ * Uso:  node scripts/logos-inversiones.mjs          (regenera public/logos/inv/*.svg y src/lazy/marcas-trazos.js)
  *       node scripts/logos-inversiones.mjs --check  (falla si no cuadran; para la suite)
  */
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import * as si from "simple-icons";
 import iconify from "@iconify-json/logos/icons.json" with { type: "json" };
 import { loadPureLogicFromFile } from "./load-pure-logic.mjs";
+import { CUADRO_ENTERO } from "./marcas-cuadro.mjs";
 
 const { marcaDeInversion } = loadPureLogicFromFile();
 
@@ -217,6 +219,64 @@ for (const [slug, icono] of Object.entries(ICONO_DE)) {
   total += Buffer.byteLength(svg); n++;
   console.log(`  · ${slug.padEnd(10)} ${si[icono].title.padEnd(10)} #${si[icono].hex}  ${svg.length} bytes`);
 }
+
+/* LAS MARCAS DE SUSCRIPCIONES, GASTOS Y RECIBOS (24/12/2026). Mismas dos fuentes y mismo «nada se descarga», pero aquí los trazos
+   van juntos en `src/lazy/marcas-trazos.js` (→ public/marcas.js) y no en un SVG por marca: el calendario los pinta en un lienzo
+   y a tamaño de casilla, y con cien ficheros sueltos la primera vez sin red saldrían huecos.
+   Las de cuadro entero (Prime Video, Disney+…) no están en ellas: vienen de `marcas-cuadro.mjs`, con su origen y su licencia.
+   Cada una: [ancho, alto, color, trazo, color, trazo…]; las de cuadro entero, [0, color del cuadro, color, trazo…]. Qué nombre es de quién lo decide `src/lazy/marcas.js`. */
+const TRAZO_SI = {
+  netflix: "Netflix", appletv: "Appletv", movistar: "Movistar", youtube: "Youtube", youtubemusic: "Youtubemusic", twitch: "Twitch",
+  crunchyroll: "Crunchyroll", paramountplus: "Paramountplus", mubi: "Mubi", plex: "Plex", letterboxd: "Letterboxd", spotify: "Spotify", deezer: "Deezer",
+  tidal: "Tidal", soundcloud: "Soundcloud", applemusic: "Applemusic", audible: "Audible", substack: "Substack", medium: "Medium", patreon: "Patreon",
+  dazn: "Dazn", strava: "Strava", f1: "F1", nba: "Nba", playstation: "Playstation", steam: "Steam", epicgames: "Epicgames", ubisoft: "Ubisoft",
+  roblox: "Roblox", ea: "Ea", icloud: "Icloud", apple: "Apple", dropbox: "Dropbox", claude: "Claude", perplexity: "Perplexity",
+  gemini: "Googlegemini", elevenlabs: "Elevenlabs", github: "Github", notion: "Notion", figma: "Figma", evernote: "Evernote", wetransfer: "Wetransfer",
+  zoom: "Zoom", discord: "Discord", duolingo: "Duolingo", headspace: "Headspace", tinder: "Tinder", nordvpn: "Nordvpn", expressvpn: "Expressvpn",
+  surfshark: "Surfshark", proton: "Proton", "1password": "1password", bitwarden: "Bitwarden", telegram: "Telegram", wordpress: "Wordpress",
+  vodafone: "Vodafone", orange: "Orange", o2: "O2", carrefour: "Carrefour", lidl: "Lidl", aldi: "Aldinord", ikea: "Ikea", zara: "Zara",
+  mediamarkt: "Mediamarkt", leroymerlin: "Leroymerlin", fnac: "Fnac", aliexpress: "Aliexpress", ebay: "Ebay", etsy: "Etsy", vinted: "Vinted",
+  ubereats: "Ubereats", uber: "Uber", glovo: "Glovo", justeat: "Justeat", mcdonalds: "Mcdonalds", burgerking: "Burgerking", kfc: "Kfc",
+  starbucks: "Starbucks", ryanair: "Ryanair", easyjet: "Easyjet", iberia: "Iberia", booking: "Bookingdotcom", airbnb: "Airbnb", paypal: "Paypal", klarna: "Klarna",
+};
+const TRAZO_ICONIFY = {
+  google: "google-icon", googleplay: "google-play-icon", microsoft: "microsoft-icon", onedrive: "microsoft-onedrive", openai: "openai-icon",
+  adobe: "adobe-icon", linkedin: "linkedin-icon",
+};
+// El de DAZN es casi blanco porque va sobre negro: en nuestro cuadro blanco no se vería.
+const TRAZO_COLOR = { dazn: "0C161C" };
+const trazos = {};
+for (const [id, nombre] of Object.entries(TRAZO_SI)) {
+  const ic = si["si" + nombre];
+  if (!ic) { fallos.push(`simple-icons no tiene si${nombre}`); continue; }
+  trazos[id] = [24, 24, TRAZO_COLOR[id] || ic.hex, ic.path];
+}
+for (const [id, nombre] of Object.entries(TRAZO_ICONIFY)) {
+  const ic = iconify.icons[nombre];
+  if (!ic) { fallos.push(`@iconify-json/logos no tiene ${nombre}`); continue; }
+  const partes = [...ic.body.matchAll(/<path([^>]*?)\/>/g)].map((m) => m[1]);
+  // Solo trazos planos: un degradado o un giro se perderían en silencio y el logo saldría mal.
+  if (/<(?!path)[a-z]|transform|url\(|opacity/i.test(ic.body) || !partes.length) { fallos.push(`${nombre} no es solo trazos planos`); continue; }
+  trazos[id] = [ic.width || iconify.width || 24, ic.height || iconify.height || 24]
+    .concat(partes.flatMap((p) => [(p.match(/fill="#([0-9a-f]+)"/i) || [, "000000"])[1].toUpperCase(), p.match(/ d="([^"]+)"/)[1]]));
+}
+for (const [id, partes] of Object.entries(CUADRO_ENTERO)) trazos[id] = [0].concat(partes);
+const ficheroTrazos = path.join(root, "src/lazy/marcas-trazos.js");
+const textoTrazos = "/* Trazos oficiales de simple-icons y SVG Logos (CC0). GENERADO por scripts/logos-inversiones.mjs: no se toca a mano.\n"
+  + "   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público.\n"
+  + "   Filmin: autor «Comunidad Filmin S.L.», subido por Vilapol a commons.wikimedia.org/wiki/File:Logotipo_Filmin_2023.png,\n"
+  + "   CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), modificado: pasado a trazo y cambiado de color. Origen y licencias en scripts/marcas-cuadro.mjs. */\n"
+  + "var MARCAS_TRAZOS={\n" + Object.keys(trazos).sort().map((id) => JSON.stringify(id) + ":" + JSON.stringify(trazos[id])).join(",\n") + "\n};\n";
+if (!soloComprobar) fs.writeFileSync(ficheroTrazos, textoTrazos, "utf8");
+else if (!fs.existsSync(ficheroTrazos) || sinRetornos(fs.readFileSync(ficheroTrazos, "utf8")) !== textoTrazos) {
+  fallos.push("src/lazy/marcas-trazos.js no cuadra — ejecuta npm run logos:inv");
+}
+// La tabla y los trazos, uno a uno: ni un logo sin trazo (saldría un cuadro vacío) ni un trazo que nadie use.
+const caja = { window: {}, recNorm: (s) => s };
+vm.runInNewContext(fs.readFileSync(path.join(root, "src/lazy/marcas.js"), "utf8"), caja);
+for (const id of caja.window.mcMarcaLogos) if (!trazos[id]) fallos.push(`la tabla de marcas usa «${id}» y no tiene trazo`);
+for (const id of Object.keys(trazos)) if (!caja.window.mcMarcaLogos.includes(id)) fallos.push(`el trazo «${id}» no lo usa nadie`);
+console.log(`  · ${Object.keys(trazos).length} marcas de Suscripciones, Gastos y Recibos · ${(Buffer.byteLength(textoTrazos) / 1024).toFixed(1)} KB (public/marcas.js)`);
 
 // Lo que se queda sin logo, dicho en voz alta: que no parezca un olvido.
 console.log("");

@@ -1,0 +1,24 @@
+{
+  "que": "tutoriales nuevos de inversiones, preguntas y viajes, y «Conoce Fuvy» abre el recorrido de la app",
+  "e2e": [
+    "tutoriales",
+    "app-vacia",
+    "atras-y-bienvenida",
+    "primer-dia",
+    "tour-tutorial",
+    "ardilla-chat",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "i18n-keys",
+    "relevant-tests",
+    "docs-frescura",
+    "onboarding",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "presupuesto-rendimiento"
+  ]
+}

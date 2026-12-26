@@ -155,7 +155,7 @@ t("ausencia, cero e inválido conservan sus motivos sin fallback; decimales here
     const before=JSON.stringify(s),b=report(s).stats;
     assert.equal(b.budget,null,String(value));assert.equal(b.remaining,null);assert.equal(b.budgetReason,reason);
     assert.equal(cents(b.against),36005);assert.equal(cents(b.income),216005);
-    const texts=rendered(s); assert.ok(texts.includes(({mr_budget_missing:"Límite de este mes no guardado",mr_budget_none:"Este mes no tenía límite configurado",mr_budget_invalid:"Límite de este mes no disponible"})[reason]));
+    const texts=rendered(s); assert.ok(texts.includes(({mr_budget_missing:"Presupuesto de este mes no guardado",mr_budget_none:"Este mes no tenía presupuesto",mr_budget_invalid:"Presupuesto de este mes no disponible"})[reason]));
     assert.doesNotMatch(texts.join(" "),/\d+%|NaN|Infinity/);assert.equal(JSON.stringify(s),before);
   }
   for(const value of [500.25,"500.25","500.250","0500.25"]){
@@ -206,9 +206,9 @@ t("el reporte de Ajustes conserva el límite actual y el mismo canvas sin opt",(
 
 t("los tres motivos existen y se traducen en es/en/ca",()=>{
   const expected={
-    es:["Límite de este mes no guardado","Este mes no tenía límite configurado","Límite de este mes no disponible"],
-    en:["This month's limit was not saved","No limit was set for this month","This month's limit is unavailable"],
-    ca:["Límit d'aquest mes no desat","Aquest mes no tenia cap límit configurat","Límit d'aquest mes no disponible"]};
+    es:["Presupuesto de este mes no guardado","Este mes no tenía presupuesto","Presupuesto de este mes no disponible"],
+    en:["This month's budget was not saved","No budget was set for this month","This month's budget is unavailable"],
+    ca:["Pressupost d'aquest mes no desat","Aquest mes no tenia pressupost","Pressupost d'aquest mes no disponible"]};
   const previous=vm.runInContext("CURLANG",ctx);
   try{for(const lang of Object.keys(expected)){
     const actual=vm.runInContext("CURLANG="+JSON.stringify(lang)+"; ['mr_budget_missing','mr_budget_none','mr_budget_invalid'].map(k=>t(k))",ctx);

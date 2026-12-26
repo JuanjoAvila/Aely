@@ -137,9 +137,9 @@ test("el globito espera a que se vaya la pantalla de carga y se dice una sola ve
 test("con la guía inicial no sale, y al acabarla sí", async ({ page }) => {
   await vigila(page);
   await abre(page, { ...CUENTA, tourSeen: false });
-  await expect(page.locator(".tour-skip")).toBeVisible();
+  await expect(page.locator(".tt.guia .boc-b button").last()).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(() => window.__globito.veces)).toBe(0);
-  await page.locator(".tour-skip").tap();
+  await page.locator(".tt.guia .boc-b button").last().tap();
   await expect(globito(page)).toBeVisible();
 });
 
