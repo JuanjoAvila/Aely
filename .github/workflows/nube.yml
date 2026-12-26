@@ -1,0 +1,35 @@
+# TEMPORAL: pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pieza: [base, M4]
+        parte: [0, 1]
+        include:
+          - {pieza: base, sha: 0456e76e3e1a4f78703eb4ee4b75c0bdc4cdfee4}
+          - {pieza: M4, sha: dc0819ede1d6a7e549fb8f9595c232ebee4c9839}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Pruebas
+        run: |
+          set +e; git checkout -q ${{ matrix.sha }}; echo "SHA $(git rev-parse HEAD)"; npm ci >/dev/null 2>&1; npm run build >/dev/null 2>&1; echo "EXIT build $?"
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1; mkdir -p /tmp/s
+          uno(){ n=$(basename $1); timeout 1200 node $1 > /tmp/s/$n.txt 2>&1; echo "RES EXIT $? $n"; }; export -f uno
+          ls tests/*.test.mjs | awk 'NR%2==${{ matrix.parte }}' | xargs -P 4 -I{} bash -c 'uno {}' | tee /tmp/s/_res.txt
+          grep -v 'RES EXIT 0 ' /tmp/s/_res.txt | while read a b c n; do echo "=== ROJA $n ($c)"; tail -15 /tmp/s/$n.txt | cut -c1-400; done; echo "TOTAL $(wc -l < /tmp/s/_res.txt) FIN"
