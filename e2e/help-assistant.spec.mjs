@@ -60,6 +60,8 @@ for(const [topic,button,segment] of [["Ahorrar para una meta","Abrir Metas","Met
     const {dialog}=await openHelp(page);
     const cdp=segment==="Metas"?await page.context().newCDPSession(page):null;
     if(cdp) await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
+    // En el chat de la ardilla los temas viven tras «Más ayuda»: arriba van las preguntas con cifras.
+    await dialog.getByRole("button",{name:"Más ayuda",exact:true}).click();
     await dialog.getByRole("button",{name:topic,exact:true}).click();
     await dialog.getByRole("button",{name:button,exact:true}).click();
     await expect(page.locator('.botnav-tab.active')).toHaveAttribute("data-tour","plan");

@@ -485,7 +485,7 @@ await t("el efecto del acuse vuelca primero y acusa después: al escribirse el a
   const prev = movil();
   m.ctx.mcSaveRaw(STATE_KEY, prev);   // lo que había en disco antes de sincronizar
   const r = await llama(NUEVA, link, bank, cuerpoNuevo(m.ctx.obAckLoad));
-  const add = importa(m.ctx.flattenBankTx, m.ctx.importObExpenses, prev, r.data.links);
+  const add = importa(m.ctx.flattenBankTx, m.ctx.separaConElBanco, m.ctx.importObExpenses, prev, r.data.links);
   assert.ok(add.length > 20);
   const p = recogeAcuse(r.data.links, relojMovil);
   const next = Object.assign({}, prev, { expenses: add.concat(prev.expenses), lastBankSync: p.at });
@@ -584,7 +584,7 @@ await t("H2 en modo pruebas ni se envía ni se guarda acuse, y el cursor real no
     const r = await llama(NUEVA, link, bank, body);
     assert.ok(r.data.links[0].ack, "el servidor ofrece acuse");
     // Las filas entran SOLO en la cartera de pruebas, y se guardan en su clave.
-    const add = importa(pruebas.ctx.flattenBankTx, pruebas.ctx.importObExpenses, state, r.data.links) || [];
+    const add = importa(pruebas.ctx.flattenBankTx, pruebas.ctx.separaConElBanco, pruebas.ctx.importObExpenses, state, r.data.links) || [];
     const p = recogeAcuse(r.data.links, relojMovil);
     state.expenses = add.concat(state.expenses);
     state.lastBankSync = p.at;

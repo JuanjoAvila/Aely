@@ -29,7 +29,7 @@ const vista=(s)=>{
 };
 const ids=l=>JSON.parse(JSON.stringify(l.map(x=>x.id+(x.rv?":"+x.rv:""))));
 
-test("la luz con otro nombre y 0,45 € de diferencia: no se paga, se pregunta en «Para revisar»",()=>{
+test("la luz con otro nombre y 0,45 € de diferencia: no se paga, se pregunta en «Por revisar»",()=>{
   const s=estado();
   assert.equal(c.fixedPaymentState(s,luz,Y,M,HOY).paid,false,"sin su palabra no está pagada");
   assert.equal(cand(s).id,"e-b-luz");
