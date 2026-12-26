@@ -1,3 +1,12 @@
+## [4.26.388] — 2026-12-26 · Candidata de beta: los pasos para conectar CaixaBank desde un móvil
+
+- **Causa**: la página de CaixaBank abre la app del banco y, al volver a la web, el banco enseña la página bloqueada. Medido en Android 17 con Chrome 149: quitar los enlaces de la app no basta y «Sitio para ordenador» tampoco; hacen falta las dos cosas, y la segunda puesta antes y en la web del banco, porque Chrome la guarda por sitio.
+- **Arreglo**: al tocar «Conectar» o «Renovar» en CaixaBank desde un móvil sale una hoja con los pasos (`src/lazy/banco-pasos.js`). La puerta es `bancoSale` (08) y por ella pasan los dos sitios que abren un banco (10 y 11). «Ahora no» no pide ningún permiso.
+- **No cambia**: los demás bancos, imagin (no deja entrar por la web) y los ordenadores van directos. Si la hoja no carga, el banco se abre como siempre.
+- **Límite conocido**: los pasos seguidos no se han probado en un móvil real, y en iPhone la hoja dice que no está comprobado.
+- **Pruebas**: `banco-pasos` (Node y e2e) y `bancos-reconnect`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.387] — 2026-12-26 · Candidata de beta: la vibración de Suscripciones funciona como en el resto de la app
 
 - **Causa**: el calendario de Suscripciones no llamaba a `mcTickHaptic` en ningún gesto. Además, el toque de llegar al borde (`mcBindEdgeHaptics`, 02) descartaba todo dedo que empezara en un `data-noswipe`, y el calendario lo es; y el dibujo de fondo asoma 6 px de lado, así que la página pasaba por carrusel y Suscripciones se quedaba sin borde.

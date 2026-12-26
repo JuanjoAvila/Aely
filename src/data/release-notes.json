@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.388",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Conectar CaixaBank, paso a paso",
+   "en": "Connecting CaixaBank, step by step",
+   "ca": "Connectar CaixaBank, pas a pas"
+  },
+  "items": {
+   "es": [
+    "Al conectar o renovar CaixaBank desde el móvil, Fuvy te enseña antes los pasos para que el banco no bloquee la vuelta."
+   ],
+   "en": [
+    "When you connect or renew CaixaBank from your phone, Fuvy first shows you the steps so the bank doesn't block the way back."
+   ],
+   "ca": [
+    "En connectar o renovar CaixaBank des del mòbil, Fuvy t'ensenya abans els passos perquè el banc no bloquegi la tornada."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En «Mis bancos», abre CaixaBank y toca «Renovar». BIEN: sale una hoja con los pasos y, si tocas «Ahora no», todo sigue igual. MAL: se abre el banco sin enseñar los pasos, o el texto sale cortado."
+   ],
+   "en": [
+    "In “My banks”, open CaixaBank and tap “Renew”. RIGHT: a sheet with the steps appears and, if you tap “Not now”, nothing changes. WRONG: the bank opens without showing the steps, or the text is cut off."
+   ],
+   "ca": [
+    "A «Els meus bancs», obre CaixaBank i toca «Renova». BÉ: surt un full amb els passos i, si toques «Ara no», tot continua igual. MALAMENT: s'obre el banc sense ensenyar els passos, o el text surt tallat."
+   ]
+  }
+ },
+ {
   "v": "4.26.387",
   "d": "2026-12-26",
   "t": {

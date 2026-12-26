@@ -1,0 +1,22 @@
+{
+  "que": "Los pasos para conectar CaixaBank desde un móvil",
+  "e2e": [
+    "banco-pasos",
+    "bancos-reconnect",
+    "compartir-perezoso",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "banco-pasos",
+    "bank-rate-client",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura"
+  ]
+}

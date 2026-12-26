@@ -59760,6 +59760,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -67300,6 +67304,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "edge": [
@@ -144848,6 +144856,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -149202,6 +149214,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -296217,6 +296233,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -307330,6 +307350,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -313129,6 +313153,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -314248,6 +314276,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
@@ -315685,6 +315717,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSale"
       }
     ],
     "unidades": true
