@@ -144412,10 +144412,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "BIENV_PEND"
       }
     ],
     "unidades": true
@@ -148742,10 +148738,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "BIENV_PEND"
       }
     ],
     "unidades": true

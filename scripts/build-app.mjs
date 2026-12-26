@@ -110,12 +110,10 @@ console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, apa
 const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
 console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* El recorrido de antes de la 4.26.377. Esta app ya no lo pide (es «Conoce Fuvy», en tutoriales.js), pero la 4.26.343 sí,
-   aparte. Medido el 26/12/2026: le sirve a una página suya sin service worker al mando; con worker y sello, la 4.26.343
-   rechaza las piezas de otra versión y sale «Actualización incompleta» igual. No va en el SHELL de sw.js. Se quita, con src/lazy/tour.js, cuando producción ya no sea la 4.26.343. */
+/* Tour guiado (4.26.319): sale una vez o desde Ajustes (Tour, 02-ui-shared). */
 const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
-console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, solo para la 4.26.343)`);
+console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* «Revisar esta beta» (23/12): solo en el canal beta (BetaReviewPanel, 10-app-components). */
 const panelBeta = fs.readFileSync(path.join(root, "src", "lazy", "panel-beta.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "panel-beta.js"), panelBeta);

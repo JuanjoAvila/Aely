@@ -742,7 +742,7 @@ La asignación de avisos y bancos vive en reconcileGemelosAutomaticos y se invoc
 
 ## InicioAhora y archivo109 · versión4.26.112 del canal beta
 
-Se retiran Ring, MiniPie y TabCoach sin consumidores, su CSS asociado y doce iconos sin uso. V4Ring sigue activo (SparklineInv y .spark se retiraron el 14/10/2026 con la ficha antigua de Inversiones); el flujo financiero, idiomas, notas e histórico se conservan. El presupuesto del paquete integrado y131 comprobaciones DOM propias pasan; el guardián conserva identidades111/106 y archivo109.
+Se retiran Ring, MiniPie y TabCoach sin consumidores, su CSS asociado y doce iconos sin uso. V4Ring y Tour siguen activos (SparklineInv y .spark se retiraron el 14/10/2026 con la ficha antigua de Inversiones); el flujo financiero, idiomas, notas e histórico se conservan. El presupuesto del paquete integrado y131 comprobaciones DOM propias pasan; el guardián conserva identidades111/106 y archivo109.
 
 Dashboard pasa `tt.netWorth` y el `shownNet` existente a `NetWorthNow`. La animación, idioma/divisa, total financiero e histórico persistido conservan su comportamiento; una entrada no numérica/finita se presenta como «—» y se explica. Sparkline se retira y los snapshots no se tratan como observaciones fechadas. El cuerpo de seedFlows es exactamente el de111, preservando Nómina. Recientes106 se reancla a la misma expresión sin cambiar su identidad ni recibo.
 
@@ -971,7 +971,7 @@ Seis ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mira
 bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
 entrar dentro), `tutoriales-plan.js` (los de «Tu plan»), `tutoriales-dinero.js` (los de «Tu dinero») y `tutoriales.js`
 (Ajustes → Tutoriales). «Tus inversiones» no se monta de verdad: lee precios de la red; se pinta con sus clases y datos inventados. El chat
-tampoco: de `chat.js` solo se usa el estilo, y la respuesta es inventada. «Conoce Fuvy» es una guía más y también la primera vez: App lo abre solo tras la bienvenida (`tourSeen:false`, `tutOpen` en `"primera"`), con un saludo y un cierre que ofrece conectar el banco. En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
+tampoco: de `chat.js` solo se usa el estilo, y la respuesta es inventada. «Conoce Fuvy» no es una guía de aquí: cierra Tutoriales y abre el recorrido (`tour.js`). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
 
 `Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
 da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.
@@ -1009,7 +1009,7 @@ Desde recorte-312 (22/12/2026), también importar el histórico del banco (`Bank
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
-`public/paneles.js`).
+`public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
 Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
 lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
 `src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de

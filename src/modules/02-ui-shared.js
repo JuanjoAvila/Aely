@@ -511,6 +511,10 @@ function mcDownloadJsonFile(text,fname,showToast){
   say(t("st_export_data_done"));
 }
 
+/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
+   darlo por visto y vuelve a salir en el siguiente arranque. */
+function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
+
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
     if(storageKey){ const s=store.get("col_"+storageKey); if(s!=null) return s; }

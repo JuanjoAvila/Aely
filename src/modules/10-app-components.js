@@ -1551,7 +1551,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, vista, set, onClose, showToast, uid, onTutoriales, totals, refreshFx, goGastos}){
+function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTutoriales, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -2154,7 +2154,8 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTutoriales
         setS({simpleMode:sim});
       }, sw(simOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
-      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales)
+      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales),
+      onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
     )),
     // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
     //  la app, no un ajuste. Ahora se abre desde Cartera → «Hogar y gastos compartidos».)

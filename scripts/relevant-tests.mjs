@@ -48,6 +48,8 @@ export const CORE = [
   "src/shell.html",
   "playwright.config.mjs",
   "scripts/e2e-serve-cierra.cjs",
+  // El freno de red de los e2e: si se rompe, o fallan todos o se puede salir a la nube real.
+  "scripts/freno-red.mjs",
   "scripts/run-tests.mjs",
   // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
   // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
@@ -560,7 +562,7 @@ export const E2E_MAP = [
   // `useTironSeccion`: el tirón de sección que comparten Plan y Gastos.
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-swipe-segmento.spec.mjs", "e2e/gastos-v5-secciones.spec.mjs", "e2e/gastos-v5-ciclos.spec.mjs"] },
   // Gastos se queda en la sección que se dejó, y cada puerta que viene a ver movimientos acaba en ellos: las puertas viven en todos estos.
-  ...["src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/04-tab-gastos.js", "src/modules/07-tab-patri-fijos.js", "src/modules/10-app-components.js", "src/modules/11-app-main.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/lazy/calendario-subs.js", "src/lazy/import-hoja.js", "src/lazy/import-banco.js"].map((file) => ({ file, specs: ["e2e/gastos-seccion-queda.spec.mjs"] })),
+  ...["src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/04-tab-gastos.js", "src/modules/07-tab-patri-fijos.js", "src/modules/10-app-components.js", "src/modules/11-app-main.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/lazy/calendario-subs.js", "src/lazy/import-hoja.js", "src/lazy/import-banco.js", "src/lazy/tour.js"].map((file) => ({ file, specs: ["e2e/gastos-seccion-queda.spec.mjs"] })),
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cifra-sin-cero.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
@@ -739,12 +741,13 @@ export const E2E_MAP = [
   // «Contar un problema» (orden 69): los dos botones, la cola y quién lo ve.
   ...["src/lazy/paneles.js", "src/modules/04-tab-gastos.js", "src/modules/10-app-components.js", "src/data/avisos-resueltos.json"].map((file) => ({ file, specs: ["e2e/avisos.spec.mjs"] })),
   // La primera apertura y los tutoriales con la ardilla: aparte. La puerta y la fila de Ajustes, en 10; quién se ve, en 11; la hoja de Apuntar que rellena, en 14.
-  ...["src/lazy/tutoriales-ardilla.js", "src/lazy/tutoriales-guia.js", "src/lazy/tutoriales-bienvenida.js", "src/lazy/tutoriales-plan.js", "src/lazy/tutoriales-dinero.js", "src/lazy/tutoriales.js"].map((file) => ({ file, specs: ["e2e/tutoriales.spec.mjs", "e2e/tutoriales-gestos.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/primer-dia.spec.mjs", "e2e/alta-terminos.spec.mjs", "e2e/alta-revisa-correo.spec.mjs"] })),
+  ...["src/lazy/tutoriales-ardilla.js", "src/lazy/tutoriales-guia.js", "src/lazy/tutoriales-bienvenida.js", "src/lazy/tutoriales-plan.js", "src/lazy/tutoriales-dinero.js", "src/lazy/tutoriales.js"].map((file) => ({ file, specs: ["e2e/tutoriales.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/primer-dia.spec.mjs", "e2e/alta-terminos.spec.mjs", "e2e/alta-revisa-correo.spec.mjs"] })),
   { file: "src/modules/10-app-components.js", specs: ["e2e/alta-perfil.spec.mjs"] },
   ...["01-i18n", "02-ui-shared", "03-tab-dash", "04-tab-gastos", "06-sync-brokers", "09-tab-debts-goals", "10-app-components", "11-app-main", "14-v4-screens", "15-import-hoja", "16-help-assistant", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
   { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
   // «Tus suscripciones» monta el calendario de verdad; «Tus recibos», la hoja del recibo. «Pregúntale a la ardilla» usa el estilo del chat.
   ...["calendario-logica", "calendario-hoja", "calendario-subs", "recibo-pasos", "chat"].map((m) => ({ file: "src/lazy/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
+  { file: "src/lazy/tour.js", specs: ["e2e/tutoriales.spec.mjs", "e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/beta-tirones.spec.mjs"] },
   { file: "src/modules/12-boot.js", specs: ["e2e/beta-tirones.spec.mjs"] },
@@ -1077,6 +1080,8 @@ export const E2E_MAP = [
 /** Specs que no son de una pantalla: persistencia, swipes, frames. Si se toca CUALQUIER
  *  módulo de src (no el núcleo: ese ya dispara todo), van con el recorte. */
 export const CROSSCUTTING = [
+  // El freno de red: ningún navegador de pruebas sale de este PC, con service worker o sin él.
+  "e2e/freno-red.spec.mjs",
   // Otra cuenta en el mismo móvil (13/12): el dinero de una no se ve ni sube en la otra, venga de donde venga el cambio.
   "e2e/otra-cuenta.spec.mjs",
   // El enlace de «recuperar contraseña» (23/12): lo pierde cualquier cosa que retrase el arranque o se ponga delante.

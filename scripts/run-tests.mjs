@@ -122,6 +122,7 @@ const steps = [
   ["bizum-concepto", ["node", "tests/bizum-concepto.test.mjs"]],
   ["amortizar-resto-vencida", ["node", "tests/amortizar-resto-vencida.test.mjs"]],
   ["red-viva", ["node", "tests/red-viva.test.mjs"]],
+  ["freno-red", ["node", "tests/freno-red.test.mjs"]],
   ["deudas-fin-centimos", ["node", "tests/deudas-fin-centimos.test.mjs"]],
   ["din05-dia-31", ["node", "tests/din05-dia-31.test.mjs"]],
   ["backfill-lotes", ["node", "tests/backfill-lotes.test.mjs"]],

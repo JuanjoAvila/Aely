@@ -407,8 +407,9 @@ function App(){
   const [gotoExp,setGotoExp]=useState(null);               // punto 5: gasto a enfocar al tocar la noti ({amount,merchant,ts})
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
-  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales; "primera", «Conoce Fuvy» tras la bienvenida
-  const primeraVista=useRef(false);                        // ya ha salido (o lo ha intentado) en esta sesión
+  const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
+  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales
+  const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
 
@@ -2590,7 +2591,7 @@ function App(){
   useEffect(function(){
     const tecla=function(e){
       if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
-      if(!document.documentElement.classList.contains("mc-pc")) return;
+      if(!document.documentElement.classList.contains("mc-pc")||document.querySelector(".tour-wrap")) return;
       if(_mcBackCloseNative()) e.preventDefault();
     };
     window.addEventListener("keydown",tecla);
@@ -2824,14 +2825,12 @@ function App(){
       else appShellRef.current.classList.remove("settings-dim");
     }
   };
-  /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
-  const ajustesPuestos=drawerOpen||tutOpen===true;
   useEffect(function(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
       setSettingsProgress(drawerOpen?1:0);
       if(drawerRef.current){
-        drawerRef.current.classList.toggle("open", ajustesPuestos);
+        drawerRef.current.classList.toggle("open", !!drawerOpen);
         drawerRef.current.style.transform="";
         cajonRecorte(null);
       }
@@ -3704,21 +3703,22 @@ function App(){
   // Otra lectura con filas idénticas también recupera el legado: no depender sólo de
   // cifras o del reloj, que puede coincidir con el último lastSync.
   },[budW.shown,budW.against,budW.cycle,budW.periodStart,budW.budget,wV2,wScope,CURLANG,state.budget,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.lastSync,lecturaNube,widgetCash,trAccW&&trAccW.ent,widgetBudgetLeft,widgetSafeLiq,calendarDay,uid,wRead.current]);
-  // Tour de bienvenida: «Conoce Fuvy» con la ardilla, la 1ª vez tras el onboarding (tourSeen=false), con la app ya pintada
+  // Tour de bienvenida: 1ª vez tras el onboarding (tourSeen=false), con la app ya pintada
   useEffect(function(){
-    if(state.onboarded===false) primeraVista.current=false;
-    // No arrancarlo encima del login (showAuth) ni con el cajón abierto: causaba el caos
-    // "tutorial + iniciar sesión a la vez" del primer arranque. Una vez por sesión: si no llega
-    // por falta de red, se cierra sin darlo por visto y vuelve a salir en el siguiente arranque.
-    // Si lo que no llegó fue la bienvenida, tampoco: saldrá detrás de ella.
-    if(state.tourSeen===false && state.onboarded!==false && !locked && !tutOpen && !showAuth && !drawerOpen && !primeraVista.current){
-      const tm=setTimeout(function(){ primeraVista.current=true;
-        try{ if(localStorage.getItem(BIENV_PEND)) return; }catch(e){}
-        setTutOpen("primera");
-      },700);
+    // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
+    // "tutorial + iniciar sesión a la vez" del primer arranque.
+    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !tutOpen && !showAuth && !drawerOpen){
+      // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
+      // tour, los pasos no pueden cambiar debajo del dedo (08/12).
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
   },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen,tutOpen]);
+  const endTour=function(){
+    setTourOpen(false);
+    if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
+  };
+  const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
   const abreTutoriales=function(){ setDrawerOpen(false); setProfileOpen(false); setTutOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
@@ -3734,7 +3734,7 @@ function App(){
     ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
   // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tutOpen);
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen||tutOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
@@ -3767,7 +3767,7 @@ function App(){
         setWhatsNew(true);
       });
     }); },420);
-  },[state.onboarded,locked,showAuth,tutOpen]);
+  },[state.onboarded,locked,showAuth,tourOpen,tutOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
@@ -5272,7 +5272,7 @@ function App(){
   // Ajustes, ya montado y cerrado, se repintaba entero con cada cambio de pestaña y cada barra que se esconde (24/12/2026).
   // Cerrado solo sigue a sus datos; abierto se rehace siempre, como antes, y así ningún toque usa un cierre viejo.
   const ajustes=useMemo(function(){
-    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
+    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
       goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }});
     // eslint-disable-next-line
   },[drawerMounted,state,vista,totals,uid,langLoaded,drawerOpen?{}:0]);
@@ -5380,13 +5380,14 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
-    React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
+    React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tourOpen||tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{primera:tutOpen==="primera",onClose:function(){ setTutOpen(false); if(tutOpen!=="primera") setDrawerOpen(true); },
-      alVerlo:function(){ set(function(s){ return Object.assign({},s,{tourSeen:true}); }); },showToast:showToast,goTab:goTab}}),
+    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },onTour:function(){ setTutOpen(false); openTour(); },showToast:showToast,goTab:goTab}}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
+      goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -5404,11 +5405,11 @@ function App(){
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,"aria-hidden":"true",
+    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
       onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
-      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),
+      className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
       onTouchStart:drawerOpen?drawerStart:undefined,
       onTouchMove:drawerOpen?drawerMove:undefined,
