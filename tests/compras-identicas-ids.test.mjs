@@ -334,6 +334,168 @@ test("control: dos cafés firmes distintos siguen siendo 640 c y el estado desco
  console.log(JSON.stringify({nextDayKnownLimitation:{actualCents:cents(nextDay),desiredIfSamePurchaseCents:320,automaticAdoptionSafe:false}}));
 });
 
+/* El banco contabiliza SIN referencia lo que mandó pendiente con ella (22/12/2026). La fila se quedaba pendiente para
+   siempre y su recibo no se pagaba nunca con ella. Cada fila se resume con su referencia, «*» si sigue pendiente, «<» la
+   que tenía entonces y «#» su ranura. */
+const pdte=(id,extra)=>coffee(id,"PDNG",extra),sinRef=extra=>coffee(null,"BOOK",extra);
+const resume=s=>s.expenses.map(e=>(e.extId||"-")+(e.obPending?"*":"")+(e.obPendingRef?"<"+e.obPendingRef:"")+(e.obOrd?"#"+e.obOrd:"")).sort().join(" ");
+const lecturas=(lista,ctx=c,source=html,desde=state())=>lista.reduce((s,ts)=>realSync(s,ts,{},ctx,source),desde);
+const nube=(e,ctx=c)=>ctx.expenseFromRow({...wire(e),source:ctx.expenseSourceForCloud(e)});
+const cuentas=(s,a,b,ctx=c,source=html)=>bank.updater(source,[{aspsp:"CaixaBank",syncFrom:"2026-01-01",accounts:[["cuenta-a",a],["cuenta-b",b]].map(([uid,ts])=>({uid,transactions:ts.map(E.mapTransaction)}))}],s,ctx).state;
+
+test("contabilizado sin referencia: solo cambia que la fila ya no está pendiente",()=>{
+ const first=realSync(state(),[pdte("p")]);
+ first.expenses[0]=Object.assign({},first.expenses[0],{category:"ocio",note:"nota puesta a mano",noteEdited:true,merchant:"Nombre puesto a mano",reciboId:"recibo-sintetico"});
+ const {obPending,...igual}=clone(first.expenses[0]),next=realSync(first,[sinRef()]);
+ assert.equal(obPending,true);assert.deepEqual(clone(next.expenses),[{...igual,extId:"sinref:p",obPendingRef:"p"}],"mismo UUID, día, importe, categoría, nota y marcas");
+ assert.deepEqual(clone(realSync(next,[sinRef()]).expenses),clone(next.expenses),"la misma respuesta otra vez no cambia nada");
+});
+
+test("contabilizado sin referencia: una fila por compra, y uno solo nunca contabiliza dos",()=>{
+ const p=pdte,b=coffee,n=sinRef;
+ for(const [que,lista,esperado] of [
+  ["deja de estar pendiente",[[p("p")],[n()]],"sinref:p<p"],
+  ["luego el banco le da una referencia",[[p("p")],[n()],[b("b")]],"b<p"],
+  ["luego vuelve con la que tenía",[[p("p")],[n()],[b("p")]],"p<p"],
+  ["una lectura vieja no la reabre",[[p("p")],[n()],[p("p")]],"sinref:p<p"],
+  ["la pendiente sigue viniendo a la vez",[[p("p")],[p("p"),n()]],"p*"],
+  ["y luego deja de venir",[[p("p")],[p("p"),n()],[n()]],"sinref:p<p"],
+  ["dos iguales y un contabilizado",[[p("p1"),p("p2")],[n()]],"p2*#2 sinref:p1<p1"],
+  ["dos iguales y los dos contabilizados",[[p("p1"),p("p2")],[n(),n()]],"sinref:p1<p1 sinref:p2<p2#2"],
+  ["dos iguales, primero uno y luego los dos",[[p("p1"),p("p2")],[n()],[n(),n()]],"sinref:p1<p1 sinref:p2<p2#2"],
+  ["dos iguales y una sigue pendiente",[[p("p1"),p("p2")],[p("p1"),n()]],"p1* sinref:p2<p2#2"],
+  ["dos iguales, una con referencia y otra sin ella",[[p("p1"),p("p2")],[b("b"),n()]],"b<p1 sinref:p2<p2#2"],
+  ["y la segunda recibe la suya después",[[p("p1"),p("p2")],[b("b"),n()],[b("b"),b("b2")]],"b2<p2#2 b<p1"],
+  ["otra igual más tarde",[[p("p")],[n()],[n(),p("q")]],"q*#2 sinref:p<p"],
+  ["que también se contabiliza sin ella",[[p("p")],[n()],[n(),p("q")],[n(),n()]],"sinref:p<p sinref:q<q#2"],
+  ["el contabilizado que ya tiene fila no se presta",[[p("q")],[p("q"),n(),n()],[n()]],"-#2 q*"],
+  ["y con otro para ella sí",[[p("q")],[p("q"),n(),n()],[n(),n()]],"-#2 sinref:q<q"],
+  ["ni se presta el de una fila que perdió su referencia",[[p("q"),p("r")],[p("r"),b("b")],[n()]],"b<q r*#2"],
+  ["y con otro para ella también",[[p("q"),p("r")],[p("r"),b("b")],[n()],[n(),n()]],"b<q sinref:r<r#2"],
+ ]){
+  const s=lecturas(lista);assert.equal(resume(s),esperado,que);assert.equal(cents(s),320*s.expenses.length,que+": lo gastado");
+ }
+});
+
+test("contabilizado sin referencia: una respuesta cortada, caducada, con error o que no llega a su día no demuestra nada",()=>{
+ const first=realSync(state(),[pdte("p")]);
+ for(const extra of [{truncated:true},{expired:true},{ok:false},{syncFrom:day(0)}]){
+  const s=realSync(first,[sinRef()],extra);assert.equal(resume(s),"p*",JSON.stringify(extra));assert.equal(cents(s),320);
+  assert.equal(resume(realSync(s,[sinRef()])),"sinref:p<p","la completa de después sí");
+ }
+ // Con otra cuenta del mismo banco es otra compra, igual que con referencia.
+ const dos=cuentas(state(),[pdte("p")],[pdte("q")]);
+ assert.equal(resume(cuentas(dos,[],[sinRef()])),"p* sinref:q<q");assert.equal(cents(cuentas(dos,[],[sinRef()])),640);
+ assert.equal(resume(cuentas(cuentas(state(),[pdte("p")],[]),[],[sinRef()])),"- p*");
+});
+
+test("contabilizado sin referencia: la nube, el otro móvil y uno sin actualizar",()=>{
+ const first=realSync(state(),[pdte("p")]),next=realSync(first,[sinRef()]),fila=next.expenses[0],subida=nube(fila);
+ for(const k of ["id","extId","obPendingRef","obPending"])assert.equal(subida[k],fila[k],k+" viaja");
+ assert.equal(server.filasComoLaApp([{...wire(fila),source:c.expenseSourceForCloud(fila)}],[]).length,1);
+ const junta=(a,b,ctx=c)=>{const s={...state(),expenses:ctx.mergeExpensesFromCloud([a],[b]).list};return resume(s)+" "+cents(s,ctx);};
+ const firme=realSync(first,[coffee("b")]).expenses[0];
+ for(const id of [fila.id,"otro-uuid"]){
+  const vieja={...nube(first.expenses[0]),id},conRef={...nube(firme),id};
+  assert.equal(junta(fila,vieja),"sinref:p<p 320","el pull pendiente no la reabre ni la dobla");assert.equal(junta(vieja,subida),"sinref:p<p 320");
+  assert.equal(junta(fila,{...subida,id}),"sinref:p<p 320","dos móviles llegan a la misma");
+  assert.equal(junta(fila,conRef),"b<p 320","la referencia del banco gana a la fabricada");assert.equal(junta(conRef,subida),"b<p 320");
+ }
+ // Uno sin actualizar no conoce la referencia fabricada: le vale como la de cualquier contabilizado.
+ const viejo=html.replace("}else if(libre>=0){","}else if(false){").replace("if(books.size)(out||[]).forEach(","if(false)(out||[]).forEach(").replace('return String(ref||"").indexOf(OB_SIN_REF)===0;',"return false;");
+ const cv=loadPureLogic(viejo),recibida={...state(),expenses:[nube(fila,cv)]};
+ assert.equal(resume(lecturas([[pdte("p")],[sinRef()]],cv,viejo)),"p*","control: sin actualizar no la cierra él");
+ for(const [ts,esperado] of [[[sinRef()],"sinref:p<p"],[[pdte("p")],"sinref:p<p"],[[pdte("p"),sinRef()],"sinref:p<p"],[[sinRef(),sinRef()],"-#2 sinref:p<p"],[[sinRef(),pdte("q")],"q*#2 sinref:p<p"]])
+  assert.equal(resume(lecturas([ts,ts],cv,viejo,recibida)),esperado,"móvil sin actualizar");
+ assert.equal(junta(nube(first.expenses[0],cv),subida,cv),"sinref:p<p 320");
+});
+
+test("contabilizado sin referencia: lo borrado no vuelve y Deshacer la devuelve igual",()=>{
+ const start=html.indexOf("  const delExpense=function(e){"),end=html.indexOf("  /* Posible repetido OB",start);
+ const borrar=(s,ctx=c)=>{const api=vm.runInContext('(function(state,set,cloud){const keyOfE=keyOfExpense,undoTimerRef={current:null},undoDeleteRef={current:null};const setUndoDelete=function(){},setTimeout=function(){return 1;},clearTimeout=function(){};'+html.slice(start,end)+'return {del:delExpense,undo:undoLastDelete};})',ctx)(s,fn=>{s=fn(s);},{enabled:()=>false});api.del(s.expenses[0]);const sin=s;api.undo();return {sin,undo:s};};
+ const next=lecturas([[pdte("p")],[sinRef()]]),{sin,undo}=borrar(next);
+ assert.equal(sin.expenses.length,0);assert.equal(resume(undo),"sinref:p<p");
+ const vuelve=(ctx,source,desde)=>[[sinRef()],[coffee("b")],[coffee("p")],[pdte("p")],[pdte("p"),sinRef()]].map(ts=>resume(lecturas([ts,ts],ctx,source,desde))).join("");
+ assert.equal(vuelve(c,html,sin),"");
+ assert.equal(resume(lecturas([[sinRef(),sinRef()]],c,html,sin)),"-#2","otra compra igual sí entra");
+ // Mutación: si lo borrado se apunta con la referencia fabricada, la del banco la trae de vuelta.
+ const roto=html.replace("if(e.extId&&!obRefFabricada(e.extId)){g.bankRef","if(e.extId){g.bankRef");assert.notEqual(roto,html);
+ const cr=loadPureLogic(roto);assert.notEqual(vuelve(cr,roto,borrar(lecturas([[pdte("p")],[sinRef()]],cr,roto),cr).sin),"");
+});
+
+/* Las mismas compras en dos bancos: uno da siempre la referencia y el otro se la calla a ratos. Los dos se dejan alguna vez una
+   pendiente sin mandar, y entonces el contabilizado de otra igual puede ser el suyo: qué fila deja de estar pendiente es
+   indistinto, cuántas no.
+   Quedan fuera dos casos anteriores a esto. Una compra no se contabiliza hasta que se han visto sus iguales: la que llega
+   con otra igual YA contabilizada no tiene fila hasta traer referencia propia (la regla del alias de abajo), y ahí los dos
+   bancos no cuentan lo mismo. Y la que conserva su referencia va la última de sus iguales: con otra aún pendiente, la
+   siguiente lectura le quita la fila en los dos bancos. Eso es un fallo sin arreglar que no depende de la referencia. */
+const historia=(semilla,visto,ctx=c,source=html)=>{
+ const r=()=>{semilla|=0;semilla=semilla+0x6D2B79F5|0;let t=Math.imul(semilla^semilla>>>15,1|semilla);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;},uno=lista=>lista[Math.floor(r()*lista.length)];
+ const compras=Array.from({length:uno([1,2,3,4])},(_,i)=>({i,centimos:r()<.75?320:410,final:uno(["sin","sin","otra","misma"]),fase:0,vista:false}));
+ const iguales=x=>compras.filter(y=>y.centimos===x.centimos),suma=lista=>lista.reduce((n,x)=>n+x.centimos,0);
+ let con=state(),sin=state(),antes=new Set(),faltan=0;
+ const lee=extra=>{
+  const callada=new Set(compras.filter(x=>x.fase===1&&x.vista&&r()<.2));faltan+=callada.size;
+  const orden=compras.flatMap(x=>[...((x.fase===1||x.fase===2)&&!callada.has(x)?[[x,"PDNG"]]:[]),...(x.fase>1?[[x,"BOOK"]]:[])]).map(a=>[r(),a]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  const apuntes=calla=>orden.map(([x,st])=>coffee(st==="PDNG"||x.final==="misma"?"p"+x.i:calla&&x.final==="sin"?null:"b"+x.i,st,{transaction_amount:{amount:(x.centimos/100).toFixed(2),currency:"EUR"}}));
+  const fabricadas=()=>sin.expenses.filter(e=>/^sinref:/.test(e.extId)).length,previas=fabricadas();
+  con=realSync(con,apuntes(false),extra,ctx,source);sin=realSync(sin,apuntes(true),extra,ctx,source);
+  if(extra){
+   visto.cortes++;
+   assert.ok(fabricadas()<=previas,"no demuestra nada");assert.ok(sin.expenses.length<=con.expenses.length&&cents(sin,ctx)<=cents(con,ctx),"nunca más que con referencia");
+   assert.ok(sin.expenses.length>=compras.filter(x=>x.vista).length,"ni se pierde lo visto");return;
+  }
+  const hay=compras.filter(x=>x.fase);hay.forEach(x=>{x.vista=true;});
+  for(const s of [con,sin]){assert.equal(s.expenses.length,hay.length,"una fila por compra");assert.equal(cents(s,ctx),suma(hay),"lo gastado");}
+  const pendientes=s=>s.expenses.filter(e=>e.obPending).length;
+  assert.ok(pendientes(sin)>=hay.filter(x=>x.fase<(faltan?2:3)).length&&pendientes(sin)<=pendientes(con),"no contabiliza de más ni deja pendiente lo que con referencia no");
+  assert.ok([...antes].every(id=>sin.expenses.some(e=>e.id===id)),"ninguna fila cambia por otra");antes=new Set(sin.expenses.map(e=>e.id));
+ };
+ for(let n=uno([2,3,4,5]);n--;){
+  for(const x of compras)if(r()<.6&&(!x.fase||x.fase===2||iguales(x).every(y=>y.vista&&(x.final!=="misma"||y===x||y.fase===3))))x.fase=!x.fase?1:x.fase===1&&x.final!=="misma"&&r()<.3?2:3;
+  lee(r()<.7?null:uno([{truncated:true},{expired:true},{ok:false},{syncFrom:day(0)}]));
+ }
+ compras.forEach(x=>{x.fase=x.fase||1;});lee();compras.forEach(x=>{x.fase=3;});lee();
+ const fin=JSON.stringify(sin.expenses);lee();assert.equal(JSON.stringify(sin.expenses),fin,"la misma respuesta otra vez no cambia nada");
+ const callan=compras.filter(x=>x.final==="sin");visto.sin+=callan.length;visto.iguales+=callan.some(x=>iguales(x).length>1);visto.mezcla+=callan.some(x=>iguales(x).some(y=>y.final!=="sin"));visto.faltan+=faltan;
+};
+test("contabilizado sin referencia: 2.000 historias al azar cuentan lo mismo que si el banco la diera siempre",()=>{
+ const visto={sin:0,iguales:0,mezcla:0,cortes:0,faltan:0};
+ for(let i=0;i<2000;i++)try{historia(20261222+i,visto);}catch(e){e.message="historia "+i+": "+e.message;throw e;}
+ assert.ok(visto.sin>2000&&visto.iguales>800&&visto.mezcla>500&&visto.cortes>1000&&visto.faltan>1000,"sin casos: "+JSON.stringify(visto));
+});
+
+test("contabilizado sin referencia: mutaciones",()=>{
+ const p=pdte,b=coffee,n=sinRef,lee=(lista,extra={})=>(ctx,source)=>resume(lista.reduce((s,ts,i)=>realSync(s,ts,i?extra:{},ctx,source),state()));
+ const una=(ts,ctx,source)=>clone(realSync(state(),ts,{},ctx,source).expenses[0]),con=(expenses,ts,ctx,source)=>resume(realSync({...state(),expenses},ts,{},ctx,source));
+ const casos=[
+  ["nadie mira el apunte sin referencia","}else if(libre>=0){","}else if(false){",lee([[p("p")],[n()]]),"sinref:p<p"],
+  ["la fila ya contabilizada no gasta el suyo","if(i>=0)quedan.splice(i,1);","",lee([[p("p1"),p("p2")],[n()],[n()]]),"p2*#2 sinref:p1<p1"],
+  ["un apunte vale para dos filas","sueltos.splice(libre,1);","",lee([[p("p1"),p("p2")],[n()]]),"p2*#2 sinref:p1<p1"],
+  ["sin que la respuesta cubra su día","(!same&&covered(e))","!same",lee([[p("p")],[n()]],{syncFrom:day(0)}),"p*"],
+  ["la referencia de otra fila antes que el apunte libre","(libre<0&&unclaimed.has(k))","unclaimed.has(k)",lee([[p("r"),p("q")],[b("r"),p("q")],[b("r"),n()]]),"r#2 sinref:q<q"],
+  ["la referencia del banco no llega a la fabricada","if(books.size)(out||[]).forEach(","if(false)(out||[]).forEach(",lee([[p("p")],[n()],[b("b")]]),"b<p"],
+  ["la que no viene no va primero","sigue(a.e)-sigue(b.e)||","",lee([[p("p1"),p("p2")],[p("p1"),n()]]),"p1* sinref:p2<p2#2"],
+  ["la que sigue viniendo no mira los suyos","const sueltos=present||falta?","const sueltos=falta?",lee([[p("r"),p("q")],[b("r"),p("q")],[b("r"),p("q"),n()]]),"q* r#2"],
+  ["gasta también la que trae su referencia","!prior.has(k)&&!refs.has(k)","true",lee([[p("r"),p("q")],[b("r"),p("q")],[b("r"),n()]]),"r#2 sinref:q<q"],
+  ["la que venía pendiente sin marca gasta el suyo","!prior.has(k)&&!refs.has(k)","!refs.has(k)",(ctx,source)=>{const s=clone(realSync(state(),[p("p")],{},ctx,source));delete s.expenses[0].obPending;return resume(realSync(s,[n()],{},ctx,source));},"sinref:p<p"],
+  ["la pendiente que llegó por la nube gasta el suyo","if(!e||e.obPending||!esFilaDeBanco(e)","if(!e||!esFilaDeBanco(e)",(ctx,source)=>con([nube(una([p("p")],ctx,source),ctx)],[n()],ctx,source),"sinref:p<p"],
+  ["el apunte de otra cuenta","return !e.obAcc||!t.acc||e.obAcc===t.acc;","return true;",(ctx,source)=>resume(cuentas(cuentas(state(),[p("p")],[p("q")],ctx,source),[],[n()],ctx,source)),"p* sinref:q<q"],
+  ["la fila sin cuenta gasta después",".sort(function(a,b){return (a.obAcc?0:1)-(b.obAcc?0:1);})","",(ctx,source)=>resume(cuentas({...state(),expenses:[una([b("x")],ctx,source),{...una([b("y")],ctx,source),obAcc:"cuenta-a",obOrd:2},{...una([p("q")],ctx,source),obAcc:"cuenta-b",obOrd:3}]},[n()],[n()],ctx,source)),"q*#3 x y#2"],
+  ["la fabricada pesa como la del banco","obRefFabricada(e.extId)?1:2","2",(ctx,source)=>{const first=realSync(state(),[p("p")],{},ctx,source),[x,y]=[n(),b("b")].map(t=>realSync(first,[t],{},ctx,source).expenses[0]);return [[x,y],[y,x]].map(([a,z])=>resume({expenses:ctx.mergeExpensesFromCloud([a],[{...nube(z,ctx),id:"otro-uuid"}]).list})).join(" / ");},"b<p / b<p"],
+ ];
+ for(const [que,texto,por,caso,esperado] of casos){
+  assert.equal(html.split(texto).length,2,que+": un solo sitio");assert.equal(caso(c,html),esperado,que);
+  const roto=html.replace(texto,por);assert.notEqual(caso(loadPureLogic(roto),roto),esperado,que+": muerta");
+ }
+ // El azar de arriba también las ve.
+ for(const [texto,por] of [["sueltos.splice(libre,1);",""],["if(i>=0)quedan.splice(i,1);",""],["(!same&&covered(e))","!same"]]){
+  const roto=html.replace(texto,por),cr=loadPureLogic(roto);
+  assert.throws(()=>{for(let i=0;i<300;i++)historia(20261222+i,{},cr,roto);},{code:"ERR_ASSERTION"},texto+": el azar la mata");
+ }
+});
+
 test("mutaciones de estado: cobertura, persistencia, adopción y pull antiguo",()=>{
  const cases=[
   ["sin cobertura BOOK-PDNG",s=>s.replaceAll('covered.add(key+"|"+id);n--;','n--;'),(ctx,source)=>assert.equal(cents(realSync(state(),[coffee("p","PDNG"),coffee("b")],{},ctx,source),ctx),320)],
@@ -342,7 +504,7 @@ test("mutaciones de estado: cobertura, persistencia, adopción y pull antiguo",(
   ["adopción sin cobertura de día",s=>s.replace('(!same&&covered(e))','!same'),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source);assert.equal(cents(realSync(first,[coffee("b")],{syncFrom:day(0)},ctx,source),ctx),640);} ],
   ["adopción cruza de día",s=>s.replace('String(e.date).slice(0,10)+"|"+Math.round(Number(e.amount)*100)','Math.round(Number(e.amount)*100)'),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source);assert.equal(cents(realSync(first,[coffee("b","BOOK",{booking_date:day(0),value_date:day(0)})],{},ctx,source),ctx),640);} ],
   ["adopción muta el estado previo",s=>s.replace('next=Object.assign({},e,{extId:tx.id});','e.extId=tx.id;next=e;'),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source),before=clone(first);realSync(first,[coffee("b")],{},ctx,source);assert.deepEqual(clone(first),before);} ],
-  ["pull antiguo restaura referencia pendiente",s=>s.replace('if(v&&!v.obPending){','if(false&&v&&!v.obPending){'),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source),old=ctx.expenseFromRow({...wire(first.expenses[0]),source:ctx.expenseSourceForCloud(first.expenses[0])}),next=realSync(first,[coffee("b")],{},ctx,source);const merged=ctx.mergeExpensesFromCloud(next.expenses,[old]);assert.equal(cents({...next,expenses:merged.list},ctx),320);assert.equal(merged.list[0].extId,"b");} ],
+  ["pull antiguo restaura referencia pendiente",s=>s.replace('if(firmeza(v)>firmeza(e)){','if(false&&firmeza(v)>firmeza(e)){'),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source),old=ctx.expenseFromRow({...wire(first.expenses[0]),source:ctx.expenseSourceForCloud(first.expenses[0])}),next=realSync(first,[coffee("b")],{},ctx,source);const merged=ctx.mergeExpensesFromCloud(next.expenses,[old]);assert.equal(cents({...next,expenses:merged.list},ctx),320);assert.equal(merged.list[0].extId,"b");} ],
   ["marca pendiente no viaja",s=>s.replace('+(e.obPending?"#pdng":"")',''),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source),e=first.expenses[0];assert.equal(ctx.expenseFromRow({...wire(e),source:ctx.expenseSourceForCloud(e)}).obPending,true);} ],
   ["migración pierde el PDNG del extracto anterior",s=>s.replace('wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e))','wasPending=!!e.obPending'),(ctx,source)=>{const seed=clone(realSync(state(),[coffee("p","PDNG")],{},ctx,source));delete seed.expenses[0].obPending;assert.equal(cents(realSync(seed,[coffee("b")],{},ctx,source),ctx),320);} ],
   ["se pierde el alias adoptado frente a otro UUID",s=>s.replace('next.obPendingRef=e.extId;',''),(ctx,source)=>{const first=realSync(state(),[coffee("p","PDNG")],{},ctx,source),next=realSync(first,[coffee("b")],{},ctx,source),old=ctx.expenseFromRow({...wire(first.expenses[0]),source:ctx.expenseSourceForCloud(first.expenses[0]),id:"otro-uuid"});assert.equal(cents({...next,expenses:ctx.mergeExpensesFromCloud(next.expenses,[old]).list},ctx),320);} ],

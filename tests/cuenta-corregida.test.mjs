@@ -156,6 +156,8 @@ function suite(c){
   });
   caso("con otra referencia, otro importe u otro comercio no es la misma",()=>{
     queda([A],[con(B,{extId:"otra"})],["2@T1","2@T2"]);
+    // Contabilizada sin referencia en un móvil (`sinref:`) y con la del banco en el otro: es la misma, y no se cuenta dos veces.
+    for(const [f,g] of [[con(A,{extId:"sinref:p"}),B],[A,con(B,{extId:"sinref:p"})]]) queda([f],[g],["2@T2"]);
     queda([A],[con(B,{amount:30})],["2@T1","2@T2"]);
     queda([A],[con(B,{merchant:"Comercio Beta",obName:"Comercio Beta"})],["2@T1","2@T2"]);
     queda([con(A,{obName:undefined})],[con(B,{merchant:"Comercio Beta",obName:undefined})],["2@T1","2@T2"]);
@@ -551,7 +553,9 @@ const MUTANTES=[
   ["&&comercioDelBanco(e)===comercioDelBanco(n); };","; };"],
   ["return e.obName!=null?e.obName:(e.merchant||\"\");","return e.merchant||\"\";"],
   ["return e.obName!=null?e.obName:(e.merchant||\"\");","return e.obName;"],
-  ["      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef);",";"],
+  ["      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef&&!obRefFabricada(e.extId)&&!obRefFabricada(n.extId));",";"],
+  ["&&!obRefFabricada(e.extId)&&!obRefFabricada(n.extId)","&&!obRefFabricada(e.extId)"],
+  ["&&!obRefFabricada(e.extId)&&!obRefFabricada(n.extId)","&&!obRefFabricada(n.extId)"],
   ["&&e.extId!==n.extId&&e.extId!==n.obPendingRef","&&e.extId!==n.extId"],
   ["return expenseBankOf(e)+\"|\"+e.id;","return e.id;"],
   ["id!==undefined&&id!==this.id","id!==undefined"],

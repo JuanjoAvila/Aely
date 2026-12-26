@@ -179,6 +179,9 @@ await test("con el mismo id pero otro banco, otra cuenta u otra referencia, la f
   const s=m=>Object.assign(con(corregido(m)),{deleted:[c.keyOfExpense(b())],deletedAt:{[c.keyOfExpense(b())]:T}}), enTabla=[Object.assign(fila(b(),T-60000),{source:c.expenseSourceForCloud(b())})];
   for(const m of [{ent:"bbva"},{obAcc:"a2"},{extId:"R2"}]) es(que(s(m),enTabla),NADA);
   for(const m of [{},{obAcc:undefined},{extId:undefined},{extId:"R2",obPendingRef:"R1"}]) es(que(s(m),enTabla),{cambia:[15],gana:[],pierde:[]});
+  // La de la nube se contabilizó sin referencia (`sinref:`) y el banco la dio después: es el mismo cargo y su corrección sube.
+  const x={extId:"sinref:R1",obPendingRef:"R1"};
+  es(que(s({extId:"R2",obPendingRef:"R1"}),[Object.assign(fila(b(x),T-60000),{source:c.expenseSourceForCloud(b(x))})]),{cambia:[15],gana:[],pierde:[]});
 });
 await test("el repetido ya retirado no vuelve porque su fila cambie de día",()=>{
   const b=gasto(12,{source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"}), nueva=aDia(b,"03"), s=con(b);
