@@ -3645,11 +3645,28 @@ function planAnclado(state, acc){
   const p=accDaily(acc)?(acc.monthlyInvest||0):0;
   return p>0?{p:p, n:filasDelPlan(state,Object.assign({},acc,{anclaReglas:null}),p).length}:null;
 }
+/* ¿Entró en la cartera TODO lo que dijo Trade Republic? Si una posición se queda fuera (fondo nuevo sin emparejar,
+   dos que caen en la misma, una sin precio), el plan pudo ir a ella: el efectivo ya no lo tiene y ninguna posición lo
+   enseña. Se apunta en la cuenta, y hasta otra lectura completa `planInversionEnCamino` lo sigue sumando (26/12/2026). */
+function marcaTrSinCasar(state, positions, idDe){
+  const vistos={}, invs=state.investments||[];
+  const falta=!(positions||[]).length || positions.some(function(po){
+    const id=idDe(po);
+    if(!id || po.value==null || vistos[id]) return true;
+    if(id==="__new") return false;
+    vistos[id]=true;
+    const i=invs.find(function(x){ return x&&x.id===id; });
+    return !i || fromEurAmt(po.value,i.cur||"EUR",state)==null;
+  });
+  const toca=function(a){ return !!a && a.ent==="trade_republic" && !!a.trSinCasar!==falta; };
+  if(!(state.accounts||[]).some(toca)) return state;
+  return Object.assign({},state,{accounts:state.accounts.map(function(a){ return toca(a)?Object.assign({},a,{trSinCasar:falta}):a; })});
+}
 function planInversionEnCamino(state, plan){
   if(!(plan>0)) return plan||0;
   const acc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
   const sello=acc&&anclaConReglas(acc)?acc.anclaReglas:null;
-  if(!sello||!(sello.p>0)) return plan;
+  if(!sello||!(sello.p>0)||acc.trSinCasar) return plan;
   const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
   const desde=+startOfMonth(ahoraDelSaldo(state)), saldo=Math.max(ms(acc.saldoLeidoAt), ms(sello.t));
   if(saldo<desde) return plan;

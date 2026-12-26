@@ -3,6 +3,7 @@
 // (7.000 leídos + 1.000 en posiciones daban 8.050). Reloj: 21/11/2026. Cifras inventadas.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import {cargarMotor,AHORA,dia} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
@@ -64,6 +65,31 @@ t("no se puede saber: posiciones de otro mes, a mano o en otro bróker, como est
   assert.equal(cartera(Object.assign({},s,{investments:[etf({isin:null})]})),1050,"posición escrita a mano");
   assert.equal(cartera(Object.assign({},s,{investments:[etf(),etf({id:"otro",ent:"myinvestor",value:0})],accounts:[Object.assign({},s.accounts[0],{rewardInv:"otro"})]})),1050,"destino en otro bróker");
   assert.equal(cartera(Object.assign({},s,{lastTrSync:AHORA-3600e3})),1050,"efectivo leído después que las posiciones");
+});
+
+// Las dos puertas de la app: «Sincronizar» (11) y «Aplicar» en la tarjeta de Trade Republic (06), con su texto.
+const fuente=["06-sync-brokers.js","11-app-main.js"].map(f=>fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n"));
+const trozo=(js,de,hasta)=>{ const i=js.indexOf(de), f=js.indexOf(hasta,i); assert.ok(i>0&&f>i,de); return js.slice(i,f); };
+const deLaApp=(args,cuerpo)=>vm.runInNewContext("(function("+args+"){let out=state;const set=function(f){out=f(out);},setDoneN=function(){},setPositions=setDoneN,setStep=setDoneN;"+cuerpo+"return out;})",c);
+const sincroniza=deLaApp("state,totals,pos,cash",trozo(fuente[1],"const applyBrokerPositions=","\n\n  // opts.manual = botón")+";applyBrokerPositions(pos,'lastTrSync',cash);");
+const tarjeta=deLaApp("state,totals,positions,map,cash",trozo(fuente[0],"  const mappedN=positions?positions.filter(function(p){ return map[p.isin]; })","\n  const disconnect=function(){")+";apply();");
+const po=(isin,name,value)=>({isin,name,shares:1,value});
+const ETF=po("IE00INVENTADO","ETF inventado",1000), RARO=po("IE00NUEVO","Fondo distinto",50), PARECIDO=po("IE00NUEVO","Otro inventado",50);
+
+t("el plan compró un fondo que la app no tiene: 7.000 + 1.000 + 50 en camino = 8.050, como antes", ()=>{
+  const s0=sinLeer(), tt=totalesDe(s0);
+  assert.equal(total(sincroniza(s0,tt,[ETF],7000)),8000,"todo emparejado: una vez");
+  assert.equal(total(tarjeta(s0,tt,[ETF],{IE00INVENTADO:"etf"},7000)),8000);
+  const s=sincroniza(s0,tt,[ETF,RARO],7000);
+  assert.equal(total(s),8050,"«Sincronizar» no lo empareja");
+  assert.equal(total(tarjeta(s0,tt,[ETF,RARO],{IE00INVENTADO:"etf"},7000)),8050,"en la tarjeta se deja sin elegir");
+  assert.equal(total(sincroniza(s0,tt,[ETF,PARECIDO],7000)),8050,"el nombre se parece y cae en la misma posición");
+  assert.equal(total(sincroniza(s0,tt,[],7000)),8050,"llegó el efectivo sin posiciones");
+  assert.equal(total(sincroniza(s0,tt,[Object.assign({},ETF,{value:null})],7000)),8050,"una posición sin precio");
+  // Al darlo de alta en la tarjeta ya está en la cartera: deja de ir en camino y el total no se mueve.
+  const alta=tarjeta(s,totalesDe(s),[ETF,RARO],{IE00INVENTADO:"etf",IE00NUEVO:"__new"},7000);
+  assert.equal(cartera(alta),1050); assert.equal(total(alta),8050);
+  assert.equal(total(sincroniza(alta,totalesDe(alta),[ETF,RARO],7000)),8050,"y en la siguiente lectura");
 });
 
 t("si sube el plan después de leer, el patrimonio no se mueve", ()=>{

@@ -1577,7 +1577,7 @@ function App(){
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
+      if(stampKey==="lastTrSync") next=applyTrCash(marcaTrSinCasar(next,positions,function(p){ return m[keyOf(p)]; }),cash,totals);
       return next;
     });
   };
