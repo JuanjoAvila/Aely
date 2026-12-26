@@ -1088,6 +1088,10 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   o a medias pasa por `pending`, como siempre. Quitar el banco o borrar la cuenta cierran también el
   permiso que esperaba; al borrar la cuenta va después de los activos y con tope propio, sin quitarles
   sitio. Lo vigilan `tests/bank-renovar.test.mjs` y `delete-account/revocacion.test.ts`.
+- **Cuánto dura el permiso (26/12).** `bank-connect` pide el tope que publica Enable Banking para ese
+  banco (`maximum_consent_validity`, en segundos) menos un día: casi todos dejan 180 días, alguno 90.
+  Si la consulta falla, tarda más de 2,5 s o el dato no es creíble, pide 89 y conecta igual. Los
+  permisos ya dados conservan su fecha. Lo vigila `tests/bank-permiso-largo.test.mjs`.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las
