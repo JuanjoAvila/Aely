@@ -1008,8 +1008,6 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
-Desde el 26/12/2026, la unión de las metas con la nube (`cloud.pullState` → `src/lazy/metas-nube.js` → `public/metas-nube.js`).
-No es una pantalla: si no llega, la lectura falla como sin red y no se sube nada hasta la siguiente.
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
 `public/paneles.js`).
 Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
