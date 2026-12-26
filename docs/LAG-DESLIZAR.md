@@ -28,8 +28,7 @@ del `.track` pelea con la pantalla de 120 Hz. A/B en el mismo banco:
 | **`requestAnimationFrame` escribiendo transform** | **0, 0, 0, 0** |
 
 Arreglo: `asentarTrack` en `11-app-main.js` + `.track{transition:none}`. Misma curva, misma
-duración (al soltar el dedo, desde el 26/12, un muelle: ver la 8ª vuelta). Guardián:
-`tests/track-asentar-raf.test.mjs`. Herramientas: `tools/movil/huecos.mjs`,
+duración. Guardián: `tests/track-asentar-raf.test.mjs`. Herramientas: `tools/movil/huecos.mjs`,
 `ab-waapi.mjs`, `banco.mjs`.
 
 ### Las varas que mentían (no las uses)
@@ -44,35 +43,6 @@ duración (al soltar el dedo, desde el 26/12, un muelle: ver la 8ª vuelta). Gua
 
 **Cómo verificar:** Mis bancos / Ajustes → versión beta nueva; repro de siempre. Al **soltar** el
 dedo tiene que seguir fluido, no «perderse».
-
----
-
-## 8ª vuelta (26/12/2026): la página va PEGADA AL DEDO (Android y web; iOS no cambia)
-
-Con un gesto rápido (60 ms, 250 px) la página empezaba a moverse **después** de levantar el dedo, y
-al soltar salía siempre la misma curva de 420 ms, fuera cual fuera su velocidad. Tres cambios en
-`11-app-main.js`:
-
-1. **Umbral de 36 a 12 px** si va claramente de lado (más de 3 veces lo que sube o baja) y la última
-   muestra lo sigue yendo. En diagonal, en el fondo de la lista y hacia Ajustes sigue el de antes.
-2. **Muelle en `rAF` al soltar**, desde donde está el dedo y con su velocidad de los últimos ~40 ms.
-   No rebota. La curva de 420 ms queda para los toques en la barra; iOS usa su propio muelle.
-3. **Tocar el carrusel en marcha lo para** y lo engancha. Si el dedo acaba sin ir de lado, se asienta
-   en la pestaña a la que iba; si sube o baja, lo suelta a los 5 px. Eso se mira en **captura**: Plan
-   corta el `touchmove` de su scroll y en `onMove` no se enteraba.
-
-Medido con el mismo guion y la CPU a ×4, 10 pasadas, en px de su pantalla (antes → después):
-
-| gesto | empieza respecto a soltar | antes de soltar | máx. px/ms | mayor paso | repetidos |
-|---|---|---|---|---|---|
-| rápido | −1 → −25 ms | 6 → 10 de 10 | 9,4 → 6,6 | 157 → 110 | 1/213 → 0/228 |
-| lento | −614 → −716 ms | 10 → 10 | 6,4 → 4,1 | 106 → 69 | 8/564 → 19/639 |
-| tres seguidos | +6 → −26 ms | 3 → 10 | 10,8 → 7,8 | 181 → 133 | 32/484 → 34/514 |
-| dedo que lo para | seguía de 73 a 627 px solo → 0 | | | | |
-
-**Lo que se miró y NO era:** `goTab` pinta en 5-8 ms; el fotograma caro (~30 ms) es el de reclamar el
-gesto, que antes caía justo al soltar. Al reclamar antes se va de ahí solo. Y **adelantar el dedo**
-2-3 fotogramas no se ha puesto: no hizo falta y puede temblar. Guardián: `e2e/carrusel-al-dedo.spec.mjs`.
 
 ---
 
@@ -327,6 +297,4 @@ Lo permanente que sí queda como guardián:
   estructural en el premontaje del perfil y en el `content-visibility` de los segmentos de Plan.
 - `e2e/swipe-pestanas.spec.mjs` — que deslizar funcione, y que el desenfoque de la barra se apague
   con el dedo puesto y vuelva solo.
-- `e2e/carrusel-al-dedo.spec.mjs` — que la página se mueva antes de soltar, que en diagonal espere,
-  que tocarla en marcha la pare y que en iPhone el umbral siga en 36 px.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.
