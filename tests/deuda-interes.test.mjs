@@ -281,6 +281,14 @@ test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros
       }
     }
   });
+  test("con solo el día cambiado aquí, lo que toque después la versión anterior también manda",()=>{
+    // El origen sigue siendo lo que se pidió: sin mirar antes la marca, salía el cuadro con una cuota de más o de menos.
+    const x=edita(plazo(5200,4.56,144,16),{day:"9"}); assert.equal(x.value,x.original); assert.ok(c.debtPlazo(x),"con su cuadro");
+    for(const cambio of [{day:22},{apr:3.19},{monthly:50}]){
+      const y={...x,...cambio}; assert.equal(cts(c.debtBalance(y)),cts(y.value-y.amort*c.debtPaidCount(y)),JSON.stringify(cambio));
+      assert.equal(cts(reserva({...y,day:20})),cts(c.debtCuotaIn({...y,day:20},2026,11)),"el servidor lee la misma marca");
+    }
+  });
   test("si la versión anterior cambia tipo, cuota, plazo o pago final de una deuda con cuadro, se ve lo que ella enseña",()=>{
     const lineal=d=>Math.max(0,cts(d.value-d.amort*c.debtPaidCount(d)));
     let a=99;const azar=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
