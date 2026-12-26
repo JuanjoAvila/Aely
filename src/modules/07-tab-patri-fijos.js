@@ -1169,6 +1169,15 @@ function lecturaDeSusRecibos(s, ent, rancia){
   const t=Date.parse(c.anclaReglas.t);
   return isFinite(t)&&t>0?t:0;
 }
+/* La misma hora, también cuando el saldo lo dio el puente de TR o se tecleó (orden 399, 26/12/2026): esas lecturas
+   no traen la hora del extracto (`t` null, para no activar H3) y dejan la suya en `saldoLeidoAt`. Solo para la cuota
+   que resta dos veces: ahí basta saber qué llegó después. Con rastro del banco y sin mandar el puente, un `t` null es
+   una lectura suya sin hora, y el `saldoLeidoAt` que quede es de otra más vieja: devolvería lo que ya iba dentro. */
+function lecturaDeSuSaldo(s, ent){
+  const r=lecturaDeSusRecibos(s, ent, true), c=cuentaDelNetoDeBanco(s.accounts, ent);
+  if(r>0||!c||(c.bankIban||c.bankUid||c.balSaldo!=null)&&!saldoLoMandaPuenteNativo(s, ent)) return r;
+  return saldoLeidoDelBanco(s, ent, c);
+}
 /* Cargos BOOK de cada banco ordenados por importe, una vez por extracto: filtro barato antes de casar
    el recibo. `fixedPaymentState` cuesta (recorre el extracto y los demás recibos): llamarlo por cada
    recibo en cada pintado llevaba `totals` de 255 a 796 ms con 25 recibos y 1.000 movimientos (revisión
@@ -1270,7 +1279,7 @@ function cuotasRestadasDosVeces(s, ent, y, m, t, r){
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
 function cobrosLeidosDelMes(s, ent, y, m, t){
-  const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSusRecibos(s, ent, true));
+  const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
   // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
     return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);

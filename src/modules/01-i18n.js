@@ -3599,16 +3599,19 @@ function insumosSaldoGasto(state){
   const sy=dia.getFullYear(), sm=dia.getMonth()+1, sd=dia.getDate();
   // Un término por BANCO, no por cuenta: con dos cuentas de recibos del mismo banco se sumaba
   // dos veces y además cada una se lo restaba entero (ronda 238). Lo carga `cuentaDelNetoDeBanco`.
-  const paidNetByBank={}, cuentaDe={};
+  const paidNetByBank={}, cuentaDe={}, alLeer={};
   accounts.forEach(function(a){
     if(!accFixed(a)||Object.prototype.hasOwnProperty.call(cuentaDe,a.ent)) return;
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
     // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
     paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd);
+    alLeer[a.ent]=paidNetByBank[a.ent]-cuotasRestadasDosVeces(state,a.ent,sy,sm,sd,lecturaDeSuSaldo(state,a.ent));
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
+  // Con qué neto se ancla una lectura nueva (`netoAlLeer`, 00): sin la cuota devuelta, que esa lectura ya compensa.
+  Object.defineProperty(paidNetByBank,"alLeer",{value:Object.defineProperty(alLeer,"cuentaDe",{value:cuentaDe})});
   const spentByBank=gastoDelMesPorBanco(expSaldo, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
   if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
@@ -3886,6 +3889,11 @@ function reconcileTR(s){
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
     if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
+  });
+  // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
+  s.accounts.forEach(function(a){
+    const r=!devuelto.has(a)&&llevaNetoDeBanco(s.accounts, a) ? lecturaDeSuSaldo(s, a.ent) : 0;
+    if(r>0) devuelto.set(a, {mk:null, r:r});
   });
   const devueltoEn=function(a,key){ const d=devuelto.get(a); return d ? d.mk===key ? d.eur : cuotasRestadasDosVeces(s, a.ent, ay, am+1, null, d.r) : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
