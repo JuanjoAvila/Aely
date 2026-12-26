@@ -205,5 +205,95 @@ t("y sí cuenta la calderilla de las compras que la pantalla sí suma", () => {
   assert.equal(cuenta(ns, "trade_republic").value, 989, "la compra de TR sí redondea");
 });
 
+/* SIN CUENTA DE GASTO DIARIO EL MES TAMBIÉN SE CIERRA (24/12/2026). `reconcileTR` salía al no encontrarla: el sobre
+   volvía a 100 el día 1 y los recibos del mes cerrado dejaban de restar. */
+const hoy = mesAtras(0);
+const gasto = (mes, eur) => ({ id: "g" + mes.key + eur, amount: eur, ent: "efectivo", source: "manual", category: "bares", date: diaDe(mes, 12) });
+function sinDiaria(o) {
+  const s = estado(o);
+  s.accounts = [s.accounts[1], { id: "sb", ent: "sabadell", name: "Recibos", value: 500, role: "fijos" }];
+  s.fixed = [{ id: "luz", name: "Luz", amount: 30, account: "sabadell", freq: "mes", day: 1 }];
+  s._netoUnaCuenta = true;
+  s.cierreSinDiaria = o.anchor;
+  return Object.assign(s, o.extra);
+}
+const valores = (s) => [cuenta(s, "efectivo").value, cuenta(s, "sabadell").value];
+
+t("sin diaria: el mes pasado cierra el sobre (100 − 20) y los recibos (500 − 30)", () => {
+  const ns = ctx.reconcileTR(sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] }));
+  assert.deepEqual(valores(ns), [80, 470]);
+  assert.equal(ns.trAnchor, hoy.key);
+  assert.deepEqual(valores(ctx.reconcileTR(JSON.parse(JSON.stringify(ns)))), [80, 470], "abrir otra vez no lo resta de nuevo");
+});
+
+t("sin diaria: dos meses sin abrir cierran los dos", () => {
+  const p2 = mesAtras(2);
+  const ns = ctx.reconcileTR(sinDiaria({ anchor: p2.key, expenses: [gasto(p2, 10), gasto(prev, 20)] }));
+  assert.deepEqual(valores(ns), [70, 440]);
+});
+
+t("sin diaria: al actualizar no se resta de golpe lo de antes, y desde hoy cierra", () => {
+  // Con la versión anterior el ancla se quedaba parada: sin su marca, o con una de otro mes, no se sabe qué corrigió a mano.
+  const p3 = mesAtras(3);
+  for (const [anchor, marca] of [[prev.key, undefined], [p3.key, undefined], [p3.key, mesAtras(4).key]]) {
+    const ns = ctx.reconcileTR(sinDiaria({ anchor: anchor, expenses: [gasto(p3, 10), gasto(prev, 20)], extra: { cierreSinDiaria: marca } }));
+    assert.deepEqual(valores(ns), [100, 500]);
+    assert.equal(ns.trAnchor, hoy.key);
+    assert.equal(ns.cierreSinDiaria, hoy.key);
+  }
+});
+
+t("sin diaria: un saldo tecleado este mes ya lleva dentro el pasado", () => {
+  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] });
+  cuenta(s, "efectivo").saldoLeidoAt = new Date().toISOString();
+  assert.deepEqual(valores(ctx.reconcileTR(s)), [100, 470]);
+});
+
+t("sin diaria: el mes en curso no se cierra", () => {
+  assert.deepEqual(valores(ctx.reconcileTR(sinDiaria({ anchor: hoy.key, expenses: [gasto(hoy, 20)] }))), [100, 500]);
+});
+
+t("sin diaria: lo que no tiene día no se resta de golpe al cerrar (nunca se vio restado)", () => {
+  const s = sinDiaria({ anchor: prev.key });
+  s.fixed.push({ id: "agua", name: "Agua", amount: 45, account: "sabadell", freq: "mes", day: null });
+  s.flows = [{ id: "tras", kind: "income", name: "Ayuda", amount: 200, to: "sabadell", day: null }];
+  assert.deepEqual(valores(ctx.reconcileTR(s)), [100, 470]);
+});
+
+t("quien deja de tener cuenta diaria a mitad de mes también cierra ese mes", () => {
+  // Con diaria, el arranque de este mes deja la marca; luego la quita y no vuelve a abrir hasta el mes siguiente.
+  const antes = ctx.reconcileTR(estado({ anchor: hoy.key }));
+  assert.equal(antes.cierreSinDiaria, hoy.key);
+  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)], extra: { cierreSinDiaria: prev.key } });
+  assert.deepEqual(valores(ctx.reconcileTR(s)), [80, 470]);
+});
+
+/* Orden 324 (26/12/2026): lo mismo con el reloj de fin de año, abriendo antes y sin abrir, y poniendo una cuenta como
+   diaria después. Cuatro meses de recibos viejos se restaban de golpe al reabrir. */
+t("sin diaria: el 1 de enero los saldos no suben, y poner una cuenta como diaria no quita dinero", () => {
+  const c = loadPureLogicFromFile(), reloj = { ms: 0 };
+  c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [reloj.ms])); } static now() { return reloj.ms; } };
+  const abre = (s, d) => { reloj.ms = Date.parse(d + "T12:00:00Z"); return c.reconcileTR(JSON.parse(JSON.stringify(s))); };
+  const ve = (s) => s.accounts.map((a) => c.saldoCuentaMostrada(a, c.insumosSaldoGasto(s)));
+  const pone = (s) => { const i = c.insumosSaldoGasto(s); return c.applyAccountRole(s, { ...i, roundupThisMonth: i.roundup, monthlyInvestThisMonth: i.monthlyInvest }, "sb", "ambos"); };
+  const guardado = () => {
+    const s = sinDiaria({ anchor: "2026-08", expenses: [{ id: "g", amount: 20, ent: "efectivo", source: "manual", category: "bares", date: "2026-12-10T12:00:00.000Z" }] });
+    delete s.cierreSinDiaria;
+    return s;
+  };
+  for (const dias of [["2026-12-28", "2026-12-31", "2027-01-01", "2027-01-02"], ["2026-12-31", "2027-01-01"], ["2026-12-28", "2027-01-02"]]) {
+    let s = guardado();
+    reloj.ms = Date.parse("2026-12-28T12:00:00Z");
+    const antes = ve(s);
+    for (const d of dias) { s = abre(s, d); assert.deepEqual(ve(s), antes.map((v, i) => v - (i === 1 && d >= "2027" ? 30 : 0)), d + " de " + dias); }
+    const con = pone(s);
+    assert.deepEqual(ve(con), ve(s), "cambiar el rol no mueve lo pintado");
+    assert.deepEqual(ve(abre(con, "2027-01-02")), ve(s), "ni al reabrir");
+  }
+  // Sin haber abierto antes del cambio de mes no se sabe qué corrigió a mano: se queda, y tampoco pierde al cambiar el rol.
+  const tarde = abre(guardado(), "2027-01-01"), con = pone(tarde);
+  assert.deepEqual(ve(abre(con, "2027-01-02")), ve(tarde));
+});
+
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }
 console.log("efectivo-cierre: OK");
