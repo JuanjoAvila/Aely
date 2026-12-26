@@ -1406,8 +1406,11 @@ function debtInteres(d){
 }
 /* El que se aplica. Si los intereses de un mes igualan o superan la cuota (la coma olvidada) la deuda crecería sin
    fin: no se aplica y la «i» de Inicio lo dice. Se mira sobre el ancla, que no cambia con los meses: sobre el
-   saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda. */
+   saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda.
+   Una liquidada o archivada se cerró con la cuenta de entonces: recalcularla con intereses desde su ancla vieja la
+   revivía (30.000 al 6 % pasaba de 0 a 5.580 y volvía a cobrar la cuota; verificador, 26/12/2026). */
 function debtTipoMes(d){
+  if(d&&(d.settledAt||d.archivedAt)) return 0;
   if(d&&d.months!=null){ const p=debtPlazo(d); return p?p.r:0; }
   const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0;
 }
@@ -1431,7 +1434,7 @@ function debtBajadaPropia(d){
    algún dato no es el del banco y se queda la lineal. → {r tipo del mes, ultima cuota en euros} o null.
    En forma cerrada, sin recorrer los meses: la gráfica lo pide por cada día. */
 function debtPlazo(d){
-  if(!d||!(d.months>=1)||!(Number(d.monthly)>0)||!debtTieneInteres(d)||debtBajadaPropia(d)) return null;
+  if(!d||d.settledAt||d.archivedAt||!(d.months>=1)||!(Number(d.monthly)>0)||!debtTieneInteres(d)||debtBajadaPropia(d)) return null;
   const v=Number(d.value)||0, q=Number(d.monthly), r=debtAprNum(d)/1200, es=function(x){ return x!=null&&Math.round(x*100)===Math.round(v*100); };
   /* `value` tiene que ser lo que se pidió o el origen que dejó un cuadro (`cuadro`). La versión anterior guardaba al corregir
      el saldo «saldo + bajada × pagadas»: tomado por el origen, 20.000 escritos a mano pasaban solos a 20.491 al actualizar. */
@@ -1459,7 +1462,7 @@ function debtPlazoDesde(x, saldo, meses){
   const g=Math.pow(1+r,k), v=+((saldo+q*(g-1)/r)/g).toFixed(4), n=Object.assign({},x,{months:k+quedan,value:v});
   if(c&&quedan>1&&Math.abs(v-(Number(x.original)||0))<=0.01&&debtCuotaVale(v,q,r,n.months-1,fin)&&
     Math.round(q*100)>Math.ceil(debtCuotaExacta(v,r,n.months,fin)*100)) n.months--;
-  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=v; delete n.restoDe;
+  n.amort=+((n.value-fin)/n.months).toFixed(2); n.cuadro=v; delete n.restoDe; delete n.settledAt; delete n.archivedAt;
   return debtPlazo(n)?n:null;
 }
 /* Lo mismo sin rendirse: si con ese saldo ya no hay cuadro (la cuota no cubre los intereses, o se debe menos que el

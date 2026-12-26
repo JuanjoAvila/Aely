@@ -9237,6 +9237,7 @@ function patchDebtFields(set, id, patch){
       const am=debtAmort(n),paid=debtCuotasDesdeAncla(n);
       if(n.months==null&&d.value!=null&&(debtInteres(d)>0||debtInteres(n)>0)){
         const mueve=["monthly","amort"].some(function(k){ return Math.round((Number(n[k])||0)*100)!==Math.round((Number(d[k])||0)*100); });
+        if((d.settledAt||d.archivedAt)&&!(debtBalance(d)>0.005)) return mueve?d:n; // cerrada: su pasado no se toca (`debtEditResult`)
         return mueve||(n.day||null)!==(d.day||null)?debtReancla(n,debtBalance(d)):n;
       }
       // Con plazo y sus intereses, igual: el pendiente se queda y el plazo sale del cuadro.

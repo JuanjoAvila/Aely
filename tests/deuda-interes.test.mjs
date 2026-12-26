@@ -37,6 +37,25 @@ test("sin interés, a 0 %, con capital propio o con un tipo que no cuadra: la cu
   assert.equal(c.debtBalance(prestamo({amort:320})),B0-6*320);
   assert.equal(c.debtBalance(prestamo({apr:Q*1200/B0})),B0-6*Q,"intereses iguales a la cuota: no se amortizaría nunca");
 });
+// Verificador, 26/12/2026: con el ancla vieja, la que la versión anterior dio por acabada volvía a deberse y a cobrar.
+const CERRADA="2026-11-01T10:00:00.000Z";
+const cerradas=[["liquidada",{value:6000,apr:3,asOf:NOV-12,settledAt:CERRADA}],["archivada",{value:30000,apr:6,asOf:NOV-60,settledAt:CERRADA,archivedAt:CERRADA}],
+  ["solo archivada",{value:30000,apr:6,asOf:NOV-60,archivedAt:CERRADA}],...[6,30,60].map(k=>["amortizada del todo, "+k+" meses",{value:k*Q,apr:3,asOf:NOV-k,settledAt:CERRADA}])];
+test("una deuda cerrada en la versión anterior sigue cerrada",()=>{
+  for(const [nombre,x] of cerradas){
+    const d=prestamo(x),st={debts:[d],accounts:[{id:"a",ent:"sabadell",value:1000,role:"fijos"}],investments:[],assets:[],expenses:[],fixed:[],oneoffs:[],settings:{}};
+    assert.equal(c.debtBalance(d),0,nombre); assert.equal(c.debtActive(d),false,nombre); assert.equal(c.debtCuentaEnMes(d,2026,11),false,nombre);
+    assert.equal(c.netWorthDebtPolicy(st,HOY).current,0,nombre); assert.equal(c.monthNetForAccount(st,"sabadell",2026,11,null),0,nombre);
+    assert.notEqual(c.debtBalance({...d,settledAt:null,archivedAt:null}),0,nombre+": sin cerrar sí se debe");
+  }
+});
+test("reabrir una deuda cerrada la deja debiendo lo que se escribe, y tocar solo el nombre o el interés no",()=>{
+  for(const [nombre,x] of cerradas){
+    const d=prestamo(x),r=edita(d,{balance:"2500"});
+    assert.equal(cts(c.debtBalance(r)),250000,nombre); assert.equal(c.debtActive(r),true,nombre); assert.ok(!r.settledAt&&!r.archivedAt,nombre);
+    for(const cambio of [{name:"Otro nombre"},{apr:"4"},{apr:"0"}]) assert.equal(c.debtBalance(edita(d,cambio)),0,nombre+JSON.stringify(cambio));
+  }
+});
 test("con plazo y un interés que no cuadra con la cuota, la lineal de siempre",()=>assert.equal(c.debtBalance(prestamo({value:12000,months:24,monthly:500,day:20,asOf:NOV-6})),9000));
 test("cuotas que quedan y su total, con el tipo",()=>{
   const d=prestamo(),li=c.debtLeftInfo(d);
@@ -176,6 +195,7 @@ test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros
       assert.equal(sv,viva?260:0,JSON.stringify([apr,amort,n])); viva?vivas++:muertas++;
     }
     assert.ok(vivas&&muertas);
+    for(const [nombre,x] of cerradas) assert.equal(mod.reservadoDeudas({debts:[prestamo({...x,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),0,nombre);
     assert.equal(mod.reservadoDeudas({debts:[prestamo({value:5300,monthly:260,apr:12,asOf:NOV-21,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),260,"la lineal ya la daba por pagada");
   });
   /* CON PLAZO E INTERÉS (26/12/2026): la lineal (lo prestado entre los meses) iba por delante del banco casi todo el
@@ -218,6 +238,30 @@ test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros
     }
     // Sin constar que `value` es lo que se pidió, la lineal que ya se veía.
     const d=plazo(3000,3,300,40); for(const original of [119999,null,undefined]) assert.equal(cts(c.debtBalance({...d,original})),cts(3000-40*d.amort));
+  });
+  // Con plazo, lo mismo: como las guardaba la 4.26.343 al liquidar, amortizar del todo o archivar.
+  const cerradasPlazo=()=>{ const d=plazo(15000,7,60,31),am=d.amort,C={settledAt:CERRADA};
+    return [["amortizada del todo",{...d,...C,value:+(am*31).toFixed(2),months:31}],["liquidada antes de tiempo",{...d,...C,value:0}],
+      ["acabada y archivada",{...plazo(15000,7,60,60),...C,archivedAt:CERRADA}],["con pago final",{...plazo(18000,6,48,48,5000),...C}],
+      ["amortizada el primer mes",{...plazo(15000,7,60,1),...C,value:250,months:1}]]; };
+  test("una deuda con plazo e interés ya cerrada no revive, ni en la app ni en el servidor",()=>{
+    for(const [nombre,d] of cerradasPlazo()){
+      assert.equal(c.debtPlazo(d),null,nombre);assert.equal(c.debtBalance(d),0,nombre);assert.equal(c.debtActive(d),false,nombre);
+      assert.equal(c.netWorthDebtPolicy({debts:[d]},HOY,undefined).at(HOY),0,nombre);assert.equal(reserva({...d,asOf:d.asOf-6}),0,nombre);
+    }
+    // Cerrada aquí del todo, también en la versión anterior (lineal) queda a 0; reabrirla debe lo escrito.
+    const d=plazo(15000,7,60,20),n=c.deudaAmortizada(d,c.debtBalance(d),c.debtBalance(d));
+    assert.equal(c.debtBalance(n),0);assert.ok(n.value-n.amort*20<0.01);
+  });
+  test("editar solo el día, el tipo o la cuota de una cerrada con interés no borra su pasado de la gráfica",()=>{
+    const linea=d=>{ const p=c.netWorthDebtPolicy({debts:[d]},HOY,undefined);return ["2025-01-15","2026-01-15","2026-06-15","2026-10-15",HOY].map(x=>cts(p.at(x))).join(); };
+    const d=prestamo({value:10000,original:10000,apr:7,monthly:200,asOf:NOV-24,day:1,settledAt:CERRADA,value:4800}),antes=linea(d);
+    assert.notEqual(antes.split(",")[0],"0");
+    for(const x of [{day:"9"},{apr:"5"},{apr:"0"},{day:"9",apr:"5",name:"Otro"}]){ const e=edita(d,x);assert.equal(e.value,d.value);assert.equal(e.asOf,d.asOf);assert.equal(c.debtBalance(e),0);if(!x.day) assert.equal(linea(e),antes); }
+    // La cuota sí contaría hacia atrás y, más baja, la reviviría: en una cerrada no se cambia.
+    assert.equal(c.debtEditResult(d,{...plain(c.debtEditDraft(d)),monthly:"100"}).error,"db_finished_edit_hint");
+    for(const [patch,mira] of [[{day:9},x=>x.value===d.value&&x.asOf===d.asOf&&x.day===9],[{monthly:100},x=>linea(x)===antes]]){ let st={debts:[d]};c.patchDebtFields(f=>{st=f(st);},"p",patch);assert.ok(mira(st.debts[0]),JSON.stringify(patch));assert.equal(c.debtBalance(st.debts[0]),0); }
+    const viva=edita(d,{balance:"2500",monthly:"150"});assert.equal(cts(c.debtBalance(viva)),250000);assert.ok(c.debtTipoMes(viva)>0);
   });
   test("un saldo escrito o amortizado con la versión anterior no se mueve solo al actualizar",()=>{
     // Aquella guardaba value = saldo + bajada × pagadas: con saldos redondos parecía un préstamo recién pedido.
