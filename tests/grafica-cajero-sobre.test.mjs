@@ -151,8 +151,9 @@ const saca=s=>c.applySaqueCajero(s,"caixabank",100),ultimo=s=>s.expenses.find(e=
 const antes=["08",9990,[]],conBoton={cierres:[["01",20],["08",20]],previa:antes};
 test("el botón y luego la fila del banco: la línea no se mueve",()=>
   espera(grafica("12",9890,[caj("10",100)],{...conBoton,toca:cajaDe(saca)}),{"02":10010,"08":10010,"09":10010,"10":10010,"12":10010}));
+// Con su lápida, como borra la app: sin ella `saquesAlDia` entiende que la lista está a medias y no toca el sobre.
 test("borra el saque: el sobre baja, y la gráfica dice que falta desde ese día y no antes",()=>
-  espera(grafica("12",9890,[caj("09",100)],{...conBoton,toca:cajaDe(s=>{const x=saca(s),e=ultimo(x);return c.saquesAlDia({...x,expenses:x.expenses.filter(y=>y!==e)},x);})}),{"02":10010,"08":10010,"09":9910,"12":9910}));
+  espera(grafica("12",9890,[caj("09",100)],{...conBoton,toca:cajaDe(s=>{const x=saca(s),e=ultimo(x);return c.saquesAlDia({...x,expenses:x.expenses.filter(y=>y!==e),deleted:[c.expenseDeletionKey(e)]},x);})}),{"02":10010,"08":10010,"09":9910,"12":9910}));
 test("lo corrige a 30 € porque sacó 30",()=>
   espera(grafica("12",9960,[caj("09",30)],{...conBoton,toca:cajaDe(s=>{const x=saca(s),e=ultimo(x);return c.saquesAlDia({...x,expenses:x.expenses.map(y=>y===e?{...y,amount:30}:y)},x);})}),{"02":10010,"08":10010,"09":10010,"12":10010}));
 
