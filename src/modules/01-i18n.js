@@ -2227,7 +2227,8 @@ Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elig
   gl_otro_total:"El total se cambió después en otro móvil: revísalo.",
   gl_copia_aporte:"Aportaste {x} y no se sumaron: otro móvil la cambió a la vez.", gl_copia_sumar:"Sumar {x}", gl_copia_no:"No sumar",
   gl_copia_duda:"Aportaste {x} y otro móvil la cambió después: mira si están contados.",
-  gl_copia_total:"Habías puesto {x} y otro móvil lo cambió.", gl_copia_dos:"Se queda en {y}. Si faltan las reservas, serían {x}.", gl_copia_ok:"Entendido"});
+  gl_copia_total:"Habías puesto {x} y otro móvil lo cambió.", gl_copia_dos:"Se queda en {y}. Si faltan las reservas, serían {x}.", gl_copia_ok:"Entendido",
+  gl_copia_sin_sumar:"{x} sin sumar", gl_copia_revisar:"Tienes algo por revisar", gl_copia_borradas:"De metas borradas"});
 Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choose the goal: it won't count as spending and adds to your savings.",
   f_meta_quitar:"Not a contribution", f_meta_otra:"It already counts as an instalment or bill, so it can't go to a goal.",
   f_meta_ninguna:"You have no open goals. Create one in Plan → Goals.",
@@ -2242,7 +2243,8 @@ Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choos
   gl_otro_total:"The total was changed later on another phone: check it.",
   gl_copia_aporte:"You added {x} but it wasn't counted: another phone changed it at the same time.", gl_copia_sumar:"Add {x}", gl_copia_no:"Don't add",
   gl_copia_duda:"You added {x} and another phone changed it later: check whether it's counted.",
-  gl_copia_total:"You had set {x} and another phone changed it.", gl_copia_dos:"It stays at {y}. If the set-asides are missing, it would be {x}.", gl_copia_ok:"Got it"});
+  gl_copia_total:"You had set {x} and another phone changed it.", gl_copia_dos:"It stays at {y}. If the set-asides are missing, it would be {x}.", gl_copia_ok:"Got it",
+  gl_copia_sin_sumar:"{x} not added", gl_copia_revisar:"Something to check", gl_copia_borradas:"From deleted goals"});
 Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"Tria la meta: no comptarà com a despesa i sumarà a l'estalviat.",
   f_meta_quitar:"No és una aportació", f_meta_otra:"Ja compta com a quota o rebut: no pot anar també a una meta.",
   f_meta_ninguna:"No tens metes obertes. Crea'n una a Pla → Metes.",
@@ -2257,7 +2259,8 @@ Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"
   gl_otro_total:"El total s'ha canviat després en un altre mòbil: revisa'l.",
   gl_copia_aporte:"Has aportat {x} i no s'han sumat: un altre mòbil la va canviar alhora.", gl_copia_sumar:"Suma {x}", gl_copia_no:"No sumar",
   gl_copia_duda:"Has aportat {x} i un altre mòbil la va canviar després: mira si hi són comptats.",
-  gl_copia_total:"Havies posat {x} i un altre mòbil ho va canviar.", gl_copia_dos:"Es queda en {y}. Si hi falten les reserves, serien {x}.", gl_copia_ok:"Entesos"});
+  gl_copia_total:"Havies posat {x} i un altre mòbil ho va canviar.", gl_copia_dos:"Es queda en {y}. Si hi falten les reserves, serien {x}.", gl_copia_ok:"Entesos",
+  gl_copia_sin_sumar:"{x} sense sumar", gl_copia_revisar:"Tens alguna cosa per revisar", gl_copia_borradas:"De metes esborrades"});
 // Fila gris de Inversiones en Gastos v5 (25/10/2026): aportaciones y compras a brókers, que ya no
 // cuentan en el gasto. El enlace lleva a Cartera hasta que exista la pestaña de inversiones.
 Object.assign(LANG.es,{gv5_cartera_open:"Abrir en Cartera", g_inv_dest:"Inversión: {name}"});

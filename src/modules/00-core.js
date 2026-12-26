@@ -7260,13 +7260,15 @@ function goalSyncVueltas(prev,next){
    suman, así que a quien puso 200 puede salirle 250: se le dice. Y lo escrito a mano que se perdió queda aquí para consultarlo o sumarlo.
    Va fuera del estado porque el aviso no puede viajar (nada que unir ni que subir) y cerrar sesión no puede borrarlo.
    {apuntes: {meta: el total puesto y los asientos que ya se conocían}, cola: por enseñar, copias, hechas: conflictos ya pasados aquí} */
-const GOAL_AVISOS="_goal_avisos";
+const GOAL_AVISOS="_goal_avisos", goalAvisosSubs=new Set();
 function goalAvisosLee(owner){ return Object.assign({apuntes:{},cola:[],copias:[],hechas:[]},(store.get(mcStateKey()+GOAL_AVISOS)||{})[owner]); }
 function goalAvisosGuarda(owner,v){
   const key=mcStateKey()+GOAL_AVISOS,todos=store.get(key)||{};
   if(v) todos[owner]=v; else delete todos[owner];
   store.set(key,todos);
+  goalAvisosSubs.forEach(function(fn){ fn(owner); });
 }
+function goalAvisosSuscribe(fn){ goalAvisosSubs.add(fn); return function(){ goalAvisosSubs.delete(fn); }; }
 // Los asientos de una meta, con lo que valen: el mismo id con otra cifra no es otro asiento.
 function goalAvisosAsientos(log,id){
   const out={};

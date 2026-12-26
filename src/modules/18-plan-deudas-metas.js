@@ -471,21 +471,45 @@ function RptMetaNivel({g,gv}){
 }
 /* Lo que se escribió en esta meta y no quedó porque otro móvil la cambió (`goalAvisosPaso`). Un aporte perdido se puede sumar; un total,
    solo consultar: sumarlo contaría dos veces lo que el otro ya había visto. Con `duda` no se sabe si el aporte llegó: se dice y no se ofrece. */
+// Una lectura por vista y repintado al guardar: las copias viven fuera del estado y llegan en el efecto tras pintar.
+function useGoalCopias(owner){
+  const [rev,setRev]=useState(0);
+  useEffect(function(){
+    if(!owner) return undefined;
+    return goalAvisosSuscribe(function(o){ if(o===owner) setRev(function(n){ return n+1; }); });
+  },[owner]);
+  return useMemo(function(){ return owner?goalAvisosLee(owner).copias:[]; },[owner,rev]);
+}
+function goalCopiaDescarta(owner,c){
+  if(!owner) return;
+  const v=goalAvisosLee(owner);
+  goalAvisosGuarda(owner,Object.assign({},v,{copias:v.copias.filter(function(x){ return !goalSyncEqual(x,c); })}));
+}
+function goalCopiaSub(lista){
+  if(!lista||!lista.length) return null;
+  let hay=false, suma=0;
+  lista.forEach(function(c){ if(c.n&&c.n.length&&!c.duda){ hay=true; c.n.forEach(function(x){ suma+=x[1]; }); } });
+  return [React.createElement("i",{className:"rpt-dot",key:"p"}),hay?tf("gl_copia_sin_sumar",{x:eur(suma)}):t("gl_copia_revisar")];
+}
+function MetaCopiaFila({c,owner,nombre,onSumar}){
+  const suma=(c.n||[]).reduce(function(n,x){ return n+x[1]; },0);
+  const puede=!!(onSumar&&c.n&&!c.duda);
+  return React.createElement("div",{className:"rpt-copia","data-testid":"meta-copia"},
+    nombre&&React.createElement("div",{className:"rpt-nm"},nombre),
+    React.createElement("p",{className:"mb-aviso"},c.n?tf(c.duda?"gl_copia_duda":"gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
+    React.createElement("div",{className:"rpt-copia-b"},
+      puede&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ onSumar(c); }},tf("gl_copia_sumar",{x:eur(suma)})),
+      React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ goalCopiaDescarta(owner,c); }},t(puede?"gl_copia_no":"gl_copia_ok"))));
+}
 function MetaCopias({g,state,h}){
   const owner=(state._goalSync||{}).owner, [fuera,setFuera]=useState([]);
-  const todas=useMemo(function(){ return owner?goalAvisosLee(owner).copias.filter(function(c){ return c.goalId===g.id; }):[]; },[]);
-  const quita=function(c){ setFuera(fuera.concat(c)); };
-  const descarta=function(c){
-    quita(c); const v=goalAvisosLee(owner);
-    goalAvisosGuarda(owner,Object.assign({},v,{copias:v.copias.filter(function(x){ return !goalSyncEqual(x,c); })}));
+  const todas=useGoalCopias(owner).filter(function(c){ return c.goalId===g.id; });
+  const sumar=function(c){
+    setFuera(function(f){ return f.some(function(x){ return goalSyncEqual(x,c); })?f:f.concat(c); });
+    h.sumarCopia(g.id,c.n);
   };
-  return todas.filter(function(c){ return fuera.indexOf(c)<0; }).map(function(c,i){
-    const suma=(c.n||[]).reduce(function(n,x){ return n+x[1]; },0);
-    return React.createElement("div",{className:"rpt-copia",key:i,"data-testid":"meta-copia"},
-      React.createElement("p",{className:"mb-aviso"},c.n?tf(c.duda?"gl_copia_duda":"gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
-      React.createElement("div",{className:"rpt-copia-b"},
-        c.n&&!c.duda&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ quita(c); h.sumarCopia(g.id,c.n); }},tf("gl_copia_sumar",{x:eur(suma)})),
-        React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ descarta(c); }},t(c.n&&!c.duda?"gl_copia_no":"gl_copia_ok"))));
+  return todas.filter(function(c){ return !fuera.some(function(x){ return goalSyncEqual(x,c); }); }).map(function(c,i){
+    return React.createElement(MetaCopiaFila,{key:(c.id||i)+"|"+i,c:c,owner:owner,onSumar:sumar});
   });
 }
 function RptMetaFicha({g,state,h,onClose}){
@@ -508,22 +532,38 @@ function RptMetaFicha({g,state,h,onClose}){
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
   const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
+  const owner=(state._goalSync||{}).owner, copias=useGoalCopias(owner);
+  const reparte=useMemo(function(){
+    const ids={}, por={}, bor=[];
+    (goals||[]).forEach(function(g){ if(g&&g.id) ids[g.id]=1; });
+    copias.forEach(function(c){
+      if(ids[c.goalId]) (por[c.goalId]=por[c.goalId]||[]).push(c);
+      else bor.push(c);
+    });
+    return {por:por,bor:bor};
+  },[copias,goals]);
+  const borradas=reparte.bor.length>0&&React.createElement("section",{className:"rpt-sec","data-testid":"metas-borradas"},
+    React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("gl_copia_borradas"))),
+    React.createElement("div",{className:"rpt-list"},reparte.bor.map(function(c,i){
+      return React.createElement(MetaCopiaFila,{key:(c.goalId||"")+"|"+(c.id||i)+"|"+i,c:c,owner:owner,nombre:c.name||t("g_meta_borrada")});
+    })));
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
-  const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
+  const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h,copias:reparte.por});
   const ofertas=React.createElement(MbOfertas,{state:state,set:set,onCrear:onOferta});
   /* Con la app vacía «Lo básico» no tiene nada que calcular: el colchón y la Libertad salían con «—», el mismo
      subtítulo y un «+» cada una, encima de «Crear mi primera meta» (tres salidas para lo mismo). Queda la tarjeta de
      Deudas y Recibos con UNA acción (crítica de la app vacía, 08/12/2026). El vacío se decide en Goals (`vacia`). */
   if(vacia) return React.createElement("div",{className:"rpt rpt-vacio"},tabs,
-    rptVacio("metas-vacio",t("gl_empty_t"),onAdd&&{act:"goal-first",label:t("gl_first"),onClick:onAdd}));
+    rptVacio("metas-vacio",t("gl_empty_t"),onAdd&&{act:"goal-first",label:t("gl_first"),onClick:onAdd}),borradas);
   // Sin ninguna meta todavía no hay cabecera que sumar: el selector, «Lo básico» y las ofertas; el vacío lo pone Goals.
-  if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas);
+  if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas,borradas);
   const abiertas=normales.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=normales.filter(function(g){ return abiertas.indexOf(g)<0; });
   const fila=function(g){
     const gv=metaConAportes(g,state), eta=goalEta(gv,metaRitmoMensual(state,g));
     const dot=eta.cls==="warn"?React.createElement("i",{className:"rpt-dot",key:"p"}):eta.cls==="ok"?React.createElement("i",{className:"rpt-dot ok",key:"p"}):null;
-    return React.createElement(RptFila,{key:g.id,nombre:g.name,l:React.createElement(RptMetaNivel,{g:g,gv:gv}),sub:[dot,rptSinPunto(eta.text)||tf("rpt_m_de_solo",{x:eur0(g.target||0)})],
+    const sub=goalCopiaSub(reparte.por[g.id])||[dot,rptSinPunto(eta.text)||tf("rpt_m_de_solo",{x:eur0(g.target||0)})];
+    return React.createElement(RptFila,{key:g.id,nombre:g.name,l:React.createElement(RptMetaNivel,{g:g,gv:gv}),sub:sub,
       am:gv.saved>0?eur0(gv.saved):eur0(g.target||0),amCls:gv.saved>0?"":"q",onClick:function(){ h.abrir(g); },attrs:{"data-goal-id":g.id,"data-act":"goal-open"}});
   };
   const sv=res.ahorrado, tg=res.objetivo;
@@ -540,7 +580,8 @@ function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOfert
     basico,
     ofertas,
     abiertas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_en_marcha"))),React.createElement("div",{className:"rpt-list"},abiertas.map(fila))),
-    hechas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_conseguidas"))),React.createElement("div",{className:"rpt-list"},hechas.map(fila))));
+    hechas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_conseguidas"))),React.createElement("div",{className:"rpt-list"},hechas.map(fila))),
+    borradas);
 }
 /* ---------------- Metas › «Lo básico»: el colchón y la Libertad (diseño de Metas, trozo 7) ----------------
    Dos tarjetas fijas encima de «En marcha». Su objetivo no lo escribe nadie: sale del gasto real (`metaVista`), y
@@ -609,7 +650,7 @@ function MbNivelLib({lm}){
   if(!lm||!(lm.pct>0)) return React.createElement("div",{className:"rpt-lvl empty","data-testid":"mb-lib-nivel"},lm?React.createElement("span",null,"0%"):rptIcon("plus",18));
   return React.createElement("div",{className:"rpt-lvl","data-testid":"mb-lib-nivel"},React.createElement("i",{style:{height:lm.pct+"%"}}),React.createElement("span",null,lm.pct+"%"));
 }
-function MbFila({kind,g,state,totals,h}){
+function MbFila({kind,g,state,totals,h,copias}){
   const lib=kind==="libertad";
   const probe=g||(lib?{id:"__mb_l",kind:kind,tasa:4,saved:0}:{id:"__mb_c",kind:kind,meses:6,saved:0});
   const gv=metaVista(probe,state,totals), gm=gastoRealMedio(state);
@@ -625,14 +666,16 @@ function MbFila({kind,g,state,totals,h}){
     l=React.createElement(RptMetaNivel,{g:probe,gv:gv});
     sub=obj==null?t("mb_sin_gasto_corto"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
   }
-  if(gm.provisional) sub=[sub," · ",React.createElement("em",{className:"mb-prov",key:"p","data-testid":"mb-provisional"},t("mb_provisional"))];
+  const subCopia=goalCopiaSub(copias);
+  if(subCopia) sub=subCopia;
+  else if(gm.provisional) sub=[sub," · ",React.createElement("em",{className:"mb-prov",key:"p","data-testid":"mb-provisional"},t("mb_provisional"))];
   return React.createElement(RptFila,{nombre:titulo,l:l,sub:sub,subTest:"mb-sub-"+kind,
     // Sin un mes de gastos las dos filas dicen «—»: el colchón en «0 €» y la libertad en «—» eran dos formas de
     // decir lo mismo, y el subtítulo de una línea en las dos (app vacía, 08/12/2026).
     am:React.createElement("span",{"data-testid":"mb-cifra-"+kind},!(saved>0)&&gm.mes==null?"—":eur0(saved)),onClick:abre,
     attrs:{"data-testid":"mb-"+kind,"data-kind":kind,"data-act":g?"mb-open":"mb-crear-"+kind}});
 }
-function MbBasico({state,totals,h}){
+function MbBasico({state,totals,h,copias}){
   const col=metaDeKind(state,"emergencia"), lib=metaDeKind(state,"libertad");
   const p=metaLibertadProgreso(state,totals);
   // Los avisos de la cartera (cambio que falta, datos viejos) van debajo de las filas: dentro de una fila no caben sin romperla.
@@ -640,8 +683,8 @@ function MbBasico({state,totals,h}){
   return React.createElement("section",{className:"rpt-sec mb-sec","data-sec":"basico","data-testid":"metas-basico"},
     React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("mb_basico"))),
     React.createElement("div",{className:"rpt-list"},
-      React.createElement(MbFila,{kind:"emergencia",g:col,state:state,totals:totals,h:h,key:"c"}),
-      React.createElement(MbFila,{kind:"libertad",g:lib,state:state,totals:totals,h:h,key:"l"})),
+      React.createElement(MbFila,{kind:"emergencia",g:col,state:state,totals:totals,h:h,copias:col&&copias&&copias[col.id],key:"c"}),
+      React.createElement(MbFila,{kind:"libertad",g:lib,state:state,totals:totals,h:h,copias:lib&&copias&&copias[lib.id],key:"l"})),
     avisos.map(function(a){ return React.createElement("p",{className:"mb-aviso",key:a,"data-testid":"mb-aviso"},a); }),
     p.preciosViejos&&React.createElement("p",{className:"mb-aviso",key:"v","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})));
 }

@@ -131,3 +131,143 @@ test("el choque llega con la app en segundo plano: el aviso sale al volver, una 
   await page.reload(); await arranca(page); await page.waitForTimeout(3000);
   await expect(choque(page)).toHaveCount(0);
 });
+
+async function abreMetas(page) {
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn[data-seg="metas"]').click();
+}
+const ponCopias = (page, owner, copias, otroOwner, otrasCopias) => page.evaluate(([owner, copias, otroOwner, otrasCopias]) => {
+  const v = goalAvisosLee(owner);
+  goalAvisosGuarda(owner, Object.assign({}, v, { copias }));
+  if (otroOwner) {
+    const vo = goalAvisosLee(otroOwner);
+    goalAvisosGuarda(otroOwner, Object.assign({}, vo, { copias: otrasCopias }));
+  }
+}, [owner, copias, otroOwner || null, otrasCopias || []]);
+const cierraFicha = (page) => ficha(page).locator(".rpt-sx").click();
+
+test("aporte perdido: la fila lo marca sin abrir la ficha, sigue al recargar y se limpia al sumar o al pulsar No sumar", async ({ page }) => {
+  await abre(page); await abreMetas(page);
+  const filaV = page.locator('[data-goal-id="v"]').first();
+  // Sin copias, la lista queda igual que hoy: sin punto ámbar ni texto de copia.
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(0);
+  await expect(filaV).not.toContainText("sin sumar");
+  await expect(filaV).not.toContainText("por revisar");
+  // Aporte perdido con Metas ya abierta: al volver de la hoja «Aportar» la fila se repinta sola.
+  await filaV.click();
+  await expect(ficha(page)).toBeVisible();
+  await ficha(page).locator('[data-act="ficha-aportar"]').click();
+  const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
+  await padTeclea(hoja, "50");
+  await otroMovil(page, "aporta", true);
+  await expect(choque(page)).toBeVisible({ timeout: 20_000 });
+  await expect(ficha(page)).toHaveCount(0);
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(filaV).toContainText("50,00 € sin sumar");
+  // Sigue tras recargar, sin abrir la ficha.
+  await esperaNubeQuieta(page); await page.reload(); await arranca(page); await abreMetas(page);
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(filaV).toContainText("50,00 € sin sumar");
+  // Al sumar en la ficha, la marca se va de la lista sin recargar.
+  await filaV.click(); await expect(ficha(page)).toBeVisible();
+  await copia(page).locator('[data-act="copia-sumar"]').click();
+  await expect(copia(page)).toHaveCount(0);
+  await cierraFicha(page);
+  await expect(filaV).not.toContainText("sin sumar");
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(0);
+  // Al pulsar «No sumar», la marca también se va sin recargar.
+  await ponCopias(page, "e2e-user", [{ goalId: "v", name: "Viaje inventado", id: "c-no", n: [["n1", 25]] }]);
+  await expect(filaV).toContainText("25,00 € sin sumar");
+  await filaV.click(); await expect(ficha(page)).toBeVisible();
+  await copia(page).locator('[data-act="copia-quitar"]').click();
+  await cierraFicha(page);
+  await expect(filaV).not.toContainText("sin sumar");
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(0);
+});
+
+test("copia con duda o de total: la fila dice Tienes algo por revisar sin cifra a sumar", async ({ page }) => {
+  await aportaALaVez(page, "dos");
+  await expect(aviso(page)).toHaveText("El total se cambió después en otro móvil: revísalo.", { timeout: 20_000 });
+  const filaV = page.locator('[data-goal-id="v"]').first();
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(filaV).toContainText("Tienes algo por revisar");
+  await expect(filaV).not.toContainText("sin sumar");
+  await expect(filaV).not.toContainText("50,00 €");
+  // También con copia de total (sin c.n).
+  await ponCopias(page, "e2e-user", [{ goalId: "v", name: "Viaje inventado", id: "c-tot", total: 220, queda: 150 }]);
+  await expect(filaV.locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(filaV).toContainText("Tienes algo por revisar");
+  await expect(filaV).not.toContainText("220");
+});
+
+test("meta borrada con copia: sale en De metas borradas incluso con cero metas, respeta titular y Entendido la quita", async ({ page }) => {
+  await installFixtureClock(page);
+  await page.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort()));
+  // App completamente vacía (vacia = true, 0 metas): también tiene que enseñar «De metas borradas».
+  await seedLoggedInDashboard(page, Object.assign({}, estado, { accounts: [], goals: [], metasQuitadas: [{ id: "borrada-1", name: "Escapada borrada", target: 500, saved: 0 }], settings: { autoPrices: false, theme: "green", lang: "es" } }));
+  await page.goto("/"); await arranca(page);
+  await expect.poll(() => page.evaluate(() => (window.__e2eCloudRows.app_state || []).length), { timeout: 20_000 }).toBe(1);
+  await esperaNubeQuieta(page);
+  await abreMetas(page);
+  await ponCopias(page, "e2e-user",
+    [{ goalId: "borrada-1", name: "Escapada borrada", id: "cb1", n: [["b1", 40]] }],
+    "otro-titular", [{ goalId: "borrada-2", name: "Meta ajena", id: "cb2", n: [["b2", 99]] }]);
+  const sec = page.getByTestId("metas-borradas");
+  await expect(sec).toBeVisible();
+  await expect(sec).toContainText("De metas borradas");
+  await expect(sec).toContainText("Escapada borrada");
+  await expect(sec).toContainText("Aportaste 40,00 €");
+  await expect(sec).not.toContainText("Meta ajena");
+  await expect(sec.locator('[data-act="copia-sumar"]')).toHaveCount(0);
+  await expect(sec.locator('[data-act="copia-quitar"]')).toHaveText("Entendido");
+  await sec.locator('[data-act="copia-quitar"]').click();
+  await expect(sec).toHaveCount(0);
+  // La del otro titular sigue intacta en localStorage, y la descartada no vuelve al recargar.
+  const ajena = await page.evaluate(() => goalAvisosLee("otro-titular").copias.length);
+  expect(ajena).toBe(1);
+  await page.reload(); await arranca(page); await abreMetas(page);
+  await expect(sec).toHaveCount(0);
+});
+
+test("Colchón y Libertad muestran la marca en su fila y letra gigante a 360 px no desborda", async ({ page }) => {
+  await installFixtureClock(page);
+  await page.route("**/*", (r) => (new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort()));
+  const metasBasicas = [
+    { id: "mc", kind: "emergencia", meses: 6, name: "Colchón", emoji: "🛟", target: 6000, saved: 1200, createdAt: "2026-06-01T10:00:00.000Z", done: false, doneAt: null },
+    { id: "ml", kind: "libertad", tasa: 4, name: "Libertad", emoji: "🕊️", target: 240000, saved: 15000, createdAt: "2026-06-01T10:00:00.000Z", done: false, doneAt: null },
+    { id: "v", name: "Viaje inventado", emoji: "🎯", target: 600, saved: 100, deadline: null, monthly: null, createdAt: "2026-06-01T10:00:00.000Z", done: false, doneAt: null }
+  ];
+  await seedLoggedInDashboard(page, Object.assign({}, estado, { goals: metasBasicas, metasQuitadas: [{ id: "borrada-x", name: "Meta borrada con nombre bastante largo para probar ajuste", target: 500, saved: 0 }], settings: Object.assign({}, estado.settings, { textSize: "huge" }) }));
+  await page.goto("/"); await arranca(page);
+  await expect.poll(() => page.evaluate(() => (window.__e2eCloudRows.app_state || []).length), { timeout: 20_000 }).toBe(1);
+  await esperaNubeQuieta(page);
+  await abreMetas(page);
+  await ponCopias(page, "e2e-user", [
+    { goalId: "mc", name: "Colchón", id: "c-mc", n: [["m1", 30], ["m2", 20]] },
+    { goalId: "ml", name: "Libertad", id: "c-ml", total: 16000, queda: 15000 },
+    { goalId: "v", name: "Viaje inventado", id: "c-v", n: [["v1", 50]] },
+    { goalId: "borrada-x", name: "Meta borrada con nombre bastante largo para probar ajuste", id: "c-bx", n: [["x1", 15]] }
+  ]);
+  await expect(page.getByTestId("mb-sub-emergencia").locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(page.getByTestId("mb-sub-emergencia")).toContainText("50,00 € sin sumar");
+  await expect(page.getByTestId("mb-sub-libertad").locator(".rpt-dot:not(.ok)")).toHaveCount(1);
+  await expect(page.getByTestId("mb-sub-libertad")).toContainText("Tienes algo por revisar");
+  await expect(page.locator('[data-goal-id="v"]').first()).toContainText("50,00 € sin sumar");
+  await expect(page.getByTestId("metas-borradas")).toContainText("De metas borradas");
+  if (process.env.CAPTURAS_DIR) {
+    await page.screenshot({ path: process.env.CAPTURAS_DIR + "/metas-copias-360-huge.png", fullPage: true });
+    await page.getByTestId("metas-borradas").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.CAPTURAS_DIR + "/metas-borradas-360-huge.png" });
+  }
+  const desborde = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const mal = [];
+    document.querySelectorAll(".rpt-row, .rpt-copia, .rpt-copia-b button").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.right > window.innerWidth + 1) mal.push({ txt: (el.textContent || "").slice(0, 30), right: Math.round(r.right) });
+    });
+    return { sw: doc.scrollWidth, cw: doc.clientWidth, mal };
+  });
+  expect(desborde.sw).toBeLessThanOrEqual(desborde.cw);
+  expect(desborde.mal).toEqual([]);
+});
