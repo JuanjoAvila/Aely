@@ -6581,6 +6581,11 @@ function duenoDeClave(rows,claves){
   rows.forEach(function(x){ if(!x||isManualExpenseSource(x.source)) return; claves(x).forEach(function(k){ const id=de.get(k); de.set(k,id===undefined||id===x.id?x.id:null); }); });
   return de;
 }
+// El banco puede traer otro día con la cuenta. `obDia` (solo local) apunta el que trajo y, detrás, lo que había, para no
+// confundirlo con que lo cambie él (`expenseSourceActionSnapshot`). Si la fecha ya no es la que trajo el banco, la puso
+// él: se queda debajo del apunte nuevo, y al deshacer el cambio sale lo mismo que antes de la corrección (26/12/2026).
+function diaSinBanco(e){ const d=[e.date].concat(e.obDia||[]); return d[0]===d[1]?d.slice(2):d; }
+function apuntaDia(x,e){ const d=diaSinBanco(e); if(d.length>1||d[0]!==x.date) x.obDia=[x.date].concat(d); else delete x.obDia; }
 /* Una fila que ya cambió de cuenta y ahora tiene otra igual (o la va a tener, con el nombre o el día que trae la
    nube), o que ha quedado tapada y sigue en la nube: la lista vuelve a ser la que habría sin el cambio. En su sitio,
    una copia por cada cuenta que tuvo, y ella al final, que es donde la habría puesto la nube: así cada una recupera
@@ -6602,7 +6607,7 @@ function separaIguales(rows,incoming,delSet,leidas){
     // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
     const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
     e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
+      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes; apuntaDia(x,e);
       if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
       (i<e.obAccAntes.length?out:alFinal).push(x);
     });
@@ -6654,6 +6659,7 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
     const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
     const nuevas=ellas.map(function(x){
       const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
+      apuntaDia(y,ellas[0]); // con varias copias, la que se ve es la primera
       if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
       return y;
     });
@@ -6737,7 +6743,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
        repetido de otra: con otro día dejaría de casar con esa lápida y volvería a contar. */
     if(inc.id===loc.id&&inc.date&&String(inc.date).slice(0,10)!==String(merged.date).slice(0,10)
       &&(isManualExpenseSource(loc.source)||(checkDeleted&&!obAbsorptionMatches(merged,delSet)&&expenseIsTombstoned(merged,delSet)))){
-      merged=Object.assign({},merged,{date:inc.date});
+      const antes=merged; merged=Object.assign({},merged,{date:inc.date}); if(!isManualExpenseSource(loc.source)) apuntaDia(merged,antes); // en lo suyo el día lo cambia él, desde el otro móvil
       if(inc.obOrd!==merged.obOrd){ if(inc.obOrd) merged.obOrd=inc.obOrd; else delete merged.obOrd; }
     }
     // El importe corregido llega por la referencia; sin su ordinal caía en la ranura de otra igual y se fundían.
