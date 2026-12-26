@@ -5718,8 +5718,9 @@ function expenseSourceActionSnapshot(s,id){
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía.
-  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
+  // Con la cuenta puede venir otro día: se compara lo que había sin eso. Que la fecha la cambie él sí invalida el acuse,
+  // también si vuelve al día de antes.
+  row.date=diaSinBanco(e);delete row.obDia;
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }

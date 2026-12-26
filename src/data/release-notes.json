@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.380",
+  "d": "2026-12-26",
+  "t": {
+   "es": "La fecha de un gasto, sin despistes",
+   "en": "An expense's date, no slip-ups",
+   "ca": "La data d'una despesa, sense despistes"
+  },
+  "items": {
+   "es": [
+    "Si cambias la fecha de un gasto mientras se guarda otro cambio, la app te avisa para que lo repitas."
+   ],
+   "en": [
+    "If you change an expense's date while another change is being saved, the app tells you so you can try again."
+   ],
+   "ca": [
+    "Si canvies la data d'una despesa mentre es desa un altre canvi, l'app t'avisa perquè ho repeteixis."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre un gasto del banco, cambia su banco y, cuando se guarde, cambia la fecha. BIEN: se quedan los dos cambios. MAL: uno vuelve a como estaba o sale «Quizá no se guardó» con buena conexión."
+   ],
+   "en": [
+    "In Expenses, open one from your bank, change its bank and, once saved, change the date. RIGHT: both changes stay. WRONG: one goes back to how it was, or you see “It may not have been saved” with a good connection."
+   ],
+   "ca": [
+    "A Despeses, obre'n una del banc, canvia'n el banc i, quan es desi, canvia'n la data. BÉ: es queden els dos canvis. MALAMENT: un torna a com estava o surt «Potser no s'ha desat» amb bona connexió."
+   ]
+  }
+ },
+ {
   "v": "4.26.379",
   "d": "2026-12-26",
   "t": {
