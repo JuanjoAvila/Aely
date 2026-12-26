@@ -122,6 +122,14 @@ test("al soltar, la página que se va sigue a la velocidad del dedo (caía a la 
   expect(r.sigue, "la página se va").toBe(false);
 });
 
+test("con el atrás de Android, la página también sigue a la velocidad que traía (se paraba y pegaba un tirón)", async ({ page }) => {
+  await abre(page, PLAN);
+  await abreBancos(page); await quieta(page, BANCOS.mira);
+  const r = await dedo(page, { ...BANCOS, nativo: true, pasos: Array(30).fill(6), resto: 0 });
+  sinBache(r);
+  expect(r.sigue, "la página se va").toBe(false);
+});
+
 test("cambiar de sección tirando arranca pegado al dedo (7 px de golpe), y si aún volvía se coge donde está", async ({ page }) => {
   await abre(page, PLAN);
   await page.locator('.botnav-tab[data-tour="plan"]').click();

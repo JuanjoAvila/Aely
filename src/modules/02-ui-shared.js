@@ -2113,12 +2113,12 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const nat=natPlugin(), tog=function(v){
       if(nat&&nat.setEdgeBackEnabled){ try{ nat.setEdgeBackEnabled({enabled:v}).catch(function(){}); }catch(e){} }
     };
-    var ime=null;
+    var ime=null, ra=[];
     const back=function(e){
       const ph=e.phase;
       // Android puede ocultar el IME antes de invoke. La decisión pertenece al inicio del gesto,
       // sin temporizadores que absorban el siguiente atrás ni animar la página que queda debajo.
-      if(ph==="start") ime=_mcBackCloseNative("peek");
+      if(ph==="start"){ ime=_mcBackCloseNative("peek"); ra=[]; }
       if(ime||_mcBackCloseNative("peek")){
         if(ph==="invoke"){ _mcBackCloseNative("only",ime); ime=null; }
         if(ph==="cancel") ime=null;
@@ -2134,11 +2134,17 @@ function useEdgePageClose(open,onClose,on,ref,opts){
         }
         return;
       }
-      if(ph==="invoke"){ close(); return; }
-      if(ph==="cancel"){ reset(); return; }
+      // Con el atrás de Android también sigue a la velocidad que traía (26/12/2026): se paraba un fotograma y pegaba un tirón.
+      if(ph==="invoke"){
+        const a=ra[0], b=ra[ra.length-1]; ra=[];
+        close(a?Math.max(0,b[1]-a[1])/Math.max(1,e.timeStamp-a[0])*420/Math.max(1,(ref.current?ref.current.offsetWidth:360)*1.04-b[1]):undefined);
+        return;
+      }
+      if(ph==="cancel"){ ra=[]; reset(); return; }
       if(ph!=="start"&&ph!=="progress") return;
-      const p=Math.max(0,Math.min(1,Number(e.progress)||0));
-      move(p*(window.innerWidth||360),p);
+      const p=Math.max(0,Math.min(1,Number(e.progress)||0)), x=p*(window.innerWidth||360);
+      ra=ra.slice(-4).concat([[e.timeStamp,x]]);
+      move(x,p);
     };
     window.addEventListener("mcNativeEdgeBack",back);
     window.__mcNativeEdgeBackActive=true;
