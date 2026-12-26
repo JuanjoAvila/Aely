@@ -14,39 +14,6 @@ import { revocarSesionGuardada } from "../_shared/eb-revocar.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { readInput } from "../_shared/request_body.ts";
 
-/* CUÁNTO DURA EL PERMISO (26/12). Se pedían 89 días a todos y la mayoría de bancos deja 180:
-   había que volver al banco el doble de veces. Enable Banking publica el tope de cada uno
-   en `maximum_consent_validity`, en SEGUNDOS, y rechaza una fecha que lo pase; por eso se pide un
-   día menos. Es una mejora, nunca un requisito: si la lista falla, tarda, no trae el banco o el
-   dato no es creíble, se piden los 89 días de siempre y se conecta igual.
-   https://enablebanking.com/docs/api/reference/ */
-const DIA_MS = 24 * 3600 * 1000;
-const PERMISO_DE_SIEMPRE_MS = 89 * DIA_MS;
-const PLAZO_LISTA_MS = 2500;
-
-async function duracionDelPermiso(jwt: string, nombre: unknown, pais: string): Promise<number> {
-  const corte = new AbortController();
-  const reloj = setTimeout(() => corte.abort(), PLAZO_LISTA_MS);
-  try {
-    const lista = await ebApi(jwt, `/aspsps?country=${encodeURIComponent(pais)}&psu_type=personal`, { signal: corte.signal });
-    // deno-lint-ignore no-explicit-any
-    const topes = (lista?.aspsps || []).filter((b: any) => b?.name === nombre && b?.country === pais)
-      // deno-lint-ignore no-explicit-any
-      .map((b: any) => b.maximum_consent_validity);
-    // Entre 2 días y un año: fuera de ahí el dato es un error o ha cambiado de unidad.
-    // deno-lint-ignore no-explicit-any
-    const creible = (s: any) => typeof s === "number" && s * 1000 >= 2 * DIA_MS && s * 1000 <= 366 * DIA_MS;
-    if (!topes.length || !topes.every(creible)) return PERMISO_DE_SIEMPRE_MS;
-    return Math.min(...topes) * 1000 - DIA_MS;
-  } catch {
-    // Sin esta línea nadie sabría que se están dando permisos cortos. Ni banco, ni usuario, ni error.
-    console.error("bank-connect permiso de 89 días: la lista de bancos " + (corte.signal.aborted ? "tardó" : "falló"));
-    return PERMISO_DE_SIEMPRE_MS;
-  } finally {
-    clearTimeout(reloj);
-  }
-}
-
 Deno.serve(withCors(async (req: Request) => {
   try {
     const input = await readInput(req, "bank-connect");
@@ -83,27 +50,17 @@ Deno.serve(withCors(async (req: Request) => {
     const confirm = body.confirm === true || Deno.env.get("BANK_REQUIRE_CONFIRM") === "1";
     const state = crypto.randomUUID() + (confirm ? ".c" : "") + (body.platform === "app" ? ".app" : "");
     const redirect = Deno.env.get("EB_REDIRECT_URL") || `${SUPABASE_URL}/functions/v1/bank-callback`;
-    const pide = async (duracion: number) => {
-      const validUntil = new Date(Date.now() + duracion).toISOString();
-      const auth = await ebApi(jwt, "/auth", {
-        method: "POST",
-        body: {
-          access: { valid_until: validUntil },
-          aspsp: { name: aspsp_name, country: aspsp_country },
-          state,
-          redirect_url: redirect,
-          psu_type: "personal",
-        },
-      });
-      return { auth, validUntil };
-    };
-    const duracion = await duracionDelPermiso(jwt, aspsp_name, aspsp_country);
-    // Si aun así rechaza la petición, UN intento con la de siempre. Enable Banking no documenta con qué
-    // código rechaza una fecha, así que vale cualquier 400 o 422: lo único que cambia respecto a la
-    // petición que ya funcionaba es la fecha. Credenciales, cupo o caída (401, 403, 429, 5xx) no se repiten.
-    const { auth, validUntil } = await pide(duracion).catch((e) => {
-      if (duracion <= PERMISO_DE_SIEMPRE_MS || ![400, 422].includes(ebFailure(e).status)) throw e;
-      return pide(PERMISO_DE_SIEMPRE_MS);
+    const validUntil = new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString();
+
+    const auth = await ebApi(jwt, "/auth", {
+      method: "POST",
+      body: {
+        access: { valid_until: validUntil },
+        aspsp: { name: aspsp_name, country: aspsp_country },
+        state,
+        redirect_url: redirect,
+        psu_type: "personal",
+      },
     });
 
     const ahora = new Date().toISOString();

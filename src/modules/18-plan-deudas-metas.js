@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -95,19 +95,20 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
-/* «2 recibos · +1 cuota en Deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también
-   las cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Sin ningún recibo, el «+» no suma a nada y se quita. */
-function rptRecibosTxt(nRec,nCuotas){
-  const cuo=nCuotas>0?rptPl(nCuotas,t("rpt_mas_cuota_1"),tf("rpt_mas_cuotas",{n:nCuotas})):"";
-  if(cuo&&!(nRec>0)) return cuo.replace("+","");
-  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(cuo?" · "+cuo:"");
+/* «5 recibos · 2 deudas» es la cabecera de «Ya pagados», cuyo importe lleva las dos cosas: sin decirlo la lista parecía
+   no cuadrar (bug 1, 21/12/2026). En la hoja cada fila cuenta solo lo que suma su importe: Recibos sin deudas y Deudas
+   en deudas DISTINTAS, pagadas o no (dos cuotas de la misma son una; dueño, 24/12/2026). */
+function rptRecibosTxt(nRec,nDeudas){
+  const deu=nDeudas>0?rptPl(nDeudas,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:nDeudas})):"";
+  if(deu&&!(nRec>0)) return deu;
+  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,0);
+    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
     return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
@@ -286,59 +287,6 @@ function rptPie(principal,onEditar,onEliminar){
     React.createElement("button",{type:"button",className:"rpt-lnk","data-act":"ficha-editar",onClick:onEditar},t("fj_edit")),
     React.createElement("button",{type:"button",className:"rpt-lnk del","data-act":"ficha-eliminar",onClick:onEliminar},t("rpt_eliminar")))];
 }
-/* EL SALDO QUE DICE TU BANCO (26/12/2026). Hasta hoy a una deuda con interés se le restaba la cuota entera, y al editarla
-   ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
-   `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
-// Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
-// Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
-function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
-// Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
-function debtSaldoLeido(raw){
-  const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
-  // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
-  const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
-  if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
-  const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
-  return n>0?n:null;
-}
-// La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
-function debtContestaSaldo(d,saldo){
-  if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
-  const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
-  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
-}
-function DebtSaldoBanco({d,h,nombre}){
-  const [txt,setTxt]=useState(""),[err,setErr]=useState("");
-  if(!debtPideSaldo(d)) return null;
-  const bal=debtBalance(d), eu=function(n){ return DISP.oculto?eur(n):NF.format(n)+" €"; };
-  const aplica=function(saldo){
-    // Sobre la deuda de ahora, no la pintada: mientras se confirma puede llegar otra de la nube.
-    h.set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?debtContestaSaldo(x,saldo)||x:x; })}); });
-    if(saldo!=null&&h.toast) h.toast(t("plan_edit_saved"));
-  };
-  const guardar=function(){
-    const n=debtSaldoLeido(txt);
-    if(n==null){ setErr("db_banco_err"); return; }
-    if(!debtContestaSaldo(d,n)){ setErr("plan_edit_invalid"); return; }
-    setErr("");
-    // Muy lejos de lo que se ve suele ser un punto o un cero de más: se confirma, no se rechaza.
-    if(Math.abs(n-bal)<=bal*0.2){ aplica(n); return; }
-    askConfirm({title:tf("db_banco_lejos",{x:NF.format(n)+" €"}),sub:tf("db_banco_ves",{x:eu(bal)}),ok:t("save")}).then(function(si){ if(si) aplica(n); });
-  };
-  return React.createElement("div",{className:"rpt-rsv","data-saldo-banco":d.id},
-    nombre&&React.createElement("span",{className:"rpt-rsv-s"},d.name),
-    React.createElement("span",{className:"rpt-rsv-t"},t("db_banco_q")),
-    React.createElement("label",{className:"dbx-tile",style:{margin:"10px 0"}},
-      React.createElement("span",null,tf("db_banco_ves",{x:eu(bal)})),
-      React.createElement("div",{className:"dbx-amt"},
-        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":!!err,value:txt,
-          onChange:function(e){ setTxt(e.target.value); setErr(""); }}),
-        React.createElement("b",null,"€"))),
-    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t(err)),
-    React.createElement("div",{className:"af-row"},
-      React.createElement("button",{type:"button",className:"btn dbx-soft",style:{flex:1},"data-act":"saldo-banco-no",onClick:function(){ aplica(null); }},t("rr_dismiss")),
-      React.createElement("button",{type:"button",className:"rpt-btn",style:{flex:1},"data-act":"saldo-banco-ok",onClick:guardar},t("save"))));
-}
 /* Ficha de una deuda: lo que debes, el interruptor, la escalera y los datos; amortizar, editar y eliminar al pie. */
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
@@ -350,6 +298,8 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
   // El banco cobra otro día dos meses seguidos (`debtDiaBanco`, fallo real 08/12): se propone cambiarlo.
   const banco=day!=null&&bal>0.005?debtDiaBanco(state,d,hoy.y,hoy.m):null, proponDia=banco&&banco.seguidos>=2?banco.dia:null;
   const [datos,setDatos]=useState(false);
+  const [confId,setConfId]=useState(null);
+  const dConfs=useMemo(function(){ return typeof pagoConflictosDe==="function"?pagoConflictosDe(state,"d",d.id):[]; },[state.debts,state.shared,state.expenses,state.reciboNo,d.id]);
   const viva=bal>0.005;
   const cierra=useRef(null);
   const pie=rptPie(viva
@@ -358,10 +308,12 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     function(){ onClose(); h.editar(d); },function(){ onClose(); h.eliminar(d); });
   return React.createElement(RptHoja,{title:d.name,icono:rptDebtIco(d.name),onClose:onClose,closer:cierra,foot:pie,testid:"plan-deuda-ficha"},
     React.createElement("div",{className:"rpt-big","data-testid":"ficha-saldo",style:{marginTop:8}},eur(bal)),
+    dConfs.length>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-sin-conciliar",style:{color:"var(--coral)",fontWeight:600}},t("pg_sin_conciliar")),
+    dConfs.length>0&&React.createElement(PagoConflictoAviso,{confs:dConfs,state:state,onElegir:setConfId}),
+    confId&&React.createElement(PagoConflictoView,{state:state,set:set,bankId:confId,onClose:function(){ setConfId(null); }}),
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
-    React.createElement(DebtSaldoBanco,{d:d,h:h}),
     viva&&React.createElement(RptRestar,{state:state,set:set,d:d,cuota:cuota}),
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
@@ -420,6 +372,7 @@ function rptVacio(testid,titulo,cta){
 function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShowArchive,tabs,onAdd,onInfo}){
   const hoy=madridYmdParts(Date.now());
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
+  const propPagos=useMemo(function(){ return typeof deudaPropuestas==="function"?deudaPropuestas(state):[]; },[state.debts,state.expenses,state.shared,state.reciboNo]);
   /* Sin ninguna deuda (ni archivada) la cabecera decía «Este mes pagas 0,00 €» en rojo y debajo no
      había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
   if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt rpt-vacio"},
@@ -436,15 +389,16 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     falta=r.deudas.reduce(function(a,x){ return a+x.faltaC; },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });
   const hechas=enPeriodo.filter(function(d){ return porId[d.id].pagada; });
-  const pideSaldo=visibles.find(debtPideSaldo);
   const pri=esc.pasos[0], priDeuda=pri&&(state.debts||[]).find(function(x){ return x.id===pri.id; });
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
     const desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
     // Una financiación que aún no ha empezado se cobra por primera vez en el mes de su ancla: con el de hoy salía «01 DIC» y la cuota era en enero (13/12/2026).
     const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
+    const sinConc=typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"d",d.id).length>0;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
-    if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
+    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="neg"; subTest="debt-sin-conciliar"; }
+    else if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
     else if(desc&&desc.amt>0){ sub=tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")}); subTest="debt-descuento"; }
     else if(tipo==="cero") sub=t(d.settledAt?"db_settled":"db_est_zero");
@@ -468,8 +422,34 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
       celdas:[{l:t("rpt_d_debes"),v:eur0(total),testid:"debts-debes"},
         priDeuda?{l:t("rpt_d_acaba_antes"),v:priDeuda.name+" · "+rptMes(pri.ultimo),testid:"debts-acaba",onClick:function(){ h.abrir(priDeuda); },aria:t("rpt_d_acaba_antes")+": "+priDeuda.name}:{l:t("rpt_d_acaba_antes"),v:"—"}]}),
     tabs,
-    // De una en una: al contestar sale la siguiente.
-    pideSaldo&&React.createElement(DebtSaldoBanco,{key:"sb-"+pideSaldo.id,d:pideSaldo,h:h,nombre:true}),
+    propPagos.length>0&&React.createElement("section",{className:"rpt-sec",key:"prop-pagos"},
+      React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("vj_detected"))),
+      propPagos.map(function(pr){
+        const amtStr=eur(vjCents(pr.e.amount)/100), bank=viajeBancoLabel(pr.e), multi=pr.generico&&pr.opciones.length>1;
+        const titulo=pr.generico
+          ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
+            :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
+          :tf("vj_paid_to",{who:pr.a});
+        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(LOCALE[CURLANG]||"es-ES",{day:"numeric",month:"short"}):"";
+        const meta=pr.generico?fTxt:[pr.e.merchant,fTxt].filter(Boolean).join(" · ");
+        return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"deuda-pago"},
+          React.createElement("div",{className:"vj-cobro-t"}, titulo),
+          meta&&React.createElement("div",{className:"meta"}, meta),
+          React.createElement("div",{className:"vj-cobro-amt neg"}, "-"+amtStr),
+          React.createElement("div",{style:{marginBottom:12}}, pr.opciones.map(function(o){
+            const d=(state.debts||[]).find(function(x){ return x.id===o.id; }), p=d&&deudaPagoPasa(d,pr.e.amount);
+            return p&&React.createElement("div",{key:o.id,"data-testid":"deuda-pago-pasa"}, multi?o.name+": "+eur(p.de)+" → "+eur(p.a):tf("vj_deuda_pasa",{a:eur(p.de),b:eur(p.a)}));
+          })),
+          React.createElement("div",{className:"vj-cobro-btns"},
+            multi
+              ? pr.opciones.map(function(o){
+                  return React.createElement("button",{key:o.id,type:"button",className:"btn btn-ghost","data-act":"deuda-pago-si","data-debt-id":o.id,onClick:function(){ h.confirmarPago(pr.e,o.id); }}, o.name);
+                }).concat([React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"deuda-pago-no",onClick:function(){ h.descartarPago(pr.e.id); }}, t("vj_no_paid"))])
+              : [
+                  React.createElement("button",{key:"si",type:"button",className:"btn btn-ghost","data-act":"deuda-pago-si",onClick:function(){ h.confirmarPago(pr.e,pr.debtId); }}, t("vj_yes_paid")),
+                  React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"deuda-pago-no",onClick:function(){ h.descartarPago(pr.e.id); }}, t("vj_no_paid"))
+                ]));
+      })),
     seccion(t("rpt_d_por_pagar"),pend,"pend","pend",falta),
     seccion(t("rpt_d_pagado"),hechas,"hecha","hechas",pag),
     seccion(t("rpt_d_sin_cuota"),otras,"otra","otras"),
@@ -489,6 +469,25 @@ function RptMetaNivel({g,gv}){
   if(!(gv.saved>0)) return React.createElement("div",{className:"rpt-lvl empty"},rptIcon("plus",18));
   return React.createElement("div",{className:"rpt-lvl"},React.createElement("i",{style:{height:pct+"%"}}),React.createElement("span",null,Math.round(pct)+"%"));
 }
+/* Lo que se escribió en esta meta y no quedó porque otro móvil la cambió (`goalAvisosPaso`). Un aporte perdido se puede sumar; un total,
+   solo consultar: sumarlo contaría dos veces lo que el otro ya había visto. Con `duda` no se sabe si el aporte llegó: se dice y no se ofrece. */
+function MetaCopias({g,state,h}){
+  const owner=(state._goalSync||{}).owner, [fuera,setFuera]=useState([]);
+  const todas=useMemo(function(){ return owner?goalAvisosLee(owner).copias.filter(function(c){ return c.goalId===g.id; }):[]; },[]);
+  const quita=function(c){ setFuera(fuera.concat(c)); };
+  const descarta=function(c){
+    quita(c); const v=goalAvisosLee(owner);
+    goalAvisosGuarda(owner,Object.assign({},v,{copias:v.copias.filter(function(x){ return !goalSyncEqual(x,c); })}));
+  };
+  return todas.filter(function(c){ return fuera.indexOf(c)<0; }).map(function(c,i){
+    const suma=(c.n||[]).reduce(function(n,x){ return n+x[1]; },0);
+    return React.createElement("div",{className:"rpt-copia",key:i,"data-testid":"meta-copia"},
+      React.createElement("p",{className:"mb-aviso"},c.n?tf(c.duda?"gl_copia_duda":"gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
+      React.createElement("div",{className:"rpt-copia-b"},
+        c.n&&!c.duda&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ quita(c); h.sumarCopia(g.id,c.n); }},tf("gl_copia_sumar",{x:eur(suma)})),
+        React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ descarta(c); }},t(c.n&&!c.duda?"gl_copia_no":"gl_copia_ok"))));
+  });
+}
 function RptMetaFicha({g,state,h,onClose}){
   const gv=metaConAportes(g,state), pct=goalPct(gv), ritmo=metaRitmoReglas(state,g), eta=goalEta(gv,metaRitmoMensual(state,g)), rem=goalRemaining(gv);
   const cierra=useRef(null);
@@ -498,6 +497,7 @@ function RptMetaFicha({g,state,h,onClose}){
     React.createElement("div",{className:"rpt-big","data-testid":"goal-saved",style:{marginTop:8}},eur0(gv.saved||0)),
     React.createElement("div",{className:"rpt-hs"},eur0(g.target||0)!==""?tf("rpt_m_de",{x:eur0(g.target||0),p:Math.round(pct)}):""),
     React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
+    React.createElement(MetaCopias,{g:g,state:state,h:h}),
     React.createElement("div",{className:"rpt-sg"},
       rptKv(t("rpt_m_estado"),rptSinPunto(eta.text)||t("rpt_m_sin_prevision")),
       rem>0?rptKv(t("rpt_m_faltan"),eur0(rem)):null,
@@ -507,7 +507,7 @@ function RptMetaFicha({g,state,h,onClose}){
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
@@ -734,6 +734,7 @@ function MbFicha({g,state,totals,h,onClose}){
       React.createElement(MbBarra,{pct:pct,parte:null,listo:listo,key:"r"})];
   return React.createElement(RptHoja,{title:(g.emoji||(lib?"🌅":"🛟"))+" "+(lib?t("mb_libertad_t"):g.name),onClose:onClose,closer:cierra,foot:pie,testid:"plan-meta-ficha"},
     cabeza,
+    React.createElement(MetaCopias,{g:g,state:state,h:h}),
     mbAvisos(p).map(function(x){ return React.createElement("p",{className:"mb-aviso",key:x,"data-testid":"mb-aviso"},x); }),
     lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
     React.createElement("div",{className:"mb-sgt mb-ajuste"},t(lib?"mb_l_cuanto":"mb_c_cuanto")),
