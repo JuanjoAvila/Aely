@@ -4199,9 +4199,13 @@ window.mcPon=function(s){
      también lo que lleve puesto. Se cambia antes de mirar si han llegado: si falta uno, sale la plana. */
   function oscura(){ return raiz.getAttribute("data-theme")==="light"; }
   function capa(n){ return "ardilla-"+n+(oscura()?"-oscura":"")+".webp"; }
-  function pinta(){
+  function pinta(nuevas){
     ojo.classList.toggle("ard-osc",oscura());
-    [[".ard-mece img","cola"],[".ard-cuerpo","cuerpo"]].forEach(function(p){ var i=q(p[0]), f=capa(p[1]); if(i.getAttribute("src")!==f) i.src=f; });
+    // Con las nuevas ya cargadas se cambia la imagen entera: cambiarle el `src` a la que se ve la deja vacía un fotograma mientras lo relee.
+    [[".ard-mece img","cola"],[".ard-cuerpo","cuerpo"]].forEach(function(p,k){ var i=q(p[0]), f=capa(p[1]), n=nuevas&&nuevas[k];
+      if(i.getAttribute("src")===f) return;
+      if(n&&n.getAttribute("src")===f){ n.className=i.className; n.alt=i.alt; i.replaceWith(n); } else i.src=f; });
+    capas=l.querySelectorAll("img");
   }
   pinta();
   // La barra de estado, igual: `applyTheme` no la pone hasta que arranca la app.
@@ -4210,7 +4214,8 @@ window.mcPon=function(s){
       dos capas nuevas, nunca a medias; si no llegan, la plana, y sin dejar en marcha el vaivén, que no acaba solo. */
   l.mcViste=function(){
     if(!l.contains(salto)||ojo.classList.contains("ard-osc")===oscura()) return;
-    Promise.all(["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(); },
+    var nuevas=["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i; });
+    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(nuevas); },
       function(){ sale(false); l.classList.add("mcl-plana"); if(l.mcArd) l.mcArd.anims.forEach(function(a){ a.cancel(); }); });
   };
   l.classList.add("mcl-espera");
@@ -42210,7 +42215,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="7715adffb60de8236a06d4f01f251851b084302e6097054ab48d86f5deea7237";
+var _rnSha="6cfe9e8eb2e28557001c1981459b825e075c0b79222ecb5bc257bc7d2944aec5";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
