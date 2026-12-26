@@ -39,8 +39,13 @@ function suite(c){
   };
   const UNA=[1500,1500,1500,1500], OTRA=[1500,1500,2900,2900];
   caso("cobrada el 22: ni el 31 ni el 1 de enero la suma otra vez",()=>assert.deepEqual(recorre(),UNA));
-  caso("con el nombre de la empresa, códigos y el mes en el texto",()=>assert.deepEqual(
-    recorre({expenses:[fila("2026-11-30",1395,"TRANSF ACME SL NOV 2026 REF 88123")],bankTx:[tx("2026-12-22",1400,"TRANSF ACME SL DIC 2026 REF 90417")]}),UNA));
+  caso("con el nombre de la empresa, códigos y el mes en el texto",()=>{
+    assert.deepEqual(recorre({expenses:[fila("2026-11-30",1395,"NOMINA ACME SL NOV 2026 REF 88123")],bankTx:[tx("2026-12-22",1400,"NOMINA ACME SL DIC 2026 REF 90417")]}),UNA);
+    // Sin decir «nómina» solo vale si la previsión se llama como el pagador.
+    const sin={expenses:[fila("2026-11-30",1395,"TRANSF ACME SL NOV 2026 REF 88123")],bankTx:[tx("2026-12-22",1400,"TRANSF ACME SL DIC 2026 REF 90417")]};
+    assert.deepEqual(recorre(Object.assign({flows:[Object.assign({},NOM,{name:"Acme"})]},sin)),UNA);
+    assert.deepEqual(recorre(sin),OTRA);
+  });
   caso("la fila renombrada en Gastos sigue siendo del mismo pagador",()=>assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,"Mi sueldo",{obName:ACME})]}),UNA));
   caso("la misma entrada en el extracto y en Gastos cuenta una vez",()=>assert.deepEqual(
     recorre({expenses:[NOV,fila("2026-12-22",1400)],bankTx:[tx("2026-11-30",1400),tx("2026-12-22",1400)]}),UNA));
@@ -62,8 +67,8 @@ function suite(c){
     assert.deepEqual(recorre({expenses:[]}),OTRA);
     assert.deepEqual(recorre({bankTx:[tx("2026-12-22",1400,"SEGUROS NORTE")]}),OTRA);
   });
-  caso("un texto que no dice quién paga no prueba nada",()=>assert.deepEqual(
-    recorre({expenses:[fila("2026-11-30",1400,"TRANSFERENCIA RECIBIDA")],bankTx:[tx("2026-12-22",1400,"TRANSFERENCIA RECIBIDA")]}),OTRA));
+  caso("un texto que no dice quién paga no prueba nada, ni con la previsión llamada igual",()=>assert.deepEqual(
+    recorre({flows:[Object.assign({},NOM,{name:"Transferencia"})],expenses:[fila("2026-11-30",1400,"TRANSFERENCIA RECIBIDA")],bankTx:[tx("2026-12-22",1400,"TRANSFERENCIA RECIBIDA")]}),OTRA));
   caso("ni un traspaso tuyo ni lo pendiente del banco",()=>{
     assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,ACME,{category:"traspaso"})]}),OTRA);
     assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,ACME,{category:"traspaso"})],bankTx:[tx("2026-11-30",1400),tx("2026-12-22",1400)]}),OTRA);
@@ -82,6 +87,22 @@ function suite(c){
     assert.equal(c.flowEarlyBankTx(s,NOM,2027,3,25),false);
     s.expenses=[fila("2027-02-26",1400)]; s.bankTx=[tx("2027-03-19",1400)];
     assert.equal(c.flowEarlyBankTx(s,NOM,2027,3,25).date,"2027-03-19");
+  });
+  // Tercera vuelta del verificador: un ingreso sin día fijo cae un mes cerca del 31 y el siguiente el 18.
+  caso("ni un Bizum, ni un alquiler, ni la nómina de la pareja sin prevista son la suya",()=>{
+    for(const [antes,dia,quien] of [["2026-11-30","2026-12-18","BIZUM MARTA LOPEZ"],["2026-11-28","2026-12-16","ALQUILER PISO LUIS GIL"],["2026-11-30","2026-12-22","NOMINA GLOBEX SA"]])
+      for(const eur of [1400,1380]) assert.deepEqual(recorre({expenses:[OCT,NOV,fila(antes,eur,quien)],bankTx:[tx(dia,eur,quien)]}),OTRA,quien+" "+eur);
+    // Sin la suya a la vista tampoco vale un Bizum; y si la otra solo está en el extracto, también es una duda.
+    assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,"BIZUM MARTA LOPEZ")],bankTx:[tx("2026-12-18",1400,"BIZUM MARTA LOPEZ")]}),OTRA);
+    assert.deepEqual(recorre({bankTx:[tx("2026-11-29",1300,"NOMINA GLOBEX SA"),tx("2026-12-22",1400)]}),OTRA);
+    // Lo pequeño, un traspaso tuyo o lo de otro banco no quitan el arreglo.
+    assert.deepEqual(recorre({expenses:[OCT,NOV,fila("2026-11-10",90,"BIZUM MARTA LOPEZ"),fila("2026-11-12",1400,"PEDRO SOTO",{category:"traspaso"}),fila("2026-11-14",1400,"NOMINA GLOBEX SA",{ent:"revolut"})]}),UNA);
+  });
+  caso("un posible repetido, este mes o el pasado, no prueba nada",()=>{
+    assert.deepEqual(recorre({bankTx:[tx("2026-12-22",1400,ACME,{possibleDup:true})]}),OTRA);
+    assert.deepEqual(recorre({expenses:[fila("2026-11-30",1400,ACME,{possibleDup:true})]}),OTRA);
+    // Y al lado de la buena no la vuelve una duda.
+    assert.deepEqual(recorre({bankTx:[tx("2026-12-22",1400),tx("2026-12-22",1400,ACME,{id:"rep",possibleDup:true})]}),UNA);
   });
   caso("dos entradas previstas del mismo importe siguen siendo ambiguas",()=>assert.deepEqual(
     recorre({flows:[NOM,{id:"n2",kind:"income",name:"Otra",amount:1400,to:"sabadell",day:31}]}),[1500,1500,4300,4300]));
@@ -111,6 +132,14 @@ const mutantes=[
   ["cualquier pagador","&&flowPagador(texto)===quien",""],
   ["sin límite de una lejana","lejos.length!==1||flowMismo","flowMismo"],
   ["texto genérico","||(/\\bnomina\\b/.test(n)?\"nomina\":\"\")","||\"x\""],
+  ["cualquier texto","||!esNomina(Object.assign({},tx,{category:\"ingreso\"}),[f])",""],
+  ["otro pagador en Gastos","||meses.some(","||[].some("],
+  ["otro pagador en el extracto","if((s.bankTx||[]).some(function(x){ return x&&x.ent===bank&&meses","if([].some(function(x){ return x&&x.ent===bank&&meses"],
+  ["cualquier importe es otro pagador","-Number(x.amount)>=eur*0.5","-Number(x.amount)>0"],
+  ["un traspaso es otro pagador","!CAT_NEUTRAS[x.category]&&otro","otro"],
+  ["otro pagador en otro banco","return expenseBankOf(x)===bank&&!CAT","return !CAT"],
+  ["un repetido de este mes","f.kind===\"income\"&&!tx.possibleDup&&","f.kind===\"income\"&&"],
+  ["un repetido del mes pasado","return v>0&&!x.possibleDup&&","return v>0&&"],
   ["traspasos incluidos","if(filas.some(function(x){ return CAT_NEUTRAS[x.category]; })) return [];",""],
 ];
 mutantes.forEach(([nombre,a,b])=>{
