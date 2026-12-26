@@ -100,12 +100,16 @@ await test("regla 2: un gasto borrado en otro móvil no vuelve", async () => {
   const m = nube({ antes(rows) { rows.splice(0, rows.length); } });
   assert.equal(await m.cloud.updateExpense(orig, upd, "owner"), "borrada");
   assert.equal(m.rows.length, 0);
-  // Por el camino de la cola: si aquí consta borrado, tampoco se da de alta.
+  // Por el camino de la cola: si la corrección ya había salido y la fila no está, se borró después. No se repite.
   const q = nube({ rows: [] });
   const s = { expenses: [], deleted: [q.ctx.expenseDeletionKey(upd)], deletedAt: {} };
   q.ctx.mcLoadRaw = () => s;
-  assert.equal(await q.ctx.escribeEdicionNube(orig, upd, "owner"), true);
+  assert.equal(await q.ctx.escribeEdicionNube(orig, upd, "owner", null, { enviada: "2026-08-15T10:00:00Z" }), true);
   assert.deepEqual(escrituras(q), []); assert.equal(q.rows.length, 0);
+  // Si nunca salió, sube con su clave ya retirada: no se ve en ningún móvil y ocupa el sitio del gasto borrado.
+  assert.equal(await q.ctx.escribeEdicionNube(orig, upd, "owner", null, {}), true);
+  assert.deepEqual(q.rows.map(r => r.id), [orig.id]);
+  assert.equal(q.ctx.expenseIsTombstoned(q.ctx.expenseFromRow(q.rows[0]), q.ctx.expenseDeletedSet(s)), true);
 });
 
 await test("regla 3: respuesta perdida después de escribir: repetir no duplica ni pierde nada", async () => {

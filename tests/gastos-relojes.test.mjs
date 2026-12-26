@@ -56,7 +56,7 @@ function mundo(filaMas) {
     delete ctx.Date; const c = vm.createContext(ctx);
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
     guion.runInContext(c); m.ctx = c;
-    const g = m.g = vm.runInContext("cloud.enabled=()=>true;({cloud,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,subirGasto,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,reabre:()=>{if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
+    const g = m.g = vm.runInContext("cloud.enabled=()=>true;({cloud,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,subirGasto,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,borradoPendiente,borradosPendPon,borradosPendQuita,borradosPorSubir,subirBorrado,lapidaLevanta,reabre:()=>{if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
     if (anterior) g.cloud.updateExpense = null;
     m.cierra = () => { m.cola.pend = []; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
@@ -79,6 +79,19 @@ function mundo(filaMas) {
     m.nota = (texto) => m.pon({ note: texto, noteEdited: true, noteEditAt: ctx.hora(), notePending: true });
     m.sube = () => g.subeEdicionesDeGasto(m.cola);
     m.borra = () => { const e = m.vistos()[0]; set(Object.assign({ expenses: m.s.expenses.filter((x) => x.id !== e.id) }, g.lapidaPon(m.s, g.expenseDeletionKey(e), ctx.hora()))); nube.rows = nube.rows.filter((x) => x.id !== e.id); };
+    // Borrar desde la ficha y Deshacer, por el camino de la app.
+    const pone = (f) => { const v = f(m.s); if (v !== m.s) set(v); };
+    m.quita = async () => {
+      const e = m.gasto(), b = g.borradoPendiente(m.s, e); m.quitado = { e, b };
+      set(Object.assign({ expenses: m.s.expenses.filter((x) => x.id !== ID), borradosPend: g.borradosPendPon(m.s.borradosPend, [b]) }, g.lapidaPon(m.s, g.expenseDeletionKey(e))));
+      await g.subirBorrado(b, pone); // también sin red, como la app
+    };
+    m.borrados = async () => { if (m.red) for (const b of g.borradosPorSubir(m.s)) await g.subirBorrado(b, pone); };
+    m.deshace = async () => {
+      const { e, b } = m.quitado; m.quitado = null;
+      set(Object.assign({ expenses: m.s.expenses.concat([e]), borradosPend: g.borradosPendQuita(m.s.borradosPend, [b]) }, g.lapidaLevanta(m.s, g.expenseDeletionKey(e))));
+      await g.subirGasto(e, "gastos-borrar");
+    };
     // El estado (con las lápidas) y la tabla se leen por separado, y pueden llegar en los dos órdenes.
     m.estado = async () => { if (!m.red) return; set(g.lapidasUnion(m.s, nube.estado)); nube.estado = copy({ deleted: m.s.deleted, deletedAt: m.s.deletedAt || {}, _savedAt: m.s._savedAt }); };
     m.lee = async () => {
@@ -437,6 +450,110 @@ await test("dos móviles corrigen a la vez hacia el mismo valor: queda uno, con 
     await Promise.all([A.corrige(v), B.corrige(v)]); w.nube.t += MIN; await A.vuelve(orden); await B.vuelve(orden); await asienta(w, A, B);
     const n = v.amount ? "12@12-20 Panaderia" : "10@12-19 Panaderia"; assert.deepEqual(deTodos(w, A, B), [n, n, n], quienes(x) + " " + orden);
   }
+});
+
+/* A BORRA UN GASTO QUE EL OTRO MÓVIL HABÍA CAMBIADO (26/12/2026). A tiene sin subir una corrección, B cambia el gasto y lo sube, y
+ * A lo borra viendo la suya: la de B le vuelve a salir. Ya era así, y se queda: retirarla obligaba a leer la tabla antes de borrar,
+ * y entre la lectura y el borrado se llevaba correcciones que A no había visto. */
+const DESPUES = { "a mano": [{ amount: 15 }, { merchant: "Horno" }], "del banco sin cuenta": [{ merchant: "Tahona" }, { merchant: "Horno" }] };
+const COMBOS4 = [...COMBOS, [true, true]];
+for (const que of Object.keys(DESPUES)) for (const primero of ["A", "B"])
+  await test(`gasto ${que}: A lo borra con una corrección sin subir y ${primero} había corregido antes: como entre dos anteriores`, async () => {
+    const [deA, deB] = DESPUES[que], [fila, gasto] = CARGOS[que];
+    for (const orden of ORDENES) for (const min of [-5, 0, 5]) for (const sin of [1, 1440]) await comoAntes(async (va, vb) => {
+      const w = mundo(fila), A = w.movil(min * MIN, gasto, va), B = w.movil(0, gasto, vb); await asienta(w, A, B);
+      const a = async () => { A.red = false; await A.corrige(deA); }, b = async () => { await B.corrige(deB); await B.estado(); };
+      if (primero === "A") { await a(); w.nube.t += 3000; await b(); w.nube.t += 10 * MIN; } else { await b(); w.nube.t += 3000; await a(); w.nube.t += 3000; }
+      A.red = true; await A.quita(); await A.estado(); const ve = [A.vistos().length];
+      w.nube.t += sin * MIN; await A.vuelve(orden); ve.push(A.vistos().length);
+      w.nube.t += 5 * MIN; await B.vuelve(orden); await asienta(w, A, B); return ve.concat(deTodos(w, A, B));
+    }, [orden, min, sin].join(" "));
+  });
+/* A BORRA Y B LO CORRIGE DESPUÉS (Chatin, 26/12/2026): la corrección es posterior y se queda, tarde lo que tarde A en volver, aunque
+ * cierre la app entre medias o el borrado siga de camino. */
+for (const [que, v, sale] of [["el importe y el nombre", { amount: 12, merchant: "Horno" }, "12@12-20 Horno"], ["el día", T19, "10@12-19 Panaderia"]])
+  await test(`A borra sin red, B le corrige después ${que} y A vuelve a los 0, 1, 4 o 6 s: queda la corrección`, async () => {
+    for (const x of COMBOS4) for (const s of [0, 1, 4, 6]) for (const min of [-5, 0, 5]) for (const cierra of [false, true]) for (const orden of ORDENES) {
+      const w = mundo(), A = w.movil(min * MIN, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+      A.red = false; await A.quita(); await B.corrige(v); await B.estado(); w.nube.t += s * 1000; if (cierra) A.cierra();
+      A.red = true; await A.borrados(); await A.vuelve(orden); await asienta(w, A, B);
+      assert.deepEqual(deTodos(w, A, B), Array(3).fill(sale), [quienes(x), s + " s", min + " min", cierra ? "cierra" : "", orden].join(" "));
+    }
+  });
+await test("A borra y, con el borrado de camino a la nube, B lo corrige: queda la corrección", async () => {
+  for (const x of COMBOS4) for (const orden of ORDENES) {
+    const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+    const borra = A.g.cloud.deleteExpense; let corregido = 0;
+    A.g.cloud.deleteExpense = async (...a) => { if (!corregido++) { w.nube.t += 3000; await B.corrige({ amount: 12 }); await B.estado(); } return borra(...a); };
+    await A.quita(); A.g.cloud.deleteExpense = borra; assert.equal(corregido, 1); await A.vuelve(orden); await asienta(w, A, B);
+    assert.deepEqual(deTodos(w, A, B), Array(3).fill("12@12-20 Panaderia"), quienes(x) + " " + orden);
+  }
+});
+await test("borrar y deshacer enseguida: el gasto que otro móvil había cambiado vuelve a los dos", async () => {
+  for (const x of COMBOS4) for (const orden of ORDENES) {
+    const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B);
+    A.red = false; await A.corrige(15); w.nube.t += 3000; await B.corrige({ merchant: "Horno" }); await B.estado(); w.nube.t += MIN;
+    A.red = true; await A.quita(); w.nube.t += 3000; await A.deshace(); await A.vuelve(orden); await asienta(w, A, B);
+    const hay = deTodos(w, A, B); assert.ok(!hay.includes("nada"), [quienes(x), orden, hay.join(" | ")].join(" "));
+  }
+});
+/* LA VENTANA DE LA RESPUESTA PERDIDA (26/12/2026). Se escribe la corrección, la respuesta se pierde y A, con el reloj atrasado,
+ * reabre y la vuelve a corregir: su hora sale anterior a la que la nube le puso a lo suyo, que pasaba por ser de otro. La versión
+ * anterior también fallaba, con la espera algo más corta: aquí ha de llegar siempre la última. */
+const ATRASOS = [100, 500, 2000, 10000, 30000, 60000, 120000, 300000], ESPERAS = [-200, -100, 0, 1, 200];
+for (const que of ["a mano", "del banco sin cuenta"])
+  await test(`gasto ${que}: respuesta perdida y otra corrección al reabrir con el reloj de 0,1 s a 5 min atrasado: llega la última`, async () => {
+    const [fila, gasto] = CARGOS[que], mal = [], antes = {}; let casos = 0;
+    // Con A anterior el fallo es suyo: ahí se pide que B nuevo acabe como acababa B anterior.
+    for (const x of [[true, true], ...COMBOS]) for (const atraso of ATRASOS) for (const mas of ESPERAS) for (const orden of ORDENES) {
+      const w = mundo(fila), A = w.movil(-atraso, gasto, x[0]), B = w.movil(0, gasto, x[1]); await asienta(w, A, B);
+      A.red = false; await A.corrige({ merchant: "Tahona", amount: 12 }); A.cierra(); w.nube.t += 60 * MIN; A.pierde = "una"; await A.vuelve(orden);
+      const nacio = Date.parse(w.nube.rows[0].created_at); w.nube.t = Math.max(w.nube.t, nacio + atraso + mas); A.red = false; await A.corrige({ amount: 10 }); A.cierra();
+      w.nube.t += 60 * MIN; await A.vuelve(orden); w.nube.t += 2000; await B.vuelve(orden); await asienta(w, A, B); casos++;
+      const hay = deTodos(w, A, B), c = [atraso, mas, orden].join(" "); if (x[0] && x[1]) { antes[c] = hay.join(); continue; }
+      if (x[0] ? hay.join() !== antes[c] : hay.some((y) => y !== "10@12-20 Tahona")) mal.push([quienes(x), atraso, mas, orden, hay.join(" | ")].join(" "));
+    }
+    assert.equal(mal.length, 0, `${mal.length} de ${casos}: ${mal[0]}`);
+  });
+await test("y al revés: una corrección antigua, con el reloj atrasado, no pisa la posterior del otro móvil", async () => {
+  for (const atraso of [0, 2000, 60000, 300000]) for (const mas of [500, 5000, 60000]) for (const orden of ORDENES) await comoAntes(async (a, b) => {
+    const w = mundo(), A = w.movil(-atraso, null, a), B = w.movil(-atraso, null, b); await asienta(w, A, B);
+    A.red = false; await A.corrige(12); A.cierra(); w.nube.t += mas; await B.corrige(15); await B.estado(); w.nube.t += 60 * MIN; await A.vuelve(orden); await asienta(w, A, B); return acaba(w, A, B);
+  }, [atraso, mas, orden].join(" "));
+});
+
+/* AL AZAR, CASO A CASO: borrados detrás de una corrección sin subir y relojes atrasados con la respuesta perdida, con Deshacer.
+ * También donde dos anteriores ya fallan: ningún móvil puede enseñar de más, o de menos, donde allí acertaba. */
+function borrado(s) {
+  let x = (s * 2654435761 + 977) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }, de = (a) => a[Math.floor(rnd() * a.length)];
+  for (let k = 0; k < 9; k++) rnd();
+  const D = rnd() < 0.5 ? [0] : [-300, -60, -5, -1, 1, 60, 300], cargo = de(["a mano", "del banco sin cuenta"]), q = de(["A", "B"]), otro = q === "A" ? "B" : "A";
+  const V = cargo === "a mano" ? [{ amount: 15 }, { amount: 12 }, { merchant: "Horno" }, T19, { amount: 12, merchant: "Horno" }] : [{ merchant: "Horno" }, { merchant: "Tahona" }, T19, Object.assign({ merchant: "Horno" }, T19)];
+  const op = (quien, que, red) => ({ q: quien, que, v: de(V), red: rnd() < red, g: de([0.02, 0.05, 0.3, 2, 20, 90]), cierra: rnd() < 0.3, vuelve: rnd() < 0.3, ord: de(ORDENES), pierde: que === "corrige" && rnd() < 0.3 && de(["una", "y cae"]) });
+  const ops = [op(q, "corrige", 0.2), op(otro, "corrige", 0.8)]; if (rnd() < 0.4) ops.push(op(q, "corrige", 0.4));
+  if (rnd() < 0.8) ops.push(op(de([q, q, otro]), "borra", 0.7)); if (rnd() < 0.2) ops.push(op(ops[ops.length - 1].q, "deshace", 1));
+  return { a: de(D), b: de(D), cargo, ops, primero: de(["A", "B"]), sin: de([1, 30, 1440]), orden: de(ORDENES) };
+}
+async function correBorrado([va, vb], c) {
+  const [fila, gasto] = CARGOS[c.cargo], w = mundo(fila), M = { A: w.movil(c.a * 1000, gasto, va), B: w.movil(c.b * 1000, gasto, vb) }, hizo = []; await asienta(w, M.A, M.B); let debe = "10@12-20 Panaderia";
+  for (const o of c.ops) {
+    const m = M[o.q], ve = () => m.vistos().find((e) => e.id === ID), nom = (e) => `${e.amount}@${dia(e.date)} ${e.merchant}`; w.nube.t += o.g * MIN; if (o.vuelve) await m.vuelve(o.ord); m.red = o.red;
+    if (o.que === "deshace") { if (!m.quitado || m.gasto()) continue; debe = nom(m.quitado.e); await m.deshace(); }
+    else if (!ve()) continue;
+    else if (o.que === "borra") { await m.quita(); debe = "nada"; }
+    else { const e = ve(); if (Object.keys(o.v).every((k) => String(e[k]) === String(o.v[k]))) continue; m.pierde = o.pierde; await m.corrige(o.v); m.pierde = null; debe = nom(m.gasto()); }
+    hizo.push(o.q + o.que); if (m.red) await m.estado(); if (o.cierra) { m.cierra(); m.quitado = null; }
+  }
+  w.nube.t += c.sin * MIN; for (const m of c.primero === "A" ? [M.A, M.B] : [M.B, M.A]) { await m.vuelve(c.orden); await m.borrados(); w.nube.t += 12000; }
+  await asienta(w, M.A, M.B); return { hay: deTodos(w, M.A, M.B), debe, hizo: hizo.join() };
+}
+await test("borrados y respuestas perdidas al azar, 400: ningún móvil enseña de más ni de menos donde entre dos anteriores acertaba", async () => {
+  const mal = [], nota = (hay, debe) => hay === debe ? 3 : hay === "nada" ? 0 : debe === "nada" ? 2 - hay.split("+").length : hay.includes("+") ? 1 : 2; let casos = 0;
+  for (let s = 0; s < 400; s++) {
+    const c = borrado(s), antes = await correBorrado([true, true], c);
+    for (const x of COMBOS) { const r = await correBorrado(x, c); if (r.hizo !== antes.hizo) continue; casos++; if ([1, 2].some((i) => nota(r.hay[i], r.debe) < nota(antes.hay[i], antes.debe))) mal.push(`${s} ${quienes(x)} debe ${antes.debe}: ${antes.hay.join(" | ")} → ${r.hay.join(" | ")}`); }
+  }
+  assert.ok(casos > 900, casos + " comparados"); assert.equal(mal.length, 0, `${mal.length} de ${casos}: ${mal.slice(0, 5).join("; ")}`);
 });
 
 console.log(`\n${total} bien, ${fallos} mal`); process.exitCode = fallos ? 1 : 0;
