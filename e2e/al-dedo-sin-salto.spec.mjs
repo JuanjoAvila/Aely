@@ -75,3 +75,11 @@ test("al soltar, una hoja sigue a la velocidad del dedo: la más alta y la más 
   await page.locator('.page-live .v4-screen > [data-seg="recibos"] [data-recibo="fixed_luz"]').first().click();
   sinBache(await dedo(page, { ...(await quieta(page, '.v4-sheet[data-sheet="recibo"]')), ...RAPIDO }));
 });
+
+test("un tirón corto y rápido también baja la hoja (rebotaba)", async ({ page }) => {
+  await abre(page, GASTOS);
+  await page.locator(".botnav-fab").click();
+  const r = await dedo(page, { ...(await quieta(page, APUNTAR)), ...GESTOS["tirón corto"] });
+  sinBache(r);
+  expect(r.sigue, "la hoja se va").toBe(false);
+});

@@ -2554,7 +2554,8 @@ function useSheetSwipe(open, onClose, opts){
     // Lo último que bajó el dedo llega con el toque de soltar: se pinta antes de que la hoja recupere su transición.
     void el.offsetWidth;
     const m=muestras.current, y=m[m.length-1][1], v=Math.max(0,y-m[0][1])*0.92/Math.max(1,e.timeStamp-m[0][0]);
-    if(dist>80) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
+    // Un tirón corto pero rápido también la baja, como en las páginas y el perfil. Antes rebotaba (26/12/2026).
+    if(dist>80||(dist>52&&v>.45)) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
   };
   const onTouchCancel=function(e){
     if(e&&e.stopPropagation) e.stopPropagation();
