@@ -55,8 +55,22 @@ const conAnterior = async (b, nombre) => {
   for (const u of ["./", "./index.html"]) await c.put(u, new Response("index anterior entero"));
 };
 
+// La 4.26.343 pide tour.js aparte, y sin service worker al mando lo coge de la red. Se va cuando producción pase de ahí.
+test("tour.js se publica para la 4.26.343, y esta app ni lo pide ni lo guarda", () => {
+  assert.match(lee("public/tour.js"), /function TourGuiado\(\{onDone, goTab, tabIds, corto\}\)/);
+  assert.ok(!lee("public/index.html").includes('"tour.js"'));
+  assert.ok(!lee("public/sw.js").includes("./tour.js"));
+});
+
+// La ardilla de los tutoriales se dibuja entera con sus tiras: sin red y sin haberlas visto antes quedaban los ojos sueltos (26/12/2026).
+test("todos los dibujos de la raíz están en el SHELL", () => {
+  const dibujos = fs.readdirSync(new URL("../public/", import.meta.url)).filter((f) => f.endsWith(".webp"));
+  assert.ok(dibujos.includes("ardilla-mira.webp") && dibujos.includes("bellota.webp"), dibujos.join());
+  for (const f of dibujos) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
+});
+
 test("el index pide trozos y todos están en el SHELL", () => {
-  assert.ok(TROZOS.includes("tour.js") && TROZOS.includes("paneles.js"), TROZOS.join());
+  assert.ok(TROZOS.includes("copias.js") && TROZOS.includes("paneles.js"), TROZOS.join());
   for (const f of TROZOS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
 });
 
@@ -148,7 +162,7 @@ for (const [caso, mal] of Object.entries(MAL)) for (const f of PIEZAS) {
 test("lo que hace falta lo dice la portada, no el SHELL: un trozo que ya nadie pide no frena, y uno que el SHELL no conoce sí", async () => {
   const s = servidor(), a = await instalada(s);
   s.v = "B";
-  s.da = (r) => (PORTADAS.includes(r) ? new Response(portada("B").replaceAll("tour.js", "estrena.js")) : r === "/tour.js" ? MAL["un 404"]() : null);
+  s.da = (r) => (PORTADAS.includes(r) ? new Response(portada("B").replaceAll("copias.js", "estrena.js")) : r === "/copias.js" ? MAL["un 404"]() : null);
   const antes = s.da, b = banco(s.red, { cajas: a.cajas, version: "B-1" });
   s.da = (r) => (r === "/estrena.js" ? MAL["un 404"]() : antes(r));
   await assert.rejects(b.instala());
@@ -167,7 +181,7 @@ for (const forma of ["", "?tour=1", "index.html", "index.html?code=x"]) test("bo
   s.cae = () => true;
   assert.deepEqual(await versiones(a), todo("A"));
 });
-for (const falta of ["tour.js", "i18n/es.json"]) test("borrada la portada, la red cae antes de " + falta + ": no se guarda coja", async () => {
+for (const falta of ["copias.js", "i18n/es.json"]) test("borrada la portada, la red cae antes de " + falta + ": no se guarda coja", async () => {
   const s = servidor(), a = await sinPortada(s);
   s.cae = (r) => r === "/" + falta;
   assert.ok((await a.abre("/", "navigate")).endsWith("<!--A-->"), "con red, llega de la red");
@@ -182,16 +196,16 @@ test("borrada la portada con B publicada: B se ve por la red, y de B no se guard
 });
 test("borrada una sola portada, sale la otra; borrado un trozo, solo se guarda si es de A", async () => {
   const s = servidor(), a = await instalada(s), c = a.cajas.get("micartera-A-1");
-  c.delete(abs("./")); c.delete(abs("./tour.js"));
+  c.delete(abs("./")); c.delete(abs("./copias.js"));
   s.v = "B";
   assert.ok((await a.abre("/", "navigate")).endsWith("<!--A-->"));
-  await a.abre("/tour.js");
-  assert.ok(!c.has(abs("./tour.js")), "el de B no se guarda");
+  await a.abre("/copias.js");
+  assert.ok(!c.has(abs("./copias.js")), "el de B no se guarda");
   s.v = "A";
-  await a.abre("/tour.js");
-  assert.equal(c.get(abs("./tour.js")).texto, pieza("A", "/tour.js"));
-  c.delete(abs("./tour.js")); s.cae = () => true;
-  assert.equal(await a.abre("/tour.js"), "", "sin red, un error y no la portada en su lugar");
+  await a.abre("/copias.js");
+  assert.equal(c.get(abs("./copias.js")).texto, pieza("A", "/copias.js"));
+  c.delete(abs("./copias.js")); s.cae = () => true;
+  assert.equal(await a.abre("/copias.js"), "", "sin red, un error y no la portada en su lugar");
 });
 
 /* back.html es la vuelta del banco, y las otras dos se abren desde la app: navegar a ellas no es abrir la portada.
@@ -227,9 +241,9 @@ test("la primera instalación no vale sin la portada: saldría de la red, más n
 test("un icono no frena, y en la primera instalación tampoco un trozo, que no se guarda si es de otra versión", async () => {
   const icono = banco((r) => { if (r === "/icon-32.png") throw new TypeError("sin red"); return sirve(r); });
   await conAnterior(icono, "micartera-vieja"); await icono.instala();
-  const s = servidor(); s.da = (r) => (r === "/tour.js" ? MAL["un 404"]() : r === "/paneles.js" ? new Response(pieza("B", r)) : null);
+  const s = servidor(); s.da = (r) => (r === "/copias.js" ? MAL["un 404"]() : r === "/paneles.js" ? new Response(pieza("B", r)) : null);
   const p = await instalada(s), c = p.cajas.get("micartera-A-1");
-  assert.ok(c.has(abs("./index.html")) && !c.has(abs("./tour.js")) && !c.has(abs("./paneles.js")));
+  assert.ok(c.has(abs("./index.html")) && !c.has(abs("./copias.js")) && !c.has(abs("./paneles.js")));
 });
 
 /* Al salir de la 4.26.330 manda SU worker, que no mira los trozos: lo mira la página, antes de montar nada

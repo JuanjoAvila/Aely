@@ -75,7 +75,7 @@ lectura, nada de rojo/amarillo de alarma: la paleta es `--text` / `--muted` / `-
 
 - Tarjeta en `--surface-2` arriba del todo los primeros días del mes (propuesta: hasta el día 7 o
   hasta que la cierre). Título «Septiembre cerrado», línea «2.436 € en recibos · 12 € más que
-  agosto». La cifra es lo que cobró el banco (tu parte), la misma que «Ya pagados».
+  agosto».
 - Tocarla la despliega (rejilla `0fr → 1fr`) con como mucho cuatro líneas: el que más subió contra
   el mes anterior, el que cambió de precio, lo que te devolvieron y «Recibos que no llegaron · N».
   Solo líneas con dato real; si no hay ninguna, no se despliega.
