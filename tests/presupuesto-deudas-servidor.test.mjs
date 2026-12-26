@@ -57,4 +57,27 @@ for(const s of escenariosApagado()){
   assert.equal(srv.reservadoDeudas(s,inicioMes,AHORA),0);n++;
 }
 assert.equal(srv.reservadoDeudas(base({debts:[deuda()]}),inicioMes,AHORA),260);
+// La última cuota, en su mes y ni uno más (26/12/2026): sin plazo con interés el saldo llega a 0 el día 1 de ese mes, y con
+// plazo al pasar su día; el servidor la perdía en los dos casos. Mes a mes y por ciclo, contra el cliente con el mismo reloj.
+{
+  // 1.000 al 6 % con cuota de 300: 300, 300, 300 y 111,12.
+  const sp=deuda({value:1000,original:4000,monthly:300,months:undefined,apr:6,asOf:NOV-1,day:10}),cp=deuda({value:1200,original:1200,monthly:300,months:4,asOf:NOV,day:10});
+  const variantes=[sp,cp,{...sp,apr:0},{...sp,amort:250},{...sp,settledAt:"2027-02-11T10:00:00Z"},{...cp,archivedAt:"2027-02-11T10:00:00Z"},
+    {...sp,value:600.4,monthly:202},{...cp,value:1185.1,original:1185.1,amort:296.28,apr:6},{...cp,value:1100,original:4000,amort:275,apr:6},
+    {...cp,value:100,monthly:100,months:3,asOf:NOV-3,restoDe:100},{...cp,value:1204.5,original:1204.5}];
+  const visto=[];
+  for(const [mes,d] of [[-1,20],[0,9],[1,20],[2,9],[2,20],[3,9],[3,20],[4,20]]){
+    const t=Date.UTC(2026,10+mes,d,11),cl=cargarMotor(null,t),reloj=Date.now; Date.now=()=>t;
+    variantes.forEach((v,i)=>{
+      const ciclo=base({debts:[v],settings:{expenseBanks:["sabadell"],budgetCycle:true},expenses:[{...mov("n1",1,-3000,{merchant:"Nómina Empresa SL"}),date:new Date(t-3*864e5).toISOString()}]});
+      for(const s of [base({debts:[v],expenses:[]}),ciclo]){
+        const cli=cl.monthBudgetStats(s),sv=srv.statsDelMes([],s,cli.periodStart);
+        assert.equal(sv.reserved,cli.reserved,"última cuota: variante "+i+", mes "+mes+" día "+d+(cli.cycle?" ciclo":""));n++;
+        if(i<2&&!cli.cycle) visto.push(sv.reserved);
+      }
+    });
+    Date.now=reloj;
+  }
+  assert.deepEqual(visto,[300,0,300,300,300,300,300,300,300,300,111.12,300,111.12,300,0,0],"la última, con su importe y una vez");
+}
 console.log("presupuesto-deudas-servidor: "+n+" escenarios iguales en cliente y servidor");
