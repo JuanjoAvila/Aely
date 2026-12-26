@@ -1,3 +1,10 @@
+## [4.26.384] — 2026-12-26 · Candidata de beta: un gasto corregido desde otro móvil no se ve doble hasta 45 segundos
+
+- **Causa**: al corregir un importe o un día se sube primero la fila y después el estado con la retirada de la versión vieja. Quien leía entre medias tenía las dos y las sumaba (72 en vez de 62) hasta el sondeo de los 45 s. Pasa desde antes de la 4.26.343; la 4.26.381 lo hacía salir casi siempre, porque cada móvil sube al entrar su firma de metas, la retirada del otro choca y llega más de un segundo tarde. En la nube quedaba bien.
+- **Arreglo**: `gastoSinExplicar` (00) detecta otra versión del mismo id que aún nadie explica, y el sondeo del estado (11) mira a los 1,5, 3 y 6 s en vez de esperar. Tres miradas por gasto y no se repiten para el mismo. Si la retirada tarda más, sigue el sondeo de siempre.
+- **Pega conocida**: con la retirada a más de unos 10 s se ve doble hasta el sondeo. No decide cuál vale ni borra nada: solo pregunta antes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.382] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
 
 - **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.

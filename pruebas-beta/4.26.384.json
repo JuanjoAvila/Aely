@@ -1,0 +1,28 @@
+{
+  "que": "Un gasto corregido en un móvil no se queda doble en el otro",
+  "e2e": [
+    "dos-moviles-convergen",
+    "gastos-cabecera-bancos",
+    "gastos-concepto",
+    "gastos-cajones",
+    "persistencia",
+    "rendimiento",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "sondeo-estado",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "release-notes-max",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}

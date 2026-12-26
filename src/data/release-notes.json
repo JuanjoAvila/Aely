@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.384",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus gastos, sin dobles entre móviles",
+   "en": "No more doubles between phones",
+   "ca": "Les despeses, sense dobles entre mòbils"
+  },
+  "items": {
+   "es": [
+    "Si corriges un gasto en un móvil, el otro deja de enseñarlo dos veces en unos segundos."
+   ],
+   "en": [
+    "When you correct an expense on one phone, the other stops showing it twice within seconds."
+   ],
+   "ca": [
+    "Si corregeixes una despesa en un mòbil, l'altre deixa d'ensenyar-la dues vegades en uns segons."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con dos móviles en la misma cuenta y los dos con Fuvy abierta: en uno, abre un gasto escrito a mano, cambia el importe y toca «Listo». Mira Gastos en el otro. BIEN: en menos de 15 segundos sale una sola vez, con el importe nuevo, y el total cuadra. MAL: pasados 15 segundos sigue saliendo dos veces.",
+    "Con un solo móvil: cambia el importe de un gasto escrito a mano, cierra la app del todo y vuelve a abrirla. BIEN: sale una vez, con el importe nuevo. MAL: sale dos veces, o con el importe de antes."
+   ],
+   "en": [
+    "With two phones on the same account and Fuvy open on both: on one, open an expense you typed in, change the amount and tap “Done”. Look at Spending on the other. RIGHT: within 15 seconds it shows once, with the new amount, and the total adds up. WRONG: after 15 seconds it still shows twice.",
+    "With a single phone: change the amount of an expense you typed in, close the app completely and open it again. RIGHT: it shows once, with the new amount. WRONG: it shows twice, or with the old amount."
+   ],
+   "ca": [
+    "Amb dos mòbils al mateix compte i tots dos amb Fuvy oberta: en un, obre una despesa escrita a mà, canvia l'import i toca «Fet». Mira Despeses a l'altre. BÉ: en menys de 15 segons surt una sola vegada, amb l'import nou, i el total quadra. MALAMENT: passats 15 segons encara surt dues vegades.",
+    "Amb un sol mòbil: canvia l'import d'una despesa escrita a mà, tanca l'app del tot i torna-la a obrir. BÉ: surt una vegada, amb l'import nou. MALAMENT: surt dues vegades, o amb l'import d'abans."
+   ]
+  }
+ },
+ {
   "v": "4.26.382",
   "d": "2026-12-26",
   "t": {
