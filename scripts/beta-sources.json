@@ -5395,7 +5395,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -5403,7 +5403,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -7964,7 +7964,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -7972,7 +7972,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -14315,7 +14315,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -14323,7 +14323,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -20195,7 +20195,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -20215,7 +20215,7 @@
         "function": "obAbsorptionIndex"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -20223,7 +20223,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -22407,19 +22407,19 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -22435,19 +22435,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -22463,7 +22463,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -22513,6 +22513,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -24926,7 +24930,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -24934,7 +24938,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -27484,7 +27488,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -27492,7 +27496,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -34491,7 +34495,7 @@
         "data": "_mcLecturaNubeCbs"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -34499,7 +34503,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -39395,7 +39399,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -39403,7 +39407,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -57073,7 +57077,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -57081,7 +57085,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -62116,7 +62120,7 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -62124,7 +62128,7 @@
         "function": "metaTieneAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -68304,7 +68308,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -68324,7 +68328,7 @@
         "function": "goalSyncStore"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -68332,7 +68336,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -70432,11 +70436,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -70444,11 +70448,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -70464,19 +70468,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -70492,7 +70496,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -70594,6 +70598,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -74207,7 +74215,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -74227,7 +74235,7 @@
         "function": "goalSyncStore"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -74235,7 +74243,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -76759,19 +76767,19 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -76787,19 +76795,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -76815,7 +76823,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -76873,6 +76881,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -82864,7 +82876,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -82884,7 +82896,7 @@
         "function": "obAbsorptionMatches"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -82892,7 +82904,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -85248,11 +85260,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -85260,11 +85272,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -85280,19 +85292,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -85308,7 +85320,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -85370,6 +85382,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -89476,7 +89492,7 @@
         "function": "goalSyncActivate"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -89496,7 +89512,7 @@
         "function": "obAbsorptionIndex"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -89504,7 +89520,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -91572,11 +91588,11 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -91584,11 +91600,11 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -91604,19 +91620,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -91632,7 +91648,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -91694,6 +91710,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "edge": [
@@ -140666,7 +140686,7 @@
         "function": "slimForCloud"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncAck"
       },
       {
@@ -140766,7 +140786,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -141182,7 +141202,7 @@
         "function": "perfilSinDatosBanco"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -141302,7 +141322,7 @@
         "function": "obAbsorbedStorageKey"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -144470,7 +144490,7 @@
         "function": "goalAvisosTras"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -144486,7 +144506,7 @@
         "function": "goalAvisoTexto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -144498,11 +144518,11 @@
         "function": "goalSyncAntesDeAsentar"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
@@ -144514,19 +144534,19 @@
         "function": "goalSyncSuyo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -144542,7 +144562,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -144844,7 +144864,7 @@
         "function": "slimForCloud"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncAck"
       },
       {
@@ -144936,7 +144956,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -145460,7 +145480,7 @@
         "function": "perfilSinDatosBanco"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -145560,7 +145580,7 @@
         "function": "obAbsorbedStorageKey"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -148808,7 +148828,7 @@
         "function": "goalAvisosTras"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
@@ -148824,7 +148844,7 @@
         "function": "goalAvisoTexto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
@@ -148836,11 +148856,11 @@
         "function": "goalSyncAntesDeAsentar"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
@@ -148852,19 +148872,19 @@
         "function": "goalSyncSuyo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -148880,7 +148900,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -183811,7 +183831,7 @@
         "function": "obStateCanonical"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncAck"
       },
       {
@@ -183899,7 +183919,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -184123,7 +184143,7 @@
         "function": "obConfirmedHash"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -184227,7 +184247,7 @@
         "function": "goalSyncEqual"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -186035,15 +186055,15 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -186051,7 +186071,7 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
@@ -186067,19 +186087,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -186095,7 +186115,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -186145,6 +186165,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
@@ -189152,7 +189176,7 @@
         "function": "obStateCanonical"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncAck"
       },
       {
@@ -189244,7 +189268,7 @@
         "function": "mergeExpenses"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPull"
       },
       {
@@ -189484,7 +189508,7 @@
         "function": "obConfirmedHash"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncReserves"
       },
       {
@@ -189592,7 +189616,7 @@
         "function": "reservaMensualNubeLeida"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "mergeGoalsThreeWay"
       },
       {
@@ -191784,15 +191808,15 @@
         "data": "fixedPaymentVisto"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncDevuelve"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConMias"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncSinFecha"
       },
       {
@@ -191800,7 +191824,7 @@
         "function": "metaAportes"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncPierde"
       },
       {
@@ -191816,19 +191840,19 @@
         "function": "goalSyncMarcaId"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncEscrita"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncCampos"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncMismo"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncTotal"
       },
       {
@@ -191844,7 +191868,7 @@
         "function": "goalSyncVino"
       },
       {
-        "file": "src/modules/00-core.js",
+        "file": "src/lazy/metas-nube.js",
         "function": "goalSyncConGuardado"
       },
       {
@@ -191906,6 +191930,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
       }
     ],
     "unidades": true
