@@ -85,11 +85,11 @@ function sondeoDeLaApp(){
   assert.ok(i>0&&fin>i&&app.indexOf(marca,i+1)<0,'el efecto del sondeo, una sola vez');
   const ses=id=>({user:{id}}),bajadas=[],oyentes={};
   let responde;
-  const m={ses,bajadas,sesion:{current:ses('u1')},revision:{current:'r1'},preguntas:0,esperas:[],pronto:{current:null},
+  const m={ses,bajadas,sesion:{current:ses('u1')},revision:{current:'r1'},preguntas:0,esperas:[],estado:{current:{}},online:{onLine:true},
     vuelve:()=>oyentes.visibilitychange(),
     contesta:async rev=>{responde(rev);for(let n=0;n<8;n++)await Promise.resolve();}};
   const env={uid:'u1',document:{visibilityState:'visible',addEventListener:(k,f)=>{oyentes[k]=f;},removeEventListener(){}},
-    window:{},navigator:{onLine:true},setTimeout:(f,ms)=>{m.esperas.push(ms);return 1;},sondeoPronto:m.pronto,STATE_PEEK_PRONTO:[1500,3000,6000],clearTimeout(){},mcSandbox:()=>false,mcSandboxTransition:()=>false,
+    window:{},navigator:m.online,stateRef:m.estado,setTimeout:(f,ms)=>{m.esperas.push(ms);return 1;},STATE_PEEK_PRONTO:[1500,3000,6000],clearTimeout(){},mcSandbox:()=>false,mcSandboxTransition:()=>false,
     sessionRef:m.sesion,cloudUpdatedAtRef:m.revision,cloudReadRef:{current:{owner:'u1',ready:true}},
     cloudPullRef:{current:null},cloudPushPendingRef:{current:false},obAbsorbedWriteBlocked:{current:false},
     cloud:{peekStateRevision:()=>{m.preguntas++;return new Promise(r=>{responde=r;});}},
@@ -141,13 +141,22 @@ test('un gasto que la tabla trae con otro importe y sin explicación hay que vol
 test('avisado, mira a 1,5, 3 y 6 s y vuelve a los 45; en cuanto se explica, también',async()=>{
   const m=sondeoDeLaApp();
   assert.deepEqual(m.esperas,[45000],'sin avisar, lo de siempre');
-  m.pronto.current(''); assert.deepEqual(m.esperas,[45000],'nada que mirar');
-  m.pronto.current('x');
+  m.estado.sinExplicar(''); assert.deepEqual(m.esperas,[45000],'nada que mirar');
+  m.estado.sinExplicar('x');
   for(let n=0;n<3;n++){ m.vuelve(); await m.contesta('r1'); }
   assert.deepEqual(m.esperas,[45000,1500,3000,6000,45000]);
-  for(let n=0;n<5;n++) m.pronto.current('x');
+  for(let n=0;n<5;n++) m.estado.sinExplicar('x');
   assert.equal(m.esperas.length,5,'el mismo, en cada lectura: no se repite');
-  m.pronto.current('y'); m.pronto.current(''); m.vuelve(); await m.contesta('r1');
+  m.estado.sinExplicar('y'); m.estado.sinExplicar(''); m.vuelve(); await m.contesta('r1');
   assert.deepEqual(m.esperas.slice(5),[1500,45000],'otro sí se mira, y explicado no se insiste');
   assert.equal(m.bajadas.length,0,'la misma revisión no baja nada');
+});
+
+test('con la puerta cerrada no se gasta ninguna de las tres miradas ni se pregunta nada',async()=>{
+  const m=sondeoDeLaApp();
+  m.estado.sinExplicar('x'); m.online.onLine=false;
+  for(let n=0;n<4;n++) m.vuelve();
+  assert.equal(m.preguntas,0,'sin red no se pregunta'); assert.deepEqual(m.esperas,[45000,1500,6000,6000,6000,6000]);
+  m.online.onLine=true; m.vuelve(); await m.contesta('r1'); m.vuelve(); await m.contesta('r1'); m.vuelve(); await m.contesta('r1');
+  assert.deepEqual(m.esperas.slice(6),[3000,6000,45000],'y al abrirse siguen las que quedaban');
 });
