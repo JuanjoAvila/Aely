@@ -1,3 +1,18 @@
+## [4.26.388] — 2026-12-26 · Candidata de beta: un préstamo con plazo e interés sigue el cuadro del banco
+
+- **Causa**: desde la 4.26.386, con plazo e interés a la vez el pendiente seguía bajando en línea recta y no coincidía con el del banco.
+- **Arreglo**: desde ahora manda el cuadro del banco. `debtPlazo` (07) comprueba que cuota, plazo, tipo y pago final cuadran entre sí; si cuadran, el saldo, la gráfica, las cuotas que quedan y el patrimonio salen de ese cuadro, y la última cuota es el resto. Si no cuadran, sigue la línea recta.
+- **Editar y amortizar**: con ese cuadro el origen no se mueve; `debtPlazoDesde` recalcula valor y plazo desde el pendiente que se veía. Una cuota que no encaja dice entre qué cifras tiene que estar.
+- **Pregunta del saldo**: a una deuda con interés y sin plazo se le pregunta una vez cuánto falta según el banco (`DebtSaldoBanco`, 18), porque antes de la 4.26.386 se le restó la cuota entera. Solo cambia lo que se escriba, y «Ahora no» no toca ninguna cifra.
+- **Alta**: el interés se puede poner al añadir la deuda, y la cuota que se propone ya lo lleva.
+- **Cerradas**: cambiar el tipo de una deuda acabada ya no borra su pasado de la gráfica.
+- **Límite conocido**: en un préstamo con plazo e interés, si alguien escribe el saldo o amortiza en un móvil actualizado y después otro que sigue en la 4.26.365 o anterior cambia algo de esa deuda que no sea el nombre, queda la cifra del móvil sin actualizar. Los dos móviles enseñan siempre lo mismo.
+- **Limpieza**: fuera `convivenciaTerminar` (Hogar), que no llamaba nadie; su lógica queda en el historial.
+- **Peso**: tope de beta a 2236 KB minificado y 636 KB gzip, temporal hasta el recorte de Ajustes.
+- **Servidor**: `presupuesto.ts` lleva la misma cuenta y se despliega aparte.
+- **Pruebas**: `deuda-interes`, `deuda-saldo-banco` y `deuda-alta-interes`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.387] — 2026-12-26 · Candidata de beta: la vibración de Suscripciones funciona como en el resto de la app
 
 - **Causa**: el calendario de Suscripciones no llamaba a `mcTickHaptic` en ningún gesto. Además, el toque de llegar al borde (`mcBindEdgeHaptics`, 02) descartaba todo dedo que empezara en un `data-noswipe`, y el calendario lo es; y el dibujo de fondo asoma 6 px de lado, así que la página pasaba por carrusel y Suscripciones se quedaba sin borde.

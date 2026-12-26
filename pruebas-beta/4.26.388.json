@@ -1,0 +1,31 @@
+{
+  "que": "Un préstamo con plazo e interés sigue el cuadro del banco, y Fuvy pregunta una vez cuánto falta",
+  "e2e": [
+    "deuda-interes",
+    "deudas-alargar-plazo",
+    "deuda-saldo-banco",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "deuda-interes",
+    "deuda-saldo-banco",
+    "deuda-alta-interes",
+    "deudas-alargar-plazo",
+    "deudas-metas-edicion",
+    "deudas-plazo-cuota",
+    "inicio-transito-intereses",
+    "hogar-aportacion",
+    "valor-con-marca",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}
