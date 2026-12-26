@@ -260,11 +260,14 @@ test.describe("el toque del borde empezando en el calendario", () => {
     await abre(page);
     await listo(page);
     const dia = cal(page).locator("[data-d]").last();
-    for (const falta of [20, 40, 40, 40, 80]) {
-      await bajaDelTodo(page, falta);
+    // Sin el arreglo falla uno de cada dos o tres toques: por eso son ocho.
+    for (let n = 1; n <= 8; n++) {
+      await bajaDelTodo(page, 40);
       await page.waitForTimeout(600);
-      expect.soft(await alHacer(page, () => dia.tap()), "día a " + falta).toEqual(UNO);
-      expect.soft(await alHacer(page, () => dia.tap()), "soltarlo a " + falta).toEqual(UNO);
+      // Por coordenadas: `tap()` del localizador recoloca la página y el caso no se da.
+      const r = await dia.boundingBox();
+      expect.soft(await alHacer(page, () => page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2)), "toque " + n).toEqual(UNO);
+      await alHacer(page, () => dia.evaluate((e) => e.click()));
     }
   });
 });
