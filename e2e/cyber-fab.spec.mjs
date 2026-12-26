@@ -23,6 +23,10 @@ async function franjaDelMas(page) {
   await page.evaluate(() => document.fonts.ready);
   const estilo = await page.addStyleTag({ content: CONGELA });
   await page.waitForTimeout(100);
+  // Con la zona segura recién puesta la barra sube unos 40 px en medio segundo, y el + con ella. Las dos medidas son de
+  // fotogramas distintos: a mitad de subida el + parecía no asomar. Se mide con la barra ya parada.
+  await page.locator(".botnav").evaluate((n) => Promise.all(n.getAnimations({ subtree: true })
+    .filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
   const fab = await page.locator(".botnav-fab").boundingBox();
   const nav = await page.locator(".botnav").boundingBox();
   // La línea va en la fila nav.y−1. Solo cuenta la parte de esa fila que cae DENTRO del círculo:

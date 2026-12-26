@@ -1,0 +1,33 @@
+{
+  "que": "menos peso al arrancar, la actualización cortada se termina sola, y vuelven el aviso del enlace, «medicinas» y los dos dedos de Suscripciones",
+  "e2e": [
+    "sw-red-cortada",
+    "toque-que-espera",
+    "web-version-nueva",
+    "gastos-seccion-queda",
+    "gastos-subs-hueco",
+    "categorias-buscar",
+    "informe-mes",
+    "compartir-perezoso",
+    "sesion-cerrada"
+  ],
+  "node": [
+    "sw-trozos-sin-red",
+    "toque-que-espera",
+    "puerta-trozo",
+    "web-vieja-pwa",
+    "huella-bundle",
+    "i18n-bundle",
+    "calendario-subs",
+    "nueva-contrasena",
+    "sesion-cerrada",
+    "help-assistant",
+    "categorias-buscar",
+    "ahorro-bolsas",
+    "relevant-tests",
+    "beta-rapida",
+    "i18n-keys",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}

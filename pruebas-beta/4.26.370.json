@@ -1,0 +1,34 @@
+{
+  "que": "la app abre y avisa de sus errores igual, con 94 KB menos por actualización",
+  "e2e": [
+    "privacidad-consentimiento",
+    "persistencia",
+    "csp",
+    "smoke",
+    "sw-red-cortada",
+    "backclose-handover",
+    "beta-panel-reopen",
+    "cartera-bienes-completo",
+    "cartera-bienes-toque",
+    "cartera-inversiones",
+    "cyber-fab",
+    "gastos-pulsacion",
+    "inicio-ciclo-porcentaje",
+    "invitada-base-de-x",
+    "invitada-local-apartado",
+    "viaje",
+    "revisar-beta"
+  ],
+  "node": [
+    "sync-memoria",
+    "logs-privacidad",
+    "check-syntax",
+    "sw-trozos-sin-red",
+    "huella-bundle",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}

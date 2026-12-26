@@ -43,7 +43,7 @@
   const dos=function(n){ return (n<10?"0":"")+n; };
   const isoDe=function(y,m,d){ return y+"-"+dos(m)+"-"+dos(d); };
   const diaValido=function(y,m,d){ return m>=1&&m<=12&&d>=1&&new Date(y,m-1,d).getMonth()===m-1; };
-  const msDia=function(iso){ return Date.parse(String(iso).slice(0,10)+"T00:00:00Z"); };
+  const msDia=function(iso){ return Date.parse(diaMadrid(iso)+"T00:00:00Z"); };
   // «1.290,41», «1,290.41», «2.700» y «230.5»: un solo separador con tres cifras detrás es de miles.
   const numeroDe=function(s){
     const c=s.lastIndexOf(","), p=s.lastIndexOf("."), i=Math.max(c,p);
@@ -94,7 +94,7 @@
   /* ---------- Movimientos ---------- */
   const palabras=function(s){ return recNorm(s).split(" ").filter(Boolean); };
   const raiz=function(w){ return w.length>3?w.replace(/s$/,""):w; };
-  const diaDe=function(x){ return String(x.date||"").slice(0,10); };
+  const diaDe=function(x){ return diaMadrid(x.date); };
   const nombreDe=function(x){ return x.merchant||x.obName||""; };
   const cargoTxt=function(x){ return [eur(Math.abs(Number(x.amount)||0)),fmtIsoCorto(diaDe(x)),nombreDe(x)].filter(Boolean).join(" · "); };
   // «112» vale para 112,67; con decimales, el céntimo exacto.
@@ -158,10 +158,7 @@
   const punto=function(k,valor){ return [txt(k), typeof valor==="string"?{s:valor}:valor]; };
   const importeRecibo=function(f,m,y){ const a=Number(fixedBancoIn(f,m,y)); return a>0?a:Number(f.amount)||0; };
   const reciboTxt=function(f,m,y){ return (f.name||"")+" · "+eur(importeRecibo(f,m,y)); };
-  const mesDe=function(x,ahora){
-    const d=diaDe(x), y=+d.slice(0,4), m=+d.slice(5,7), h=new Date(ahora);
-    return {y:y,m:m,today:y===h.getFullYear()&&m===h.getMonth()+1?h.getDate():new Date(y,m,0).getDate()};
-  };
+  const mesDe=function(x,ahora,s,f){ return fixedMesCargo(s,f,x,ahora); };
   // Si el cambio mete o saca el cargo del presupuesto, la tarjeta lo dice: es la cifra que se mueve.
   const cuentaPunto=function(puntos,antes,despues,x){
     const z=despues.expenses.find(function(e){ return e&&e.id===x.id; }), a=expenseCountsBudget(x,antes), b=expenseCountsBudget(z,despues);
@@ -174,15 +171,15 @@
     if(a.modo==="adelantar"){ const r=marcarCargoAdelantado(s,x.id,f); return r?{state:r.state,subir:[r.e]}:null; }
     let base=s, subir=[];
     if(a.modo==="cambiar"){
-      const de=(s.fixed||[]).find(function(r){ return r&&r.id===a.fromId; }), u=de&&reciboDesenlazar(s,de,x,a.y,a.m,a.today);
+      const de=(s.fixed||[]).find(function(r){ return r&&r.id===a.fromId; }), q=de&&fixedMesCargo(s,de,x), u=de&&reciboDesenlazar(s,de,x,q.y,q.m,q.today);
       if(!u) return null;
       base=u.state; if(u.e) subir=[u.e];
     }
-    const l=linkFixedPayment(base,x.id,f.id,a.y,a.m,a.today);
+    const l=linkFixedPayment(base,x.id,f.id,a.y,a.m,a.today), cede=fixedPaymentCedeUI(base,x,f,a.y,a.m,a.today);
     if(l===base) return null;
-    const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,x.id);
+    const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,x.id,base);
     // Si la fila sube con la marca nueva, la copia sin marca del paso anterior sobra.
-    return {state:mk.state, subir:mk.subir.length?mk.subir.slice(0,1):subir};
+    return {state:mk.state, cede:cede, subir:filasSinMarca(base,l).concat(mk.subir.length?mk.subir.slice(0,1):subir)};
   }
   function reciboDelCargo(s, x){
     const marca=cargoDeRecibo(x,s); if(marca) return marca.id;
@@ -190,14 +187,14 @@
     const p=withdrawalReceiptLink(s,x); return p?p.id:null;
   }
   function enlazar(s, x, f, ahora){
-    const c=cargoTxt(x), v={cargo:c,recibo:f.name||""}, t0=mesDe(x,ahora), h=new Date(ahora), id=fixedPaymentIdentity(expenseBankOf(x),x);
+    const c=cargoTxt(x), v={cargo:c,recibo:f.name||""}, t0=mesDe(x,ahora,s,f), h=madridYmdParts(+new Date(ahora)), id=fixedPaymentIdentity(expenseBankOf(x),x);
     if(reciboVetado(s,f.id,reciboNoIdentidad(x),x.id)) return no("as_vetado",v,true);
     if(x.debtId) return no("as_es_cuota",v,true);
     const fromId=reciboDelCargo(s,x);
     if(fromId===f.id) return no("as_ya_enlazado",v,true);
     // Mes en curso y siguiente: un recibo que cobra antes de su día ya puede estar pagado con él.
     // Visto desde el mes siguiente, hoy es un día negativo, y así lo cuenta `fixedPaymentAdelantado`.
-    const meses=[0,1].map(function(k){ const d=new Date(h.getFullYear(),h.getMonth()+k,1); return {y:d.getFullYear(),m:d.getMonth()+1,today:h.getDate()-(k?new Date(h.getFullYear(),h.getMonth()+1,0).getDate():0)}; });
+    const meses=[0,1].map(function(k){ const d=new Date(h.y,h.m-1+k,1); return {y:d.getFullYear(),m:d.getMonth()+1,today:h.d-(k?new Date(h.y,h.m,0).getDate():0)}; });
     if(meses.some(function(q){ return reciboPagadoCon(fixedPaymentState(s,f,q.y,q.m,q.today))===id; })) return no("as_ya_enlazado",v,true);
     // `antes` no se enseña ni se usa al escribir: es para que `vigente` note que la ficha ya es otra.
     const args={expenseId:x.id,fixedId:f.id,fromId:null,modo:"enlazar",antes:x.category,y:t0.y,m:t0.m,today:t0.today};
@@ -214,6 +211,7 @@
     const puntos=[punto("as_p_cargo",c)];
     if(args.fromId!=null) puntos.push(punto("as_p_antes",reciboTxt(s.fixed.find(function(o){ return o&&o.id===args.fromId; }),q.m,q.y)));
     puntos.push(punto("as_p_recibo",reciboTxt(f,q.m,q.y)));
+    if(r.cede){ args.cede=r.cede.identity; puntos.push(punto("as_p_ojo",txt("f_receipt_cede",{merchant:r.cede.x.merchant,date:fmtIsoCorto(diaMadrid(r.cede.x.date))}))); }
     cuentaPunto(puntos,s,r.state,x);
     if(args.modo==="enlazar") fixedPaymentManualLinkWarnings(s,x,f,t0.y,t0.m,t0.today).forEach(function(w){
       puntos.push(punto("as_p_ojo",txt("as_p_posible_repetido",{recibo:w.name,dia:fmtIsoCorto(w.date)})));
@@ -491,8 +489,8 @@
   function enlazar(p, sigue){
     const a=p.args, dueno=A.st.current._historyOwner;
     return escribe(function(s){ return sigue(s)?A.api.aplicaEnlace(s,a):null; },"setExpenseRecibo").then(function(r){
-      // Cambiar de un recibo a otro no tiene Deshacer en la app: aquí tampoco.
-      return r&&{deshacer:a.modo==="cambiar"?null:function(){
+      // Cambiar de un recibo a otro, o quitarle el sitio a otro cargo, no tiene Deshacer en la app: aquí tampoco.
+      return r&&{deshacer:a.modo==="cambiar"||a.cede?null:function(){
         return escribe(function(s){ return s._historyOwner===dueno?desenlaza(s,a):null; },"setExpenseRecibo");
       }};
     });
@@ -505,7 +503,7 @@
       if(!(q&&q.kind==="expense"&&q.expenseId===a.expenseId)) return null;
       base=linkFixedPayment(s,a.expenseId,null,a.y,a.m,a.today);
     }
-    const d=desmarcarCargoEnlazado(base,a.expenseId,a.fixedId);
+    const d=desmarcarCargoEnlazado(base,a.expenseId,a.fixedId,s);
     return d?{state:d.state,subir:[d.e]}:base===s?null:{state:base,subir:[]};
   }
   function cuota(p, sigue){
