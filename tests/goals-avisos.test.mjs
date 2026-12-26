@@ -3,7 +3,7 @@
    `node tests/goals-avisos.test.mjs --mutante=<n>` rompe una regla a propósito y tiene que ponerse rojo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DUENO, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 const MUT = [
   // El 73: quien ya había leído el total no cuenta, y cada asiento se dice una vez.
@@ -60,8 +60,8 @@ const REGLA = { id: "r-0", goalId: "v", kind: "fixed", value: 50, mensual: true,
 const varios = async (sv, desfases = [0, 0, 0]) => { const l = []; for (const d of desfases) l.push(await movil(sv, F, new Map(), d)); return l; };
 const pon = (m, n) => m.edita("v", { saved: String(n) });
 let serie = 0; const reserva = (m, n = 50, id = "v") => m.reparte(id, n, ++serie);
-const v = (sv) => leida(sv).goals.find((g) => g.id === "v");
-const asientos = (sv) => leida(sv).reservaLog.filter((x) => x.goalId === "v" && x.amount > 0).reduce((n, x) => n + (x.aportado ?? x.amount), 0);
+const v = (sv) => sv.fila.data.goals.find((g) => g.id === "v");
+const asientos = (sv) => sv.fila.data.reservaLog.filter((x) => x.goalId === "v" && x.amount > 0).reduce((n, x) => n + (x.aportado ?? x.amount), 0);
 const nubeDe = (sv) => { const g = v(sv); return g ? g.saved + "/" + asientos(sv) : "no"; };
 async function va(m) { await m.lee(); await m.subeMarcas(); await m.sube(); }
 // Nadie sube, nadie cambia y nadie vuelve a decir nada.
@@ -192,7 +192,7 @@ test("29c: los dos suman 50 a la vez: aviso, y la copia del aporte se recupera u
     const [k] = B.copias("v"); assert.equal(k.n.length, 1); assert.equal(k.n[0][1], 50); assert.equal(typeof k.n[0][0], "string");
     B.recupera("v", k); if (caso === "dos veces") B.recupera("v", k); await va(B);
     assert.deepEqual(B.copias("v"), [], "ya no se ofrece"); B = await B.reinicia(); B.recupera("v", k); await asienta(sv, [A, B]); assert.equal(nubeDe(sv), "250/50"); await quieto(sv, [A, B]);
-    assert.deepEqual(leida(sv).reservaLog.map((x) => x.id), ["e0"], "el registro no cambia");
+    assert.deepEqual(sv.fila.data.reservaLog.map((x) => x.id), ["e0"], "el registro no cambia");
   }
 });
 test("29c: recuperado con la respuesta perdida y a la vez que otro aporte, no se cuenta dos veces", async () => {
@@ -305,7 +305,7 @@ test("el mismo asiento del mes, creado por los dos con la cuenta por debajo de 0
     [a, b].forEach((n, i) => M[i].set((s) => M[i].c.applyReservaMensual(Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [Object.assign({}, REGLA, { value: n })] }) }), sv.ahora)));
     assert.equal(M[0].estado().goals.find((g) => g.id === "v").saved, 50, "parte de lo que se ve");
     if (edita) pon(M[1], 120);
-    const ms = o.map((i) => M[i]); await asienta(sv, ms); const log = leida(sv).reservaLog.filter((x) => x.mensual === "2026-12"); assert.equal(log.length, 1, "un solo asiento del mes");
+    const ms = o.map((i) => M[i]); await asienta(sv, ms); const log = sv.fila.data.reservaLog.filter((x) => x.mensual === "2026-12"); assert.equal(log.length, 1, "un solo asiento del mes");
     const s = v(sv).saved, posibles = edita ? [50, 75, 120, 95] : [50, 75]; assert.ok(posibles.includes(s), a + "/" + b + " " + edita + " " + o + ": " + s);
     assert.equal(s, Math.max(0, v(sv).marca.s + asientos(sv))); await quieto(sv, ms);
   }

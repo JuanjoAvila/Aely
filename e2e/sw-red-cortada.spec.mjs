@@ -47,7 +47,6 @@ async function servidor(de330 = false) {
     // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
     // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
     if ((s.nueva || de330) && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
-    if (s.cambia) cuerpo = s.cambia(ruta, cuerpo);
     s.dadas.push(ruta);
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
     res.end(cuerpo);
@@ -198,7 +197,7 @@ async function vigilaGuardado(page) {
     };
   }, DE_FONDO);
 }
-const guardado = (page, claves = DE_FONDO) => expect.poll(() => page.evaluate(() => window.__guardado()), { timeout: 20_000 }).toEqual({ igual: true, claves });
+const guardado = (page) => expect.poll(() => page.evaluate(() => window.__guardado()), { timeout: 20_000 }).toEqual({ igual: true, claves: DE_FONDO });
 async function abreSubs(page) {
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await page.locator('[data-gx-tab="subs"]').first().click();
@@ -293,8 +292,7 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await abreCompartido(page);
     await expect(medias(page)).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(2000);
-    // Sin el trozo que une las metas la nube no se lee: ni sellos ni copia del día. Mejor nada que unir por el camino viejo (26/12/2026).
-    await guardado(page, []);
+    await guardado(page);
 
     // Vuelve la red con la pantalla abierta: pasa sola a la de verdad, sin recargar.
     s.corta = () => false;
@@ -651,113 +649,4 @@ test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace
     expect(nube.tablas.app_state.filter((f) => f.user_id === B.id && JSON.stringify(f.data.accounts || []).includes("efectivo")).length, "ni a B le llega lo de A").toBe(0);
     await sinCredenciales(b, [pase, "r-" + B.id, PUESTA]); await sinCredenciales(a, [pase, "r-" + B.id, PUESTA]);
   } finally { suelta(); await context.close(); await s.cierra(); }
-});
-
-/* LA UNIÓN DE LAS METAS VA EN UN TROZO (metas-nube.js, 26/12/2026) Y PUEDE NO LLEGAR. Aquí con el `trozoCarga` de verdad, un
-   cambio de este móvil sin subir y otro del otro móvil en la nube. Mientras falta no se sube nada ni se pierde lo de aquí, y al
-   llegar se juntan los dos. El worker de la 4.26.330 no lo lleva en su lista: es el que no lo tiene guardado. */
-const METAS = "/metas-nube.js";
-async function conMetaSinSubir(context, s) {
-  const nube = await nubeFalsa(context), n = { escritas: 0, corta: false };
-  await context.route("**/rest/v1/app_state**", (r) => {
-    if (n.corta) return r.abort();
-    if (!["GET", "OPTIONS"].includes(r.request().method())) n.escritas++;
-    return r.fallback();
-  });
-  n.fila = () => (nube.tablas.app_state || [])[0];
-  n.meta = () => { const g = ((n.fila() || { data: {} }).data.goals || [])[0]; return g ? g.name + ":" + g.saved : ""; };
-  // Con la app cerrada, sobre lo que dejó guardado: es quien apunta y cierra antes de que suba.
-  n.toca = async (que) => { const p = await context.newPage(); await p.goto(s.url + "release-notes.json"); const r = await p.evaluate(que); await p.close(); return r; };
-  const page = await context.newPage(); await page.goto(s.url); await cargada(page);
-  await altaDeA(page);
-  await expect.poll(() => JSON.stringify((n.fila() || { data: {} }).data.accounts || []), { timeout: 20_000 }).toContain("80");
-  await page.close();
-  await n.toca(() => { const e = JSON.parse(localStorage.micartera_v3); e.goals = [{ id: "g1", name: "Meta sintetica", target: 1000, saved: 100, done: false }]; e._savedAt = Date.now(); localStorage.micartera_v3 = JSON.stringify(e); });
-  const otra = await context.newPage(); await otra.goto(s.url); await cargada(otra);
-  await expect.poll(n.meta, { timeout: 20_000 }).toBe("Meta sintetica:100");
-  await otra.waitForTimeout(2500); await otra.close();
-  n.cambia = async () => {
-    await n.toca(() => { const e = JSON.parse(localStorage.micartera_v3); e.goals[0].saved = 150; e._savedAt = Date.now(); localStorage.micartera_v3 = JSON.stringify(e); });
-    const f = n.fila(); f.data = JSON.parse(JSON.stringify(f.data)); f.data.goals[0].name = "Meta del otro"; f.data._savedAt = Date.now(); f.updated_at = new Date().toISOString();
-    n.escritas = 0;
-  };
-  return n;
-}
-const metaAqui = (page) => page.evaluate(() => { const g = (loadState().goals || [])[0]; return g ? g.name + ":" + g.saved : ""; });
-const olvidaTrozo = (n) => n.toca(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./metas-nube.js"); });
-const LLEGA = {
-  "cortado": (s) => { s.corta = (r) => r === METAS; },
-  "a medias": (s) => { s.cambia = (r, x) => (r === METAS ? x.slice(0, x.length >> 1) : x); },
-  "con una página en su lugar": (s) => { s.cambia = (r, x) => (r === METAS ? Buffer.from("<!doctype html><title>404</title>") : x); },
-};
-for (const conWorker of [true, false]) test.describe("metas sin su trozo, " + (conWorker ? "con el worker de la 4.26.330" : "sin worker"), () => {
-  test.use({ serviceWorkers: conWorker ? "allow" : "block" });
-  for (const como of Object.keys(LLEGA)) test("llega " + como + ": no se sube ni se pierde nada, se sigue pidiendo y al final se juntan", async ({ context }) => {
-    test.setTimeout(200_000);
-    const s = await servidor(true), pedidas = () => s.dadas.concat(s.cortadas).filter((r) => r === METAS).length;
-    try {
-      const n = await conMetaSinSubir(context, s);
-      await n.cambia(); if (conWorker) await olvidaTrozo(n);
-      s.dadas = []; s.cortadas = []; LLEGA[como](s);
-      let page = await context.newPage(); await page.goto(s.url); await cargada(page);
-      await expect.poll(pedidas, { timeout: 15_000 }).toBeGreaterThan(1);
-      await page.waitForTimeout(9000);
-      expect(await page.evaluate(() => typeof window.goalSyncPull)).toBe("undefined");
-      // Volver a la app lo pide otra vez, las veces que haga falta.
-      for (let i = 0; i < 2; i++) {
-        const antes = pedidas(); await page.evaluate(() => { window.__laMisma = 1; document.dispatchEvent(new Event("visibilitychange")); });
-        await expect.poll(pedidas, { timeout: 15_000 }).toBeGreaterThan(antes);
-        await page.waitForTimeout(9000);
-      }
-      expect([n.escritas, n.meta(), await metaAqui(page)]).toEqual([0, "Meta del otro:100", "Meta sintetica:150"]);
-      s.corta = () => false; s.cambia = null;
-      const vuelve = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
-      if (conWorker && como !== "cortado") {
-        /* El worker de la 330 guarda lo que llegue con un 200, también lo roto, y con cada `?v=` una copia más: da siempre la primera.
-           Con él no se cura aunque el servidor ya esté bien; sigue sin subir ni perder nada. Lo cura el worker nuevo, que estrena caché. */
-        s.nueva = true; await page.reload(); await cargada(page);
-        await expect.poll(() => estadoSw(page), { timeout: 30_000 }).toBe("installed,activated");
-        await vuelve(); await page.waitForTimeout(9000);
-        expect([n.escritas, n.meta(), await metaAqui(page)]).toEqual([0, "Meta del otro:100", "Meta sintetica:150"]);
-        await page.close(); await new Promise((ok) => setTimeout(ok, 2000));
-        page = await context.newPage(); await page.goto(s.url); await cargada(page);
-        await expect.poll(n.meta, { timeout: 20_000 }).toBe("Meta del otro:150");
-        expect(await metaAqui(page)).toBe("Meta del otro:150");
-        return;
-      }
-      await expect.poll(async () => { if (n.meta() !== "Meta del otro:150") await vuelve(); return n.meta(); }, { timeout: 60_000, intervals: [9000] }).toBe("Meta del otro:150");
-      expect([await metaAqui(page), await page.evaluate(() => window.__laMisma)]).toEqual(["Meta del otro:150", 1]);
-    } finally { await context.close(); await s.cierra(); }
-  });
-  test("falla una vez: el reintento lo trae solo", async ({ context }) => {
-    test.setTimeout(120_000);
-    const s = await servidor(true);
-    try {
-      const n = await conMetaSinSubir(context, s);
-      await n.cambia(); if (conWorker) await olvidaTrozo(n);
-      s.cortadas = []; s.corta = (r) => r === METAS && !s.cortadas.length;
-      const page = await context.newPage(); await page.goto(s.url); await cargada(page);
-      await expect.poll(n.meta, { timeout: 20_000 }).toBe("Meta del otro:150");
-      expect([s.cortadas, await metaAqui(page)]).toEqual([[METAS], "Meta del otro:150"]);
-    } finally { await context.close(); await s.cierra(); }
-  });
-});
-
-test("se actualiza la app con una meta sin subir: sube con la versión nueva, y su trozo sale del paquete", async ({ context }) => {
-  test.setTimeout(150_000);
-  const s = await servidor(true);
-  try {
-    const n = await conMetaSinSubir(context, s);
-    await n.cambia(); n.corta = true;
-    let page = await context.newPage(); await page.goto(s.url); await cargada(page);
-    s.nueva = true; await page.reload(); await cargada(page);
-    await expect.poll(() => estadoSw(page), { timeout: 30_000 }).toBe("installed,activated");
-    expect([n.escritas, n.meta(), await metaAqui(page)]).toEqual([0, "Meta del otro:100", "Meta sintetica:150"]);
-    await page.close(); await new Promise((ok) => setTimeout(ok, 2000));
-    s.corta = (r) => r === METAS; n.corta = false;
-    page = await context.newPage(); await page.goto(s.url); await cargada(page);
-    expect(await page.evaluate(() => CONFIG.APP_VERSION)).toBe("9.99.999");
-    await expect.poll(n.meta, { timeout: 20_000 }).toBe("Meta del otro:150");
-    expect(await metaAqui(page)).toBe("Meta del otro:150");
-  } finally { await context.close(); await s.cierra(); }
 });

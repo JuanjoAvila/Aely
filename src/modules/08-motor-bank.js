@@ -5094,6 +5094,12 @@ function marcaDeCargo(s, f){
   const y=Math.floor((k-1)/12), m=k-y*12, st=fixedPaymentState(s, f, y, m, billsHoyDe(y,m));
   return st.bankTx && f.paidDay===fixedPaymentDerivedDay(s, st) ? reciboPagadoCon(st) : null;
 }
+/* Al soltar un cargo del banco antes del día del recibo, ese día no llega «cobrado» solo: el calendario restaba otros 650 € con el
+   único cargo ya contado. Espera al banco (`wait`), que es quien dirá si se cobró aparte (25/12/2026). */
+function reciboEsperaAlBanco(f, k){
+  const h=madridYmdParts(Date.now()), d=dayIn(f, h.m, h.y);
+  return k===h.y*12+h.m && d!=null && d>h.d ? Object.assign({}, f, { wait:k }) : f;
+}
 /* «No es este recibo» desde la ficha. Pura: quita la marca, veta ese cargo para ese recibo y
    retira la prueba de pago que dependiera de él, para que el recibo vuelva a pendiente salvo que
    otro cargo lo pague. Sin esto la fila pasaba a contar como gasto y el recibo seguía pagado con
@@ -5113,9 +5119,7 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
     const n=Object.assign({}, f);
     if(prueba){ n.paymentProofs=Object.assign({}, f.paymentProofs); delete n.paymentProofs[k]; }
     if(suya){ delete n.paidYm; delete n.paidDay; }
-    // Sin `wait`: esa espera la pone el banco cuando, leído ese día, no lo trae. Puesta aquí, enlazar y arrepentirse dejaba 650 €
-    // de más el día del recibo, y el mismo «No es» sin enlazar antes no (26/12/2026).
-    return n;
+    return suya || fixedPaymentDerivedDay(s,{proof:p}) ? reciboEsperaAlBanco(n, k) : n;
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
     reciboNoPon(s, reciboNoClaves(id, reciboNoIdentidad(orig), orig.id), true, ahora||Date.now()));
@@ -5331,6 +5335,10 @@ function desmarcarCargoEnlazado(s, expenseId, fixedId, antes){
   if(!x||x.reciboId!==fixedId) return null;
   const e=Object.assign({}, x); delete e.reciboId;
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  // Donde la fila ya resta. En una cuenta de solo recibos no: allí el calendario es lo único que baja el saldo.
+  const f=antes&&(antes.fixed||[]).find(function(r){ return r && r.id===fixedId; }), ds=diaMadrid(x.date), bank=expenseBankOf(x);
+  const k=f&&(s.accounts||[]).some(function(a){ return accDaily(a) && a.ent===bank; }) ? fixedPaymentClaveDe(f, Number(ds.slice(0,4))*12+Number(ds.slice(5,7)), x) : null;
+  if(k!=null&&fixedPaymentDerivedDay(antes,{proof:f.paymentProofs[k]})) con.fixed=s.fixed.map(function(r){ return r && r.id===fixedId ? reciboEsperaAlBanco(r, k) : r; });
   return { state:conSaldoDeFila(s, con, antes, x), e:e };
 }
 /* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
@@ -5703,18 +5711,15 @@ function cuotasDeDeudaPorMarcar(s){
     });
   return out;
 }
-function expenseSourceActionSnapshot(s,id,era){
+function expenseSourceActionSnapshot(s,id){
   const e=(s.expenses||[]).find(function(x){return x.id===id;});
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía en su primera cuenta.
-  // Y que la fecha la cambie él sí invalida el acuse: tiene que cuadrar además lo que había sin el banco. Si el día a la vista
-  // es el mismo que al empezar (`era`), lo segundo no se mira: juntar copias deja un apunte viejo (26/12/2026).
-  const vio=era&&era.expenses.find(function(x){return x.id===id;}),dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });
-  row.date=[dia?dia[2]:e.date].concat(diaSinBanco(vio&&diaMadrid(vio.date)===diaMadrid(e.date)?vio:e));delete row.obDia;
+  // Con la cuenta puede venir otro día: se compara con el que tenía.
+  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
