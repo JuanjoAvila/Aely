@@ -412,6 +412,8 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    // Un saque borrado o corregido, aquí o en el otro móvil, mueve también el sobre (`saquesAlDia`, 00).
+    if(next.expenses!==prev.expenses||next.accounts!==prev.accounts||next.deleted!==prev.deleted) next=saquesAlDia(next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -1152,7 +1154,7 @@ function App(){
           baseObj=sellarAbonoTraspasos(baseObj);
           // Call site 2/3 de fixMovInvasion (syncFromCloud). Contención dentro de la fn, no aquí.
           baseObj=trMonthlyInvalidatePull(prev,baseObj);
-          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(baseObj))))));
+          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(saquesAlDia(baseObj,prev)))))));
           const now=new Date();
           // Lo de la nube también: el otro móvil puede traer una regla borrada que aún resta.
           // Y las claves de cuenta repetidas que traiga (R8, `accountKeysUnicas`): misma clave que al cargar.
