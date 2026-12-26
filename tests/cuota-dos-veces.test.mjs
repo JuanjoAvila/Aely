@@ -84,3 +84,67 @@ test("cambiar el uso de la cuenta en rojo no mueve lo que se ve",()=>{
   const d=c.applyAccountRole(s,"aD","diario"); assert.equal(pinta(d),-70);
   assert.equal(pinta(c.applyAccountRole(d,"aD","ambos")),-70);
 });
+
+/* ORDEN 399 (26/12/2026): el saldo del puente de Trade Republic y el tecleado se leen sin la hora del extracto
+   (la `t` de la marca), así que lo de arriba no les llegaba: 100 € de cuota restaban 200 todos los días hasta
+   volver a leer. El cargo entra por la notificación del móvil y la app lo enlaza sola por su comercio. */
+const TR="trade_republic", aviso=(id,date,amount)=>({id,date,amount,merchant:"FINANCIERA RIO",category:"otros",source:"macrodroid",ent:TR});
+const enTR=x=>Object.assign(inicio(1,100),{accounts:[{id:"aT",ent:TR,name:"Trade Republic",role:"ambos",spendFrom:true,value:0}],settings:{expenseBanks:[TR],brokersOn:[TR]},
+  fixed:[{id:"f1",name:"Alquiler",amount:380,freq:"mensual",account:TR,day:1}],cuotaAlias:{[TR+"|financiera rio"]:"p1"}},x);
+enTR.debts=x=>x.debts.map(d=>Object.assign({},d,{account:TR}));
+const ponTR=x=>{ const s=enTR(x); s.debts=enTR.debts(s); return s; };
+const totales=s=>{ const i=c.insumosSaldoGasto(s); return Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}); };
+const abre=(s,f,filas)=>{ AHORA=+new Date(f.length>10?f:f+"T12:00:00"); s=c.reconcileTR(json(s)); s=Object.assign({},s,{expenses:(filas||[]).concat(s.expenses)}); const m=c.marcarCuotasDeDeuda(s); return json(m?m.state:s); };
+const puente=(s,eur)=>json(c.applyTrCash(s,eur,totales(s)));
+const teclea=(s,eur)=>json(c.manualBalanceWrite(s,[{id:s.accounts[0].id,typed:eur,expected:c.manualBalanceTarget(s.accounts[0])}]));
+const dias=(s,pasos,nombre)=>pasos.reduce((x,p)=>{ const n=abre(x,p[0],p[1]); assert.equal(pinta(n),p[2],(nombre||"")+" "+p[0]); return n; },s);
+// Las dos maneras de leer sin hora: el puente, y a mano sin puente ni banco.
+const LEE={puente:[puente,{}],"a mano":[teclea,{settings:{expenseBanks:[TR],brokersOn:[]}}]};
+const lee=(k,f,eur,x)=>{ const s=LEE[k][0](abre(ponTR(Object.assign({},LEE[k][1],x)),f),eur); assert.equal(pinta(s),eur,k+": recién leído"); return s; };
+const CASO399=[["2026-12-31",[],1000],["2027-01-01",[],520]];   // el 1 bajan el alquiler (380) y la cuota (100)
+Object.keys(LEE).forEach(k=>{
+  test("399 · "+k+" · cobrada el 1: resta 100, no 200, los días 1, 2 y 3",()=>{
+    const s=lee(k,"2026-12-23T17:08:00",1000);
+    if(k==="puente") assert.deepEqual(json(s.accounts[0].anclaReglas),{r:240,v:s.accounts[0].value,t:null});
+    const n=dias(s,[CASO399[0],["2027-01-01",[aviso("b","2027-01-01",100)],520],["2027-01-02",[],520],["2027-01-03",[],520]]);
+    assert.equal(n.expenses[0].debtId,"p1","la enlaza la app");
+  });
+  test("399 · "+k+" · cobrada el 2: igual, y al mes siguiente la otra",()=>{
+    dias(lee(k,"2026-12-23T17:08:00",1000),CASO399.concat([["2027-01-02",[aviso("b","2027-01-02",100)],520],["2027-01-03",[],520],
+      ["2027-01-31",[],520],["2027-02-01",[aviso("d","2027-02-01",100)],40],["2027-02-09",[],40]]));
+  });
+  test("399 · "+k+" · volver a leer cuadra ese día y los siguientes, también si el saldo es el mismo",()=>{
+    [520,512.3].forEach(eur=>{
+      const s=dias(lee(k,"2026-12-23T17:08:00",1000),[["2027-01-02",[aviso("b","2027-01-02",100)],520]]);
+      const n=LEE[k][0](s,eur); assert.equal(pinta(n),eur);
+      dias(n,[["2027-01-03",[],eur],["2027-01-20",[],eur],["2027-02-01",[aviso("d","2027-02-01",100)],+(eur-480).toFixed(2)]]);
+    });
+  });
+  test("399 · "+k+" · leída ya cobrada: una vez, ese mes y el que viene",()=>{
+    dias(lee(k,"2027-01-02T09:00:00",520,{expenses:[aviso("b","2027-01-01",100)]}),[["2027-01-03",[],520],["2027-02-01",[],40]]);
+  });
+  test("399 · "+k+" · solo de gasto diario, la cuota no va por calendario y no se devuelve nada",()=>{
+    // Esta es la que cae si a `cuotasRestadasDosVeces` se le quita el «ambos»: con una cuenta de recibos al lado que no la lleva.
+    const s=lee(k,"2026-12-23T17:08:00",1000,{accounts:[{id:"aT",ent:TR,name:"TR",role:"diario",spendFrom:true,value:0}]});
+    dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],900],["2027-01-03",[],900]]);
+  });
+  test("399 · "+k+" · solo de recibos, la cuota no resta como gasto y no se devuelve nada",()=>{
+    const s=lee(k,"2026-12-23T17:08:00",1000,{accounts:[{id:"aT",ent:TR,name:"TR",role:"fijos",spendFrom:false,value:0}]});
+    dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],520],["2027-01-03",[],520],["2027-02-01",[],40]]);
+  });
+});
+test("399 · el puente sigue sin activar lo del recibo cobrado antes de su día (H3 pide la hora del extracto)",()=>{
+  const s=lee("puente","2026-12-23T17:08:00",1000);
+  assert.equal(c.lecturaDeSusRecibos(s,TR),0); assert.equal(c.lecturaDeSusRecibos(s,TR,true),0);
+});
+test("399 · leída por el banco sin hora: el sello de antes no vale, no se devuelve nada",()=>{
+  // `saldoLeidoAt` es del 1; el banco leyó el 12, ya con la cuota dentro, y no mandó la hora.
+  let s=inicio(10,200); s.accounts[0].saldoLeidoAt="2026-12-01T10:00:00.000Z"; AHORA=+new Date("2026-12-12T12:00:00");
+  s=Object.assign({},s,{expenses:[cuota("b","2026-12-10",200)]});
+  s=c.applyBankBalances(s,[{aspsp:"BBVA",ok:true,accountPhases:1,accounts:[{uid:"u1",iban:IBAN,ok:true,balanceOk:true,balances:[{type:"CLBD",amount:"50",currency:"EUR"}]}]}]).state;
+  dias(s,[["2026-12-12",[],50],["2026-12-20",[],50],["2027-01-02",[],50]]);
+});
+test("399 · sin ninguna lectura no se devuelve nada: se queda como estaba",()=>{
+  const s=ponTR({settings:{expenseBanks:[TR],brokersOn:[]}}); s.accounts[0].value=1000; s.trAnchor="2026-12";
+  dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],-60]]);
+});
