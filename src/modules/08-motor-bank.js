@@ -5897,8 +5897,8 @@ function budgetRowSigned(e, state, period, delSet){
   return e.amount>0||e.amount<0 ? e.amount : 0;
 }
 /* ¿Esta entrada de dinero es de las que Gastos RESTA de lo gastado (los «otros ingresos» de su línea)? Entra en el
-   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconoce `esNomina`
-   (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
+   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconocen `esNomina`
+   o `esPagaExtra` (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
 /* Ingreso grande de categoría genérica dentro de Mi ciclo que no es el que lo abre: otra nómina o un
    traspaso propio sin reconocer, no el reembolso de un gasto. UNA sola regla para Gastos
    (`monthBudgetStats`) y el Plan: si cada uno decide por su cuenta, el Plan netea lo que Gastos ya no
@@ -5934,7 +5934,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
 }
 function esIngresoGrandeDeCiclo(e, state, cicloInc){
   // Una devolución que el banco manda como «ingreso» es el reembolso de un gasto: resta, igual que en el mes (22/12/2026).
-  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&!ingresoRecurrenteDeCiclo(e,state,cicloInc);
+  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&(esPagaExtra(e,state)||!ingresoRecurrenteDeCiclo(e,state,cicloInc));
 }
 // `ciclo` es true o, mejor, el ciclo entero: con varias nóminas ninguna del grupo es «otro ingreso».
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
@@ -5943,7 +5943,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   // y los grandes genéricos, que no devuelven margen).
   if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
   if(!expenseCountsBudget(e,state)) return false;
-  return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
+  return !(e.amount<=-200 && e.category!=="bizum" && (esNomina(e,flows)||esPagaExtra(e,state)));
 }
 /* Misma cifra en Gastos e Inicio; el widget pide mes explícito (2026-09-28).
    `totals.thisMonthSpent` suma TODO
@@ -6009,7 +6009,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
       // El mismo umbral que el cobro de Mi ciclo (≥200 €, sin posibles duplicados): una nómina
       // anticipada al 28 cae en SU mes de banco y allí se aparta; dos en un mes, las dos.
       if(flows && v<=-200 && e.category!=="bizum" && !e.possibleDup){
-        if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
+        if(esNomina(e,flows)||esPagaExtra(e,state)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
     }
@@ -6455,13 +6455,25 @@ function traspasoEntradaApta(s,e,titular){
   const banco=expenseBankOf(e), importe=Math.abs(Number(e.amount));
   return !(s.flows||[]).some(function(f){ return f&&f.kind==="income"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });
 }
-function traspasoSalidaApta(s,o,destino,e,titular){
+/* LA CUENTA DE LOS DOS (26/12/2026). El banco la nombra por sus titulares («PEDRO SOTO LUNA Y NURIA CAMPO VEGA», «… Y OTRO») y
+   pasarle dinero salía como gasto. Es tuya si uno de los nombres es el tuyo, palabra por palabra, los demás son personas y a tu
+   otro banco llega a tu nombre. Un nombre que solo repite el concepto no acredita, como arriba. En la duda sigue siendo un gasto. */
+function traspasoConjunta(s,o,e){
+  const orden=x=>x.split(" ").sort().join(" "), yo=orden(recNorm(s.settings&&s.settings.profile&&s.settings.profile.fullName));
+  const nombre=x=>String(x.obName!=null&&String(x.obName).trim()?x.obName:x.merchant), sin=(x,re)=>recNorm(x).replace(re,"").replace(TRASPASO_COLA_RE,"");
+  const va=nombre(o), n=recNorm(va);
+  if(orden(sin(nombre(e),TRASPASO_DE_RE))!==yo||!TRASPASO_A_RE.test(n)&&recNorm(o.note).indexOf(n)===0) return false;
+  let quien=va.split(/\sy\/o\s|\s[yeio]\s|[\/;&+]/i); if(quien.length<2) quien=va.split(",");
+  const otros=quien.map(x=>sin(x,TRASPASO_A_RE)).filter(x=>orden(x)!==yo);
+  return otros.length>0&&otros.length<quien.length&&otros.every(x=>/^otr[oa]s?$| /.test(x)&&debenPersonaFisica(x.replace(/\b([sc]) ([albcp])\b/g,"$1$2")));
+}
+function traspasoSalidaApta(s,o,destino,e,titular,conj){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
   if(o.category==="traspaso") return true;
   if(o.category!=="otros"||o.catAckAt!=null) return false;
   const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{}, rule=reglas[catRuleKey(o)], ov=s.catOverrides&&s.catOverrides[catKey(o.merchant)];
   if(rule&&rule.cat==="otros"||ov==="otros") return false;
-  if(aNombreDelTitular(s,o)) return true;
+  if(conj||aNombreDelTitular(s,o)) return true;
   const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
   if(TRASPASO_SOLO_RE.test(benef)) return traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
   /* TR nombra «Movimiento» a sus salidas: sin beneficiario solo vale si la llegada del otro banco lleva el
@@ -6528,11 +6540,16 @@ function traspasosPropiosCalc(s){
     g.ent.forEach(function(e){
       const salen=cerca(g.sal,e);
       if(salen.length!==1) return;
-      const o=salen[0], entran=cerca(g.ent,o);
+      const o=salen[0], conj=traspasoConjunta(s,o,e);
+      // En la cuenta de los dos la otra persona pone a veces lo mismo: lo que llega allí a otro nombre no es lo tuyo ni crea duda.
+      const entran=cerca(g.ent,o).filter(function(x){
+        const n=recNorm(x.obName||x.merchant);
+        return !conj||x===e||expenseBankOf(x)!==expenseBankOf(e)||n==="movimiento"||n==="ingreso"||traspasoTextoNeutro(titular,n);
+      });
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
-      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
+      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular,conj)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
-      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
+      if(conj||traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;

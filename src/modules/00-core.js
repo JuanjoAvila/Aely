@@ -1113,7 +1113,8 @@ function mobilityCategoryOfNewMerchant(merchant,cat){
 }
 function isAtmWithdrawal(merchant){
   const c=(merchant||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  if(!c) return false;
+  // Lo que el banco cobra por sacar dinero es un gasto, no la retirada (cuadre contra el banco, 26/12/2026).
+  if(!c||/^comis/.test(c)) return false;
   if(c.indexOf("cajero")!==-1) return true;
   if(c.indexOf("cash withdrawal")!==-1 || c.indexOf("cashwithdrawal")!==-1) return true;
   if(c.indexOf("retirada de efectivo")!==-1) return true;
