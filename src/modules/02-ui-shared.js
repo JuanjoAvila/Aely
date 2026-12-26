@@ -3283,6 +3283,25 @@ function useDespliegue(open){
   },[open]);
   return {vivo:vivo, dentro:dentro};
 }
+/* Lo que aparece o se va con la pantalla ya quieta (un calendario, un campo más). A pelo, la hoja entera saltaba su alto de un
+   fotograma a otro (218 px al abrir la fecha de Apuntar; barrido del 26/12/2026): así crece y se encoge, y mientras se va sigue
+   pintando lo último que hubo. Leer el alto fija el punto de partida y arranca en este mismo fotograma: esperando dos, como
+   `useDespliegue`, lo que se cierra a la vez ya se había movido y la hoja bajaba para volver a subir. */
+function Pliega(p){
+  const open=p.open!=null?!!p.open:!!p.children, ref=useRef(null), ultimo=useRef(null);
+  const [vivo,setVivo]=useState(open), [dentro,setDentro]=useState(open);
+  if(p.children) ultimo.current=p.children;
+  useLayoutEffect(function(){
+    if(open){ if(ref.current) void ref.current.offsetHeight; setVivo(true); setDentro(true); return undefined; }
+    setDentro(false);
+    const tm=setTimeout(function(){ setVivo(false); },mcReduced()?0:300);
+    return function(){ clearTimeout(tm); };
+  },[open]);
+  // `hueco`: el `gap` de la lista donde va, que también se pliega.
+  const hueco=p.hueco||0, que=hueco?React.createElement("div",{style:{paddingTop:hueco}},ultimo.current):ultimo.current;
+  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
+    React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
+}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,

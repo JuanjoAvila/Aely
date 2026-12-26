@@ -817,6 +817,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-borde.spec.mjs"] })),
   // Las vibraciones de borde de las hojas (empujar ya abajo, poco recorrido, tras cambiar de segmento): el motor vive en 02.
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/hojas-borde.spec.mjs"] },
+  // Lo que se despliega o cambia de alto con la pantalla quieta: `Pliega` y `Acomoda` viven en 02 y su CSS en el shell; el resto los usa.
+  ...["src/shell.html", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js", "src/modules/06-sync-brokers.js", "src/modules/07-tab-patri-fijos.js", "src/modules/09-tab-debts-goals.js", "src/modules/14-v4-screens.js", "src/modules/18-plan-deudas-metas.js", "src/lazy/brokers.js", "src/lazy/calendario-subs.js", "src/lazy/chat.js"].map((file) => ({ file, specs: ["e2e/hojas-sin-salto.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },

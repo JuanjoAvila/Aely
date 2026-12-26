@@ -1,0 +1,100 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, estadoHeredado, dismissNews, installFixtureClock, gastosSeccion, gastosAbreFiltros, gastosAbreGasto } from "./fixtures.mjs";
+
+/* NADA SALTA AL DESPLEGARSE (barrido del 26/12/2026). Abrir la fecha de un gasto, pasar a Ingreso o cambiar de mes en el calendario
+   cambiaba el alto de la hoja de un fotograma a otro: hasta 218 px de golpe. Aquí se apunta dónde queda pintado lo que el ojo sigue
+   y se exige que vaya de un sitio a otro pasando por el medio y sin volver atrás. Se cuentan posiciones, no fotogramas: una máquina
+   cargada pinta menos, pero pinta alguna; en la 389 no había ninguna. */
+test.use({ viewport: { width: 412, height: 915 } });
+
+const mov = (id, ymd, amount, merchant, category, extra = {}) => ({ id, date: ymd + "T12:00:00Z", amount, merchant, category, ent: "sabadell", source: "ob", ...extra });
+const recibo = (id, name, amount, day, extra = {}) => ({ id, name, amount, freq: "mes", day, account: "sabadell", ...extra });
+const cuotas = (id, merchant, dias, amount) => dias.map((d, i) => mov(id + i, d, amount, merchant, "suscripciones"));
+
+async function abre(page, pestana) {
+  await installFixtureClock(page);
+  await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
+  const h = estadoHeredado("2026-09-26");
+  await seedLoggedInDashboard(page, {
+    ...h, lastBackup: "2026-09-26", budget: 1400,
+    settings: { autoPrices: false, theme: "green", lang: "es", budgetCycle: false, simpleMode: false, expenseBanks: ["sabadell", "revolut", "caixabank"], brokersOn: ["kraken", "bybit"] },
+    fixed: [recibo("luz", "Luz", 54.26, 27), recibo("net", "Netflix", 13.99, 28, { category: "suscripciones" }),
+      recibo("tel", "Telefono", 22, 28, { bankAmount: 85, reparto: [{ id: "pe1", n: "Ana", via: "bizum", amt: 63 }] })],
+    goals: [{ id: "g1", name: "Viaje sintetico", emoji: "✈️", target: 3000, saved: 900, deadline: "2027-08", monthly: 50, createdAt: "2026-06-01T10:00:00.000Z" },
+      { id: "g2", kind: "emergencia", name: "Colchon", emoji: "🛟", meses: 6, saved: 400, target: 6000 }],
+    expenses: [...h.expenses, mov("roble", "2026-09-25", 23.4, "Mercado Roble", "super"), mov("clases", "2026-09-03", -120, "Clases", "ingreso", { ent: "revolut" }),
+      ...cuotas("nf", "Netflix", ["2026-06-14", "2026-07-14", "2026-08-14", "2026-09-14"], 13.99), ...cuotas("dz", "Dazn", ["2026-06-29", "2026-07-29", "2026-08-29"], 30)],
+  });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await dismissNews(page);
+  if (pestana) { await page.locator(`.botnav-tab[data-tour="${pestana}"]`).click(); await page.waitForTimeout(400); }
+}
+
+/** Apunta dónde queda pintado `que` (un localizador, o un selector si aún no existe) mientras dura `accion` y hasta que se para.
+ *  `desde`: solo cuenta a partir de que exista ese selector. `mira`: otra medida que no sea el borde de arriba. `respecto`: a qué
+ *  distancia queda de ese selector, para lo que está dentro de una hoja que ya ha llegado a su alto máximo. */
+async function sigue(page, que, accion, { desde = null, mira = "top", respecto = null } = {}) {
+  await page.evaluate(([que, desde, mira, respecto]) => {
+    const y = window.__y = [], sonda = document.body.appendChild(document.createElement("div"));
+    sonda.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+    // Se lee en un ResizeObserver creado el último, que corre detrás de los de la app: es lo que se va a pintar. En un
+    // `requestAnimationFrame` a secas se vería el alto nuevo antes de que la app arranque su animación.
+    const ro = new ResizeObserver(() => {
+      const e = typeof que === "string" ? [...document.querySelectorAll(que)].pop() : que;
+      const cero = respecto ? document.querySelector(respecto).getBoundingClientRect().top : 0;
+      if (e) y.push({ v: mira === "top" ? e.getBoundingClientRect().top - cero : e[mira], ya: !desde || !!document.querySelector(desde) });
+    });
+    ro.observe(sonda);
+    let n = 0;
+    const paso = () => { if (sonda.isConnected) { sonda.style.width = (++n % 2 ? 2 : 1) + "px"; requestAnimationFrame(paso); } };
+    paso();
+    window.__para = () => { ro.disconnect(); sonda.remove(); return y; };
+  }, [typeof que === "string" ? que : await que.elementHandle(), desde, mira, respecto]);
+  await page.waitForTimeout(60);
+  await accion();
+  await page.waitForTimeout(450);
+  await page.waitForFunction(() => { const y = window.__y, u = y.at(-1); return y.length > 20 && y.slice(-12).every((p) => p.ya && Math.abs(p.v - u.v) < 0.1); });
+  const todo = await page.evaluate(() => window.__para());
+  const v = todo.slice(Math.max(0, todo.findIndex((p) => p.ya) - 1)).map((p) => p.v), a = v[0], b = v.at(-1);
+  const medio = v.filter((x) => (x - a) * (x - b) < 0 && Math.abs(x - a) > 1 && Math.abs(x - b) > 1).map((x) => Math.round(x));
+  return { va: Math.round(b - a), medio: new Set(medio).size, vuelve: Math.round(v.slice(1).reduce((s, x, i) => s + Math.abs(x - v[i]), 0) - Math.abs(b - a)), max: Math.max(...v) };
+}
+/** Ha ido de un sitio a otro pasando por el medio y sin volver atrás. */
+function suave(r, que) {
+  expect.soft(Math.abs(r.va), que + ": se mueve").toBeGreaterThan(10);
+  expect.soft(r.medio, que + ": posiciones por el medio").toBeGreaterThan(0);
+  expect.soft(r.vuelve, que + ": no vuelve atrás").toBeLessThanOrEqual(2);
+}
+const quieto = (r, que) => expect.soft(Math.abs(r.va) + r.vuelve, que + ": no se mueve").toBeLessThanOrEqual(2);
+const lista = async (page, hoja) => { await expect(hoja).toBeVisible(); await page.waitForTimeout(700); };
+
+async function apuntar(page) {
+  await abre(page);
+  await page.locator(".botnav-fab").click();
+  const hoja = page.locator(".v4-sheet.v4-exp-sheet");
+  await lista(page, hoja);
+  return hoja;
+}
+
+test("Apuntar: abrir y cerrar la fecha y la moneda", async ({ page }) => {
+  const hoja = await apuntar(page), fecha = page.getByTestId("ap-date"), moneda = hoja.locator(".v4-ficha-currency");
+  suave(await sigue(page, hoja, () => fecha.click()), "abrir la fecha");
+  suave(await sigue(page, hoja, () => fecha.click()), "cerrar la fecha");
+  suave(await sigue(page, hoja, () => moneda.click()), "abrir la moneda");
+  suave(await sigue(page, hoja, () => moneda.click()), "cerrar la moneda");
+});
+
+test("la ficha de un gasto: la fecha y la nota", async ({ page }) => {
+  await abre(page, "gastos");
+  await gastosAbreGasto(page, "Mercado Roble");
+  const hoja = page.locator(".v4-sheet.v4-exp-sheet"), fecha = page.getByTestId("exp-date");
+  await lista(page, hoja);
+  suave(await sigue(page, hoja, () => fecha.click()), "abrir la fecha");
+  suave(await sigue(page, hoja, () => fecha.click()), "cerrar la fecha");
+  // El campo toma el foco con la caja aún cerrada: si la caja se puede desplazar, el navegador la desplaza y el campo entra torcido.
+  const nota = await sigue(page, ".v4-sheet .v4-ficha-fold-in", () => page.getByTestId("exp-note").click(), { mira: "scrollTop" });
+  await expect(hoja.locator(".v4-exp-note-in")).toBeFocused();
+  expect.soft(nota.max, "la caja de la nota no se desplaza por dentro").toBe(0);
+});

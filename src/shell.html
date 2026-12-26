@@ -2593,7 +2593,9 @@
   @media (prefers-reduced-motion:reduce){ .v4-ficha-teclado,.v4-ficha-teclado .v4-keys{transition:none;} }
   .v4-ficha-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--ease),opacity .2s ease;}
   .v4-ficha-fold.open{grid-template-rows:1fr;opacity:1;}
-  .v4-ficha-fold-in{min-height:0;overflow:hidden;padding:0 2px;margin:0 -2px;}
+  /* `clip` y no solo `hidden`: con un campo dentro que toma el foco, el navegador desplazaba la caja aún cerrada para enseñarlo
+     y el campo entraba torcido y volvía (la Nota de un gasto, 13 px; barrido del 26/12/2026). */
+  .v4-ficha-fold-in{min-height:0;overflow:hidden;overflow:clip;padding:0 2px;margin:0 -2px;}
   .v4-ficha-adjust-open{padding:9px 0 3px;}
   .v4-ficha-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;
     padding-top:8px;border-top:1px solid var(--line-soft);position:relative;}
