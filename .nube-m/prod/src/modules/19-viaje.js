@@ -1,0 +1,121 @@
+/* ============================================================
+   MODO VIAJE (VIAJE-01) — un grupo de Compartido con fechas.
+   Diseño: coord-notas/diseno-viaje (23/11). Decisiones tomadas con lo que recomendaba la propuesta
+   (Juanjo no contestó y el 01/12 lo puso primero en la cola):
+   1. El importe es el que COBRÓ el banco en euros; la divisa original solo se enseña.
+   3. Al cerrar con saldos sin cobrar, se quedan en el viaje (no pasan a Deudas).
+   4. Un Bizum de alguien del viaje se propone siempre, pero solo cuenta con su toque.
+   5. Cada uno activa su viaje: lo del banco solo lo ve quien lo añade.
+   La 2 (contar solo «tu parte» en las estadísticas) y que el Bizum no sume como ingreso tocan las
+   cifras de Gastos y del ciclo: van aparte, con revisión de dinero. Por eso aquí NO se promete.
+   Todo en CÉNTIMOS: los saldos suman 0 exacto y el reparto de 1.100,80 entre 3 no pierde ni gana
+   un céntimo (el `sharedBalances` de siempre reparte en euros con decimales y redondea al final).
+   ============================================================ */
+function vjCents(x){ return Math.round((Number(x)||0)*100); }
+function vjDayMs(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN; }
+const VJ_DIA=86400000;
+// Los Bizum de vuelta llegan días después de volver: se miran hasta 30 días tras la fecha de vuelta.
+const VJ_COBRO_DIAS=30;
+
+/* SALDOS DEL VIAJE, en céntimos. Cada gasto se reparte a partes iguales entre `parts`; el céntimo que
+   sobra va a los primeros en el orden de `people` (así el reparto es estable y la suma cuadra siempre).
+   Los pagos entre personas (`viaje.pagos`) mueven el saldo: quien paga sube, quien cobra baja.
+   Devuelve también lo tuyo (`yo`): tu parte, lo que pusiste y lo que te queda por cobrar o pagar. */
+function viajeSaldos(g){
+  const people=(g&&g.people)||[], v=(g&&g.viaje)||{}, yo=v.yo||people[0];
+  const bal={}, puso={}, parte={}; people.forEach(function(p){ bal[p]=0; puso[p]=0; parte[p]=0; });
+  let total=0;
+  ((g&&g.expenses)||[]).forEach(function(e){
+    const c=vjCents(e.amount); if(!c) return;
+    const ps=people.filter(function(p){ return !(e.parts&&e.parts.length)||e.parts.indexOf(p)>=0; });
+    if(!ps.length) return;
+    total+=c;
+    const payer=e.payer in bal?e.payer:yo;
+    bal[payer]+=c; puso[payer]+=c;
+    const base=Math.trunc(c/ps.length); let resto=c-base*ps.length;
+    ps.forEach(function(p){
+      let s=base; if(resto>0){ s+=1; resto--; } else if(resto<0){ s-=1; resto++; }
+      bal[p]-=s; parte[p]+=s;
+    });
+  });
+  (v.pagos||[]).forEach(function(pg){
+    const c=vjCents(pg.amount); if(!c||!(pg.de in bal)||!(pg.a in bal)) return;
+    bal[pg.de]+=c; bal[pg.a]-=c;
+  });
+  const cred=[], deb=[];
+  people.forEach(function(p){ if(bal[p]>0) cred.push({name:p,c:bal[p]}); else if(bal[p]<0) deb.push({name:p,c:-bal[p]}); });
+  /* Liquidación: primero las deudas CONTIGO (tú cobras o pagas directamente), luego lo que queda entre
+     los demás. Mismo número de pagos que el voraz de siempre en los casos normales, y lo que te toca a ti
+     sale en filas propias, no mezclado con lo de otros. */
+  const settle=[];
+  const pagar=function(d,c){ const x=Math.min(d.c,c.c); if(x>0){ settle.push({from:d.name,to:c.name,c:x}); d.c-=x; c.c-=x; } };
+  const yoC=cred.find(function(x){ return x.name===yo; }), yoD=deb.find(function(x){ return x.name===yo; });
+  if(yoC) deb.slice().sort(function(a,b){ return b.c-a.c; }).forEach(function(d){ pagar(d,yoC); });
+  if(yoD) cred.slice().sort(function(a,b){ return b.c-a.c; }).forEach(function(c){ pagar(yoD,c); });
+  const ds=deb.filter(function(x){ return x.c>0; }).sort(function(a,b){ return b.c-a.c; }), cs=cred.filter(function(x){ return x.c>0; }).sort(function(a,b){ return b.c-a.c; });
+  let i=0,j=0; while(i<ds.length&&j<cs.length){ pagar(ds[i],cs[j]); if(!ds[i].c) i++; if(!cs[j].c) j++; }
+  return {yo:yo, total:total, bal:bal, puso:puso, parte:parte, settle:settle,
+    cobrar:settle.filter(function(s){ return s.to===yo; }).reduce(function(a,s){ return a+s.c; },0),
+    pagar:settle.filter(function(s){ return s.from===yo; }).reduce(function(a,s){ return a+s.c; },0)};
+}
+
+// Ids de movimientos del banco que ya están en algún viaje (como gasto o como pago): no se proponen otra vez.
+function viajeIdsUsados(state){
+  const out={};
+  (state.shared||[]).forEach(function(g){
+    (g.expenses||[]).forEach(function(e){ if(e.bankId) out[e.bankId]=1; });
+    const v=g.viaje; if(!v) return;
+    (v.pagos||[]).forEach(function(p){ if(p.bankId) out[p.bankId]=1; });
+    (v.descartados||[]).forEach(function(id){ out[id]=1; });
+  });
+  return out;
+}
+
+// ¿El texto del movimiento nombra a esta persona? Mismas vallas que «Te deben» (`debenNombre`): sin nombre de ≥3 letras, no casa.
+function viajePersonaDe(e, people, yo){
+  const txt=" "+recNorm([e.merchant,e.note,e.concept].filter(Boolean).join(" "))+" ";
+  const quien=people.filter(function(p){ if(p===yo) return false; const w=debenNombre(p); return !!w&&w.every(function(k){ return txt.indexOf(" "+k+" ")>=0; }); });
+  return quien.length===1?quien[0]:null;
+}
+
+/* LO QUE PROPONE EL BANCO. `gastos`: cargos de tus cuentas entre la ida y la vuelta (y las devoluciones
+   que no son de nadie del viaje). `cobros`: entradas que nombran a una persona del viaje, desde la ida
+   hasta 30 días después de volver. Nunca se añade nada sin su toque. Fuera: cuotas, recibos, metas,
+   traspasos e inversiones (no son gasto del viaje) y los posibles repetidos. */
+function viajePropuestas(state, g){
+  const v=g&&g.viaje; if(!v) return {gastos:[], cobros:[]};
+  const d0=vjDayMs(v.desde), d1=vjDayMs(v.hasta); if(!isFinite(d0)||!isFinite(d1)) return {gastos:[], cobros:[]};
+  const fin=d1+VJ_DIA, finCobro=fin+VJ_COBRO_DIAS*VJ_DIA, usados=viajeIdsUsados(state), yo=v.yo||g.people[0];
+  const gastos=[], cobros=[];
+  (state.expenses||[]).forEach(function(e){
+    if(!e||!e.id||usados[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return;
+    if(CAT_NEUTRAS[e.category]) return;
+    const t0=dateMs(e.date); if(!isFinite(t0)||t0<d0) return;
+    const amt=Number(e.amount)||0; if(!amt) return;
+    if(amt>0){ if(t0<fin) gastos.push(e); return; }
+    if(traspasoPropioDerivado(e,state)) return;
+    const quien=viajePersonaDe(e,g.people||[],yo);
+    if(quien){ if(t0<finCobro) cobros.push({e:e, de:quien}); return; }
+    if(t0<fin&&e.category!=="ingreso") gastos.push(e);
+  });
+  const porFecha=function(a,b){ return dateMs(a.date||a.e.date)-dateMs(b.date||b.e.date); };
+  return {gastos:gastos.sort(porFecha), cobros:cobros.sort(porFecha)};
+}
+
+// El gasto del viaje que nace de un movimiento del banco: lo pagaste tú, entre todos, con el importe en euros que cobró el banco.
+function viajeGastoDeBanco(e, g){
+  const v=g.viaje||{}, x={id:uid(), bankId:e.id, desc:e.merchant||t("sh_exp"), amount:+(vjCents(e.amount)/100).toFixed(2),
+    payer:v.yo||g.people[0], parts:g.people.slice(), date:e.date};
+  if(e.origCur&&e.origAmount!=null) x.orig={amount:Math.abs(Number(e.origAmount)||0), cur:e.origCur};
+  return x;
+}
+
+function vjRango(v){
+  const a=vjDayMs(v.desde), b=vjDayMs(v.hasta); if(!isFinite(a)||!isFinite(b)) return "";
+  const f=function(ms){ return new Date(ms).toLocaleDateString(loc(),{day:"numeric",month:"short"}); };
+  return f(a)+" – "+f(b);
+}
+
+// La pantalla y el alta van aparte (src/lazy/viaje.js): solo las abre quien tiene un viaje. Aquí quedan las cuentas.
+function ViajeView(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeHoja",p:Object.assign({onClose:props.onBack},props)}); }
+function ViajeCrear(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeCrearHoja",p:Object.assign({onClose:props.onCancel},props)}); }

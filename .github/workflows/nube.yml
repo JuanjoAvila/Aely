@@ -1,0 +1,39 @@
+# TEMPORAL: barrido de metas en la nube. Solo en ramas claude/nube-*; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  barrido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [tres-0, tres-1, tres-2, tres-3]
+    name: ${{ matrix.t }}
+    env: { T: "${{ matrix.t }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: |
+          export CHG="$PWD"; cd .nube-m/h; X="${T#*-}"
+          node bar.mjs todo 32638 1 nn > uno.txt 2>&1 || { cat uno.txt; exit 1; }
+          if [ "${T%%-*}" = nn ]; then printf '%s\n' "$X 30001 750 nn" "$X 30751 750 nn" "$X 31501 750 nn" "$X 32251 750 nn" > L
+          elif [ "${T%%-*}" = par ]; then for i in 30001 30751 31501 32251 60001 60751 61501 62251; do echo "$X $i 750 nn"; done > L
+          elif [ "${T%%-*}" = otras ]; then printf '%s\n' "$X 60001 750 nn" "$X 60751 750 nn" "$X 61501 750 nn" "$X 62251 750 nn" > L
+          elif [ "$T" = control ]; then printf '%s\n' "todo 31450,32122,31748,60216 lista nn" "borrar 32122,61696,32953 lista nn" "grok 31748 lista nn" "sinfijar 60591 lista nn" > L; xargs -L 1 node bar.mjs < L > r-c.txt 2>&1 || { cat r-c.txt; exit 1; }; grep -E '^(TOT|EJ|CTRL)' r-c.txt; [ "$(grep -c '^CTRL.*IGUAL' r-c.txt)" = 9 ]; exit $?
+          elif [ "${T%%-*}" = tres ]; then cp ../tres.mjs .; for i in 0 1 2 3; do echo "$((X*2000+i*500+1)) 500"; done > L; xargs -P 4 -L 1 sh -c 'node tres.mjs "$CHG" "$CHG/.nube-m/base" "$0" "$1" > "r-tres-$0.txt" 2>&1 || { tail -5 "r-tres-$0.txt"; exit 1; }' < L; R=$?; cat r-tres-*; echo "TROZOS $(grep -l '^TOT' r-*.txt | wc -l) de 4"; if grep -h '^TOT' r-*.txt | grep -E 'PEOR|la base no'; then echo "ROJO: hay historias peores"; exit 1; fi; exit $R
+          else for m in todo grok nombre borrar dinero sinfijar; do echo "$m 32401 500 $X"; done > L; fi
+          xargs -P 4 -L 1 sh -c 'node bar.mjs "$0" "$1" "$2" "$3" > "r-$0-$1-$3.txt" 2>&1 || { echo "FALLO $0 $1 $3"; tail -5 "r-$0-$1-$3.txt"; exit 1; }' < L; R=$?
+          cat uno.txt r-*.txt; echo "TROZOS $(grep -l '^TOT' r-*.txt | wc -l) de $(wc -l < L)"
+          if grep -hE '^TOT' uno.txt r-*.txt | grep -E 'PEOR|ERRORES|CAMBIA'; then echo "ROJO: hay historias peores"; exit 1; fi
+          exit $R
