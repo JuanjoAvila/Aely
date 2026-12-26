@@ -3642,6 +3642,7 @@ function obAbsorptionMatches(e,delSet){
 function expenseIsTombstoned(e, delSet){
   if(e&&esFilaDeBanco(e)&&e.amount===0)return true; // Una preautorización a cero no es un movimiento.
   if(!delSet) return false;
+  if(e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
   const confirmed=expenseConfirmedSets.get(delSet);
   if(confirmed&&obConfirmedMatches(e,confirmed.list,confirmed.owner))return true;
   if(obAbsorptionMatches(e,delSet))return true;
