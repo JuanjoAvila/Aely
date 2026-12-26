@@ -9,10 +9,10 @@ const F = 1000 / 120, DPR = 4, Y = 200;
 const MIN_ARRANQUE = 3.6 * DPR;   // puntos por fotograma: por debajo, acelerar no se ve (0,43 px/ms)
 test.use({ viewport: { width: 360, height: 792 }, deviceScaleFactor: DPR });
 
-async function abre(page) {
+async function abre(page, letra) {
   await installFixtureClock(page);
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, letra ? { settings: { autoPrices: false, theme: "green", budgetCycle: true, textSize: letra } } : {});
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
@@ -111,6 +111,31 @@ for (const [que, g] of Object.entries({
     expect.soft(m.ultimo, quien + ": llega sin salto").toBeLessThanOrEqual(1.02);
     expect(await cajon(page)).toEqual({ x: fin, open: sentido > 0, dragging: false, estilo: "" });
   }
+});
+
+// Con otra letra el body lleva `zoom` y los px del panel no son los del dedo: se quedaba a 29 px y saltaba (26/12/2026).
+for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) test(`Ajustes con la letra ${letra}: ni salta al soltar ni al llegar`, async ({ page }) => {
+  await abre(page, letra);
+  expect(await page.evaluate(() => +getComputedStyle(document.body).zoom)).toBe(zoom);
+  for (const [sentido, x0, fin] of [[1, 60, 0], [-1, 330, -360]]) {
+    const pasos = [5, 12, 16, 16, 16, 15, 12].map((v) => v * sentido), a = await gesto(page, { x0, pasos, resto: 5 * sentido });
+    const m = mira(a.x.map((v) => v.aj), a.k, sentido), quien = (sentido > 0 ? "entra " : "sale ") + letra;
+    cuenta(quien, m, a.k);
+    expect.soft(m.bache, quien + ": no se frena para volver a acelerar").toBeGreaterThanOrEqual(0.6);
+    expect.soft(m.av[a.k] / m.dedo, quien + ": el primer fotograma sin dedo no se para").toBeGreaterThanOrEqual(0.6);
+    expect.soft(m.acel, quien + ": no salta al soltar").toBeLessThanOrEqual(1.35);
+    expect.soft(m.ultimo, quien + ": llega sin salto").toBeLessThanOrEqual(1.3);
+    const c = await cajon(page);
+    expect(Math.abs(c.x - fin), quien + ": acaba en su sitio").toBeLessThan(0.5);
+    expect({ ...c, x: 0 }).toEqual({ x: 0, open: sentido > 0, dragging: false, estilo: "" });
+  }
+});
+
+test("con «reducir movimiento» del sistema, Ajustes no lleva muelle", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await abre(page);
+  await gesto(page, { pasos: [5, 12, 16, 16, 16, 15, 12], x0: 60, sigue: 2 });
+  expect(await cajon(page)).toEqual({ x: 0, open: true, dragging: false, estilo: "" });
 });
 
 test("Ajustes a medio llegar: «‹» manda, y se puede volver a abrir", async ({ page }) => {

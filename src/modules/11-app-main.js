@@ -2838,8 +2838,12 @@ function App(){
      CSS: un fotograma parado y un acelerón hasta el doble, fuera como fuera el dedo. Solo tras un gesto: abrir por
      botón, «‹» y Atrás siguen con su curva. `cajonPx`: dónde va el panel con el dedo. */
   const cajonRaf=useRef(0), cajonHacia=useRef(null), cajonPx=useRef(null), cajonPintado=useRef(null);
+  /* El muelle va en px de pantalla, como el dedo; el panel, en los suyos, que con la letra pequeña o grande son otros
+     (`zoom` del body). Sin pasar de unos a otros se quedaba corto o se pasaba, y saltaba al llegar. Solo en el móvil:
+     en pantalla ancha `drawerRec` ya va en los del panel. */
+  const cajonEscala=useRef(1);
   const pintaCajon=function(px){
-    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+px+"px,0,0)";
+    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+px*cajonEscala.current+"px,0,0)";
     cajonRecorte(-px);
   };
   const cortarCajon=function(){
@@ -2863,21 +2867,27 @@ function App(){
     cortarCajon();
     if(!el) return;
     el.classList.remove("dragging");
-    if(!p||mcIsIOS()||document.documentElement.classList.contains("reduce-motion")){
+    if(!p||mcIsIOS()||mcReduced()){
       el.style.transform="";
       cajonRecorte(null);
       return;
     }
     const v=velDedo(soltadoEn.current), toX=abre?0:-(drawerRec.current||dW());
     const paso=muelleDesde({x:p.x,t:p.t,v:v,vista:p.v==null?v:p.v},toX);
+    cajonEscala.current=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||dW())/dW();
     // La sombra sigue con su fundido; mover y recortar los lleva el muelle.
     el.style.transition="box-shadow .42s ease";
     cajonHacia.current=abre;
     pintaCajon(p.x);
+    let llego=false;
     const anda=function(now){
-      const d=paso(now);
-      if(d){ pintaCajon(toX+d); cajonRaf.current=requestAnimationFrame(anda); return; }
-      // Ya está en su sitio: la transición vuelve un fotograma después, o animaría el cambio de px a clase.
+      if(!llego){
+        const d=paso(now);
+        pintaCajon(toX+d); llego=!d;
+        cajonRaf.current=requestAnimationFrame(anda); return;
+      }
+      /* Ya pintado en su sitio exacto: ahora mandan las clases. Soltarlo a falta de un punto le daba al velo de tableta
+         otro fundido entero. La transición vuelve un fotograma después, o animaría el cambio de px a clase. */
       el.style.transform="";
       cajonRecorte(null);
       cajonRaf.current=requestAnimationFrame(cortarCajon);
@@ -5286,9 +5296,12 @@ function App(){
       asentarTrack(enganche.current>=0?enganche.current:tabRef.current);
       enganche.current=-1;
     }
-    cortarCajon();
-    if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-    cajonRecorte(null);
+    // Si Ajustes ya va hacia su sitio, el gesto cancelado es otro: se le deja llegar.
+    if(!cajonRaf.current || cajonHacia.current==null){
+      cortarCajon();
+      if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
+      cajonRecorte(null);
+    }
     freezeShell(false);
     setSettingsProgress(drawerOpen?1:0);
   };
