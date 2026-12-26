@@ -126,3 +126,11 @@ test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", asyn
   quieto(await sigue(page, meses, () => meses.locator('[data-ym="2026-08"]').click()), "elegir agosto");
   await expect(root.getByTestId("gastos-desglose")).toHaveText("");
 });
+
+test("el chat: lo ya dicho se desliza al llegar la respuesta", async ({ page }) => {
+  await abre(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-help", { detail: {} })));
+  const chat = page.locator(".aely-help-sheet");
+  await lista(page, chat);
+  suave(await sigue(page, ".ch-yo", () => chat.locator(".ch-chip[data-pregunta]").first().click(), { desde: ".ch-resp" }), "tu pregunta");
+});
