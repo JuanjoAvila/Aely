@@ -3567,8 +3567,43 @@ const obPendingResponses=new WeakMap();
 const obSoloResponses=new WeakMap();
 function obSoloMarca(links, solo){ if(solo&&links&&typeof links==="object") obSoloResponses.set(links, solo); return links; }
 function obSoloDe(links){ return (links&&typeof links==="object"&&obSoloResponses.get(links))||null; }
-function flattenBankTx(links, previous){
+/* COMPRA DESDE UNA CUENTA EN OTRA MONEDA (26/12/2026). El banco da el importe en la moneda de SU
+   cuenta y aquí se guardaba tal cual: 80 £ contaban como 80 €. Se pasa a euros y se deja al lado lo
+   que cobró el banco (`origAmount`, con su signo, y `origCur`), como en un gasto apuntado en libras.
+   Sin cambio conocido el importe es 0, que no entra en Gastos: allí se enseña con «—» y se dice por qué.
+   EL EURO SE CALCULA UNA VEZ, que el cambio se mueve cada día: manda la fila guardada, luego el extracto
+   anterior y luego el aviso del móvil (así casan como gemelos). Lo que una versión anterior guardó o borró
+   sin convertir se queda como estaba. Y sin referencia del banco no se convierte: la identidad es entonces
+   día|importe|nombre, y dos móviles con distinto cambio lo apuntarían dos veces. */
+function obConversor(previous, s){
+  const del=expenseDeletedSet(s)||{}, porEnt={};
+  return function(x, cur){
+    const n=x.amount, nombre=x.merchant||(n<0?"Ingreso":"Compra");
+    if(!n||!x.id) return x;
+    const filas=porEnt[x.ent]=porEnt[x.ent]||(s.expenses||[]).filter(function(e){ return e&&expenseBankOf(e)===x.ent; });
+    const mismo=function(e){ return (!x.acc||!e.obAcc||e.obAcc===x.acc)&&(e.extId===x.id||String(e.date).slice(0,10)===x.date&&(e.obName!=null?e.obName:e.merchant)===nombre); };
+    const igual=function(e){ return e.origCur===cur&&e.amount&&Math.abs(e.origAmount)===Math.abs(n)&&(e.amount<0)===(n<0); };
+    if(filas.some(function(e){ return esFilaDeBanco(e)&&!e.origCur&&e.amount===n&&mismo(e); })||
+      expenseIsTombstoned({source:"ob",date:x.date,amount:n,merchant:nombre,obName:nombre,ent:x.ent,obAcc:x.acc,extId:x.id},del)) return x;
+    const ancla=filas.find(function(e){ return esFilaDeBanco(e)&&igual(e)&&mismo(e); })||
+      previous.find(function(p){ return p&&p.ent===x.ent&&igual(p)&&(p.id===x.id||p.date===x.date&&p.merchant===x.merchant); })||
+      filas.find(function(e){ return !esFilaDeBanco(e)&&igual(e)&&Math.abs(dateMs(e.date)-dateMs(x.date))<=DUP_DIAS_MS; });
+    return Object.assign(x,{amount:(ancla?ancla.amount:toEurAmt(n,cur,s))||0,origAmount:n,origCur:cur});
+  };
+}
+/* La moneda de una cuenta: la suya o, si no la dice, la de sus saldos cuando es una sola. "" = no se sabe
+   (o «XXX», varias monedas), y entonces el importe se queda como viene. */
+function obMonedaDe(a){
+  const l=(a.currency?[a.currency]:(a.balances||[]).map(function(b){ return b&&b.currency; })).map(function(c){ return String(c||"").trim().toUpperCase(); });
+  return l.length&&/^(?!XXX)[A-Z]{3}$/.test(l[0])&&l.every(function(c){ return c===l[0]; })?l[0]:"";
+}
+// `s`: el estado, para el cambio. Sin él no se convierte nada.
+function flattenBankTx(links, previous, s){
   previous=Array.isArray(previous)?previous:[];
+  let conv=null;
+  const enEuros=function(x, cur){ return (conv=conv||obConversor(previous, s))(x, cur); };
+  // Lo que se quedó sin cambio en una lectura anterior y no vuelve en esta (banco a medias) lo recibe ahora.
+  if(s) previous=previous.map(function(x){ return x&&x.origCur&&!x.amount?enEuros(Object.assign({},x,{amount:x.origAmount}),x.origCur):x; });
   const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
@@ -3593,15 +3628,21 @@ function flattenBankTx(links, previous){
     // Cada movimiento se queda con SU cuenta (IBAN, o el uid si el banco no da IBAN): con dos
     // cuentas en el mismo banco y una conjunta a medias, es lo que deja contar en el patrimonio
     // solo la parte de cada una (14/10/2026). El servidor ya lo mandaba; aquí se perdía.
-    let txs=[], accs=[];
+    let txs=[], accs=[], curs=[];
     const accountTx=(lk.accounts||[]).filter(function(a){ return a&&Array.isArray(a.transactions); });
-    if(accountTx.length) accountTx.forEach(function(a){ txs=txs.concat(a.transactions); a.transactions.forEach(function(){ accs.push(a.iban||a.uid||null); }); });
+    if(accountTx.length) accountTx.forEach(function(a){
+      const acc=a.iban||a.uid||null;
+      // Un día sin moneda ni saldo en la respuesta no convierte la cuenta en euros: vale la de la última vez.
+      const cur=s&&(obMonedaDe(a)||(!a.currency&&(previous.find(function(p){ return p&&p.origCur&&acc&&p.acc===String(acc); })||{}).origCur));
+      txs=txs.concat(a.transactions); a.transactions.forEach(function(){ accs.push(acc); curs.push(cur); });
+    });
     else txs=(lk.transactions||[]).slice();   // shape antiguo: una sola cuenta en top-level
     txs.forEach(function(t,i){
       if(partial[ent]&&(!t||t.amount==null||String(t.amount).trim()===""||!isFinite(Number(t.amount)))) return;
       // `note` = concepto del extracto (remittance_information): lo que hace que el histórico se
       // entienda sin abrir la app del banco (2026-07-24).
-      out.push({ ent:ent, id:t.ext_id||null, date:String(t.date||"").slice(0,10), amount:Number(t.amount)||0, merchant:t.merchant||"", note:t.note||"", card:!!t.card, status:t.status||"", ...(t.mcc?{mcc:t.mcc}:{}), ...(t.concept?{concept:t.concept}:{}), ...(accs[i]?{acc:String(accs[i])}:{}) });
+      const x={ ent:ent, id:t.ext_id||null, date:String(t.date||"").slice(0,10), amount:Number(t.amount)||0, merchant:t.merchant||"", note:t.note||"", card:!!t.card, status:t.status||"", ...(t.mcc?{mcc:t.mcc}:{}), ...(t.concept?{concept:t.concept}:{}), ...(accs[i]?{acc:String(accs[i])}:{}) };
+      out.push(curs[i]&&curs[i]!=="EUR"?enEuros(x,curs[i]):x);
     });
   });
   if(Object.keys(partial).length||Object.keys(expired).length){
@@ -3609,9 +3650,10 @@ function flattenBankTx(links, previous){
     // Un trozo antiguo ya sellado mantiene su lectura completa, aunque falle el siguiente.
     const kept=previous.filter(function(x){ return x&&!expired[x.ent]&&(partial[x.ent]||!reported[x.ent]); }), seen={}, counts={}, oldNoId={}, freshNoId={};
     const noIdKey=function(x){ const st=String(x.status||"").trim().toUpperCase(); return JSON.stringify([x.ent,String(x.date||"").slice(0,10),x.amount,x.merchant||"",!st||/book|post/i.test(st)?"BOOK":st]); };
+    const clave=function(x){ return obReferenceKey(x.ent,x.id,x.amount||x.origAmount); };   // sin cambio conocido va a 0
     const today=madridYmdParts(Date.now()), todayYmd=today.y+"-"+String(today.m).padStart(2,"0")+"-"+String(today.d).padStart(2,"0"), days=[31,28,31,30,31,30,31,31,30,31,30,31];
-    kept.forEach(function(x){ if(x.id) seen[obReferenceKey(x.ent,x.id,x.amount)]=1; else { const k=noIdKey(x); oldNoId[k]=(oldNoId[k]||0)+1; } });
-    out.forEach(function(x){ if(x.id){ const k=obReferenceKey(x.ent,x.id,x.amount); counts[k]=(counts[k]||0)+1; } });
+    kept.forEach(function(x){ if(x.id) seen[clave(x)]=1; else { const k=noIdKey(x); oldNoId[k]=(oldNoId[k]||0)+1; } });
+    out.forEach(function(x){ if(x.id){ const k=clave(x); counts[k]=(counts[k]||0)+1; } });
     const fresh=out.filter(function(x){
       if(!partial[x.ent]) return true;
       const p=x.date.match(/^(\d{4})-(\d{2})-(\d{2})$/), y=p&&+p[1], m=p&&+p[2], d=p&&+p[3];
@@ -3620,7 +3662,7 @@ function flattenBankTx(links, previous){
       // Un prefijo completo o la excepción119 acreditan multiplicidad sin id. Se conserva
       // el máximo, no la suma; las fechas futuras tampoco se admiten por este camino.
       if(sealed[x.ent]&&!x.id){ const k=noIdKey(x); freshNoId[k]=(freshNoId[k]||0)+1; return freshNoId[k]>(oldNoId[k]||0); }
-      const k=obReferenceKey(x.ent,x.id,x.amount);
+      const k=clave(x);
       return typeof x.id==="string"&&x.id.trim()&&counts[k]===1&&!seen[k]&&x.status==="BOOK";
     });
     out.length=0; kept.concat(fresh).forEach(function(x){ out.push(x); });
@@ -4214,8 +4256,8 @@ function obReconcilePending(expenses,txs,links,ret){
   // Un banco que contesta vacío, o sin la cuenta de esa compra, no ha dicho que la soltara.
   const leida=function(e){return links.some(function(l){return l&&entFromAspsp(l.aspsp)===expenseBankOf(e)&&(l.accounts||[l]).some(function(a){return (a.transactions||[]).length&&(!e.obAcc||e.obAcc===(a.iban||a.uid));});});};
   // Un cobro igual de un día posterior puede ser esta compra u otra: sin referencia común siguen las dos
-  // (límite aprobado de FIN-15, 16/10/2026).
-  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date}))===obPendingGroup(e);});};
+  // (límite aprobado de FIN-15, 16/10/2026). En otra moneda manda el importe del banco: el cambio se mueve entre un día y otro.
+  const dudosa=function(e){return (txs||[]).some(function(t){return obIsBooked(t)&&t.date>String(e.date).slice(0,10)&&obPendingGroup(Object.assign({},t,{date:e.date},e.origCur&&t.origCur===e.origCur&&t.origAmount===e.origAmount?{amount:e.amount}:null))===obPendingGroup(e);});};
   let out=expenses;
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
@@ -4227,7 +4269,8 @@ function obReconcilePending(expenses,txs,links,ret){
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
     else if(same&&obIsPending(same)&&fresh.has(key)&&!e.obPending)next=Object.assign({},e,{obPending:true});
     if(wasPending&&!(same&&obIsBooked(same))){
-      const present=fresh.has(key), libre=function(by){const group=by.get(obPendingGroup(e));return group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});};
+      // Si el cargo ya lo apuntó sin convertir un móvil sin actualizar, llega con el importe de su moneda (26/12/2026).
+      const present=fresh.has(key), libre=function(by){const group=by.get(obPendingGroup(e))||(e.origCur&&by.get(obPendingGroup(Object.assign({},e,{amount:e.origAmount}))));return group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});};
       const tx=libre(books), otra=!tx&&!present&&!same&&libre(sinCobrar);
       // Sigue pendiente con otra referencia: es la misma, y el importador no la vuelve a apuntar.
       if(otra){
@@ -4539,6 +4582,7 @@ function importObExpenses(s, txs, links){
         merchant:tx.merchant||"Ingreso", amount:tx.amount,
         category: esTraspasoPropio(s, tx) ? TRASPASO_CAT.id : INGRESO_CAT.id, source:"ob", ent:tx.ent };
       if(tx.acc) e.obAcc=tx.acc;
+      if(tx.origCur){ e.origAmount=Math.abs(tx.origAmount); e.origCur=tx.origCur; }
       // La aportación fija del hogar (convivencia activa): ni ingreso ni nómina (01/12/2026).
       const ahogar=aporteHogarMarca(s, e, e.category);
       if(ahogar) Object.assign(e, ahogar);
@@ -4561,6 +4605,7 @@ function importObExpenses(s, txs, links){
       merchant:tx.merchant||"Compra", amount:tx.amount,
       category: esAporteInv ? "inversion" : categoryOfBankTx(tx), source:"ob", ent:tx.ent };
     if(tx.acc) e.obAcc=tx.acc;
+    if(tx.origCur){ e.origAmount=Math.abs(tx.origAmount); e.origCur=tx.origCur; }
     e.obName=e.merchant;   // lo que dijo el banco: el dedup se queda con esto aunque él lo renombre
     if(tx.ent && !allow[tx.ent]) e.budgetSkip=true;
     // Un recibo sin id (sembrado antes de tenerlos) no tiene a qué enlazarse: se sigue tirando.
