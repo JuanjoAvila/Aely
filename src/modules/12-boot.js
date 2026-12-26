@@ -611,11 +611,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   function _mcSignalUpdate(w){
     var avisa=function(){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} };
     if(!window.mcMedias) return avisa();
-    /* El almacén puede no contestar nunca, sin dar error (Chatin, 25/12/2026): a los 8 s, el botón de siempre. Con él puesto manda
-       quien lo toca: si la copia acaba más tarde, ya no entra sola. */
-    var tope=setTimeout(function(){ if(_mcWaiting!==w&&_mcLleno!==w&&w.state==='installed') avisa(); },8000);
-    _mcMedias().then(function(mia){ if(_mcWaiting===w) return; if(!mia){ clearTimeout(tope); return avisa(); }
-      return _mcLlena(w).then(function(){ clearTimeout(tope); if(_mcWaiting!==w) _mcEntra(w,20); }); });
+    _mcMedias().then(function(mia){ if(!mia) return avisa(); return _mcLlena(w).then(function(){ _mcEntra(w,20); }); });
   }
   // La orden, cuando ninguna pantalla está pidiendo su pieza: esas peticiones son las que volvían a arrancar el viejo (ver `_mcLlena`).
   function _mcEntra(w,n){

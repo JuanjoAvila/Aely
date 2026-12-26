@@ -11,9 +11,6 @@ import { espera, principal, saltaPaseo, saltar, yaTengo } from "./helpers/bienve
    - DIS-47: el candado y el panel de cuenta usan los colores del tema, y «No puedo desbloquear» es
      un botón de texto de 44 px, sin subrayado. */
 
-// Sin sesión sembrada, el SDK de verdad lee tablas al arrancar: vacías, y nunca las de producción.
-const tablasVacias = (page) => page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
-
 async function abreAjustes(page, settings = {}) {
   await seedLoggedInDashboard(page, { settings: { autoPrices: false, theme: "green", ...settings } });
   await page.goto("/");
@@ -131,7 +128,6 @@ test("Candado: «No puedo desbloquear» es un botón de 44 px, de 14 px y sin su
 
 test("Panel de cuenta en tema Claro: tarjeta con la superficie del tema, no el verde oscuro fijo", async ({ page }) => {
   await page.addInitScript(() => { try { document.documentElement.setAttribute("data-theme", "light"); } catch (e) {} });
-  await tablasVacias(page);
   await page.goto("/");
   await espera(page); await saltar(page).click();
   await saltaPaseo(page);
@@ -166,7 +162,6 @@ test("tocar «Ya tengo cuenta» nada más aparecer no te devuelve a la primera p
 test("si la bienvenida no llega la primera vez, se entra igual y sale al volver a abrir; con un gasto apuntado, ya no", async ({ page }) => {
   let corta = true;
   await page.route(/tutoriales\.js/, (r) => (corta ? r.abort() : r.continue()));
-  await tablasVacias(page);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 40_000 });
   await expect(page.locator(".tt-hola")).toHaveCount(0);
