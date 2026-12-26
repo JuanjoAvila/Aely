@@ -1,8 +1,8 @@
 import { test, expect, devices } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
-/* LOS PASOS DE CAIXABANK E IMAGIN (26/12/2026). Desde un móvil, su página abre la app y la vuelta a la web sale bloqueada: antes de
-   abrirla sale una hoja que dice cómo evitarlo. Aquí, lo que importa: que salga solo con esos dos bancos y solo en un móvil,
+/* LOS PASOS DE CAIXABANK (26/12/2026). Desde un móvil, su página abre la app y la vuelta a la web sale bloqueada: antes de
+   abrirla sale una hoja que dice cómo evitarlo. Aquí, lo que importa: que salga solo con ese banco y solo en un móvil,
    que hasta tocar «Abrir el banco» no se pida ningún permiso, que ese toque llegue al banco, y que «Ahora no» no toque nada. */
 const BANCO = "https://banco.invalid/permiso";
 const hace = (h) => new Date(Date.now() - h * 3600000).toISOString();
@@ -45,9 +45,9 @@ test("Android: «Conectar» enseña los pasos; «Ahora no» no pide nada y «Abr
   await conectar(page);
   await tocaCaixa(page);
   await expect(hoja(page)).toContainText("Conectar CaixaBank");
-  await expect(hoja(page).locator("[data-camino]").first()).toHaveAttribute("data-camino", "movil");
-  await expect(hoja(page).locator("ol li")).toHaveCount(3);
-  await expect(hoja(page).locator("svg")).toBeVisible();
+  await expect(hoja(page).locator("[data-camino]").first()).toHaveAttribute("data-camino", "pc");
+  await expect(hoja(page).locator("ol li")).toHaveCount(4);
+  await expect(hoja(page).locator("[data-camino]").last()).toHaveAttribute("data-camino", "fin");
   await hoja(page).locator(".btn-ghost").click();
   await expect(hoja(page)).toHaveCount(0);
   await page.waitForTimeout(300);
@@ -59,19 +59,17 @@ test("Android: «Conectar» enseña los pasos; «Ahora no» no pide nada y «Abr
   expect(pedidos).toEqual(["CaixaBank"]);
 });
 
-test("Android: imagin, desde «Otro banco»", async ({ page }) => {
+test("Android: imagin, desde «Otro banco», va directo: solo se entra por su app", async ({ page }) => {
   const pedidos = await entra(page);
   await misBancos(page);
   await conectar(page);
   await page.locator('.bk-pick [data-bk-tile="otro"]').click();
   await page.locator(".bk-pick-row").filter({ hasText: "imagin" }).click();
-  await expect(hoja(page)).toContainText("Conectar imagin");
-  await sigue(page).click();
   await page.waitForURL(BANCO);
   expect(pedidos).toEqual(["imagin"]);
 });
 
-test("Android: «Renovar» desde la ficha: Atrás la deja abierta, y seguir llega al banco", async ({ page }) => {
+test("Android: «Renovar» desde la ficha: Atrás la deja abierta sin pedir nada, y seguir llega al banco", async ({ page }) => {
   const pedidos = await entra(page);
   await misBancos(page);
   await fila(page, "CaixaBank").click();
@@ -81,6 +79,7 @@ test("Android: «Renovar» desde la ficha: Atrás la deja abierta, y seguir lleg
   await page.goBack();
   await expect(hoja(page)).toHaveCount(0);
   await expect(ficha).toBeVisible();
+  expect(pedidos).toEqual([]);
   await ficha.getByRole("button", { name: "Renovar" }).click();
   await sigue(page).click();
   await page.waitForURL(BANCO);
@@ -88,14 +87,14 @@ test("Android: «Renovar» desde la ficha: Atrás la deja abierta, y seguir lleg
 });
 
 test("Android: el aviso de Cartera también los enseña", async ({ page }) => {
-  const pedidos = await entra(page, { bankIssues: [{ aspsp: "imagin", ent: "imagin", kind: "expired" }] });
+  const pedidos = await entra(page, { bankIssues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "expired" }] });
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await page.locator(".v4-bank-issue-cta").click();
-  await expect(hoja(page)).toContainText("Conectar imagin");
+  await expect(hoja(page)).toContainText("Conectar CaixaBank");
   expect(pedidos).toEqual([]);
   await sigue(page).click();
   await page.waitForURL(BANCO);
-  expect(pedidos).toEqual(["imagin"]);
+  expect(pedidos).toEqual(["CaixaBank"]);
 });
 
 test("Android: con otro banco no sale, va directo", async ({ page }) => {
@@ -106,7 +105,7 @@ test("Android: con otro banco no sale, va directo", async ({ page }) => {
   expect(pedidos).toEqual(["Banco de Sabadell"]);
 });
 
-for (const textSize of ["normal", "huge"]) test("cabe en 360 × 640, letra " + textSize + ": diez líneas o menos, y los dos botones a la vista", async ({ page }) => {
+for (const textSize of ["normal", "huge"]) test("cabe en 360 × 640, letra " + textSize + ": nada cortado, los dos botones a la vista y se llega al final", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await entra(page, { settings: { autoPrices: false, theme: "green", lang: "es", textSize } });
   await misBancos(page);
@@ -114,28 +113,23 @@ for (const textSize of ["normal", "huge"]) test("cabe en 360 × 640, letra " + t
   await expect(sigue(page)).toBeInViewport({ ratio: 1 });
   await expect(hoja(page).locator(".btn-ghost")).toBeInViewport({ ratio: 1 });
   const m = await hoja(page).evaluate((el) => {
-    const s = el.querySelector(".tabsheet"), txt = el.querySelector('svg text').getBBox();
-    return { ancho: s.scrollWidth - s.clientWidth, frases: el.querySelectorAll(".ts-title,.ts-hint,b,.hint").length, rotulo: txt.x + txt.width };
+    const s = el.querySelector(".tabsheet"), fin = el.querySelector('[data-camino="fin"]');
+    s.scrollTop = s.scrollHeight; el.scrollTop = el.scrollHeight;
+    return { ancho: s.scrollWidth - s.clientWidth, fin: fin.getBoundingClientRect().bottom, botones: el.querySelector(".ask-btns").getBoundingClientRect().top };
   });
   expect(m.ancho).toBe(0);
-  expect(m.frases).toBeLessThanOrEqual(10);
-  // El rótulo del dibujo no pisa su casilla (206).
-  expect(m.rotulo).toBeLessThan(204);
+  expect(m.fin, "lo último se lee entero, por encima de los botones").toBeLessThanOrEqual(m.botones);
 });
 
-test("sin la pieza: lo dice, no pide permiso, y reintentar con red la abre", async ({ page, context }) => {
+test("sin la pieza: el banco se abre como siempre", async ({ page, context }) => {
   const pedidos = await entra(page);
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
   await misBancos(page);
   await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./banco-pasos.js"); });
   await context.setOffline(true);
   await renueva(page, "CaixaBank");
-  await expect(page.locator(".askback")).toBeVisible({ timeout: 20_000 });
-  await expect(hoja(page)).toHaveCount(0);
-  await context.setOffline(false);
-  await page.locator(".askback .btn-primary").click();
-  await expect(hoja(page)).toBeVisible({ timeout: 20_000 });
-  expect(pedidos).toEqual([]);
+  await page.waitForURL(BANCO, { timeout: 30_000 });
+  expect(pedidos).toEqual(["CaixaBank"]);
 });
 
 test.describe("iPhone", () => {
@@ -144,9 +138,9 @@ test.describe("iPhone", () => {
     await entra(page);
     await misBancos(page);
     await renueva(page, "CaixaBank");
-    await expect(hoja(page).locator("[data-camino]").first()).toHaveAttribute("data-camino", "ordenador");
-    await expect(hoja(page).locator('[data-camino="movil"]')).toContainText("aún no lo hemos comprobado");
-    await expect(hoja(page).locator("svg")).toHaveCount(0);
+    await expect(hoja(page).locator("[data-camino]").first()).toHaveAttribute("data-camino", "pc");
+    await expect(hoja(page).locator('[data-camino="iphone"]')).toContainText("Aún no lo hemos comprobado");
+    await expect(hoja(page).locator("ol")).toHaveCount(0);
   });
 });
 

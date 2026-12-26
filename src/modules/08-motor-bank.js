@@ -8233,21 +8233,15 @@ function trQueFalta(m){
   const s=String(m||"");
   return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
 }
-// Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
-/* CAIXABANK E IMAGIN DESDE UN MÓVIL (26/12/2026): su página mira el navegador y, si es de móvil, abre la app del banco; se
-   entra, y es la VUELTA de la app a la web la que sale bloqueada (visto en un Android). Con «Sitio para ordenador», o desde un
-   ordenador, sigue en la web. Por eso antes de abrirlo sale una hoja con los pasos (src/lazy/banco-pasos.js). Con «Sitio para
-   ordenador» ya puesto, el navegador dice que es un ordenador: no sale. */
-function bancoPideOrdenador(aspsp, ua){
-  const e=entFromAspsp(aspsp);
-  return (e==="caixabank"||e==="imagin")&&/Android|iPhone|iPad|iPod/i.test(ua==null?navigator.userAgent:ua);
-}
-// `sigue` abre el banco y corre en el mismo toque: el de «Conectar» o, si salen los pasos, el de su botón.
+/* CAIXABANK DESDE UN MÓVIL (26/12/2026): su página abre la app del banco y la vuelta a la web sale bloqueada (visto en un
+   Android). Antes sale una hoja con los pasos, entera en src/lazy/banco-pasos.js (también si es un móvil o no): aquí solo la
+   puerta, que el index va justo de peso. Si la pieza no llega, se abre el banco como siempre. imagin NO pasa por aquí: no deja
+   entrar por la web, va por su app. */
 function bancoConPasos(aspsp, sigue){
-  if(!bancoPideOrdenador(aspsp)) return sigue();
-  const abre=function(yo){ yo.fin(); askConfirm(bancoPasosHoja(entOf(entFromAspsp(aspsp)).label,/iPhone|iPad|iPod/i.test(navigator.userAgent))).then(function(si){ if(si&&yo.suya()) sigue(); }); };
-  trozoToque("banco-pasos.js","bancoPasosHoja",abre,function(yo,e){ yo.fin(); trozoFalta(e,function(){ bancoConPasos(aspsp,sigue); }); });
+  if(entFromAspsp(aspsp)!=="caixabank") return sigue();
+  trozoToque("banco-pasos.js","bancoPasos",function(yo){ bancoPasos(yo,sigue); },sigue);
 }
+// Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }

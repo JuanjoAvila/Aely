@@ -481,9 +481,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ setFicha(""); pideEntrar(); return; }
-    bancoConPasos(name,function(){ conecta(name,country); });
-  };
-  const conecta=function(name,country){
+    // La ficha se cierra al salir, no al tocar: si los pasos tardan en llegar, cerrarla cuenta como irse a otra pantalla.
+    bancoConPasos(name,function(){
     setFicha(""); setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
@@ -511,6 +510,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
            lo enseña la próxima vez, con el banco y el mensaje real de Enable Banking. */
         try{ cloud.logEvent("error","bankConnect "+name+": "+msg.slice(0,180)); }catch(_){}
       });
+    });
   };
   // Issues de la última sync: pinta rojo aunque bank_links.status siga en «active»
   // (regresión 4.12.0.18: «marca 1 falla y en Mis bancos todos salen verdes»).
