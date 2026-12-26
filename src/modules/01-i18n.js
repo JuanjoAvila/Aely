@@ -3878,16 +3878,16 @@ function reconcileTR(s){
   /* Lo cobrado antes de su día que ya traía la lectura de la marca (`cobrosLeidosDelMes`, 07; H3 de la 237),
      calculado ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
      (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
-     lectura; los demás meses que se cierren de golpe no lo llevan. */
+     lectura; los demás meses que se cierren solo llevan la cuota restada dos veces (fallo 17). */
   const devuelto=new Map();
   // Sin cuenta diaria se cierra con lo que ya se veía el último día: un recibo, puntual o traspaso SIN DÍA no se ha
   // restado en todo el mes, y restarlo (o sumarlo) el 1 volvería a mover el saldo solo (26/12/2026).
   const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
   });
-  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
+  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d ? d.mk===key ? d.eur : cuotasRestadasDosVeces(s, a.ent, ay, am+1, null, d.r) : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
