@@ -1,3 +1,18 @@
+## [4.26.373] — 2026-12-26 · Hotfix de producción: cifras que no cuadraban con el banco
+
+- **Cuenta de los dos**: el banco la nombra por sus dos titulares y lo que se pasaba a ella salía como gasto. Es tuya si uno de los nombres es el de Perfil, entero, los demás son personas y a tu otro banco llega a tu nombre. En la duda, como antes.
+- **Paga extra y atrasos de convenio**: en el mes natural contaban como dinero que vuelve y «te quedan» subía al límite entero. Se apartan como la nómina si lo dice el concepto y no lo manda un particular; no abren otro ciclo.
+- **Comisión del cajero**: «COMISION REINTEGRO CAJERO» se guardaba como retirada y no como gasto. Lo que ya estaba guardado no cambia. El mismo arreglo del servidor (`ingest_logic.ts`) se despliega aparte.
+- **Mes cerrado**: suma lo que cobró el banco, igual que «Ya pagados»; antes, lo previsto.
+- **Plan de inversión**: con el efectivo de Trade Republic leído, el plan del mes se sumaba dos veces en el patrimonio (`planInversionEnCamino`). Inicio, Cartera, la meta de libertad y la gráfica usan la misma regla. En la siguiente lectura la gráfica baja una vez ese importe.
+- **Deudas con interés**: a una deuda con interés y sin plazo se le pregunta una vez cuánto falta según el banco (`DebtSaldoBanco`), porque antes de la 4.26.369 se le restó la cuota entera. «Ahora no» no toca ninguna cifra. El alta pide el interés y propone la cuota que lo lleva. Editar una deuda cerrada ya no borra su pasado.
+- **Permiso del banco**: los textos ya no dicen «cada 3 meses»; se pide lo que deja cada banco, casi siempre seis (`bank-connect`, ya desplegado).
+- **Límite conocido**: si alguien escribe el saldo de una deuda y después otro móvil que sigue en la 4.26.365 o anterior cambia su tipo o su cuota, queda la cifra del móvil sin actualizar. Los dos enseñan siempre lo mismo.
+- **Peso**: tope de minificado a 2193 KB, temporal hasta el recorte de Ajustes.
+- **Pruebas**: `traspaso-conjunta`, `paga-extra-mes`, `comision-cajero`, `mes-cerrado-cobrado`, `plan-inversion-una-vez`, `deuda-saldo-banco`, `deuda-alta-interes` y `bank-permiso-largo`.
+- **Rama**: sale de la 4.26.369 de producción y no trae nada más de la beta. El número es uno que la beta se saltó.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.369] — 2026-12-26 · Hotfix de producción: una deuda con intereses baja lo que de verdad se amortiza
 
 - **Causa**: con el interés puesto y sin plazo, el pendiente restaba la cuota entera cada mes, intereses incluidos. Lo que debías, las cuotas que quedan y la fecha de fin salían mejores que en el banco, y el patrimonio también.

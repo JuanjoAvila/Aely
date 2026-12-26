@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.373",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus cifras, más cerca de las de tu banco",
+   "en": "Your figures, closer to your bank's",
+   "ca": "Les teves xifres, més a prop de les del teu banc"
+  },
+  "items": {
+   "es": [
+    "Pasar dinero a una cuenta que compartes con otra persona ya no cuenta como gasto.",
+    "La paga extra y los atrasos ya no hacen subir lo que te queda para gastar este mes.",
+    "La comisión por sacar dinero del cajero ya cuenta como gasto.",
+    "En los recibos de un mes ya cerrado ves lo que de verdad cobró el banco, y el plan de inversión del mes ya no se suma dos veces en tu patrimonio.",
+    "Si una deuda tiene interés y no tiene plazo, Fuvy te pregunta una vez cuánto te falta según tu banco. Y al añadir una deuda ya puedes poner su interés."
+   ],
+   "en": [
+    "Moving money to an account you share with someone else no longer counts as spending.",
+    "Bonus pay and back pay no longer raise what you have left to spend this month.",
+    "The fee for withdrawing cash now counts as spending.",
+    "The bills of a closed month now show what the bank really charged, and the month's investment plan is no longer added twice to your net worth.",
+    "If a debt has interest and no term, Fuvy asks you once how much you still owe according to your bank. And you can now enter the interest when you add a debt."
+   ],
+   "ca": [
+    "Passar diners a un compte que comparteixes amb una altra persona ja no compta com a despesa.",
+    "La paga extra i els endarreriments ja no fan pujar el que et queda per gastar aquest mes.",
+    "La comissió per treure diners del caixer ja compta com a despesa.",
+    "En els rebuts d'un mes ja tancat veus el que de debò va cobrar el banc, i el pla d'inversió del mes ja no se suma dues vegades al teu patrimoni.",
+    "Si un deute té interès i no té termini, Fuvy et pregunta una vegada quant et falta segons el teu banc. I en afegir un deute ja pots posar-hi l'interès."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre una deuda con interés y sin plazo y escribe el pendiente que dice tu banco. BIEN: se queda esa cifra y no vuelve a preguntar. MAL: sale otra cifra o vuelve a preguntar."
+   ],
+   "en": [
+    "In Plan, open a debt with interest and no term and enter the balance your bank shows. RIGHT: that figure stays and it does not ask again. WRONG: a different figure shows or it asks again."
+   ],
+   "ca": [
+    "A Pla, obre un deute amb interès i sense termini i escriu el pendent que diu el teu banc. BÉ: es queda aquesta xifra i no torna a preguntar. MALAMENT: surt una altra xifra o torna a preguntar."
+   ]
+  }
+ },
+ {
   "v": "4.26.369",
   "d": "2026-12-26",
   "t": {

@@ -5731,7 +5731,8 @@ function mobilityCategoryOfNewMerchant(merchant,cat){
 }
 function isAtmWithdrawal(merchant){
   const c=(merchant||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  if(!c) return false;
+  // Lo que el banco cobra por sacar dinero es un gasto, no la retirada (cuadre contra el banco, 26/12/2026).
+  if(!c||/^comis/.test(c)) return false;
   if(c.indexOf("cajero")!==-1) return true;
   if(c.indexOf("cash withdrawal")!==-1 || c.indexOf("cashwithdrawal")!==-1) return true;
   if(c.indexOf("retirada de efectivo")!==-1) return true;
@@ -9975,7 +9976,7 @@ function applyTrCash(state, cash, totals){
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a))});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
@@ -12692,6 +12693,73 @@ function insumosSaldoGasto(state){
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
     rewardsPending:recompensasPendientes(state, Date.now()) };
 }
+/* EL PLAN DE INVERSIÓN DEL MES, UNA VEZ EN EL PATRIMONIO (26/12/2026). El saldo pintado resta el plan
+   (`monthlyInvest`) desde el día 1 y lo invertido lo suma como «en camino»: cuadra mientras nadie haya
+   leído el efectivo este mes. Al leerlo, el saldo se re-ancla al del banco y deja de llevar esa resta;
+   seguir sumando el plan lo contaba dos veces todo el mes (7.000 leídos + 1.000 en posiciones = 8.050).
+   → euros que aún hay que sumar a lo invertido. No suma nada si, con el efectivo leído este mes:
+   · la fila del plan ya compró su posición (`investInvId`), o
+   · Trade Republic dio las posiciones este mes, no antes que el efectivo ni que la fila del plan: cobrado,
+     va en la posición; sin cobrar, sigue en la cuenta.
+   En cualquier otro caso (posiciones a mano o de antes, saldo tecleado, destino en otro bróker) la app no
+   puede saber dónde está ese dinero y suma el plan entero, como siempre. La marca de la lectura
+   (`selloAncla`, 07) lleva `p`, el plan que se restó al anclar (si lo cambió después, el saldo ya baja la
+   diferencia), y `n`, cuántas filas del plan conocía: la que llega después resta del saldo otra vez. */
+function filasDelPlan(state, acc, plan){
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps), del=expenseDeletedSet(state), desde=+startOfMonth(ahoraDelSaldo(state));
+  const c=Math.round(plan*100), p=Math.round(((acc.anclaReglas&&acc.anclaReglas.p)||plan)*100);
+  return exps.filter(function(e,i){
+    if(!(marcas[i]>=desde) || e.category!=="inversion" || expenseBankOf(e)!==acc.ent) return false;
+    const k=Math.round(Number(e.amount)*100);
+    return (k===c||k===p) && !e.possibleDup && !recompensaDe(e) && !expenseIsTombstoned(e,del);
+  });
+}
+// Lo que la marca de la lectura guarda del plan; null si la cuenta no lo resta.
+function planAnclado(state, acc){
+  const p=accDaily(acc)?(acc.monthlyInvest||0):0;
+  return p>0?{p:p, n:filasDelPlan(state,Object.assign({},acc,{anclaReglas:null}),p).length}:null;
+}
+/* ¿Entró en la cartera TODO lo que dijo Trade Republic? Si una posición se queda fuera (fondo nuevo sin emparejar,
+   dos que caen en la misma, una sin precio), el plan pudo ir a ella: el efectivo ya no lo tiene y ninguna posición lo
+   enseña. Se apunta en la cuenta, y hasta otra lectura completa `planInversionEnCamino` lo sigue sumando (26/12/2026). */
+function marcaTrSinCasar(state, positions, idDe){
+  const vistos={}, invs=state.investments||[];
+  const falta=!(positions||[]).length || positions.some(function(po){
+    const id=idDe(po);
+    if(!id || po.value==null || vistos[id]) return true;
+    if(id==="__new") return false;
+    vistos[id]=true;
+    const i=invs.find(function(x){ return x&&x.id===id; });
+    return !i || fromEurAmt(po.value,i.cur||"EUR",state)==null;
+  });
+  const toca=function(a){ return !!a && a.ent==="trade_republic" && !!a.trSinCasar!==falta; };
+  if(!(state.accounts||[]).some(toca)) return state;
+  return Object.assign({},state,{accounts:state.accounts.map(function(a){ return toca(a)?Object.assign({},a,{trSinCasar:falta}):a; })});
+}
+function planInversionEnCamino(state, plan){
+  if(!(plan>0)) return plan||0;
+  const acc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const sello=acc&&anclaConReglas(acc)?acc.anclaReglas:null;
+  if(!sello||!(sello.p>0)||acc.trSinCasar) return plan;
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const desde=+startOfMonth(ahoraDelSaldo(state)), saldo=Math.max(ms(acc.saldoLeidoAt), ms(sello.t));
+  if(saldo<desde) return plan;
+  const falta=Math.max(0, +(plan-sello.p).toFixed(2)), filas=filasDelPlan(state,acc,plan);
+  if(filas.some(function(e){ return !!e.investInvId; })) return falta;
+  const pos=ms(state.lastTrSync);
+  if(acc.ent!=="trade_republic" || pos<desde) return plan;
+  // La lectura pone el ISIN a lo que reconoce: sin él, esa posición no la ha traído Trade Republic.
+  const invs=state.investments||[], tr=invs.filter(function(i){ return i&&!i.fileGone&&i.ent==="trade_republic"; });
+  const id=acc.monthlyInvestTo||acc.rewardInv, elegido=id?invs.find(function(i){ return i&&i.id===id; }):null;
+  const destino=elegido?tr.filter(function(i){ return i===elegido; }):tr;
+  if(!destino.length || !destino.every(function(i){ return !!i.isin; })) return plan;
+  // La fila del banco solo trae el día: la del mismo día de la lectura no dice cuál fue antes.
+  const antes=filas.length>0 && filas.every(function(e){ const d=dateMs(e.date); return esFilaDeBanco(e)?d<new Date(pos).setHours(0,0,0,0):d<=pos; });
+  // Efectivo y posiciones se sellan en la misma lectura con milisegundos de diferencia.
+  const margen=5*60000;
+  if(filas.length>(sello.n||0)) return antes && pos>saldo+margen ? falta : plan;
+  return antes || pos+margen>=saldo ? falta : plan;
+}
 function applyAccountRole(s, totals, id, r){
   const pn=function(i){ return paidNetDeCuenta(i, totals.paidNetByBank); };
   const ruM=totals.roundupThisMonth||0, miM=totals.monthlyInvestThisMonth||0;
@@ -13511,7 +13579,7 @@ function underBudgetStreak(state, nowMs){
       byMonth[k].income+=Math.abs(e.amount);
       // La misma nómina que aparta el mes en curso (`monthBudgetStats`): si la racha comparara otra
       // cifra, un mes visto entero «por debajo» rompería la racha al cerrarse (26/10/2026).
-      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && esNomina(e,flows)) byMonth[k].nomina+=Math.abs(e.amount);
+      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && (esNomina(e,flows)||esPagaExtra(e,state))) byMonth[k].nomina+=Math.abs(e.amount);
     }
   });
   (state.reservaLog||[]).forEach(function(x){
@@ -15710,7 +15778,7 @@ function netWorthSeries(state, options){
   entries.forEach(function(e){if(!first||e.day<first)first=e.day;});
   const investments=clean(state.invHistory,"d","v"),hasInv=(state.investments||[]).length>0;
   if((state.investments||[]).some(function(i){ return invValueEur(i,state)==null; })){gaps.push({kind:"investment",unknown:true});return done();}
-  const invested=options.invested!=null?options.invested:(state.investments||[]).reduce(function(n,i){ return n+(invValueEur(i,state)||0); },0)+(ins.roundup||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+  const invested=options.invested!=null?options.invested:(state.investments||[]).reduce(function(n,i){ return n+(invValueEur(i,state)||0); },0)+(ins.roundup||0)+planInversionEnCamino(state, ins.monthlyInvest)+(ins.rewardsPending||0);
   // Sin foto anterior, la inversión no recorta: se mantiene su primer valor conocido (la primera
   // foto, o el de hoy si no hay ninguna) menos las aportaciones propias entre medias, como un
   // bien heredado. Antes bastaba un bróker recién dado de alta para dejar Inicio sin gráfica.
@@ -18586,6 +18654,19 @@ function esNomina(e, flows){
   const d=parseDate(e.date), month=d.getMonth()+1, year=d.getFullYear();
   return flows.some(function(f){ return (f.to||"sabadell")===bank && flowOccursIn(f,month,year)
     && recAmtClose(Number(f.amount),Math.abs(e.amount)) && recNameMatch(f.name,e.merchant); });
+}
+/* LA PAGA EXTRA Y LOS ATRASOS DE CONVENIO TAMBIÉN SON SUELDO (cuadre contra el banco, 26/12/2026). El banco no siempre escribe
+   «nómina», y en el mes natural 980 € de paga extra devolvían todo el margen. Va aparte de `esNomina` a propósito: ni abre otro
+   ciclo ni es la nómina que espera el Plan. Vale si no nombra a nadie, si paga una empresa o si paga quien ya te paga la nómina.
+   Con cualquier duda (un Bizum, una venta, algo devuelto, una persona cualquiera) cuenta como antes. Quien llama ya ha mirado
+   que sean 200 € o más. */
+const PAGA_EXTRA_RE=/\bpagas? extra(s|ordinarias?)?\b|\batrasos (del? )?convenio\b/;
+function esPagaExtra(e, state){
+  const t=recNorm([e.merchant,e.note,e.concept].join(" "));
+  if(e.category!=="ingreso"||!PAGA_EXTRA_RE.test(t)||/\b(bizum|ventas?)\b/.test(t)||esDevolucionDeCompra(e,state)) return false;
+  const quien=sueldoPagador(e).replace(/\b(pago|navidad|verano|beneficios|convenio|colectivo)\b/g,"").trim(), flows=nominaFlowsOf(state);
+  return !quien||!debenPersonaFisica(recNorm(e.merchant).replace(/\b([sc]) ([albcp])\b/g,"$1$2"))
+    ||(state.expenses||[]).some(function(x){ return x&&x.amount<=-200&&esNomina(x,flows)&&sueldoPagador(x)===quien; });
 }
 /* Límites del período EN MILISEGUNDOS, calculados UNA vez. Antes `inPreset` se llamaba por gasto y
    se construía dentro tres o cuatro `new Date()` (startOfMonth, el mes pasado…): con un histórico
@@ -24847,7 +24928,7 @@ function TRSync({state, set, totals}){
   const apply=function(){
     const pos=positions, trCash=cash;
     set(function(s){
-      const next=Object.assign({},s,{investments:s.investments.map(function(i){
+      let next=Object.assign({},s,{investments:s.investments.map(function(i){
         const po=pos.find(function(p){ return map[p.isin]===i.id; });
         if(!po) return i;
         // `brokerAt`: desde aquí la cifra es la de TR; un Round up avisado antes ya va dentro (`aplicarRecompensasTR`).
@@ -24864,6 +24945,7 @@ function TRSync({state, set, totals}){
                  cost:po.cost!=null?po.cost:(po.value!=null?po.value:0), cur:"EUR" };
       });
       if(created.length) next.investments=next.investments.concat(created);
+      next=marcaTrSinCasar(next,pos,function(p){ return map[p.isin]; });
       // EFECTIVO de TR (availableCash), por la misma puerta que «Actualizar»: ancla su cuenta o la crea, y quita la
       // del banco. La copia que había aquí no sellaba la lectura, y a quien solo usa esta tarjeta su saldo le contaba
       // como escrito a mano. Sin efectivo no se sella nada: `applyTrCash` solo apunta que el puente no lo trae.
@@ -26989,20 +27071,21 @@ function anclaConReglas(a, r){
   const m=a&&a.anclaReglas;
   return !!m&&typeof m==="object"&&Number(m.r)>=(r==null?ANCLA_REGLAS:r)&&Math.abs((Number(m.v)||0)-(Number(a.value)||0))<=0.005;
 }
-function selloAncla(value, t){ return {r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}; }
+// `plan`: el plan de inversión que se restó al anclar (`planAnclado`, 01) o la marca de antes, que ya lo lleva.
+function selloAncla(value, t, plan){ return Object.assign({r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}, plan&&plan.p>0?{p:plan.p, n:plan.n||0}:null); }
 /* La cuenta con otro `value` que NO cambia con qué reglas se ancló (desplazar para conservar lo pintado,
    pasarse el neto entre hermanas, cambiar de rol, migrar, resolver un posible repetido): si la marca
    valía, se renueva con el `value` nuevo y la misma hora. Sin esto, reordenar una cuenta de Open
    Banking la dejaba sin marca y su cierre siguiente la trataba como anclada por un cliente viejo
    (revisión 240-saldos, segunda vuelta, P2-B punto 2). */
 function conValor(a, v){
-  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t)}:null);
+  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t, a.anclaReglas)}:null);
 }
 // Lo mismo sobre la cuenta en su sitio, para el código que ya muta una copia o el estado recién cargado.
 function ponValor(a, v){
   const vale=anclaConReglas(a);
   a.value=v;
-  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t);
+  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t, a.anclaReglas);
 }
 // Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
 function lecturaDeSusRecibos(s, ent){
@@ -27190,6 +27273,8 @@ function debtInteres(d){
    Una liquidada o archivada se cerró con la cuenta de entonces: recalcularla con intereses desde su ancla vieja la
    revivía (30.000 al 6 % pasaba de 0 a 5.580 y volvía a cobrar la cuota; verificador, 26/12/2026). */
 function debtTipoMes(d){ if(d&&(d.settledAt||d.archivedAt)) return 0; const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
+// La cuota de un préstamo de `n` meses que al acabar deja `fin` por pagar.
+function debtCuotaExacta(v, r, n, fin){ const z=Math.pow(1+r,-n); return (v-fin*z)*r/(1-z); }
 // Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
 function debtCuadro(bal, q, r){
   let b=Number(bal)||0, n=0, i=0;
@@ -29839,7 +29924,27 @@ function planRecibosMesFoto(s,y,m){
   var enFoto={};
   foto.it.forEach(function(x){ enFoto[x.id]=1; });
   hoy.forEach(function(x){ if(!enFoto[x.id]) items.push(x.st==="q"?Object.assign({},x,{st:"?"}):x); });
+  items=pr6SinCargoRepetido(s,y,m,items);
   return {items:items,fiable:items.every(function(x){ return x.st!=="?"; }),foto:true};
+}
+/* UN CARGO NO PAGA DOS COSAS. La foto conserva el recibo pagado que luego se borró (el dinero salió), pero si se
+   borró para apuntarlo como deuda, el mismo cargo salía dos veces: como recibo y como cuota (26/12/2026). Se quita
+   solo con prueba: el recibo ya no está, otra línea pagada tiene su mismo día y sus céntimos, y ese día hay UN
+   cargo así. Con dos cargos iguales, o sin la fila, no se sabe: se queda y se marca con `rep`, y ese mes suma como
+   antes. Contar dos veces lo cobrado podía alejarse más que contar dos veces lo previsto. */
+function pr6SinCargoRepetido(s,y,m,items){
+  var vivos={}, ym=y+"-"+String(m).padStart(2,"0"), borrados=expenseDeletedSet(s);
+  (s.fixed||[]).forEach(function(f){ vivos["fixed_"+f.id]=1; });
+  var cargos=function(rows,x){
+    return (rows||[]).filter(function(r){
+      return r&&!r.possibleDup&&Number(r.amount)>0&&pr6Cent(r.amount)===x.pa&&String(r.date||"").slice(0,10)===ym+"-"+String(x.d).padStart(2,"0")&&!expenseIsTombstoned(r,borrados);
+    }).length;
+  };
+  return items.map(function(x){
+    if(!/^fixed_/.test(x.id)||vivos[x.id]||x.st!=="p"||!(x.pa>0)||x.d==null) return x;
+    if(!items.some(function(o){ return o.st==="p"&&o.pa===x.pa&&o.d===x.d&&(vivos[o.id]||/^debt_/.test(o.id)); })) return x;
+    return cargos(s.expenses,x)!==1||cargos(s.bankTx,x)>1?Object.assign({},x,{rep:1}):null;
+  }).filter(Boolean);
 }
 /* UN MES SIN FOTO TAMBIÉN SE PUEDE ACREDITAR (rechazo de la beta 206, 1/11/2026: «salía pero no
    salía el vs»). Septiembre no tiene foto (la foto llegó con la 205) y la comparación salía «—»,
@@ -29885,7 +29990,13 @@ function planRecibosMesCerrado(s,y,m){
   var c=planRecibosMesFoto(s,cy,cm);
   if(!c.items.length) return null;
   var p=planRecibosMesFoto(s,py,pm);
-  var suma=function(r){ return r.items.reduce(function(t,x){ return x.st==="p"?t+x.a:t; },0); };
+  // Lo cobrado, con la regla de «Ya pagados» (`planChargeChanged`): tu parte más lo que el banco cobró de más o de
+  // menos. `pa` a secas no vale: en un compartido es el cargo entero. Con lo previsto, dos cifras del mismo mes (26/12/2026).
+  // Con un cargo que puede estar repetido (`rep`), el mes entero suma lo previsto, como antes.
+  var suma=function(r){
+    var duda=r.items.some(function(x){ return x.rep; });
+    return r.items.reduce(function(t,x){ return x.st==="p"?t+x.a+(!duda&&x.pa>0&&x.pb>0?x.pa-x.pb:0):t; },0);
+  };
   var antes={};
   p.items.forEach(function(x){ if(x.st==="p"&&x.pa>0) antes[x.id]=x.pa; });
   var sube=null, cambia=null;
@@ -30382,17 +30493,18 @@ function applyBankBalances(s, links){
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
         const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
-        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt;
+        const plan = planAnclado(s, a);
+        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || (a.anclaReglas.p||0)!==(plan?plan.p:0) || (a.anclaReglas.n||0)!==(plan?plan.n:0);
         if(!(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia) && sinMarca){
           // Solo falta (o cambia) la marca: se pone sin reescribir lo demás (el rastro sigue tal cual).
-          accounts[ownerOf[k]]=Object.assign({}, a, { anclaReglas:selloAncla(a.value, leidaAt) });
+          accounts[ownerOf[k]]=Object.assign({}, a, { anclaReglas:selloAncla(a.value, leidaAt, plan) });
           changed=true;
         } else if(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia){
           /* El rastro va también aquí: la Revolut de su padre es una cuenta PRINCIPAL re-anclada,
              no una obAccount, y era justo la que le bailaba. `balSaldo` es el saldo crudo que mandó
              el banco, sin la fórmula de dynBal encima, para poder comparar manzanas con manzanas. */
           accounts[ownerOf[k]]=Object.assign({}, a, { value:newBase, bankIban:ac.iban||a.bankIban,
-            balTipo:inf.tipo||null, balTipos:inf.tipos&&inf.tipos.length?inf.tipos:undefined, balSaldo:bal, anclaReglas:selloAncla(newBase, leidaAt) },
+            balTipo:inf.tipo||null, balTipos:inf.tipos&&inf.tipos.length?inf.tipos:undefined, balSaldo:bal, anclaReglas:selloAncla(newBase, leidaAt, plan) },
             uidCambia?{bankUid:String(ac.uid)}:null);
           changed=true;
         }
@@ -33207,8 +33319,8 @@ function budgetRowSigned(e, state, period, delSet){
   return e.amount>0||e.amount<0 ? e.amount : 0;
 }
 /* ¿Esta entrada de dinero es de las que Gastos RESTA de lo gastado (los «otros ingresos» de su línea)? Entra en el
-   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconoce `esNomina`
-   (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
+   banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconocen `esNomina`
+   o `esPagaExtra` (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
 /* Ingreso grande de categoría genérica dentro de Mi ciclo que no es el que lo abre: otra nómina o un
    traspaso propio sin reconocer, no el reembolso de un gasto. UNA sola regla para Gastos
    (`monthBudgetStats`) y el Plan: si cada uno decide por su cuenta, el Plan netea lo que Gastos ya no
@@ -33244,7 +33356,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
 }
 function esIngresoGrandeDeCiclo(e, state, cicloInc){
   // Una devolución que el banco manda como «ingreso» es el reembolso de un gasto: resta, igual que en el mes (22/12/2026).
-  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&!ingresoRecurrenteDeCiclo(e,state,cicloInc);
+  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!esDevolucionDeCompra(e,state)&&(esPagaExtra(e,state)||!ingresoRecurrenteDeCiclo(e,state,cicloInc));
 }
 // `ciclo` es true o, mejor, el ciclo entero: con varias nóminas ninguna del grupo es «otro ingreso».
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
@@ -33253,7 +33365,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   // y los grandes genéricos, que no devuelven margen).
   if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
   if(!expenseCountsBudget(e,state)) return false;
-  return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
+  return !(e.amount<=-200 && e.category!=="bizum" && (esNomina(e,flows)||esPagaExtra(e,state)));
 }
 /* Misma cifra en Gastos e Inicio; el widget pide mes explícito (2026-09-28).
    `totals.thisMonthSpent` suma TODO
@@ -33319,7 +33431,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
       // El mismo umbral que el cobro de Mi ciclo (≥200 €, sin posibles duplicados): una nómina
       // anticipada al 28 cae en SU mes de banco y allí se aparta; dos en un mes, las dos.
       if(flows && v<=-200 && e.category!=="bizum" && !e.possibleDup){
-        if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
+        if(esNomina(e,flows)||esPagaExtra(e,state)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
     }
@@ -33765,13 +33877,25 @@ function traspasoEntradaApta(s,e,titular){
   const banco=expenseBankOf(e), importe=Math.abs(Number(e.amount));
   return !(s.flows||[]).some(function(f){ return f&&f.kind==="income"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });
 }
-function traspasoSalidaApta(s,o,destino,e,titular){
+/* LA CUENTA DE LOS DOS (26/12/2026). El banco la nombra por sus titulares («PEDRO SOTO LUNA Y NURIA CAMPO VEGA», «… Y OTRO») y
+   pasarle dinero salía como gasto. Es tuya si uno de los nombres es el tuyo, palabra por palabra, los demás son personas y a tu
+   otro banco llega a tu nombre. Un nombre que solo repite el concepto no acredita, como arriba. En la duda sigue siendo un gasto. */
+function traspasoConjunta(s,o,e){
+  const orden=x=>x.split(" ").sort().join(" "), yo=orden(recNorm(s.settings&&s.settings.profile&&s.settings.profile.fullName));
+  const nombre=x=>String(x.obName!=null&&String(x.obName).trim()?x.obName:x.merchant), sin=(x,re)=>recNorm(x).replace(re,"").replace(TRASPASO_COLA_RE,"");
+  const va=nombre(o), n=recNorm(va);
+  if(orden(sin(nombre(e),TRASPASO_DE_RE))!==yo||!TRASPASO_A_RE.test(n)&&recNorm(o.note).indexOf(n)===0) return false;
+  let quien=va.split(/\sy\/o\s|\s[yeio]\s|[\/;&+]/i); if(quien.length<2) quien=va.split(",");
+  const otros=quien.map(x=>sin(x,TRASPASO_A_RE)).filter(x=>orden(x)!==yo);
+  return otros.length>0&&otros.length<quien.length&&otros.every(x=>/^otr[oa]s?$| /.test(x)&&debenPersonaFisica(x.replace(/\b([sc]) ([albcp])\b/g,"$1$2")));
+}
+function traspasoSalidaApta(s,o,destino,e,titular,conj){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
   if(o.category==="traspaso") return true;
   if(o.category!=="otros"||o.catAckAt!=null) return false;
   const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{}, rule=reglas[catRuleKey(o)], ov=s.catOverrides&&s.catOverrides[catKey(o.merchant)];
   if(rule&&rule.cat==="otros"||ov==="otros") return false;
-  if(aNombreDelTitular(s,o)) return true;
+  if(conj||aNombreDelTitular(s,o)) return true;
   const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
   if(TRASPASO_SOLO_RE.test(benef)) return traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
   /* TR nombra «Movimiento» a sus salidas: sin beneficiario solo vale si la llegada del otro banco lleva el
@@ -33838,11 +33962,16 @@ function traspasosPropiosCalc(s){
     g.ent.forEach(function(e){
       const salen=cerca(g.sal,e);
       if(salen.length!==1) return;
-      const o=salen[0], entran=cerca(g.ent,o);
+      const o=salen[0], conj=traspasoConjunta(s,o,e);
+      // En la cuenta de los dos la otra persona pone a veces lo mismo: lo que llega allí a otro nombre no es lo tuyo ni crea duda.
+      const entran=cerca(g.ent,o).filter(function(x){
+        const n=recNorm(x.obName||x.merchant);
+        return !conj||x===e||expenseBankOf(x)!==expenseBankOf(e)||n==="movimiento"||n==="ingreso"||traspasoTextoNeutro(titular,n);
+      });
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
-      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
+      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular,conj)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
-      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
+      if(conj||traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;
@@ -35721,6 +35850,7 @@ function patchDebtFields(set, id, patch){
       const am=debtAmort(n),paid=debtCuotasDesdeAncla(n);
       if(n.months==null&&d.value!=null&&(debtInteres(d)>0||debtInteres(n)>0)){
         const mueve=["monthly","amort"].some(function(k){ return Math.round((Number(n[k])||0)*100)!==Math.round((Number(d[k])||0)*100); });
+        if((d.settledAt||d.archivedAt)&&!(debtBalance(d)>0.005)) return mueve?d:n; // cerrada: su pasado no se toca (`debtEditResult`)
         return mueve||(n.day||null)!==(d.day||null)?debtReancla(n,debtBalance(d)):n;
       }
       if(Math.round(am*100)!==Math.round(debtAmort(d)*100)&&d.value!=null&&am>0){
@@ -35900,8 +36030,11 @@ function debtEditResult(d,form){
   // Cambiar lo que baja re-ancla `value` (si no, el saldo de hoy cambiaría hacia atrás: value − amort×pagadas).
   // Con interés, antes o después, también el tipo: el pendiente que se ve no salta al ponerlo ni al quitarlo.
   const conInteres=next.months==null&&(debtInteres(d)>0||debtInteres(next)>0);
-  if(aprChanged&&conInteres) Object.assign(next,debtReancla(next,balance));
-  if(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged){
+  /* Cerrada y sigue a 0: re-anclarla borraba su pasado de la gráfica. La cuota contaría hacia atrás: no se toca. */
+  const cerrada=conInteres&&!!(d.settledAt||d.archivedAt)&&!(oldBalance>0.005)&&!(balance>0.005);
+  if(cerrada&&(quotaChanged||amortChanged)) return {error:"db_finished_edit_hint"};
+  if(aprChanged&&conInteres&&!cerrada) Object.assign(next,debtReancla(next,balance));
+  if(!cerrada&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)){
     const am=debtAmort(next),paid=debtCuotasDesdeAncla(next);
     // Plazo y cuota deben cancelar el pendiente: ni cuotas a cero ni principal sin pagar.
     // La última fracción es válida; amort y pago final mantienen su contrato original.
@@ -35956,6 +36089,10 @@ function debtEditResult(d,form){
     }
     if(balance>0.005){ next.settledAt=null; next.archivedAt=null; }
   }
+  /* `saldoBanco` = el saldo de esta deuda con interés lo escribió la persona: no se le pregunta (`debtPideSaldo`, 18).
+     Poner solo el tipo cuando ya se habían restado cuotas enteras deja el saldo en duda otra vez. */
+  if(amountChanged&&conInteres&&debtInteres(next)>0) next.saldoBanco=true;
+  else if(d.saldoBanco===true&&!(debtTipoMes(d)>0)&&debtTipoMes(next)>0&&balance!==+Number(d.value).toFixed(2)) delete next.saldoBanco;
   // «Restar del presupuesto» en la hoja de edición; un borrador sin el campo no lo toca.
   if(form.restarPres!==undefined&&(form.restarPres===true)!==(d.restarPres===true)){ if(form.restarPres===true) next.restarPres=true; else delete next.restarPres; }
   return {item:JSON.stringify(next)===JSON.stringify(d)?d:next};
@@ -36447,7 +36584,7 @@ const DEBT_ICO={
   person:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
-const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",restarPres:false};
+const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -36500,10 +36637,17 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
     if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
     if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
-    if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
+    const apr=planEditNumber(form.apr,true);
+    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
+    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
     if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+    if(apr!=null) it.apr=apr;
     if(balloon>0) it.balloon=balloon;
     if(down>0) it.downPayment=down;
     // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
@@ -36628,7 +36772,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
-  const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
+  const hFicha={set:set,toast:showToast,abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
     editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
@@ -36665,7 +36809,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       cells:[{key:"monthly",label:t("ah_cuota"),kind:"dec",unit:"€"},{key:"day",label:t("ah_dia_cobro"),kind:"int"},
         {key:"months",label:t("ah_plazo"),kind:"int",unit:t("ah_meses")}],
       // La cuenta nace elegida (la de tus otras deudas o la del gasto diario): cambiarla es lo raro, va plegada con lo opcional.
-      more:{cells:[{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
+      more:{cells:[{key:"apr",label:t("da_rate"),kind:"dec",unit:"%"},{key:"down",label:t("ah_entrada"),kind:"dec",unit:"€"},{key:"balloon",label:t("ah_pago_final"),kind:"dec",unit:"€"},
         {key:"paid",label:t("ah_pagadas"),kind:"int"}],children:
         React.createElement("div",{className:"rpa-cuentas"},
           React.createElement("div",{className:"rp4-dim rpa-k"},t("plan_conflict_account")),
@@ -37226,7 +37370,7 @@ const PRECIOS_VIEJOS_MS=48*60*60*1000;
 // meta-libertad-cartera vigila que las dos fórmulas no se separen.
 function carteraInvertidaEur(state, ins){
   const base=((state&&state.investments)||[]).reduce(function(a,i){ return a+(invValueEur(i,state)||0); },0);
-  return base+(ins.roundup||0)+(ins.saveback||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+  return base+(ins.roundup||0)+(ins.saveback||0)+planInversionEnCamino(state, ins.monthlyInvest)+(ins.rewardsPending||0);
 }
 function metaLibertadProgreso(state, totals, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
@@ -37253,7 +37397,7 @@ function metaLibertadProgreso(state, totals, nowMs){
     const cC=Math.round(c*100), sb=Math.min(Math.max(0,cC), sbPorInv[i.id]||0);
     costeC+=cC-sb; sbC+=sb; mercadoC+=Math.round(v*100)-cC;
   });
-  const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
+  const caminoC=Math.round(((ins.roundup||0)+planInversionEnCamino(state, ins.monthlyInvest))*100);
   const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
   const lp=invDatosAtMs(state);
   return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
@@ -38398,6 +38542,59 @@ function rptPie(principal,onEditar,onEliminar){
     React.createElement("button",{type:"button",className:"rpt-lnk","data-act":"ficha-editar",onClick:onEditar},t("fj_edit")),
     React.createElement("button",{type:"button",className:"rpt-lnk del","data-act":"ficha-eliminar",onClick:onEliminar},t("rpt_eliminar")))];
 }
+/* EL SALDO QUE DICE TU BANCO (26/12/2026). Hasta hoy a una deuda con interés se le restaba la cuota entera, y al editarla
+   ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
+   `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
+// Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
+// Con pago final y sin plazo tampoco: `debtEditResult` no deja guardar otro saldo hasta que ponga el plazo.
+function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&!(d.balloon>0)&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
+// Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
+function debtSaldoLeido(raw){
+  const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
+  // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
+  const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
+  if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
+  const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
+  return n>0?n:null;
+}
+// La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
+function debtContestaSaldo(d,saldo){
+  if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
+  const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
+  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
+}
+function DebtSaldoBanco({d,h,nombre}){
+  const [txt,setTxt]=useState(""),[err,setErr]=useState("");
+  if(!debtPideSaldo(d)) return null;
+  const bal=debtBalance(d), eu=function(n){ return DISP.oculto?eur(n):NF.format(n)+" €"; };
+  const aplica=function(saldo){
+    // Sobre la deuda de ahora, no la pintada: mientras se confirma puede llegar otra de la nube.
+    h.set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?debtContestaSaldo(x,saldo)||x:x; })}); });
+    if(saldo!=null&&h.toast) h.toast(t("plan_edit_saved"));
+  };
+  const guardar=function(){
+    const n=debtSaldoLeido(txt);
+    if(n==null){ setErr("db_banco_err"); return; }
+    if(!debtContestaSaldo(d,n)){ setErr("plan_edit_invalid"); return; }
+    setErr("");
+    // Muy lejos de lo que se ve suele ser un punto o un cero de más: se confirma, no se rechaza.
+    if(Math.abs(n-bal)<=bal*0.2){ aplica(n); return; }
+    askConfirm({title:tf("db_banco_lejos",{x:NF.format(n)+" €"}),sub:tf("db_banco_ves",{x:eu(bal)}),ok:t("save")}).then(function(si){ if(si) aplica(n); });
+  };
+  return React.createElement("div",{className:"rpt-rsv","data-saldo-banco":d.id},
+    nombre&&React.createElement("span",{className:"rpt-rsv-s"},d.name),
+    React.createElement("span",{className:"rpt-rsv-t"},t("db_banco_q")),
+    React.createElement("label",{className:"dbx-tile",style:{margin:"10px 0"}},
+      React.createElement("span",null,tf("db_banco_ves",{x:eu(bal)})),
+      React.createElement("div",{className:"dbx-amt"},
+        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":!!err,value:txt,
+          onChange:function(e){ setTxt(e.target.value); setErr(""); }}),
+        React.createElement("b",null,"€"))),
+    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t(err)),
+    React.createElement("div",{className:"af-row"},
+      React.createElement("button",{type:"button",className:"btn dbx-soft",style:{flex:1},"data-act":"saldo-banco-no",onClick:function(){ aplica(null); }},t("rr_dismiss")),
+      React.createElement("button",{type:"button",className:"rpt-btn",style:{flex:1},"data-act":"saldo-banco-ok",onClick:guardar},t("save"))));
+}
 /* Ficha de una deuda: lo que debes, el interruptor, la escalera y los datos; amortizar, editar y eliminar al pie. */
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
@@ -38420,6 +38617,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
+    React.createElement(DebtSaldoBanco,{d:d,h:h}),
     viva&&React.createElement(RptRestar,{state:state,set:set,d:d,cuota:cuota}),
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
@@ -38494,6 +38692,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     falta=r.deudas.reduce(function(a,x){ return a+x.faltaC; },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });
   const hechas=enPeriodo.filter(function(d){ return porId[d.id].pagada; });
+  const pideSaldo=visibles.find(debtPideSaldo);
   const pri=esc.pasos[0], priDeuda=pri&&(state.debts||[]).find(function(x){ return x.id===pri.id; });
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
@@ -38525,6 +38724,8 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
       celdas:[{l:t("rpt_d_debes"),v:eur0(total),testid:"debts-debes"},
         priDeuda?{l:t("rpt_d_acaba_antes"),v:priDeuda.name+" · "+rptMes(pri.ultimo),testid:"debts-acaba",onClick:function(){ h.abrir(priDeuda); },aria:t("rpt_d_acaba_antes")+": "+priDeuda.name}:{l:t("rpt_d_acaba_antes"),v:"—"}]}),
     tabs,
+    // De una en una: al contestar sale la siguiente.
+    pideSaldo&&React.createElement(DebtSaldoBanco,{key:"sb-"+pideSaldo.id,d:pideSaldo,h:h,nombre:true}),
     seccion(t("rpt_d_por_pagar"),pend,"pend","pend",falta),
     seccion(t("rpt_d_pagado"),hechas,"hecha","hechas",pag),
     seccion(t("rpt_d_sin_cuota"),otras,"otra","otras"),
@@ -40394,7 +40595,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="36859e410f61f1ce1d2372e7edf07b7524321a87daab9fc792a88a5b746c8d85";
+var _rnSha="a7468920544d2b60047525a18bb704a947585375b19e21096fbcbf10fb7f2cb8";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -49687,7 +49888,7 @@ function App(){
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
+      if(stampKey==="lastTrSync") next=applyTrCash(marcaTrSinCasar(next,positions,function(p){ return m[keyOf(p)]; }),cash,totals);
       return next;
     });
   };
@@ -51304,7 +51505,7 @@ function App(){
     const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);
     const investedCost=state.investments.reduce((a,i)=>a+(invCostEur(i, state)||0),0);
     const rewardsPending=ins.rewardsPending;
-    const invested=investedBase + roundupThisMonth + savebackThisMonth + monthlyInvestThisMonth + rewardsPending;
+    const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;
     const assetsTotal=state.assets.reduce((a,i)=>a+i.value,0);
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;

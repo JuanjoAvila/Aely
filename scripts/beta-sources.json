@@ -22225,6 +22225,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -27852,6 +27864,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -29301,6 +29317,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -30574,6 +30594,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -31972,6 +31996,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -34678,6 +34706,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "edge": [
@@ -35493,6 +35525,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
       }
     ],
     "unidades": true
@@ -37813,6 +37913,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -40344,6 +40448,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -42985,6 +43093,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -44702,6 +44814,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -47663,6 +47779,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -52197,6 +52325,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -58969,6 +59109,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "edge": [
@@ -61959,6 +62111,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "edge": [
@@ -64014,6 +64178,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -67610,6 +67786,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "edge": [
@@ -69890,6 +70078,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -75295,6 +75495,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -77048,6 +77260,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -77529,6 +77757,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -78169,6 +78401,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -81019,6 +81263,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "edge": [
@@ -85940,6 +86196,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -86705,6 +86965,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "edge": [
@@ -99809,6 +100073,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -102488,6 +102756,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -107857,6 +108129,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -114460,6 +114736,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -123106,6 +123386,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -126757,6 +127041,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -130611,6 +130915,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -133073,6 +133397,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -136556,6 +136884,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -138509,6 +138841,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -142838,6 +143174,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "edge": [
@@ -150221,6 +150561,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -153112,6 +153456,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -155615,6 +155963,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -158099,6 +158451,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -160609,6 +160965,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -165249,6 +165609,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -170260,6 +170624,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -172865,6 +173233,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -174709,6 +175081,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -177599,6 +177975,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -180465,6 +180845,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -182923,6 +183307,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -185060,6 +185452,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -187451,6 +187847,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -189363,6 +189767,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "edge": [
@@ -192022,6 +192430,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -193978,6 +194406,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -195489,6 +195921,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "native": [
@@ -196638,6 +197110,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -201296,6 +201772,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -203636,6 +204116,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -206210,6 +206694,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -208554,6 +209046,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -211586,6 +212082,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -215408,6 +215908,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -217781,6 +218285,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -222105,6 +222613,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -225486,6 +226002,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -227814,6 +228334,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -230371,6 +230895,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -232721,6 +233253,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -235083,6 +235619,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
       }
     ],
     "unidades": true
@@ -238312,6 +238852,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -241565,6 +242113,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -244877,6 +245433,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -247891,6 +248459,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -251226,6 +251798,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -253653,6 +254229,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -256714,6 +257294,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -260850,6 +261438,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -264596,6 +265196,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -268542,6 +269146,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -270587,6 +271207,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -275686,6 +276318,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pr6SinCargoRepetido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -278130,6 +278770,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -280736,6 +281388,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -282991,6 +283647,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -285267,6 +285927,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -287686,6 +288358,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -289905,6 +290581,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
       }
     ],
     "unidades": true
@@ -292503,6 +293183,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planInversionEnCamino"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoConjunta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
       }
     ],
     "unidades": true
@@ -294010,6 +294702,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "marcaTrSinCasar"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "planAnclado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true

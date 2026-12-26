@@ -661,7 +661,9 @@ const PRESUPUESTO = {
   // Tarea de recorte asociada: recorte-312 (sacar del index un trozo perezoso y volver a 2188 / 613 o menos).
   // BAJADO el 23/12/2026 (4.26.312, recorte-312): importar el histórico del banco sale del index a public/import-banco.js, y se va el editor de
   // reglas de reserva, que ya no abría nadie. Sellado como la CI: 2.204.030 / 618.576 B (2152,4 / 604,1 KiB). Vuelve a 2188 / 613 como se prometió; lo que sobra es para el dinero de la 313.
-  minificado: 2188 * 1024,
+  // SUBIDO el 26/12/2026 (4.26.373, órdenes 344 y 345): siete arreglos de cifras que no cuadraban con el banco. Aire +2; el gzip no se toca.
+  // Temporal hasta el recorte de Ajustes (vuelve a 2188 antes del 31/12).
+  minificado: 2193 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
