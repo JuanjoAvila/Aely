@@ -899,10 +899,12 @@ function mcBindEdgeHaptics(root, blocked){
     return max>1?(y<=1?"top":y>=max-1?"bottom":null):null;
   };
   const scroller=function(target){
-    if(!target||!target.closest||target.closest("[data-noswipe]")) return;
+    // El calendario de Suscripciones solo se queda el dedo de lado (`data-cal`): de arriba abajo la página es la de siempre.
+    if(!target||!target.closest||target.closest("[data-noswipe]:not([data-cal])")) return;
     for(let el=target;el&&el!==document.body;el=el.parentElement){
       const css=getComputedStyle(el);
-      if(el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
+      // La página nunca es un carrusel: el dibujo del calendario le asoma 6 px de lado y dejaba sin borde a todo Suscripciones.
+      if(!el.classList.contains("page")&&el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
       if(el.scrollHeight<=el.clientHeight+1||!/^(auto|scroll)$/.test(css.overflowY)) continue;
       // Un scroller interior sin ola no debe delegar su borde en la página exterior.
       if(css.overscrollBehaviorY==="none"||(el.classList.contains("page")&&!el.classList.contains("page-scroll-host"))) return;
