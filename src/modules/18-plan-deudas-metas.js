@@ -310,7 +310,8 @@ function debtSaldoLeido(raw){ return importeLeido(raw)||null; }
 function debtContestaSaldo(d,saldo){
   if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
   const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
-  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
+  // También si confirma la cifra que ya veía: con el ancla vieja, un móvil sin actualizar que cambiara el tipo o la cuota la movía.
+  return r.error?null:Object.assign({},debtReancla(r.item,saldo),{saldoBanco:true});
 }
 function DebtSaldoBanco({d,h,nombre}){
   const [txt,setTxt]=useState(""),[err,setErr]=useState("");
