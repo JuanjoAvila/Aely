@@ -2178,7 +2178,3 @@ Pesa 564 s y va repartida.
 Toque que espera a su fichero (23/12/2026): `tests/toque-que-espera.test.mjs` retiene `ayuda.js` e `informe.js` y cambia
 mientras la cartera, la sesión, la pantalla o el mes; con `AELY_SOURCE_REF=<sha>` corre contra una revisión anterior.
 En el navegador, `e2e/toque-que-espera.spec.mjs` y los dos últimos casos de `e2e/otra-cuenta.spec.mjs`.
-
-Carrusel pegado al dedo (26/12/2026): `e2e/carrusel-al-dedo.spec.mjs` mueve el dedo por CDP y comprueba que la página se mueve
-antes de soltar, que en diagonal espera, que tocarla en marcha la para y que en iPhone el umbral no cambia. Las medidas, en
-`docs/LAG-DESLIZAR.md`.
