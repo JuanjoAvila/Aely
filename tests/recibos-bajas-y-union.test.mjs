@@ -187,15 +187,18 @@ test("2 · deshacer «no es este recibo» sobre uno de dos cargos iguales de un 
 test("2 · la ficha ofrece el recibo fijo vetado para ese cargo aunque no admita vínculo a mano (el bloque REAL de la ficha)", ()=>{
   const m=/const vetadoAqui=function\(r\)\{[\s\S]*?const receiptOptions=\(state\.fixed\|\|\[\]\)\.filter\(function\(f\)\{[\s\S]*?\}\);/.exec(bundle);
   assert.ok(m,"no se encuentran las opciones de «Paga un recibo» en la ficha");
-  const opciones=vm.runInContext("(function(state,exp,receiptYear,receiptMonth,receiptToday,receiptLinked){"+m[0]+"\nreturn receiptOptions.map(function(f){ return f.id; });})",c);
+  // El mes lo decide cada recibo (24/12/2026): la ficha ya no lo trae calculado, lo pregunta con `receiptPaga`.
+  const paga=/const receiptDate=function\(s,f\)\{[\s\S]*?const receiptEur=/.exec(bundle);
+  assert.ok(paga,"no se encuentra el mes que paga el cargo en la ficha");
+  const opciones=vm.runInContext("(function(state,exp,receiptLinked){"+paga[0].replace("const receiptEur=","")+m[0]+"\nreturn receiptOptions.map(function(f){ return f.id; });})",c);
   const s0=estado({accounts:[{id:"tr",ent:"trade_republic",role:"ambos",spendFrom:true,value:500}],fixed:[F("spo","Spotify",10.99,5,"trade_republic"),F("gim","Gimnasio",30,20,"trade_republic")]});
   const igual=T(null,"trade_republic","2026-10-05",10.99,"Spotify",{card:true});
   const r=sincroniza(s0,[igual,Object.assign({},igual)],{trade_republic:478.02}).state;
   const q=c.quitarCargoDeRecibo(r,r.expenses[0].id,OCT12).state;
   const tocada=q.expenses.find(e=>e.id===r.expenses[0].id), otra=q.expenses.find(e=>e.id!==r.expenses[0].id);
   assert.equal(c.fixedExpenseEligible(q,tocada,q.fixed[0],2026,10,12),false,"el control: con dos iguales no hay vínculo a mano posible");
-  assert.equal(j(opciones(q,tocada,2026,10,12,null)),j(["spo"]));
-  assert.equal(j(opciones(q,otra,2026,10,12,null)),j([]),"al cargo que no se vetó no se le ofrece");
+  assert.equal(j(opciones(q,tocada,null)),j(["spo"]));
+  assert.equal(j(opciones(q,otra,null)),j([]),"al cargo que no se vetó no se le ofrece");
 });
 
 test("3 · un apunte con id del banco y otro idéntico sin él son EL MISMO cargo: entra una fila, la del id, llegue como llegue", ()=>{
@@ -367,7 +370,7 @@ test("5 · borrar, «Deshacer», «es el mismo» y editar pasan por las lápidas
   const trasCuenta=lapidaMismo(eCuenta);
   assert.equal(j([trasCuenta.deleted,typeof trasCuenta.deletedAt[claveCuenta]]),j([[claveCuenta],"number"]));
   // Editar: retira la clave vieja y levanta la nueva si constaba. 10 → 12 → 10 escondía el gasto (gastado 0).
-  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlEditar\(s,expenseDeletionKey\(orig\),expenseDeletionKey\(upd\)\),\s*(?:\/\/[^\n]*\n\s*)?nominaEdita\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
+  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlEditar\(s,expenseDeletionKey\(orig\),expenseDeletionKey\(upd\)\),\s*(?:\/\/[^\n]*\n\s*)?(?:dividendoFecha|dichoAlEditar)\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
   // #817: saveEdit envuelve en subRekey (la sub viaja con la fila editada); la lápida no cambia.
   // FIN-29/30 (4.26.191): con solo el nombre del banco cambiado, saveEdit usa el alias de renombrado (lapidasAlRenombrar) y no la clave de borrado; aquí se edita un gasto manual, así que entra la rama de lapidasAlEditar con expenseDeletionKey.
   assert.ok(edita,"no se encuentra el guardado de `saveEdit`");

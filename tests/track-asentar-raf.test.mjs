@@ -18,6 +18,8 @@ const i18n = readFileSync(join(root, "src/modules/01-i18n.js"), "utf8");
 assert.match(main, /function asentarTrack\s*=|const asentarTrack\s*=/, "falta asentarTrack en 11-app-main");
 assert.match(main, /requestAnimationFrame\(step\)/, "asentarTrack debe animar con rAF");
 assert.match(main, /asentarTrack\(nt\)/, "onEnd debe asentar por rAF al soltar");
+// Al soltar el dedo sale con su velocidad (26/12/2026), también fotograma a fotograma.
+assert.match(main, /requestAnimationFrame\(muelle\)/, "el muelle al soltar debe ir con rAF, no por CSS ni WAAPI");
 
 // La transition CSS del track es justamente lo que producía el judder.
 assert.doesNotMatch(

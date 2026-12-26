@@ -88,6 +88,14 @@ function entTint(c, pct){
   return /^(var|color-mix)\(/.test(String(c))?"color-mix(in srgb, "+c+" "+pct+"%, transparent)":c+(pct<20?"22":"44");
 }
 
+/* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
+   Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
+function inicialesDe(nombre, max){
+  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
+  return (trozos.length===1
+    ? trozos[0].slice(0,max)
+    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
+}
 /* LOGO DE UNA INVERSIÓN — la EMPRESA, no el banco que la custodia (2026-09-11).
    Pidió ver NVIDIA, Alphabet, Broadcom, Meta… con su logo, como los ve en Revolut y en Trade
    Republic. Eligió la opción C: los que se puedan, guardados en la app; el resto con su
@@ -112,17 +120,30 @@ function LogoInv({nombre, ent, size, kind}){
      TSM, MU, el oro y los dos fondos salían TODOS como «Rv», «TR» o «MI» — cinco filas distintas
      con la misma marca del custodio, que es justo lo que él llamó cutre (11/9). La fila es un
      activo: enseña lo que ES, no dónde está guardado. */
-  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
-  /* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
-     Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
-  const ini=(trozos.length===1
-    ? trozos[0].slice(0,4)
-    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
+  const ini=inicialesDe(nombre,4);
   return React.createElement("div",{className:"mono",title:nombre||"","aria-label":nombre||"",
     style:{width:size,height:size,borderRadius:Math.round(size*0.275),flex:"0 0 auto",
       display:"grid",placeItems:"center",background:"var(--sur2)",color:"var(--muted)",
       border:"1px solid var(--line-soft)",fontWeight:800,
       fontSize:Math.max(10,Math.round(size*0.32)),letterSpacing:"-0.02em"}}, ini);
+}
+/* EL ICONO DE UN COBRO POR SU NOMBRE (orden 173, 24/12/2026): el logo si la marca es segura; si no, el icono de lo que es; y en
+   «Otros», sus iniciales. La tabla y los trazos van aparte (src/lazy/marcas.js), en reposo: hasta que llegan, y sin ellos, el
+   icono de la categoría. Suscripciones, y luego Gastos y Recibos, llaman a esto y a nada más. */
+let _marcas=null;
+function marcasCarga(){ return _marcas=_marcas||trozoCarga("marcas.js","mcMarcaDe").catch(function(){ _marcas=null; }); }
+// Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega, aunque sea al volver la red.
+function useMarcas(){ return useTrozo("marcas.js","mcMarcaDe",true)[0]==="ok"; }
+function iconoDe(nombre, cat){
+  const m=window.mcMarcaDe?mcMarcaDe(nombre,cat):{}, c=catOf(cat);
+  return {marca:m.marca,icon:m.icon||c.icon,color:m.color||c.color,ini:!m.marca&&!m.icon&&c.id==="otros"?inicialesDe(nombre,2):""};
+}
+function IconoDe({nombre, cat, size}){
+  const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
+  return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
+    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.58),
+      background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
+    x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }
 /* Ayuda contextual: un «?» discreto que explica la tarjeta en cristiano (para no-técnicos). */
 function HelpTip({text}){
@@ -322,7 +343,32 @@ function BrokerSesionAvisos({dead, state}){
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
-function AvisoBancoFranja({issues}){
+// Se entera al momento de que la sesión se ha cerrado y de que se ha vuelto a entrar (`mcSesionVista`).
+function useSesionCerrada(dueno){
+  const [,mira]=useState(0);
+  useEffect(function(){
+    const h=function(){ mira(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
+  return mcSesionCerrada(dueno);
+}
+// Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
+function useFranjaSesion(dueno){
+  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&bankTexto("ses_cerrada");
+}
+// Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
+function GlobitoArdilla({dueno, onClick}){
+  if(useFranjaSesion(dueno)) return null;
+  return React.createElement("button",{className:"globito","aria-live":"polite",onClick:onClick}, t("help_globito"));
+}
+function AvisoBancoFranja({issues, dueno}){
+  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno.
+  const fuera=useFranjaSesion(dueno);
+  if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
+    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
+    React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
+    React.createElement("span",{className:"v4-bank-strip-cta ses"}, t("ses_entrar")+" ›"));
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",
@@ -421,168 +467,17 @@ function AvisoTrSordo({expenses}){
           React.createElement("p",null,React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:cerrar},t("trs_close")))))));
 }
 
-/* ============================================================
-   INFORME DEL MES — imagen 1080×1350 (para compartir por WhatsApp/IG) con los
-   colores del tema activo. Todo en el dispositivo (canvas → share/descarga).
-   ============================================================ */
+/* El informe del mes (la imagen, su vista previa y guardarlo) va en src/lazy/informe.js. Leído ya en reposo se dibuja en el
+   mismo toque; si aún no está, se pide y, si no llega, se dice. */
 function shareMonthReport(state, tt, showToast, opt){
-  try{
-    opt=opt||{};
-    // Paleta FIJA por tema (mismos hex que el CSS). No se lee getComputedStyle: en algunos
-    // móviles el "modo oscuro automático" del navegador reescribe/oscurece las variables CSS
-    // y el informe salía con textos negros ilegibles. Así los colores son deterministas.
-    const PAL={
-      green:{ bg:"#0B1410", surface:"#122319", line:"#1f3a2c", text:"#E8F0EA", muted:"#8FA89A", mint:"#5FD08A", coral:"#E2705F" },
-      dark: { bg:"#0A0A0C", surface:"#17171B", line:"#2B2B32", text:"#ECECEF", muted:"#9A9AA4", mint:"#5FD08A", coral:"#E2705F" },
-      light:{ bg:"#F3F6F3", surface:"#FFFFFF", line:"#DCE4DD", text:"#15201A", muted:"#566A5E", mint:"#2FA866", coral:"#D2563F" },
-      blue: { bg:"#0A1320", surface:"#13243B", line:"#213D5C", text:"#E6EEF8", muted:"#93A8C2", mint:"#5FD08A", coral:"#E2705F" },
-      cyber:{ bg:"#0A0612", surface:"#150D26", line:"#33235A", text:"#F4F0FF", muted:"#B9ACDC", mint:"#39F5A0", coral:"#FF4D7D" }
-    };
-    const P=PAL[(state.settings&&state.settings.theme)||"green"]||PAL.green;
-    const mint=P.mint, text=P.text, muted=P.muted, surface=P.surface, line=P.line, coral=P.coral, bg=P.bg;
-    const W=1080,H=1350;
-    const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
-    const g=cv.getContext("2d");
-    const round=function(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
-    g.fillStyle=bg; g.fillRect(0,0,W,H);
-    const grad=g.createLinearGradient(0,0,0,H*0.5); grad.addColorStop(0,"rgba(95,208,138,.14)"); grad.addColorStop(1,"rgba(0,0,0,0)");
-    g.fillStyle=grad; g.fillRect(0,0,W,H*0.5);
-    g.textBaseline="top";
-    // Mes del informe: opt (mes cerrado) o el mes en curso. Nombre de fichero igual.
-    const winStart=opt.startMs!=null?opt.startMs:inicioDeMesMs(opt.nowMs!=null?opt.nowMs:Date.now());
-    const winEnd=opt.endMs!=null?opt.endMs:null;
-    const labelParts=typeof madridYmdParts==="function"?madridYmdParts(winStart+5*864e5):null;
-    const mesRaw=opt.ym
-      ? (monthLong((labelParts?labelParts.m:1)-1)+" "+(labelParts?labelParts.y:""))
-      : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
-    const mes=String(mesRaw).replace(/\s+$/,"");
-    const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
-    let xNombre=72;
-    if(ARDILLA.d){
-      const caja=ARDILLA.caja.split(" "), k=52/caja[3];
-      g.save(); g.translate(72,64); g.scale(k,k); g.fillStyle=text; g.fill(new Path2D(ARDILLA.d)); g.restore();
-      xNombre+=Math.round(caja[2]*k)+14;
-    }
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("Fuvy", xNombre, 70);
-    g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
-    // tarjeta: gastado este mes + barra de presupuesto
-    g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
-    g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_spent").toUpperCase(), 116, 252);
-    // Misma cifra que Resumen/Gastos (`monthBudgetStats`), no thisMonthSpent.
-    const bs=winEnd!=null?closedMonthBudgetStats(state,winStart,winEnd)
-      :monthBudgetStats(state,winStart+12*864e5);
-    // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
-    if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
-    // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
-    const spentShown=bs.gastado;
-    g.fillStyle=text;  g.font="700 96px Manrope, sans-serif"; g.fillText(eur0(spentShown), 112, 300);
-    const bud=bs.budget!=null?bs.budget:0;
-    if(bud>0){
-      const ratio=Math.min(1, Math.max(0, bs.against||0)/bud);
-      g.fillStyle="rgba(128,128,128,.18)"; round(116,432,W-232,26,13); g.fill();
-      g.fillStyle=ratio<1?mint:coral; round(116,432,Math.max(20,(W-232)*ratio),26,13); g.fill();
-      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(tf("rp_of_budget",{b:eur0(bud),p:Math.round(ratio*100)}), 116, 480);
-    } else if(bs.budgetReason){
-      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(t(bs.budgetReason),116,480);
-    }
-    // top 3 categorías del mes (misma ventana que bs)
-    const byCat={};
-    const endCap=winEnd!=null?winEnd:Infinity;
-    (state.expenses||[]).forEach(function(e){
-      const ms=dateMs(e.date);
-      if(ms<winStart||ms>=endCap) return;
-      if(!(e.amount>0) || CAT_NEUTRAS[e.category]) return;
-      if(typeof expenseCountsBudget==="function" && !expenseCountsBudget(e, state)) return;
-      byCat[e.category||"otros"]=(byCat[e.category||"otros"]||0)+e.amount;
-    });
-    const top=Object.keys(byCat).map(function(k){ return [k,byCat[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3);
-    let y=610;
-    g.fillStyle=text; g.font="800 36px Manrope, sans-serif"; g.fillText(t("rp_top"), 72, y); y+=70;
-    const maxV=top.length?top[0][1]:1;
-    top.forEach(function(c){
-      const cat=catOf(c[0]);
-      g.font="600 44px Manrope, sans-serif"; g.fillStyle=text; g.fillText(cat.icon, 72, y-4);
-      g.font="700 34px Manrope, sans-serif"; g.fillText(catName(c[0]), 150, y);
-      g.textAlign="right"; g.fillText(eur0(c[1]), W-72, y); g.textAlign="left";
-      g.fillStyle="rgba(128,128,128,.18)"; round(150,y+48,W-222-72,16,8); g.fill();
-      g.fillStyle=cat.color||mint; round(150,y+48,Math.max(14,(W-222-72)*(c[1]/maxV)),16,8); g.fill();
-      y+=112;
-    });
-    if(!top.length){ g.fillStyle=muted; g.font="600 30px Manrope, sans-serif"; g.fillText("—", 72, y); y+=80; }
-    // Tarjeta de patrimonio. El delta mensual se retiró: sin foto real del día 1 era engañoso.
-    const py=Math.max(y+30, 1030);
-    g.fillStyle=surface; round(72,py,W-144,190,28); g.fill(); g.strokeStyle=line; round(72,py,W-144,190,28); g.stroke();
-    // Falta un saldo: se dice debajo si cabe en una línea; si no cabe, o no se conoce ninguno, no va la cifra.
-    const falta=saldosFaltaTexto(tt); g.font="600 26px Manrope, sans-serif";
-    const cabe=falta&&g.measureText(falta).width<=W-232, ty=cabe?py-14:py;
-    g.fillStyle=muted; if(cabe) g.fillText(falta, 116, ty+150);
-    g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
-    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
-    g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
-    cv.toBlob(function(b){
-      if(!b){ if(showToast) showToast(errTxt()); return; }
-      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
-      const fname="fuvy-informe-"+ymFile+".png";
-      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
-    },"image/png");
-  }catch(e){ if(showToast) showToast(errTxt(e)); }
-}
-/* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
-   lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
-   a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
-   del sistema. En el navegador es una alternativa si admite compartir ficheros. */
-function monthReportPreview(blob, fname, title, showToast){
-  const url=URL.createObjectURL(blob);
-  const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
-  const cap=typeof window!=="undefined"&&window.Capacitor;
-  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
-  const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
-  askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
-    .then(function(v){
-      // La imagen ya se ha desmontado con la hoja: la URL sobra.
-      setTimeout(function(){ URL.revokeObjectURL(url); },0);
-      if(v===true) saveMonthReport(blob, fname, showToast);
-      else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
-        // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
-        if(err&&err.name==="AbortError") return;
-        saveMonthReport(blob, fname, showToast);
-      });
-    });
-}
-/* Guardar DE VERDAD. Hasta ahora era un `<a download>` con URL `blob:`, que en la WebView de la
-   APK no hace nada, y aun así se decía «guardado en Descargas» con notificación incluida: en la
-   carpeta no había nada. Desde la APK 65 los bytes cruzan al nativo (saveToDownloads → MediaStore)
-   y su notificación abre el fichero al tocarla. Una APK anterior no tiene cómo: se dice, no se
-   finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
-function saveMonthReport(blob, fname, showToast){
-  const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin();
-  const cap=typeof window!=="undefined"&&window.Capacitor;
-  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
-  if(nat&&typeof nat.saveToDownloads==="function"){
-    const rd=new FileReader();
-    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
-    rd.onload=function(){
-      // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
-      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
-        .then(function(){
-          return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
-            title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
-        })
-        .then(function(r){
-          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
-          say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
-        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
-    };
-    rd.readAsDataURL(blob);
-    return;
-  }
-  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
-  const u=URL.createObjectURL(blob), a=document.createElement("a");
-  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
-  say(t("rp_saved"));
+  trozoToque("informe.js","informeMes",function(yo,tarde){
+    /* Si hubo que esperar, lo de ahora, con la despensa al día como en la pantalla: puede haberse apuntado algo. Salvo que haya
+       cambiado el mes: el informe es del mes en que se tocó, y va entero con la foto de ese momento. */
+    const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
+    informeMes(vivo?MC_ASIST.vista:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
+  },function(yo,e){
+    if(e.medias) trozoFalta(e,function(){ shareMonthReport(state,tt,showToast,opt); }); else if(showToast) showToast(t("err_offline"));
+  });
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
    (`saveToDownloads`); en navegador, `<a download>` con blob. */
@@ -615,10 +510,6 @@ function mcDownloadJsonFile(text,fname,showToast){
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
   say(t("st_export_data_done"));
 }
-
-/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
-   darlo por visto y vuelve a salir en el siguiente arranque. */
-function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
 
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
@@ -1407,10 +1298,10 @@ function settingsDeps(settings, keys){
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
    `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cierreDesde","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaMano","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","cuotaMano","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -1669,7 +1560,9 @@ function netWorthSeries(state, options){
       return;
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
-    const matches=!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
+    // Casi ningún gasto es traspaso ni «otros», y para los demás nada de esto decide: buscar en su texto el titular
+    // y cada bróker era la mitad del coste de rehacer la gráfica al volver a la app (23/12/2026).
+    const matches=(transfer||e.category==="otros")&&!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
       plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
@@ -1683,7 +1576,7 @@ function netWorthSeries(state, options){
       return !!flowBanks[ent]&&e.amount>0&&(byAmount[Math.abs(Math.round(e.amount*100))]||[]).some(function(b){
         return b.bank===ent&&b.expense.amount<0&&!b.ownTransfer&&Math.abs(b.civil-row.civil)<=3; });
     };
-    const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
+    const linked=plan||transfer&&!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
       return ((e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name)))&&!llegaA(i.ent);
     });
@@ -2301,40 +2194,55 @@ function mcCalentarCapa(el){
    deslizar de Plan a Cartera nada más entrar en Plan, tareas de 60-270 ms a ×6 en mitad del gesto
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
-   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
+   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo).
+   Recién abierta la app pide más calma (24/12/2026): quien entra y se mueve deja huecos de un segundo
+   entre toque y toque, y los ensayos caían todos ahí (150-250 ms seguidos con la CPU a ×4). La entrada
+   cuenta como movimiento: si no, uno se colaba antes del primer toque. Y van en cola, de uno en uno: al parar
+   caían todos de golpe.
+   Tampoco hay ya un tope de esperas: agotado, el ensayo se hacía igual, justo con el dedo puesto. */
 /* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
-let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+let _mcDedos=-1, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+const _mcEnsayos=[];
+let _mcEnsayoGen=0;
 function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
-    window.addEventListener("mc-splash-gone",function(){ _mcEntradaMs=performance.now(); },{once:true});
+    window.addEventListener("mc-splash-gone",function(){ _mcGestoMs=_mcEntradaMs=performance.now(); },{once:true});
+    // Inicio cuelga de este otro aviso: si al posarse ella él ya está deslizando, repinta cuando pare. La cifra ya es la buena.
+    addEventListener("mc-suelo",()=>mcEnCalma(()=>dispatchEvent(new Event("mc-posada"))));
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
     window.addEventListener("touchend",marca,o);
     window.addEventListener("touchcancel",marca,o);
     window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
+    document.addEventListener("visibilitychange",()=>{ while(document.hidden&&_mcCola[0]) _mcSale(); });
   }catch(e){}
 })();
-function mcGestoVivo(){ return _mcDedos>0||performance.now()-_mcGestoMs<600; }
-function mcEnsayar(el, aplazado){
-  const h=document.documentElement.classList;
-  if((aplazado|0)<20&&(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open"))))){
-    setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayar(el,(aplazado|0)+1); },1500); },700);
-    return;
-  }
+function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
+// Lo mismo para lo que repinta al abrir (`mcEnCalma`), pero solo si él ya ha tocado (`_mcDedos` nace en -1): el scroll que hace sola la app no cuenta.
+function mcMoviendo(quieto){ const ya=performance.now(); return _mcDedos>=0&&ya-_mcEntradaMs<12000&&(_mcDedos>0||ya-_mcGestoMs<quieto); }
+function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(_mcEnsayoGen); }
+// Cambia quien mira la app: la cola se vacía y el turno que quedara esperando ya no vale.
+function mcEnsayosFuera(){ _mcEnsayos.length=0; _mcEnsayoGen++; }
+function mcEnsayaUno(gen){
+  if(gen!==_mcEnsayoGen) return;
+  const h=document.documentElement.classList, luego=function(){ setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayaUno(gen); },1500); },700); };
+  if(mcGestoVivo()||h.contains("sheet-open")||h.contains("bills-open")){ luego(); return; }
   let host=null, root=null;
   try{
     host=document.createElement("div");
     host.setAttribute("aria-hidden","true");
     document.body.appendChild(host);
     root=ReactDOM.createRoot(host,{identifierPrefix:"ens"});
-    ReactDOM.flushSync(function(){ root.render(el); });
+    ReactDOM.flushSync(function(){ root.render(_mcEnsayos[0]); });
     void document.body.offsetHeight;
   }catch(e){}
   try{ if(root) root.unmount(); }catch(e){}
   if(host&&host.parentNode) host.parentNode.removeChild(host);
+  _mcEnsayos.shift();
+  if(_mcEnsayos.length) luego();
 }
 /* Un ensayo suelto (Apuntar, la ficha de un gasto) en el primer hueco libre pasada `espera`: con
    una hoja abierta o algo moviéndose se aplaza, que ocupa el hilo lo que la primera apertura de

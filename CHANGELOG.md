@@ -1,13 +1,352 @@
-## [4.26.365] — 2026-12-26 · Hotfix de producción: lo que el banco devuelve de un cargo que no cuenta tampoco da margen, y un gasto corregido no sale doble 45 segundos
+## [4.26.382] — 2026-12-26 · Candidata de beta: enlazar un cargo a un recibo y arrepentirse deja el disponible como sin enlazar
 
-- **Devolución, causa**: en «Mi ciclo», una comisión o un recibo cobrados en el banco de los recibos no cuentan como gasto (salen del sueldo aparte), pero su devolución sí entraba como ingreso y subía «Te queda». El cobro no restaba y la devolución sumaba.
-- **Devolución, arreglo**: `deshaceCargoQueNoCuenta` (08) reconoce la entrada que dice ser una devolución y que tiene su cargo delante: mismo banco, mismo importe, hasta 45 días, que no cuenta y que hable de lo mismo (una palabra propia en común; ante la duda, como antes). Cada cargo explica una sola devolución. Lo usan `budgetRowSigned`, `esOtroIngresoDeGastos` y `monthBudgetStats`; el widget lo recibe con los traspasos.
-- **No cambia**: un ingreso de verdad en otro banco sigue dando margen, la devolución de una compra que sí contó sigue restando y el mes natural queda igual.
-- **Gasto doble, causa**: al corregir un importe se sube primero la fila y después el estado con la retirada de la versión vieja. Quien leía entre medias sumaba las dos hasta el sondeo de los 45 s.
-- **Gasto doble, arreglo**: `gastoSinExplicar` (00) detecta otra versión del mismo id que nadie explica aún, y el sondeo (11) mira a los 1,5, 3 y 6 s. No decide cuál vale ni borra nada. Si la retirada tarda más de unos 10 s, sigue doble hasta el sondeo de siempre.
-- **Pruebas**: `sondeo-estado`, `devolucion-de-cargo-que-no-cuenta` (roja en la 4.26.343) y tres cifras de `month-budget-stats`, que daban por bueno el margen de un recibo de luz devuelto.
-- **Rama**: sale de la 4.26.343 de producción y no trae nada más de la beta. El número es uno que la beta se saltó.
-- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+- **Causa**: al soltar un cargo antes del día del recibo, `reciboEsperaAlBanco` (08) escribía en el recibo «el banco, leído ese día, no lo trae» (`wait`). Nadie lo había leído: el recibo salía «por pagar» y su día no restaba, y decir «No es este recibo» sin haber enlazado antes daba otra cifra.
+- **Arreglo**: fuera esa función y sus dos usos (`quitarCargoDeRecibo` y `desmarcarCargoEnlazado`). La espera que pone una lectura real del banco sigue igual. Quitar el enlace no mueve el saldo ni cuenta el cargo dos veces; el día del recibo resta el recibo. Cambia lo aceptado en la 4.26.363, que dejaba dos cifras para la misma situación.
+- **Pega conocida**: enlazar, soltar y volver a enlazar con el recibo ya vencido resta el recibo hasta la siguiente lectura del banco (es lo mismo que enlazar vencido por primera vez). Un móvil que guardó la espera antigua (betas 4.26.363 a 4.26.381) la conserva hasta otra lectura o fin de mes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.381] — 2026-12-26 · Candidata de beta: metas compartidas con un móvil sin actualizar
+
+- **Lo del móvil nuevo va aparte**: un móvil anterior a la 377 guarda la meta entera y pisaba lo que el nuevo acababa de sumar. Ahora eso queda en `apartado`, dentro de la fila, y vuelve a la cifra cuando se sabe que nadie viejo la ha movido. Si la movió un viejo, manda la nube, con aviso y copia de lo apartado.
+- **`metasFirma`**: la fila dice qué móviles entienden lo nuevo y lleva una huella de las metas. Entre dos móviles al día se sigue el camino de la 377.
+- **Pieza aparte**: la unión con la nube vive en `src/lazy/metas-nube.js`, precacheada. Si no carga, la lectura falla y se reintenta: nunca se une por el camino viejo.
+- **Lo que se ve en el viejo**: si cambia solo el objetivo mientras el nuevo suma sin haber leído, el viejo sigue con la cifra anterior hasta que se actualice o el nuevo vuelva a escribir en la meta (100 y 150). Con dos viejos esos 50 se perdían sin aviso (100 y 100).
+- **Lo que queda**: dos móviles escribiendo a la vez sin haberse leído todavía pueden acabar en una cifra distinta de la de dos viejos (historias 25078 y 40110 de 20.000 contra la 343).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.380] — 2026-12-26 · Candidata de beta: cambiar la fecha de un gasto mientras se guarda otra acción vuelve a avisar
+
+- **La fecha que cambias tú** (`expenseSourceActionSnapshot`, 08): si el banco ya había corregido la cuenta de ese gasto, se comparaba siempre el primer día de `obAccAntes`, y cambiar la fecha durante el guardado pasaba sin avisar. Ahora `obDia` (solo local; `apuntaDia` y `diaSinBanco`, 00) apunta el día que trajo el banco y el que había, y solo se deshace eso: cambiarla durante el guardado invalida el acuse.
+- **La que ya estaba cambiada**: si la fecha se puso a mano antes de empezar la acción, que el banco vuelva a corregir la cuenta no invalida el acuse. Con el mismo día a la vista que al empezar no se mira ese apunte (`era`, el estado de partida que pasa `runSourceAction`, 04): juntar copias lo dejaba viejo y avisaba de más. Nunca se acepta nada que la 4.26.379 rechazara. Lo vigilan `cuenta-corregida` y `source-action-recibo-ack`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.379] — 2026-12-26 · Candidata de beta: lo que traía la 4.26.343 y faltaba aquí, y las pruebas no salen a la red
+
+- **Actualizar desde la 4.26.330 o la 4.26.343**: tope de 8 s al guardar la versión nueva (`12-boot.js`), porque el almacén del móvil puede no contestar nunca y entonces ni entraba ni salía «Actualizar». Vuelven 68 textos que esas versiones aún piden (`01-i18n.js`, bloque final): si la descarga se corta, su portada lee los textos de esta. Los vigila `textos-version-prod`.
+- **Tutoriales sin conexión**: los cuatro dibujos de la ardilla van en el SHELL de `sw.js`. `tour.js` sigue fuera, como en la 4.26.377.
+- **Novedades**: una nota con `resume` tapa las de en medio (`10-app-components.js`). Esta no lo lleva: va en la que suba a producción.
+- **Pruebas**: ningún navegador de pruebas sale a la red (`scripts/freno-red.mjs`); en WebKit, con service worker, `context.route` no intercepta y se llegaba a la nube de verdad.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.378] — 2026-12-26 · Candidata de beta: el carrusel de pestañas va pegado al dedo
+
+- **Carrusel** (`11-app-main.js`, Android y web): de lado claro se reclama a los 12 px y no a los 36, porque un gesto de 60 ms se soltaba antes de que la página se moviera. Con la CPU a ×4 empieza 25 ms antes de soltar en vez de 1.
+- **Al soltar**, muelle en `requestAnimationFrame` con la velocidad de los últimos ~40 ms, en vez de la curva fija de 420 ms, que se queda para la barra. Tocarlo en marcha lo para y lo engancha; en vertical lo suelta a los 5 px, mirado en captura porque Plan corta el `touchmove`.
+- **iOS** sigue igual. Guardián: `e2e/carrusel-al-dedo`. Medidas: `docs/LAG-DESLIZAR.md`, 8ª vuelta.
+- **Por ver en un móvil a 120 Hz**: el tacto. En el gesto lento los fotogramas repetidos pasan de 8 de 564 a 19 de 639.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.377] — 2026-12-26 · Candidata de beta: «Conoce Fuvy» con la ardilla y gestos para cerrar
+
+- **«Conoce Fuvy»** es una guía más de `tutoriales.js`, con su hoja. El recorrido viejo sale de la app y del SHELL de `sw.js`: había dos distintos. `public/tour.js` se sigue publicando, fuera del SHELL: la 4.26.343 lo pide aparte, y le sirve a una página suya sin service worker al mando (con él, rechaza las piezas de otra versión). Las claves `tour_*` se quedan por lo mismo.
+- **Gestos**: la hoja de cada tutorial se quita tirando hacia abajo y la página Tutoriales deslizando a la derecha, con los gestos que la app ya tenía.
+- **«Pregúntale»**: la respuesta del chat vuelve a verse entera; al bajar las hojas cortas se bajaba también la suya.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.376] — 2026-12-26 · Candidata de beta: tutoriales de inversiones, preguntas, viajes y «Conoce Fuvy»
+
+- **Guías de inversiones y de preguntas** (`src/lazy/tutoriales-dinero.js`, dentro de `tutoriales.js`): se pintan con las clases de Cartera y del chat, sin montar las pantallas de verdad, porque esas cogen el candado, Atrás y la red.
+- **Viajes y gastos a medias**: solo su hoja, sin guía. **«Conoce Fuvy»**: cierra Tutoriales y abre el recorrido que ya existía (`openTour`, 11), en vez de tener dos.
+- **«Una deuda»**: al tocar «Deuda» la hoja crecía y la nueva medición devolvía el aro a «Deuda»; ahora pasa a «Coche». La ardilla ya no tapa el «€» de la cuota.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.375] — 2026-12-26 · Candidata de beta: tutoriales de recibos, deuda y meta
+
+- **Tres guías nuevas** (`src/lazy/tutoriales-plan.js`, dentro de `tutoriales.js`): «Tus recibos» con cuatro pequeñas, «Una deuda» y «Ahorra para una meta». La lista, el alta del recibo y «¿Te llega?» son las piezas de verdad con estado inventado, `set` vacío y `ensayo:true`; lo que coge candado (alta de deuda o meta, aportar, fichas) se pinta con sus clases, porque montarlo bloquearía Atrás.
+- **Cartera, línea de deudas** (`.v4-legend-deuda`, shell): la zona táctil de «Bienes» baja 6,5 px y se metía en la línea nueva de la 4.26.374; tocar su borde de arriba apagaba Bienes. Ahora la línea se pinta encima.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.374] — 2026-12-26 · Candidata de beta: en Cartera, las deudas en su propia línea
+
+- **Tarjeta «Patrimonio neto»** (`CarteraTab`, 14; `.v4-legend-lineas`, shell): una línea por cosa a todo el ancho, con el importe a la derecha. Las deudas iban en una frase pequeña bajo la leyenda y no se veían; ahora son la última línea, con el mismo `totals.debtTotal`. No es botón y solo sale con todo encendido, porque una selección parcial no las descuenta. Sin deudas, no sale.
+- **Sin cambios de cálculo.** La leyenda de Inversiones (06) comparte `.v4-legend` y se queda igual.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.372] — 2026-12-26 · Candidata de beta: la cuota de una deuda sin día no se da por pagada hasta que se cobra
+
+- **Cuota sin día** (`cuotasSinDiaEnElSaldo`, 07): `monthNetForAccount` la restaba desde el día 1; lo que aún no ha salido se suma al pintar, sin guardarlo, así que un móvil con la versión anterior lee lo mismo. Inicio la daba por pagada y Recibos no.
+- **Mes sin cerrar** (`cuotasSinDiaSinCerrar`, 07; `cierreDesde`, 01): con el saldo del mes pasado y sin cuenta diaria la cuota contaba dos veces.
+- **Cargo que enlazó la app** (`cuotaSinDiaProbada`, 08): la paga solo si el mes anterior tiene el suyo y el saldo se leyó otro día posterior. Si no, sigue pendiente.
+- **Leer otro banco** (`ap` en `anclaReglas`): `lastBankSync` se sella con cualquiera, y con el banco de la cuota caído el fin de mes la restaba dos veces. Manda la hora en que se aplicó el saldo de esa cuenta.
+- **Saldo que ancló una versión anterior** (`cuotaSinDiaComoAntes`, 07): no guarda esa hora y deducirla fallaba (860 con 800 en el banco). Hasta que se lee ese banco, saldo, previsto y estado siguen como antes, también si la cuenta se tecleó antes de conectarla. El puente de TR (`applyTrCash`, 00) guarda la hora.
+- **Límites conocidos**: si no se puede probar qué mes paga el cargo, el previsto queda una cuota por debajo hasta marcarlo a mano o poner el día. Actualizada sin leer aún el banco, Inicio da la cuota por pagada y Recibos no, como antes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.371] — 2026-12-26 · Candidata de beta: el cajero y el sobre de efectivo cuadran, también desde otro móvil
+
+- **Cajero** (`applySaqueCajero`, 00): en la cuenta diaria el apunte ya resta, así que no se baja además su base; en las demás baja una sola cuenta. Antes, sacar 50 de 1.000 dejaba 900.
+- **Borrar, deshacer o corregir un saque** (`saquesAlDia`, 00, desde el `set` de 11): el saque queda apuntado en las cuentas que movió (`accounts[].saques`) y sobre y banco se mueven juntos. La fila que borró el otro móvil se quita también aquí: la unión de gastos solo suma, y el banco la seguía restando con el sobre ya bajado.
+- **Efectivo** (`ensureEfectivoAccount`, 00): la base compensa lo gastado antes de crearlo.
+- **Cierre de mes** (`reconcileTR`, 01): las demás cuentas cierran aunque no haya diaria. Los meses viejos no se cierran: `cierreSinDiaria` dice desde cuándo.
+- **Importar histórico** (`src/lazy/import-banco.js`): deshacer quita los recibos que creó el lote.
+- **Límites conocidos**: los saques de versiones anteriores no se reparan; con el mes ya cerrado, borrar el saque deja el dinero en el sobre.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.370] — 2026-12-26 · Candidata de beta: Sentry con lo que se usa, y pruebas que fallaban a ratos
+
+- **`public/vendor/sentry.bundle.min.js`** pasa de 351 a 73 KB (94 KB menos por la red): entraba por el índice del paquete y arrastraba grabación de pantalla, opiniones y trazas, que la app no usa. Los avisos de errores son los mismos (PR 372).
+- **Pruebas e2e**: once ficheros que podían fallar a ratos esperan ahora a lo que miran, y la del cambio sin guardar pone su espía antes de que arranque la app (PR 371 y 374).
+- **`scripts/sync-memoria.mjs`** conserva horas, duraciones y recuentos sin aflojar el filtro de importes, y también corta un teléfono separado con puntos o guiones (PR 373).
+- **Fuera seis scripts** que ya no usaba nadie (PR 370).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.368] — 2026-12-26 · Candidata de beta: Bizum enviados, su concepto y a qué pagan
+
+- **Concepto de un Bizum enviado** (`src/lazy/bizum-concepto.js`; poda y unión entre móviles en 08): al aparecer un Bizum enviado sin concepto se pregunta para qué fue, una vez por movimiento. Solo escribe la nota; importe, categoría y fecha no cambian. Las marcas van en `state.bizumConcepto`, fuera de `reciboNo`, para no gastar su tope de 400. No pregunta si el cargo ya es pago de una deuda o de un viaje. PR 378, de Grok.
+- **Al integrarlo**: la hoja está montada siempre, así que con `PuertaTrozo` una actualización a medias sacaba al abrir un aviso que no se podía cerrar. `BizumConceptoPuerta` usa `useTrozo` y se calla si su fichero tarda o falta. Tampoco sale encima de un tutorial.
+- **Pago saliente a una persona con viaje o deuda** (19, 18, 09): se propone en Viaje o en Plan › Deudas, por nombre o, si el cargo no trae nombre, por importe exacto al céntimo. Nada se apunta sin el toque; se puede descartar y deshacer. Al confirmar se vuelve a mirar el movimiento, y si cambió no se toca nada. PR 375, de Grok.
+- **Dos móviles sin red**: cada decisión deja su asiento (`pagoDec|`) y cada elección el suyo (`pagoRes|`), fuera del tope de 400 de `reciboNo`. Si el mismo cargo queda en dos sitios no se compensa solo: sale «Sin conciliar» y la persona elige dónde cuenta.
+- **Al integrarlo, «Sin conciliar»**: la foto de la hoja llevaba dentro la hora, así que si la deuda quedaba liquidada «Guardar» contestaba siempre que algo había cambiado (`applyLiquida` en su lugar). Y guardar copiaba a mano los campos de la deuda sin `restoDe`: con el plazo agotado prometía 1 € pendiente y dejaba 0. Ahora aplica `deudaAmortizada`, la misma cuenta que enseña.
+- **Una deuda con cuota, plazo o pago final no se propone ni se descuenta**: ya baja sola por calendario y el Bizum puede ser esa misma cuota. Tampoco si su saldo se cambió a mano (inicial menos lo confirmado no cuadra). La tarjeta enseña el saldo de antes y el de después.
+- **Dos móviles sin red con los Bizum de la misma deuda** (`pagoDeudasJunta`, 19): el saldo y los asientos se unían por separado y el saldo elegido podía no llevar un pago que sí quedaba (70 por 50) o seguir descontando uno que el otro móvil había deshecho (70 por 100, sin aviso). Ahora el saldo se rehace desde el de antes de los Bizum con los asientos que quedan tras conciliar: da igual el orden y repetirlo no mueve nada. Si hubo un cambio a mano no se suma nada y decide la mezcla de siempre, pero lo descontado por un Bizum que se cae vuelve. Al devolver un pago, la deuda a plazo recupera sus cuotas.
+- **El mismo Bizum dado por pago de dos deudas** (un móvil en cada una, `deudaDeshacerPago`): al deshacer una se quitaba la marca del cargo y la conciliación retiraba también el asiento de la otra, que se quedaba a 0 sin ningún pago. La marca se queda mientras el cargo siga contando en otra deuda.
+- **Pagada de más entre dos móviles** (`deudaSobra`): 30 y 30 sobre 50 la dejan en 0; deshacer uno devuelve los 20 que faltan, no 30. También en «Sin conciliar».
+- **Límite conocido**: si un móvil cambia el saldo a mano y otro confirma un Bizum sin haberse visto, se queda uno de los dos saldos con su aviso, como antes de esta versión.
+- **Límite conocido**: si el Bizum llega sin nombre y se escribe un concepto, deja de proponerse como pago de una deuda, porque la propuesta sin nombre exige un texto genérico. No cambia ninguna cifra; la deuda se baja a mano.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.367] — 2026-12-26 · Candidata de beta: metas en dos móviles, y la hoja de recibos aparte
+
+- **Metas en dos móviles** (00, 08, 11, 18): cada escritura de una meta deja su marca. Un aporte es un asiento con identificador, que se une una sola vez; poner un total fija la cifra y suma los asientos que no conocía. Antes, dos móviles a la vez podían pisarse el saldo sin que nadie lo supiera.
+- **Lo que no se puede sumar se dice**: aviso abajo, que se toca, y copia en la ficha con la cifra perdida. Si hay duda de si ya está contada, la copia lo dice y no ofrece sumarla.
+- **Sesión cerrada**: la copia ya no ofrece sumar un aporte que estaba en la nube. En una versión previa, sin publicar, lo contaba dos veces.
+- **Quitar una meta** la aparta. Si el otro móvil la había usado, vuelve con su dinero y se avisa.
+- **`src/lazy/recibo-pasos.js`** (sale como `public/recibo-pasos.js`): la hoja de añadir y editar recibos sale del index para dejar sitio en el tope de peso. Se precarga al ver Recibos; si falta, se dice y se reintenta, sin escribir nada mientras tanto.
+- **Límites conocidos**: una meta quitada sin sesión a la que el otro móvil suma vuelve bien, pero sin aviso; entrar sin copia base puede perder un aporte pendiente sin avisar, como antes; y el gesto de atrás mientras la hoja de recibos carga cierra «Tus recibos».
+- **Antes de producción**: no vale mientras quede algún móvil en la 4.26.330 o la 4.26.352, que no conocen las marcas (fila 66 de la tabla de metas).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
+
+- **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
+- **Solo lee**: no escribe gastos, recibos ni saldos. Cambia lo que se propone en Suscripciones, en el calendario y en «Visto en tu banco».
+- **Límites conocidos**: cuatro compras iguales en meses seguidos y con el mismo día parecen una suscripción, como antes (se puede descartar); con solo tres cobros, o si la compra suelta cuesta exactamente lo mismo, la serie sigue sin salir.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
+
+- **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
+- **Si la pieza falta** se dice y se reintenta; no se escribe nada mientras tanto.
+- **Al volver la red se insiste** (`trozoInsiste`): el navegador avisa antes de que la red conteste; la petición de ese instante fallaba y «Sin conexión» seguía un minuto (1 de 3.617 en la nube, 2 de 16 en el PC). Ahora se pide además a los 1,5, 5 y 15 segundos, en todo lo que va aparte del index.
+- **Límites conocidos**: si la red tarda más de 15 segundos en contestar, el siguiente intento es al minuto; y una hoja tocada mientras baja la pieza se abre al llegar.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
+
+- **El mes que paga un cargo** (`fixedPaymentDia`, `fixedPaymentNoche`, `fixedPaymentPropio`, `fixedMesCargo`): el del 1 a las 00:15 paga el recibo del que está más cerca, no el del mes de su fecha. Lo elegido a mano manda y un enlace guardado se queda en su mes.
+- **Un solo día, el de Madrid**: el plazo, la marca y la comparación del saldo ya no dependen del huso del móvil.
+- **Quitar un enlace solo quita la etiqueta** (`quitarCargoDeRecibo`, `reciboDesenlazar`): un cargo del banco es dinero que ya salió. Se retira el ramal que adivinaba con dos horas de margen si la lectura lo llevaba; el recibo espera al banco (`reciboEsperaAlBanco`) y la espera se compensa una sola vez.
+- **Límites conocidos**: en una cuenta solo de recibos, soltar desde Gastos un cargo enlazado a mano enseña el saldo sin ese cargo hasta la siguiente lectura, igual que antes. «No es» sin haber enlazado y «No es» tras enlazar y leer pueden enseñar saldos previstos distintos hasta que el banco cobre. Con otro móvil en una versión anterior, un enlace quitado allí puede seguir como pagado.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
+
+- **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.
+- **No mueve dinero**: «A la despensa» no guarda nada, porque la despensa se calcula de lo que queda; subir el límite habría sido lo contrario de lo que dice el botón. Sin límite puesto no se ofrece.
+- **Deshacer quita solo lo suyo**: si a la meta ya se le aportó o se editó, se queda y se dice. Doble toque, cierre a medias o cambio de cartera no la duplican.
+- **Aparte**: las metas usadas a la vez en dos móviles no van aquí; son dinero y esperan su revisión.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.361] — 2026-12-25 · Candidata de beta: segunda tanda de tutoriales
+
+- **Tres guiados más** en `src/lazy/tutoriales.js`: «Cada gasto en su sitio», «Tu presupuesto y la despensa» y «Tus suscripciones». Los dos primeros pintan las pantallas con las clases de la app sin montarlas, porque las de verdad guardan; el tercero monta el calendario real con recibos inventados y un `set` que no hace nada.
+- **La pieza que falta se dice por su nombre**: la guía de suscripciones pide `calendario-subs.js` al tocarla. Con la actualización a medias decía «sin conexión» y mandaba a mirar el wifi; ahora sale `trozoFalta` con Reintentar.
+- **La barra de abajo, quieta**: colgaba de lo que se desplaza y subía con ello, encima de la fila señalada. En un móvil corto, además, el calendario entraba bajo la cabecera fija.
+- **La bienvenida que no llegó sale a la segunda** (`bienvenidaDebida`, `BIENV_PEND`): si su fichero no cargaba la primera vez, no volvía a salir. Solo con todo por estrenar: nunca a quien ya tiene datos o entró con su cuenta, y sin repetir el tour ya visto.
+- **La bienvenida no parpadea** al irse la pantalla de carga: se escribía dos veces y un toque en ese instante caía en un botón que ya no estaba.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.360] — 2026-12-25 · Candidata de beta: menos peso al arrancar y la actualización que se corta
+
+- **La Ayuda, el informe del mes y la proyección de las inversiones bajan aparte** (`src/lazy/ayuda.js`, `informe.js`, `proyeccion.js`): el index ya no cabía con lo que viene. Si el toque llega antes que el fichero, se espera y se dice; si no llega, se avisa.
+- **Actualización cortada**: con la red caída a mitad, la portada nueva podía acabar con trozos o textos de la versión anterior. Ahora el paquete entra entero o no entra, la portada de antes queda a salvo y ninguna pieza de otra versión se ejecuta (se compara su sello y su huella). Al volver la red se completa sola. Es el mismo mecanismo que lleva la candidata de PROD.
+- **Tres arreglos que una junta de la beta se había llevado**: el aviso al recargar con el enlace del correo a medias (7bb7d62f1), «medicinas» en castellano antes de bajar los idiomas (a2fe6f141) y los dos dedos en Suscripciones (27b619340). La causa era tener de antepasado un commit cuyo contenido se había deshecho.
+- **Gastos se queda en la sección que se dejó**: ir a Plan desde el calendario y volver la perdía. Las puertas que vienen a ver movimientos los piden al entrar (`gastosVeMovs`).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.359] — 2026-12-25 · Candidata de beta: el primer deslizamiento al abrir
+
+- **Lo de la nube caía bajo su primer gesto**: esperaba a que se posara la ardilla y entraba justo entonces, a 0,3 s de irse la carga. Ahora, recién abierta la app y con él tocando, espera en `mcEnCalma` a que suelte y pare, y sale de uno en uno; a los 8 s o al esconder la app sale igualmente. Medido a ×6 contra la 357: de 271 a 61 ms parado en el primer deslizamiento.
+- **La letra, en el `<head>`**: su clase cambia el `zoom` y React la ponía en pleno salto; la página se pintaba dos veces.
+- **`planChargesMonth`, una vez**: Inicio, Plan y el reparto pedían la misma cuenta cada uno. Se guarda lo último mientras no cambie nada del estado (`plan-recordado.test`).
+- **Gastos en la nube**: si otra fila ya ocupa la fecha, el importe y el comercio de una corrección, `versionesDeGasto` no borra la vieja: su alta se ignoraría por repetida y el gasto se perdía.
+- **Peso**: el puente de `React.createElement` pasa a llamarse `_R` en el minificado; 6 KB menos sin tocar el código.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.358] — 2026-12-25 · Candidata de beta: el aviso rojo de Trade Republic
+
+- **«Al día» y en rojo a la vez**: cuando el banco tardaba y no daba el saldo de Trade Republic, pero el puente del bróker sí, el resumen decía que estaba al día y que el saldo era el de antes. `filasSinAvisoTr` quita el aviso solo si lo que se pinta es lo que guardó esa pulsación: `huellaTr` ata titular, cuenta, valor, fecha de lectura y sello. Con otra cuenta, otro titular, otra lectura o un saldo tocado a mano, el aviso se queda.
+- **Pruebas**: ampliadas `sync-manual-un-aviso` y `tr-efectivo-total` (con y sin efectivo del bróker).
+- **Peso**: el arreglo pasaba el tope por 512 bytes. No se sube: `minify-html.mjs` guarda los hooks de React en una referencia corta, como ya hacía con `React.Fragment`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.357] — 2026-12-25 · Candidata de beta: menos trabajo en cada gesto
+
+- **Primeros 10 s** (por qué): en un móvil de 120 Hz, los primeros 10 s daban unos 10 saltos por segundo al moverse, y asentada, 2. No eran parones largos: eran muchos trozos de 8 a 34 ms, casi todos con el dedo puesto.
+- **Cambiar de pestaña**: Ajustes, cerrado, se pintaba tres veces, y la cifra del widget (`monthBudgetStats`) se rehacía cuatro. Ahora Ajustes no se pinta y la cifra solo se rehace si cambian sus datos.
+- **Deslizar**: `freezeShell` ya no mide la página si no se ha rodado hace poco.
+- **Al abrir**: los ensayos en seco de las hojas esperan a que pasen 2,5 s sin tocar y van de uno en uno; Metas y Deudas se montan en reposo; y aplicar la lectura de la nube no repite claves, lápidas ni nombres que ya venían preparados.
+- **Medido** en la nube, con el ritmo de toques de una persona: de 4,0 a 2,8 y de 2,6 a 1,3 saltos por segundo. El banco no reproduce el móvil: falta verlo allí.
+- **Pruebas**: `gesto-ligero`, nueva; ampliadas las de la lectura y los ensayos.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.356] — 2026-12-24 · Candidata de beta: menos tirones al abrir
+
+- **El tirón de los primeros segundos**: medido en un móvil de verdad, moverse recién abierta la app perdía de 51 a 56 fotogramas, y ya asentada, uno. La lectura de la nube casaba todos los gastos de una pieza en el hilo que dibuja. Ahora las claves de cada gasto y la mezcla van por tramos (`mezclaPorTramos`, el mismo código de una vez o por ratos), soltando el hilo entre medias; si algo cambia a media lectura, se repite por ratos.
+- **El día de Madrid sin `Intl`**: `mcIsoDe` sale de la hora UTC salvo en la hora que depende del cambio de hora, que se sigue preguntando. Comparado con el de siempre en `dia-madrid-sin-intl`.
+- **Pruebas**: `dia-madrid-sin-intl`, nueva; ampliada `pull-a-ratos`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.355] — 2026-12-25 · Candidata de beta: entrar en Trade Republic y MyInvestor sin avisos falsos
+
+- **Trade Republic, el aviso falso**: tras entrar bien salía «sesión caducada». Eran tres causas: al cerrar Mis bancos se repetía el último aviso guardado, aunque fuera de un bróker (`avisoSync` ya solo guarda los del banco); el aviso no decía si faltaba la cuenta o las inversiones; y `connected` del puente significa «se conectó alguna vez», así que abrir la app borraba la marca de caducada. Ahora solo la quita una lectura que salga bien, y el resumen no dice «al día» con la sesión caducada.
+- **Trade Republic, cada respuesta con su intento**: cerrar la ficha no cancela, porque quien aprueba queda conectado de verdad; empezar otro intento o desconectar sí, y entonces lo que conteste el de antes no avisa, no conecta y no toca el nuevo.
+- **Trade Republic, la entrada**: el formulario, la ficha del banco y el aviso al salir dicen antes de conectar que llega una notificación de su app. El aviso para volver se deja puesto al irse a aprobar: dependía de una espera que Android puede congelar.
+- **MyInvestor y las actualizaciones**: aplicar una actualización recarga la página y, si la entrada silenciosa iba a medias, su resultado se perdía y pedía entrar a mano. Ahora la recarga la espera, con un tope de 20 s, y sigue también si falla. No hay entradas nuevas en el banco: el freno y el bloqueo son los de siempre.
+- **El dividendo que iba y venía**: la versión estable pasa la salida a `inversion` en cada bajada y la beta la devolvía, unas 80 escrituras por ronda. `reconcileObDupes` recibe el estado previo y, si nada cambia, devuelve la misma lista. La categoría elegida a mano viaja dentro del «no» que ya se guardaba (`+ocio`), sin tocar el servidor, y gana también al «Otros» que deja la 4.26.353. Límite: con un móvil sin actualizar, la nube y el widget siguen en Inversión.
+- **Pruebas**: `relogin-cortado`, `tr-entrada-avisos` y `dividendo-vaiven`, nuevas; ampliadas `tr-aprobar-vuelve`, `tr-login-v2` y `sync-manual-un-aviso`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.354] — 2026-12-24 · Candidata de beta: la ardilla recibe a quien llega y enseña dos cosas paso a paso
+
+- **Por qué**: la bienvenida anterior eran tres pantallas de texto y no enseñaba a hacer nada. Ahora son cinco con la ardilla, una cosa en cada una, y Ajustes → Tutoriales lleva de la mano por la app.
+- **Dónde vive**: `public/tutoriales.js`, un trozo nuevo que solo descarga quien lo ve (`src/lazy/tutoriales*.js`). `Onboarding` deja su fondo en `#root`, porque la pantalla de carga mira que no esté vacío, y si el trozo no llega se entra igual con el presupuesto de siempre.
+- **Nada se guarda**: el banco son pantallas con bancos inventados y «Apunta un gasto» usa la hoja de verdad en modo `ensayo`. `save` sale antes de tocar nada si es un ensayo: un lector de pantalla podía pulsar el botón por debajo de la guía.
+- **Lo que no cambia**: el alta y la entrada usan las mismas llamadas de siempre; dinero, sesión e Inicio no se tocan. «Tutoriales hechos» se apunta solo en ese móvil (`micartera_tut_hechos`).
+- **Pruebas**: `tutoriales` y `alta-perfil`, nuevas; las que daban de alta desde la bienvenida pasan por la nueva y comprueban lo mismo. `revisar-beta` da 10 minutos a «cola publicada», que rozaba los 6 del límite.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.353] — 2026-12-24 · Candidata de beta: textos más claros, y la actualización cortada ya no deja pantallas a medias
+
+- **Por qué los textos**: la misma cosa se llamaba de varias formas (enlazar, vincular y unir; eliminar, quitar y borrar; liquidada y terminada) y muchos avisos eran largos o decían «sin confirmar», que no explica qué hacer. Ahora hay una palabra por cosa y el aviso dice qué ha pasado y qué se puede hacer.
+- **Qué cambia**: textos de `LANG` en los tres idiomas; se borran seis claves que ya no usaba nadie (`tab_fijos`, `tab_debt`, `tab_metas`, `sub_dismiss`, `sub_dismissed_ok` y `gv5_cats_hint`). Ninguna cifra ni ningún cálculo.
+- **«Vas justo.»** (`14-v4-screens.js`): la frase del Plan sencillo solo lo dice cuando de verdad se llega justo.
+- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse.
+- **El enlace del correo no se pierde**: la nube quita la sesión de la dirección nada más leerla (`mcVueltaCorreo`), así que esa mirada ya no veía el enlace, recargaba y «Nueva contraseña» no salía, con el enlace gastado. Ahora quien lo lee lo deja apuntado y, con enlace, no se recarga nunca.
+- **Peso**: la descarga principal queda en 640.884 B con gzip y 2.258.250 B minificada. Los topes no se tocan.
+- **Pruebas**: `traspaso-guardado-transferencia` (Node) y `sw-red-cortada` (navegador, con el worker de la 4.26.330), nuevas; `sw-trozos-sin-red`, ampliada. `sw-red-cortada` abre además los enlaces de recuperar contraseña y de iniciar sesión con la versión anterior abierta y la nueva ya bajada: rojas sin el arreglo. Las que buscaban una frase cambiada buscan la nueva.
+- **Descriptores de beta**: 26 anclas de textos siguen a la frase nueva (misma clave, mismo tramo); el cierre de lectores no suma nada sobre la 4.26.352 (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.352] — 2026-12-24 · Candidata de beta: la ardilla dice qué suscripciones han subido y ayuda a quitarlas
+
+- **Por qué**: saber en qué se va el dinero no basta si luego no se puede hacer nada. La respuesta a «¿En qué se me va el dinero?» lleva ahora a las suscripciones que han subido, a su página de baja y a vigilar si vuelven a cobrar.
+- **Qué es una subida** (`src/lazy/chat-bajas.js`): dos precios fijos, al céntimo, cada uno en dos periodos distintos (en una anual, uno y un año entre los dos). Una prorrata, un cobro doble, una devolución o un cambio de moneda no lo son. Los cobros son los del calendario de suscripciones; de un recibo compartido cuenta su parte.
+- **Páginas de baja**: catorce servicios, con la página de ayuda oficial de cada uno apuntada al lado. Del resto se dice que se da de baja en su web, sin enlace.
+- **El aviso** solo afirma que han vuelto a cobrar si cuadran nombre e importe; si no, dice «mira este cobro». Un cobro de madrugada es del día que era en España (`diaMadrid`).
+- **Datos nuevos en el estado**: `subsVigila` (qué se vigila y desde cuándo) y `subsAvisado` (los cargos ya avisados), dos listas con `id` que `fusionarEstado3` une fila a fila, también en un móvil con la 4.26.351. No se cuentan en ninguna cifra. Sin migración ni cambio en el servidor.
+- **Límites conocidos**: dos móviles sin red pueden avisar una vez cada uno, y restaurar una copia de antes del aviso lo repite.
+- **Hoja aparte**: `public/chat-bajas.js` se pide al hacer la pregunta o, con algo vigilado, tres segundos después de abrir. Si no llega, la respuesta sale como antes. Entra en la lista de `public/sw.js`.
+- **Peso**: la descarga principal queda en 640.478 B con gzip y 2.257.032 B minificada. El tope del minificado sube de 2204 a 2208 KiB, casi todo por los textos en tres idiomas; el de gzip no se toca. Vuelve a 2188 con la rama de peso, y hasta entonces nada con este tope va a producción.
+- **Pruebas**: `chat-bajas` (Node y navegador), nuevas.
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.351: los lectores de lo nuevo ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.351] — 2026-12-24 · Candidata de beta: «Pregúntame» es una conversación con la ardilla
+
+- **Por qué**: «Pregúntame» era una lista de temas de ayuda, y lo que se quiere saber es de dinero propio. Al tocar la ardilla se abre una conversación con tres preguntas; los temas siguen en «Más ayuda».
+- **El chat no calcula por su cuenta** (`src/lazy/chat-cifras.js`): «¿Llego?» sale de `dashboardBudgetStats`, que pinta Inicio y cuenta la despensa; «¿En qué se me va?», de `categorySpentByMonth`, como las categorías de Gastos; y «esta semana», de `planChargesMonth`, como Recibos. Así un cobro de la noche del día 1 cae en el mismo sitio en los dos. Si algo no se sabe, sale «—» y por qué. Solo lee.
+- **El mes en curso no se compara** con meses enteros: diría que has bajado solo porque el mes no ha terminado.
+- **Hoja aparte**: el hilo va en `public/chat.js` (`src/lazy/chat*.js`) y se pide al tocar la ardilla, igual que sus imágenes. Si no llega, se abre la hoja de antes. `HelpAssistant` guarda la lógica (órdenes, ayuda, permiso de IA) y el chat solo la viste. `./chat.js` entra en la lista de `public/sw.js`.
+- **Límite conocido**: con el móvil en hora de Canarias, en la última hora del mes, un cobro del día 1 ya hecho sale pendiente en Recibos del mes siguiente, y el chat dice lo mismo que Recibos.
+- **Peso**: la descarga principal queda en 640.228 B con gzip y 2.256.270 B minificada; no se toca ningún tope. `chat.js` va aparte.
+- **Pruebas**: `chat-ardilla` (Node) y `ardilla-chat` (navegador), nuevas: leen lo pintado en el chat y en su pantalla y lo comparan al céntimo, con el cobro de las 00:15 del día 1, la despensa y una compra marcada a mano. `help-assistant` y `plan-cover` tocan antes «Más ayuda».
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.350: los lectores del chat ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.350] — 2026-12-24 · Candidata de beta: abrir la app, o volver a ella, ya no la deja parada
+
+- **La lectura de la nube se prepara a ratos** (`lecturaARatos`, `00-core`): con más de 400 filas y la app a la vista, convertir y mezclar va en ratos de 8 ms y no en una sola tarea. Solo prepara: al aplicar se comprueba con `lecturaVale` que el estado, las reglas y las filas siguen siendo los mismos; si no, se calcula entero con lo de ese momento, como antes.
+- **La mezcla recibe la lectura entera** (`leidas`, lo que trajo la 345), también a ratos. Sin ella, un cobro que el banco cambia de cuenta y que en la nueva queda tapado por el borrado de otro igual no volvía a la suya: desaparecía.
+- **Lo que no cambia conserva su objeto** (`goalSyncKeepEqual` con `nubePuedeConservar`) en la primera lectura, durante 30 segundos y si entre medias no vence nada a su hora. Los plazos que se miran son 0, 1, 21, 30, 40, 45, 110 y 400 días; el 21 y el 400 son los de una suscripción semanal y una anual que dejan de estar vivas.
+- **Escondida no espera**: `mcCedeHilo` despierta también con `visibilitychange`. Android congela los temporizadores al ocultar la app y la lectura se quedaba a medias hasta volver.
+- **Las pestañas que no se ven** (`PaginaAparte`) se repintan después y a trozos. Al cambiar de cuenta no esperan: con lo de otra persona delante, se pintan en el acto.
+- **Menos cuentas repetidas**: el gasto medio, los gastos de cada deuda, el recibo de importe variable y los recibos sin marca se calculan una vez, con el día y las reglas en su clave.
+- **Límite conocido**: si justo entre la mezcla y el pintado vence uno de esos plazos, la cifra se corrige en la siguiente lectura.
+- **Peso**: la descarga principal queda en 639.608 B con gzip y 2.254.309 B minificada; no se toca ningún tope.
+- **Pruebas**: `pull-a-ratos`, `nube-igual-conserva`, `deuda-filas` y `recibo-variable-memo` (Node) y `pestanas-aparte` y `volver-cifras-de-ahora` (navegador), nuevas; `otra-cuenta` suma el cambio de cuenta a medio arrastrar y con una ficha abierta.
+- **Descriptores de beta**: 141 tandas que ya leían gastos, deudas o la nube suman al final 739 dependencias (`lecturaARatos` y lo que alcanza, `goalSyncKeepEqual`, `debtFilas`, `RECIBO_VAR_CAT`; cierre de lectores) y dos reanclan la mezcla; sin alcance nuevo y nada se recorta.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.349] — 2026-12-24 · Candidata de beta: el cobro de la noche del día 1 cae en su mes
+
+- **Por qué**: la hora se guarda en UTC. Un cobro del 1/10 a las 00:15 en España es «2026-09-30T22:15Z», y al cortar el texto Suscripciones, Recibos y el Plan lo ponían en septiembre: dos cobros en un mes y el siguiente sin pagar. En el calendario de suscripciones pasaba desde la 4.26.340.
+- **Una sola función, `diaMadrid`** (`08-motor-bank`), dice de qué día es un movimiento, con el mes de Madrid que ya usaba el presupuesto (también en Canarias). Una fecha sin hora ya es un día y no se mueve. Pasan por ella Suscripciones, Recibos, Plan, las cuotas de Deudas, lo que llega cada mes y la ardilla.
+- **Las claves guardadas no cambian** (`fixedPaymentIdentity`, `keyOfExpense`): siguen con el corte de siempre, para no soltar lo que ya está enlazado o borrado. Un cargo del día 1 enlazado a mano antes de esta versión guarda el día UTC: su pago se lee en el mes de España del cargo, sin reescribir el dato al abrir, para que un móvil sin actualizar lo siga viendo.
+- **Límites conocidos** de la 4.26.339, la 4.26.340 y la 4.26.341: su línea dice lo que pasa hoy; antes decía que se arreglaban antes de producción.
+- **Peso**: la descarga principal queda en 637.565 B con gzip y 2.248.162 B minificada; no se toca ningún tope.
+- **Pruebas**: `dia-uno-madrid` (Node) y `dia-uno` (navegador, en Madrid y en Canarias), nuevas; en rojo con el código de la 4.26.346.
+- **Descriptores de beta**: ninguno nuevo; 712 dependencias más en 134 alcances por las funciones del día en España (`diaMadrid`, `flowYm` y las `fixedPayment*`), ninguna quitada.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.348] — 2026-12-24 · Candidata de beta: cada suscripción, con el logo de su marca
+
+- **Un logo equivocado es peor que ninguno**: el logo sale solo si el nombre es esa marca sin duda. Dos marcas en el mismo nombre, una dentro de otra palabra o una palabra corriente se quedan en el icono de la categoría, y en «Otros», en sus iniciales. Tampoco lo llevan la tienda ni el estadio con el nombre de una suscripción («Netflix Store», «Spotify Camp Nou»), ni «Disney» con otra palabra al lado («Disney on Ice»).
+- **Una sola tabla nombre → marca** (`src/lazy/marcas.js`), con el nombre limpio y el logo, y los trazos en `marcas-trazos.js`. Salen juntos en `public/marcas.js`, que se pide al abrir Gastos: hasta que llega, y si no llega, el icono de la categoría.
+- **`IconoDe`** (`02-ui-shared`) lo pinta en el calendario, el día, la lista, la ficha y «Añadir una incluida». «Va dentro de» lleva un aro a rayas; dos cobros el mismo día, los dos logos en diagonal.
+- **Prime Video, Disney+, SkyShowtime, HBO Max y Filmin** llevan el cuadro de su color. Origen y licencia de cada trazo que no traen los paquetes, en `scripts/marcas-cuadro.mjs`. El de Filmin (CC BY-SA 4.0) se acredita en las novedades y en `public/creditos.txt`; ese fichero no va en la lista del Service Worker.
+- **Sin red**: `./marcas.js` entra en la lista de `public/sw.js`.
+- **La cabecera de Gastos**, en el tema claro, ya no echa una sombra negra al bajar; en el oscuro, igual.
+- **Peso**: la descarga principal queda en 636.625 B con gzip y 2.245.876 B minificada; no se toca ningún tope. `marcas.js` va aparte.
+- **Pruebas**: `marcas-logos` (Node, nombres que engañan) y `gastos-subs-logos` (navegador), nuevas; `gastos-calendario-subs`, ajustada.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.347.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.347] — 2026-12-24 · Candidata de beta: respuestas en «Tus avisos», el PC a lo ancho, Ajustes sin tirón, la sesión cerrada se dice y la hoja del sueldo cuenta lo suyo
+
+- **«Tus avisos» dice las ocho respuestas que faltaban**, con sus botones (elegir banco, abrir la ayuda, Mis bancos, Ajustes). Bajan en `avisos-resueltos.json` como `{id,e}`, sin servidor; una app anterior las descarta y sigue en «Enviado».
+- **El PC a lo ancho** (#1204, `html.mc-pc`): el contenido crece con la ventana, entre 1040 y 1440 px, y vale también en ventanas bajas (desde 420 px de alto). Antes una ventana baja caía a la columna del móvil. Escape cierra la capa de arriba, una por pulsación. Un iPad con trackpad no se toma por un ordenador.
+- **Ajustes y el perfil sin tirón**: al abrirlos, un `pointer-events` heredado obligaba a recalcular el estilo de las cuatro pestañas. Ahora los toques los para una capa (`.shell-tapa`) entre medias y lo de debajo no cambia.
+- **Sesión cerrada** (#1207): si la sesión se cierra sin que nadie salga, Inicio y «Mis bancos» lo dicen y llevan a entrar; antes los bancos desaparecían sin explicación. No sale a quien cerró sesión, a quien borró la cuenta ni sin red. Hogar y MyInvestor llevan el botón de entrar.
+- **Borrar la cuenta va con la sesión de quien lo pide**: si la respuesta llega con otra cuenta ya dentro, no se cierra ni se borra la de esa otra.
+- **«A dónde va tu sueldo»**: la fila de Recibos cuenta solo recibos y la de Deudas, deudas distintas, pagadas o no; antes contaba cuotas. «Ya pagados» dice los dos números. Ninguna cifra de dinero cambia.
+- **Peso**: la descarga principal queda en 636.227 B con gzip y 2.244.673 B minificada; no se toca ningún tope.
+- **Pruebas**: `sesion-cerrada` (en Node y en el navegador), `pc-ancho` y `ajustes-sin-tiron`, nuevas; `avisos`, `plan-reparto`, `dinero-ciclo` y `recibos-portada-prototipo`, ampliadas.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían la nube o los bancos suman al final lo que vigila la sesión cerrada (738 dependencias en 100 alcances). La huella viva de `backclose-handover` se declara de nuevo: Escape va en el tramo del botón «atrás» que vigila. Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.346] — 2026-12-24 · Candidata de beta: Gastos se queda en la sección que se dejó
+
+- **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.
+- **La sección se queda** (`04-tab-gastos`): al salir se siguen soltando el filtro de categoría, el mes de Categorías y el ciclo elegido, pero no la sección ni el mes del calendario. No se guarda: abrir la app sigue empezando en Movimientos.
+- **Quien viene a ver movimientos lo pide** (`gastosVeMovs`, evento `mc-gastos-movs`): los dos «Ver todo» y tocar un movimiento en Inicio, el aviso de un gasto y el de Gastos, Apuntar desde otra pestaña, la ayuda y el tutorial. «Ver todo» de una cuenta, importar una hoja y el histórico de bancos ya lo pedían por su lado. En transición, para que la sección y la pestaña cambien en la misma pasada.
+- **Cambia además**: tocar el aviso de un gasto estando ya en Suscripciones lleva a Movimientos con su ficha; antes la abría encima del calendario.
+- **Medido** con la CPU a x4 y el calendario puesto, contra la 4.26.341: fotograma peor de 17 ms de mediana en los dos, al salir y al volver. Gastos ya no se repinta al salir (32 cambios antes, 0 ahora); ese repintado pasa a «Ver todo» de Inicio, también con 17 ms de mediana y 33 ms como máximo.
+- **Peso**: la descarga principal queda en 634.750 B con gzip y 2.239.682 B minificada. El tope del minificado sube de 2188 a 2204 KiB por unos días, como en la 311; el de gzip no se toca. La rama que adelgaza el index cambia cómo se actualiza la app y sale en una beta suya. Tarea asociada **peso-2**: vuelve a 2188 con la rama de peso.
+- **Pruebas**: `gastos-seccion-queda`, nueva, en el navegador: volver desde las tres pestañas y las once puertas, cada una desde Suscripciones y desde Categorías. `gastos-v5-secciones` esperaba el reinicio y se adapta.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.345. La huella viva de `inc-0810-nav-indicator` se declara de nuevo: `goGastosMovs` va en el tramo de pestañas que vigila.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.345] — 2026-12-24 · Candidata de beta: marcar a mano una compra no la suma al fondo del plan, y un movimiento que cambia de cuenta no cuenta dos veces
+
+- **Por qué**: elegir Inversión en la ficha de una compra de otra acción sumaba su importe al fondo del plan, y quitarla después de leer el bróker restaba dos veces. De un cargo no se sabe qué valor compró.
+- **Solo suma el aporte del plan** (`esAporteDelPlan`): mismo banco, mismo importe y uno al mes. El resto cambia de categoría y nada más.
+- **Lo sumado queda apuntado en la posición** (`compras`, por id de fila) y viaja con ella: quitar la marca lo devuelve una vez, también desde otro móvil, y solo si nadie reescribió la posición entre medias. En la duda, no resta.
+- **La compra se reconoce por identidad**: id, o banco, cuenta y referencia (o la que tenía pendiente). Con la suya borrada, otra compra igual no se la lleva.
+- **La cuenta que corrige el banco** (`cuentasDeLaNube`): la clave de un gasto lleva su cuenta, así que la misma fila en otra cuenta entraba como otra. Ahora es la misma si coinciden id, banco, comercio e importe. Si aparece otra compra igual o la lápida de otra, el cambio se deshace (`separaIguales`, `separaConElBanco`).
+- **La respuesta de un dividendo reinvertido se conserva** cuando una de sus dos filas cambia de cuenta. Siguen siendo dos filas en la lista.
+- **Los dos cambios juntos**: una compra marcada, con la cuenta corregida antes o después, guardada en dos filas o marcada en otro móvil, suma y se devuelve una sola vez.
+- **Límites conocidos**: lo ya sumado de más por versiones anteriores no se corrige solo; lo arregla la siguiente lectura del bróker. Vender o editar una posición entre marcar y quitar impide devolver el aporte, y sin referencia o sin cuenta, marcarlo otra vez desde otro móvil puede sumarlo de nuevo. Dos móviles sin red que quitan marcas distintas pueden dejar el aporte sumado: se arregla marcándolo y quitándolo otra vez. Un segundo cargo del importe del plan en el mismo mes, leído del banco, se sigue apuntando como aporte.
+- **Pruebas**: `inversion-a-mano` (22 mutantes), `cuenta-corregida` (105) y `dividendo-reinvertido` (97) en Node; `inversion-a-mano`, nueva, en el navegador.
+- **Peso**: la descarga principal queda en 634.629 B con gzip y 2.239.276 B minificada; no se toca ningún tope.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían gastos o inversiones suman al final lo que ahora alcanzan (525 dependencias en 55 alcances, por lo que se apunta al marcar una compra y por la cuenta que corrige el banco), y la marca de final de `gastos-dos-bancos` sigue a su línea. Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.344] — 2026-12-24 · Candidata de beta: la despensa no se vacía al abrir otro aparato
+
+- **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.
+- **La rebaja se calcula al pintar y no se guarda** (`vista` en `11-app-main`): recorte, cierre de mes y aportación al mes siguiente salen de `despensaAlDia` sobre lo guardado. Solo un toque (usar o deshacer) escribe.
+- **Lo pintado solo avisa si cambia** (`despAhora`): decía «sin rebaja» en cada estado nuevo, y con una edición a medias eso repintaba App, que rehacía la edición con otro sello y volvía a empezar. Pasar un gasto a otra categoría dejaba la app colgada.
+- **Al juntar dos copias gana la mayor** (`despensaUne`), y lo abierto a lo cerrado, así que tampoco se acepta la rebaja que suba una versión anterior. Deshacer deja su marca (`deshecha`) y sí llega.
+- **La cuota enlazada a mano viaja en el estado** (`cuotaMano`): la del aviso del móvil y la apuntada a mano no pueden llevarla en `source`. Quitarla también llega. La aportación a una meta ya viajaba.
+- **Viaja a su fila, no a su clave**: `cuotaMano` va por id del gasto. Dos avisos iguales (día, importe y comercio) comparten clave, y enlazar uno marcaba también el otro en un aparato nuevo, así que los dos dejaban de contar como gasto. Si en el otro aparato no está esa fila, no se marca ninguna.
+- **Quitar dos cuotas a la vez en dos aparatos**: la quitada se guarda también en su fila (`{no: clave}`), porque `cuotaNo` es una lista entera y al juntar se quedaba con la de un solo aparato.
+- **`cuotaMano` va en lo que miran las cuentas guardadas** (`BUDGET_STATE`, `RECIBO_STATE`, el reparto del Plan, las metas y `repCuotasSinEnlazar`): sin eso, al enlazar una cuota a mano, Inicio y el aviso del límite se quedaban con la cifra de antes.
+- **Límites conocidos**: un aparato con una versión anterior sigue bajando la copia de la nube al abrirse, y el que ya está al día la repone al volver. Las cuotas enlazadas antes de esta versión no viajan hasta volver a tocarlas. Con la app cerrada, el widget y los avisos del servidor cuentan lo guardado, sin la rebaja pintada. Un mes cerrado enseña lo que se tocó. Deshacer en una versión anterior no deja marca, y un aparato al día con la copia vieja lo devuelve.
+- **Pruebas**: `despensa` (35 mutantes) y `cuotas-deudas` en Node; `despensa` en el navegador, con el aparato que calcula menos, y `apuntar-sheet`, con cinco cambios desde la ficha de un gasto que dejaban la app colgada (la categoría de uno reciente, de uno antiguo, de un Bizum y con la despensa usada, y la forma de pago).
+- **Peso**: la descarga principal queda en 631.124 B con gzip y 2.228.550 B minificada; no se toca ningún tope.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían gastos o deudas suman al final lo que ahora alcanzan (517 dependencias en 105 alcances, por la cuota enlazada a mano). Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.343] — 2026-12-23 · Candidata de beta: la app pregunta qué suscripciones trae cada recibo, y una puede ir dentro de otra
 
@@ -22,21 +361,6 @@
 - **Peso**: la descarga principal queda en 630.796 B con gzip y 2.226.578 B minificada; no se toca ningún tope. `calendario-subs.js`, que baja aparte, suma 4.378 B con gzip.
 - **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse. Pruebas: `sw-red-cortada` con el worker de la 4.26.330 y `sw-trozos-sin-red`.
-- **Actualización cortada, cuando ya no queda la anterior entera**: el worker de la 4.26.330 puede pisar sus dos portadas con la nueva y dejar guardadas solo las piezas viejas. No hay versión que reponer, y Suscripciones o Compartido salían vacías, como si se hubieran borrado los datos. Ahora cada pieza lleva el sello de su versión y se mira antes de ejecutarla: la de otra cuenta como que falta, la pantalla dice «Actualización incompleta» con Reintentar, y no se escribe nada.
-- **El paquete entra entero o no entra** (`sw.js`): se baja a memoria, se comprueba que todo es de la versión de la portada y solo entonces se guarda y se activa. Un 404, una página HTML o una pieza de otra versión no borran lo anterior.
-- **Se completa sola al volver la red** (`_mcLlena`, `_mcEntra`): Chromium deja al worker nuevo hasta 5 minutos en espera si el viejo recibe una petición justo al pararse, y esas peticiones eran las de nuestras propias piezas. Lo ya bajado se copia a la caché que contesta, solo con el mismo sello, y la orden de entrar se da cuando ninguna pieza está en camino.
-- **Si el almacén no contesta** al completarla (ni acaba ni da error), a los 8 segundos sale el botón «Actualizar» de siempre, como en la 4.26.330. Antes ni entraba ni salía. Lo prueba `sw-red-cortada`, colgando la copia y la consulta de la versión.
-- **La 4.26.330 repuesta, sin claves a la vista**: su service worker pisa los textos con los nuevos antes de que vuelva su portada, y Suscripciones y la hoja del presupuesto enseñaban «gv5_subs_none» hasta terminar de actualizar. Los 37 textos que aún usa se quedan en los tres idiomas; lo vigila `textos-version-prod`.
-- **Corregir un gasto no borra su fila de la nube** si otro gasto ya ocupa su sitio (`versiones-gasto`): la nube ignoraba la corrección por repetida y la fila vieja ya se había quitado, así que el gasto se perdía allí. Ahora no se toca nada.
-- **Límites conocidos de la actualización**: hasta reabrir, los textos generales pueden ser los de la versión anterior; el botón «Actualizar» puede tardar esos 5 minutos; y con dos ventanas abiertas a la vez, la vieja podría ejecutar una pieza nueva hasta recargarla (leído, no probado).
-- **Enlace del correo perdido** (`_mcEnlace`): con la versión anterior abierta y la nueva ya bajada, `mcVueltaCorreo` quitaba la sesión de la dirección, `mcVersionEntera` ya no veía ningún enlace, reponía la anterior y recargaba. «Nueva contraseña» no salía, y el enlace solo vale una vez. Lo apunta quien lo lee. Lo prueba `sw-red-cortada`, con las dos piezas juntas.
-- **Recargar con el enlace a medias** (`mc_enlace_medias`): si la ventana se recargaba, o se tocaba «Actualizar», antes de que la nube contestase, del enlace ya no quedaba nada y se seguía dentro sin decirlo. Una marca sin datos en `sessionStorage` lo recuerda hasta la respuesta, y al arrancar sale una vez el aviso de pedir otro. Límite conocido: recargar ya validado, con la anterior aún al mando, no pide la contraseña hasta cerrar y reabrir.
-- **Recibos, mes a mes como en la 4.26.330**: qué cargo paga cada mes, también el de la madrugada del día 1, el enlazado a mano y lo que ella dejó guardado. Lo fija `mes-como-la-330` con sus resultados reales.
-- **Límite conocido, igual que en la 4.26.330**: lo cobrado en la primera hora o dos del día 1 cuenta en el mes anterior, en Recibos y también en el calendario de suscripciones.
-- **Dos dedos en Suscripciones** (`Suelo`): la escucha del fin del toque se gastaba con el primer dedo que se iba; si el otro seguía en el mismo sitio, la página se quedaba con el alto del mes largo hasta volver a tocar. Ahora se quita cuando de ese sitio se va el último, también si el sistema cancela el toque.
-- **Buscar «medicinas» en castellano**: con los idiomas sin bajar todavía no encontraba Farmacia; va en `cat_sinonimos`.
-- **Límite conocido, sin fecha de arreglo**: si una suscripción que no está en Recibos cambia de precio, aunque sea poco, ese mes sigue saliendo por pagar con el importe de antes. Con el segundo cobro igual ya sale el nuevo.
 
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 
@@ -59,11 +383,11 @@
 - **Sin cifra que cuadre, no se propone nada**: con una regla en % y una meta a la que le falta poco puede no haber ninguna estable. La hoja sale sin «Usar».
 - **La cuenta, en una línea** (`limiteCuenta`): sueldos − recibos − deudas − ahorro, en unidades enteras de la moneda que se ve, y siempre suma lo propuesto. Encoge la letra si no cabe.
 - **La hoja abierta sigue a los datos**: si llega una lectura y no se ha tocado nada, el contador y «Guardar» van con la propuesta nueva. Antes se quedaban en la retirada y «Guardar» la guardaba. Lo elegido con +, − o «Usar» se respeta.
-- **Límite conocido, se arregla antes de producción**: con la nómina retrasada no se prevé lo que se aparte el día 1, y la propuesta puede cambiar ese día.
+- **Límite conocido, sin fecha de arreglo**: con la nómina retrasada no se prevé lo que se aparte el día 1, y la propuesta puede cambiar ese día. Es solo la propuesta: el límite guardado y lo que queda no cambian.
 - **Recibo movido «Solo este mes»**: al elegir otra vez su día de siempre no se guardaba nada, porque la hoja comparaba con el día habitual y no con el de ese mes. Ahora se quita la excepción de ese mes y los demás no se tocan.
 - **El alcance elegido no cambia solo**: si el mes se cobra, se marca pagado o cambia mientras la hoja está abierta, no se guarda y se vuelve a preguntar («Diciembre ya está pagado»). Antes, con «Solo diciembre» puesto, el cambio pasaba a todos los meses.
 - **La hoja no dice que guardó si no guardó**: con `flushSync`, React se saltaba un cobro recién llegado. Ahora se escribe en su propio turno y se cierra cuando lo escrito ha entrado.
-- **Límite conocido, se arregla antes de producción**: si otro móvil borra el recibo con la hoja abierta, sale el aviso de guardado aunque ya no exista.
+- **Límite conocido, sin fecha de arreglo**: si otro móvil borra el recibo con la hoja abierta, sale el aviso de guardado aunque ya no exista. El recibo sigue borrado y no suma. Pasa igual en la 4.26.330.
 - **El aviso de «no renovado» es de su cartera**: guarda la persona y la cartera en las que se intentó (`mcDatosSeguro`, `bankRenuevaMia`) y no sale en otra. Cierra el límite que quedó en la 4.26.339.
 - **Al cambiar de cartera, los bancos de la anterior se van en el acto**: el «caduca en 4 días · Renovar» seguía puesto en la nueva. Y si la persona o la cartera cambian con el permiso ya pedido, la app no sale al banco.
 - **Peso**: la descarga principal queda en 630.805 B con gzip y 2.226.586 B minificada; no se toca ningún tope.
@@ -80,8 +404,8 @@
 - **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente. Y si la palabra más larga del nombre no cabe junto al importe, el importe baja debajo: lo decide la letra que se pinta, no un ancho fijo, porque en otra letra «Subscription» se partía a 412.
 - **La que viene dentro de un recibo** se añade con «+»: va sin importe y no suma.
 - **Lo que se guarda**: `subsDentro`, nuevo, y `subsBaja` y `subsDismissed`, que ya existían. Viajan a los demás móviles.
-- **Límite conocido, sin fecha de arreglo**: en Plan, un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que en la 4.26.330.
-- **Límite conocido, se arregla antes de producción**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
+- **Límite conocido, sin fecha de arreglo**: si cambia el precio, el primer cobro nuevo no se reconoce y el calendario sigue pidiendo el importe viejo ese mes aunque ya se haya cobrado; en una mensual se corrige con el segundo cobro. En Plan, un recibo anual también sigue pidiendo el viejo, igual que en la 4.26.330.
+- **Límite conocido, sin fecha de arreglo**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
 - **Peso**: el calendario va aparte, en `public/calendario-subs.js`, y se carga en reposo al entrar en Gastos. La descarga principal queda en 628.566 B con gzip y 2.220.816 B minificada; no se toca ningún tope.
 - **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador. `gastos-suscripciones-movil` mide lo que se pinta y no admite palabras partidas, e `inicio-v42` encuentra Inicio también en la página minificada.
 - **Descriptores de beta**: ninguno nuevo; cinco cambian la ficha vieja por el calendario (`gastos-v5-subs` suma `accountIbanKey` y `fixedEstadoMes`).
@@ -94,7 +418,7 @@
 - **Un nombre cambia**: «Farmacia» pasa a «Farmacia y medicinas», con el mismo identificador.
 - **Límite conocido**: si la elección se niega por una operación en curso, la hoja se cierra sin decirlo. No se guarda nada mal.
 - **Renovar un banco (app)**: si no se llega al final, Cartera dice hasta qué día sigue funcionando y deja reintentar. Solo se afirma con la fila del banco leída después del intento; sin red o sin saberlo, sale el aviso genérico.
-- **Límite conocido, se arregla antes de producción**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso puede salir en la otra si tiene el mismo banco. No toca datos.
+- **Límite conocido, arreglado en la 4.26.341**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso podía salir en la otra si tenía el mismo banco. No tocaba datos.
 - **El permiso, en la cartera del toque**: renovar o conectar espera a leer los bancos antes de pedir el permiso, y si en ese rato se cambiaba de cartera salía en la otra. La identidad y la cartera se toman al tocar y se comparan antes de llamar y al salir la petición (`mcDatosFetch`); si han cambiado o no se saben, no sale nada y un aviso pide repetirlo. Guardián: `bancos-otra-cartera`, con la nube de verdad y un servidor falso.
 - **Peso**: el tope de descarga sube de 613 a 628 KiB con gzip (`tests/presupuesto-rendimiento.test.mjs`). Las dos piezas juntas miden 630.702 B y con 613 se pasaban por 2.990 B; el aire que queda es para lo que viene detrás. El minificado sigue en 2188 KiB.
 - **Pruebas**: `categorias-buscar` y `bancos-no-renovado`, en Node y en el navegador.
@@ -171,6 +495,24 @@
 - **Otros límites**: la categoría de un apunte a mano cambiada en un móvil no se ve en otro que ya lo tenía, como hasta ahora. Un móvil sin actualizar no ve el día corregido en otro.
 - **Pruebas**: `versiones-gasto`, `sondeo-estado` y, en el navegador con dos móviles, `sin-sesion`. `modo-pruebas` cuenta ya los 48 escritores de la nube: faltaba el de «Contar un problema».
 - **Descriptores de beta**: ninguno nuevo; 48 tandas suman al final 127 lecturas de lo corregido en un gasto.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.332] — 2026-12-23 · Candidata de beta: el dividendo reinvertido de Trade Republic se aparta cuando la persona lo dice
+
+- **Por qué**: cuando Trade Republic reinvierte un dividendo, el banco manda dos «Movimiento» sin nombre, uno que entra y otro que sale por lo mismo. La sincronización pasaba solo la salida a Inversión, así que la entrada quedaba como ingreso y el mes salía de más.
+- **Nada se aparta solo**: un cobro y un pago de verdad traen las mismas dos filas, también con céntimos. Las dos cuentan hasta que la persona contesta.
+- **La pregunta (`dividendoPosible`, 08)**: la ficha dice «¿Es un dividendo reinvertido?» con menos de 200 €, el mismo día o el siguiente, desde el 1/12/2026. No sale si Plan espera un importe parecido (recibo, deuda o movimiento fijo) ni si hay otra fila igual que la haga dudosa.
+- **Decir que sí (`dividendoDice`, `dividendoRegistro`)**: solo con ese botón. Las dos patas van juntas a Inversión, sin comprar participaciones. «No es un dividendo» las devuelve a contar, y la pregunta sigue en la ficha para poder volver.
+- **Elegir Inversión en la lista de categorías** mueve esa fila y nada más, también si es el pago de un recibo: no aparta su entrada ni compra participaciones.
+- **Manda lo último que se dijo**: cada respuesta se guarda con su hora en `reciboNo` y `reciboNoAt`, con prefijo propio, y se compara por la identidad del apunte, no por su id. Dos móviles acaban igual aunque uno estuviera sin red, el banco cambie los ids o se corrija la fecha. A la misma hora y en contra, cuentan las dos y se vuelve a preguntar.
+- **Lo que ya es de un recibo o Plan espera** nunca entra en una pareja, tampoco con el recibo compartido o pagado con justificante.
+- **La que aún no ha bajado (`espera`, 08)**: si un móvil ya sabe el sí y le falta una de las dos filas, la otra queda reservada: no se ofrece con ninguna, ni al revés, ni la mueve otra regla. Al llegar la que faltaba, es la pareja que se dijo. Si se borró, queda libre; si no llega nunca, cuenta en su categoría y elegir una en su ficha la suelta.
+- **Cuál es cuál (`dividendoMisma`, 08)**: la respuesta guarda la cuenta y la referencia del banco de cada fila. Dos cuentas o dos referencias conocidas y distintas nunca son la misma fila, aunque coincidan día, importe y texto; si de una no consta, no se da por buena ni se ofrece con otra. Borrar un apunte igual de otro banco o de otra cuenta ya no suelta a la que espera, y lo que entra en una cuenta y sale de otra no es un dividendo.
+- **Borrar una**: la otra vuelve a contar en el mismo paso; «Deshacer» las aparta otra vez.
+- **Cruce con «No es este recibo»**: las claves de `reciboNo` no se pisan. Probado con las mismas filas y un recibo parecido, en el orden que sea y en dos móviles: no sale nada peor que en la 4.26.331.
+- **Límite**: con los dos móviles sin red, el orden sale del reloj de cada uno. Si las filas no traen cuenta ni referencia y el borrado viene de un móvil viejo, no hay forma de saber de cuál era: se trata como hasta ahora.
+- **Pruebas**: `dividendo-reinvertido` y, en el navegador, `gastos-dividendo`.
+- **Descriptores de beta**: las tandas suman al final las lecturas del dividendo; nada se quita.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.331] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta

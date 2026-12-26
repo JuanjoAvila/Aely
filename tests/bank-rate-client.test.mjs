@@ -19,8 +19,9 @@ const limited = helper ? Function(helper + ";return bankRateLimited;")() : undef
 const connect = extract(components, "  const connect=function(name,country){", "  // Issues de la última sync");
 const reconnect = extract(main, "  const reconnectBank=function(aspsp){", "  useEffect(function(){");
 const sync = extract(main, "  const runBankSync=function(opts){", "  /* EL ACUSE SE GUARDA");
+const abriendo = read("src/modules/08-motor-bank.js").match(/function bancoAbriendoTxt\(aspsp\)\{[^\n]+\}/)[0];
 const sdkError = status => new SDK.FunctionsHttpError(new Response(JSON.stringify({ ok: false, error: "rate_limit" }), { status }));
-async function flow(kind, lang, error, extra = {}) {
+async function flow(kind, lang, error, extra = {}, banco = "Fixture Bank") {
   const messages = [], calls = [], lock = { current: false };
   const t = k => LANG[lang][k] || LANG.es[k] || k;
   const env = { cloud: { enabled: () => true, bankLinks: async () => [], bankSync: async () => { calls.push("sync"); throw error; }, logEvent() {} },
@@ -28,12 +29,12 @@ async function flow(kind, lang, error, extra = {}) {
     syncCloudExpenses: async () => {}, SYNC_SIN_NUBE: {}, obAckLoad: () => ({}), navigator: { onLine: true },
     window: { dispatchEvent() {} }, CustomEvent: function () {},
     showToast: x => messages.push(x), avisoSync: { current: null }, avisaSync: (opts, x) => opts?.collect ? opts.collect.push(x) : messages.push(x),
-    t, bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
+    t, bancoAbriendoTxt: Function("t", "entFromAspsp", abriendo + ";return bancoAbriendoTxt;")(t, n => /trade/i.test(n) ? "trade_republic" : ""), bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
   const name = kind === "panel" ? "connect" : kind === "reconnect" ? "reconnectBank" : "runBankSync";
   const body = kind === "panel" ? connect : kind === "reconnect" ? reconnect : sync;
   const fn = Function(...Object.keys(env), body + ";return " + name + ";")(...Object.values(env));
   const opts = { manual: true, collect: [] };
-  if (kind === "sync") await fn(opts); else { fn("Fixture Bank", "ES"); await new Promise(setImmediate); }
+  if (kind === "sync") await fn(opts); else { fn(banco, "ES"); await new Promise(setImmediate); }
   return { messages: kind === "sync" ? opts.collect : messages, calls, locked: lock.current };
 }
 let count = 0, failed = 0;
@@ -65,6 +66,13 @@ await test("si la cartera cambió: aviso propio, botón suelto y sin rastro de e
     if (kind === "panel") assert.equal(busy.at(-1), "");
   }
 });
+// Trade Republic manda un aviso a su app: se dice ANTES de salir, desde el panel y al reconectar (24/12/2026).
+await test("al salir a Trade Republic se avisa de su notificación; a otro banco, no", async () => {
+  for (const lang of ["es", "en", "ca"]) for (const kind of ["panel", "reconnect"]) {
+    assert.equal((await flow(kind, lang, sdkError(500), {}, "Trade Republic")).messages[0], LANG[lang].tr_bk_va);
+    assert.equal((await flow(kind, lang, sdkError(500))).messages[0], LANG[lang].bank_connecting);
+  }
+});
 await test("autorización en curso conserva busy antes de clasificar429", async () => {
   const e = sdkError(429); e.code = "busy";
   for (const kind of ["panel", "reconnect"]) assert.equal((await flow(kind, "es", e)).messages.at(-1), "⚠ " + LANG.es.bank_error_busy);
@@ -89,8 +97,18 @@ function runnerProbe({ missingFile = false, missingStep = false } = {}) {
     let runner = read("scripts/run-tests.mjs");
     if (missingStep) runner = runner.replace(/^.*\["bank-rate-contracts",.*\r?\n/m, "");
     fs.writeFileSync(path.join(temp, "scripts/run-tests.mjs"), runner);
-    // Copia tambien los modulos locales que importa el runner (p. ej. unit-shards.mjs).
-    for (const m of runner.matchAll(/from\s+"\.\/([\w.-]+\.mjs)"/g)) fs.writeFileSync(path.join(temp, "scripts", m[1]), read("scripts/" + m[1]));
+    // Copia tambien los modulos locales que importa el runner (p. ej. unit-shards.mjs), los que importan ellos y sus JSON
+    // (los pesos medidos, 25/12/2026).
+    const copiados = new Set(), copia = (txt) => {
+      for (const m of txt.matchAll(/(?:from\s+|new URL\()"\.\/([\w.-]+\.(?:mjs|json))"/g)) {
+        if (copiados.has(m[1])) continue;
+        copiados.add(m[1]);
+        const src = read("scripts/" + m[1]);
+        fs.writeFileSync(path.join(temp, "scripts", m[1]), src);
+        if (m[1].endsWith(".mjs")) copia(src);
+      }
+    };
+    copia(runner);
     if (!missingFile) fs.writeFileSync(path.join(temp, "tests/bank-rate-contracts.test.mjs"), 'console.log("SEC02_ENTRY_EXECUTED");\n');
     fs.writeFileSync(path.join(temp, "plan.json"), JSON.stringify({ build: false, deno: false, playwright: false, e2e: "none", steps: ["bank-rate-contracts"] }));
     const r = spawnSync(process.execPath, ["scripts/run-tests.mjs", "--plan", "plan.json"], { cwd: temp, encoding: "utf8" });
