@@ -11148,6 +11148,11 @@ function duenoDeClave(rows,claves){
   rows.forEach(function(x){ if(!x||isManualExpenseSource(x.source)) return; claves(x).forEach(function(k){ const id=de.get(k); de.set(k,id===undefined||id===x.id?x.id:null); }); });
   return de;
 }
+// El banco puede traer otro día con la cuenta. `obDia` (solo local) apunta el que trajo y, detrás, lo que había, para no
+// confundirlo con que lo cambie él (`expenseSourceActionSnapshot`). Si la fecha ya no es la que trajo el banco, la puso
+// él: se queda debajo del apunte nuevo, y al deshacer el cambio sale lo mismo que antes de la corrección (26/12/2026).
+function diaSinBanco(e){ const d=[e.date].concat(e.obDia||[]); return d[0]===d[1]?d.slice(2):d; }
+function apuntaDia(x,e){ const d=diaSinBanco(e); if(d.length>1||d[0]!==x.date) x.obDia=[x.date].concat(d); else delete x.obDia; }
 /* Una fila que ya cambió de cuenta y ahora tiene otra igual (o la va a tener, con el nombre o el día que trae la
    nube), o que ha quedado tapada y sigue en la nube: la lista vuelve a ser la que habría sin el cambio. En su sitio,
    una copia por cada cuenta que tuvo, y ella al final, que es donde la habría puesto la nube: así cada una recupera
@@ -11169,7 +11174,7 @@ function separaIguales(rows,incoming,delSet,leidas){
     // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
     const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
     e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
+      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes; apuntaDia(x,e);
       if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
       (i<e.obAccAntes.length?out:alFinal).push(x);
     });
@@ -11221,6 +11226,7 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
     const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
     const nuevas=ellas.map(function(x){
       const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
+      apuntaDia(y,ellas[0]); // con varias copias, la que se ve es la primera
       if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
       return y;
     });
@@ -19892,7 +19898,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       let applied=false,appliedSnapshot=null;
       ReactDOM.flushSync(function(){set(function(s){
         applied=false;appliedSnapshot=null;
-        if(expenseSourceActionSnapshot(s,ex.id)!==snapshot)return s;
+        if(expenseSourceActionSnapshot(s,ex.id,before)!==snapshot)return s;
         const next=apply(s);if(!next||next===s)return s;applied=true;appliedSnapshot=expenseSourceActionSnapshot(next,ex.id);return next;
       });});
       if(!applied||expenseSourceActionSnapshot(withdrawalState.current,ex.id)!==appliedSnapshot)throw new Error("source intention changed");
@@ -20392,14 +20398,14 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      la fila no ha cambiado mientras tanto: otra intención por medio manda sobre esta. */
   const cambiaBanco=function(ex,b){
     if(sourceActionBusy(ex.id)) return Promise.resolve(false);
-    const antes=expenseSourceActionSnapshot(withdrawalState.current,ex.id);
+    const era=withdrawalState.current, antes=expenseSourceActionSnapshot(era,ex.id);
     return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
       if(e.id!==ex.id) return e;
       const y=Object.assign({},e,{ent:b||undefined}); delete y.bancoPend; return y;
     })}); }).then(function(ok){
       if(ok||!antes||!cloud.enabled()||mcSandbox()) return ok;
       set(function(s){
-        if(expenseSourceActionSnapshot(s,ex.id)!==antes) return s;
+        if(expenseSourceActionSnapshot(s,ex.id,era)!==antes) return s;
         return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{bancoPend:{ent:b}}):e; })});
       });
       return ok;
@@ -32969,15 +32975,19 @@ function cuotasDeDeudaPorMarcar(s){
     });
   return out;
 }
-function expenseSourceActionSnapshot(s,id){
+function expenseSourceActionSnapshot(s,id,era){
   const e=(s.expenses||[]).find(function(x){return x.id===id;});
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
   // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
   delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía.
-  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
+  // Con la cuenta puede venir otro día: se compara lo que había sin eso, y también el que tenía en su primera cuenta. Que
+  // la fecha la cambie él sí invalida el acuse. `era` es el estado al empezar: con el mismo día a la vista no hay nada que
+  // avisar, haya venido como haya venido (26/12/2026).
+  const dia=function(x){return String(x.date).slice(0,10);},vio=era&&era.expenses.find(function(x){return x.id===id;});
+  const f=vio&&dia(vio)===dia(e)?vio:e;
+  row.date=diaSinBanco(f).concat(((f.obAccAntes||[]).find(function(a){ return a[2]; })||[0,0,f.date])[2]);delete row.obDia;
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
@@ -42003,7 +42013,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f3a078c2398ecdf778b6fb5330a780cbef3c95f3f8342826240ab47a6db36891";
+var _rnSha="fe64b145b96d5ed704841ea517228eb454e869f780218b93f68668c83e358d60";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
