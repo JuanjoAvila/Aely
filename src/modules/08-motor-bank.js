@@ -6493,13 +6493,25 @@ function traspasoEntradaApta(s,e,titular){
   const banco=expenseBankOf(e), importe=Math.abs(Number(e.amount));
   return !(s.flows||[]).some(function(f){ return f&&f.kind==="income"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });
 }
-function traspasoSalidaApta(s,o,destino,e,titular){
+/* LA CUENTA DE LOS DOS (26/12/2026). El banco la nombra por sus titulares («PEDRO SOTO LUNA Y NURIA CAMPO VEGA», «… Y OTRO») y
+   pasarle dinero salía como gasto. Es tuya si uno de los nombres es el tuyo, palabra por palabra, los demás son personas y a tu
+   otro banco llega a tu nombre. Un nombre que solo repite el concepto no acredita, como arriba. En la duda sigue siendo un gasto. */
+function traspasoConjunta(s,o,e){
+  const orden=x=>x.split(" ").sort().join(" "), yo=orden(recNorm(s.settings&&s.settings.profile&&s.settings.profile.fullName));
+  const nombre=x=>String(x.obName!=null&&String(x.obName).trim()?x.obName:x.merchant), sin=(x,re)=>recNorm(x).replace(re,"").replace(TRASPASO_COLA_RE,"");
+  const va=nombre(o), n=recNorm(va);
+  if(orden(sin(nombre(e),TRASPASO_DE_RE))!==yo||!TRASPASO_A_RE.test(n)&&recNorm(o.note).indexOf(n)===0) return false;
+  let quien=va.split(/\sy\/o\s|\s[yeio]\s|[\/;&+]/i); if(quien.length<2) quien=va.split(",");
+  const otros=quien.map(x=>sin(x,TRASPASO_A_RE)).filter(x=>orden(x)!==yo);
+  return otros.length>0&&otros.length<quien.length&&otros.every(x=>/^otr[oa]s?$| /.test(x)&&debenPersonaFisica(x.replace(/\b([sc]) ([albcp])\b/g,"$1$2")));
+}
+function traspasoSalidaApta(s,o,destino,e,titular,conj){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
   if(o.category==="traspaso") return true;
   if(o.category!=="otros"||o.catAckAt!=null) return false;
   const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{}, rule=reglas[catRuleKey(o)], ov=s.catOverrides&&s.catOverrides[catKey(o.merchant)];
   if(rule&&rule.cat==="otros"||ov==="otros") return false;
-  if(aNombreDelTitular(s,o)) return true;
+  if(conj||aNombreDelTitular(s,o)) return true;
   const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
   if(TRASPASO_SOLO_RE.test(benef)) return traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
   /* TR nombra «Movimiento» a sus salidas: sin beneficiario solo vale si la llegada del otro banco lleva el
@@ -6566,11 +6578,16 @@ function traspasosPropiosCalc(s){
     g.ent.forEach(function(e){
       const salen=cerca(g.sal,e);
       if(salen.length!==1) return;
-      const o=salen[0], entran=cerca(g.ent,o);
+      const o=salen[0], conj=traspasoConjunta(s,o,e);
+      // En la cuenta de los dos la otra persona pone a veces lo mismo: lo que llega allí a otro nombre no es lo tuyo ni crea duda.
+      const entran=cerca(g.ent,o).filter(function(x){
+        const n=recNorm(x.obName||x.merchant);
+        return !conj||x===e||expenseBankOf(x)!==expenseBankOf(e)||n==="movimiento"||n==="ingreso"||traspasoTextoNeutro(titular,n);
+      });
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
-      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
+      if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular,conj)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
-      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
+      if(conj||traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;

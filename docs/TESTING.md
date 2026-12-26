@@ -2143,3 +2143,8 @@ reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador c
 retiene o rechaza. Vigilan que haya una sola subida por cambio, que sin red no se lancen intentos en ráfaga, que nada pase a la cuenta
 que entre después ni salga del modo pruebas, y que los dos móviles acaben igual. Leen `public/index.html`: hay que compilar antes.
 Pesa 564 s y va repartida.
+
+Cuadre contra el banco (26/12/2026): `tests/helpers/banco-a-cifras.mjs` pasa un extracto inventado, tal como lo manda el banco, por la
+cadena de una sincronización, un día tras otro, y mira que Inicio, Gastos, Plan, el widget del servidor y otro móvil digan lo mismo.
+Cada cambio que protege una prueba se deshace en memoria y su caso tiene que caer. `tests/traspaso-conjunta.test.mjs` vigila que pasar
+dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a quién va, se quede como estaba.
