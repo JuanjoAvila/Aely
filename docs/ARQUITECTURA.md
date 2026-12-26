@@ -1356,14 +1356,18 @@ día, importe y nombre) son EL MISMO cargo: entra una fila, la del id, que ocupa
 del grupo de iguales; dos con id y uno sin id, una; uno con id y dos sin id, dos. Antes
 entraban dos filas con la misma clave, o una, según el orden, y el pull las fundía. Editar un
 gasto retira la clave vieja y levanta la nueva si constaba (10 → 12 → 10 escondía el gasto), y
-en la nube encadena el borrado de la fila vieja y el alta de la corregida (`subeEdicionesDeGasto`;
-misma id: en paralelo el alta chocaba con la clave primaria, `23505`). Si el borrado falla, el
-alta no se lanza y la edición espera en una cola en memoria hasta la siguiente edición o el
-evento `online`. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
+en la nube es un solo UPDATE por id (`subeEdicionesDeGasto`, `cloud.updateExpense`), condicionado a que la
+fila siga como se leyó; `created_at` lo renueva Postgres (`"now"`), como hacía el alta de antes. Si no llega, la
+edición espera en una cola en memoria hasta la siguiente edición o el evento `online`; solo se repite en el acto si
+salió, se perdió la respuesta y hay otra corrección detrás. En un cargo del banco, si entre medias la lectura ya trajo
+aquí el día o el importe que puso otro móvil, la pendiente se abandona: subirla dejaba un día en la nube y otro en los móviles. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
 arregla la lectura siguiente desde el 23/12/2026: `versionesDeGasto` compara lo corregido aquí con la
 fila de su mismo id y, si la lápida es posterior a la fila, `subeVersion` la cambia. Con un banco, una
 cuenta o una referencia conocidos y distintos no se toca. Si dos móviles corrigen el mismo apunte a mano
-queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. `ranuraLibre` deja como
+queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. **Límite:** con el reloj del móvil
+atrasado, corregir otra vez al poco de subir puede no llegar al otro, como siempre: recordar la versión leída lo arreglaba y
+sacaba dos gastos en otros casos (26/12/2026).
+Borrar quita solo lo que enseña este móvil: si otro lo había cambiado, lo del otro vuelve a salir. `ranuraLibre` deja como
 dos las compras iguales llevadas al mismo día o importe. **Límite:** dos móviles sin red que corrigen a
 la vez dos compras iguales al mismo importe chocan en el índice único y en uno puede faltar una. Los eventos de error de `addExpense`/`deleteExpense`
 llevan la puerta de origen (`GASTO_ORIGENES`).

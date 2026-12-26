@@ -1,0 +1,1 @@
+{"rojos":[],"verdes":["e2e/gastos-update-nube.spec.mjs -g regla.8 --repeat-each=4","e2e/subida-limite.spec.mjs --grep-invert zzz"]}
