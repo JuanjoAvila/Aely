@@ -1,0 +1,22 @@
+# TEMPORAL: build y pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci && npx playwright install chromium --with-deps && npm run build
+      - run: npx playwright test e2e/hojas-sin-salto.spec.mjs e2e/al-dedo-sin-salto.spec.mjs --project=chromium --workers=2 --retries=0 --repeat-each=1
