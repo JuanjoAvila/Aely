@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 import { conRetirado } from "./helpers/retirado-i312.mjs";
@@ -432,6 +433,33 @@ t("solo recibos: el cargo que ya llevaba la marca del recibo la pierde, aquí y 
   assert.equal(r.nextState.expenses[0].reciboId, undefined);
   assert.equal(r.subir.map((e) => e.id).join(), "c1");
 });
+
+/* Los dos de arriba llaman a `histUndoBatch` a mano: si la pantalla dejaba de apuntar los recibos del lote, o de subir
+   las marcas quitadas, seguían en verde (26/12/2026). Este pulsa Importar y Deshacer de verdad. */
+{
+  const ui = fs.readFileSync(new URL("../src/lazy/import-banco.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const trozo = (a, b) => { const i = ui.indexOf(a), j = ui.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return ui.slice(i, j); };
+  const boton = trozo("  const runImport=function(){", "  const doUndoLast=function(){"), deshacer = trozo("  const doUndoLast=function(){", "  const doImport=function(){");
+  const luz = { date: "2026-12-12", amount: 12, merchant: "Luz", ent: "sabadell", kind: "out" }, subidas = [], avisos = [];
+  let st = Object.assign(baseState(), { expenses: [], fixed: [{ id: "previo", name: "Previo", amount: 9, account: "sabadell", freq: "mes" }] }), cerrada;
+  const lista = new Promise((r) => { cerrada = r; });
+  const pantalla = () => Object.assign(Object.create(ctx), { state: st, cands: [luz], classRows: [{}], sel: { 0: true }, dest: { 0: "recibo" }, selCount: 1, visible: [{ x: luz, i: 0 }],
+    uid: () => "luz", recDay: () => 12, defDest: () => "recibo", setImporting() {}, onClose: () => cerrada(), showToast: (x) => avisos.push(x), t: (x) => x, tf: (x) => x,
+    set: (f) => { st = f(st); }, cloud: { addExpensesBatch: async () => ({ cloudIds: [] }) }, askConfirm: () => ({ then: (f) => f(true) }),
+    subirMarcasRecibo: (filas) => subidas.push(filas.map((e) => e.id + (e.reciboId || "")).join()), unaSubida: (sube) => (filas) => sube(filas) });
+  vm.runInNewContext(boton + "\nrunImport();", pantalla()); await lista;
+  t("la pantalla: importar solo un recibo se puede deshacer, y su cargo se sube sin la marca", () => {
+    assert.equal(st.fixed.map((f) => f.id).join(), "previo,luz");
+    assert.equal(ctx.histCanUndo(st), true, "sin apuntar el recibo del lote no hay Deshacer");
+    st = Object.assign({}, st, { expenses: [{ id: "c1", date: new Date().toISOString(), amount: 12, merchant: "Luz", source: "ob", ent: "sabadell", reciboId: "luz" }] });
+    vm.runInNewContext(deshacer + "\ndoUndoLast();", pantalla());
+    assert.equal(st.fixed.map((f) => f.id).join(), "previo");
+    assert.equal(st.lastHistImport, null);
+    assert.equal(st.expenses[0].reciboId, undefined);
+    assert.equal(subidas.join("|"), "c1", "sin subirla, la nube devuelve la marca de un recibo que ya no existe");
+    assert.equal(avisos.at(-1), "bp_hist_undo_done");
+  });
+}
 
 t("M: confirmación de fijos avisa que resta todos los meses hacia atrás", () => {
   // LANG es const en el monolito → no sale al sandbox. Leemos la fuente (tres idiomas).
