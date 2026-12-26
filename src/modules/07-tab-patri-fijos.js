@@ -1164,12 +1164,13 @@ function ponValor(a, v){
   if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t, a.anclaReglas);
 }
 // Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
-function lecturaDeSusRecibos(s, ent){
+function lecturaDeSusRecibos(s, ent, rancia){
   const c=cuentaDelNetoDeBanco(s.accounts, ent);
   /* Rancia (su saldo falló en la última sincronización): no se devuelve nada. Su `value` sigue siendo
      el de la marca, pero se prefiere lo prudente: pinta como siempre (970 con el banco en 1.000, H3
-     de la base, de menos) hasta la próxima lectura buena. */
-  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||c.balanceStale||!anclaConReglas(c)) return 0;
+     de la base, de menos) hasta la próxima lectura buena. Con `rancia` se da igual: para la nómina que
+     llegó antes (`flowAdelantado`, 08), fallar no quita que ese `value` ya la traiga (26/12/2026). */
+  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||c.balanceStale&&!rancia||!anclaConReglas(c)) return 0;
   const t=Date.parse(c.anclaReglas.t);
   return isFinite(t)&&t>0?t:0;
 }
@@ -1247,14 +1248,13 @@ function diaDelCargoQuePaga(s,e,y,m,t){
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
 function cobrosLeidosDelMes(s, ent, y, m, t){
-  const r=lecturaDeSusRecibos(s, ent);
-  if(!(r>0)) return 0;
-  const l=new Date(r), ym=y*12+m;
-  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
-  // Y la nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y esa lectura ya la traía.
+  // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
     return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
-  },0);
+  },0), r=lecturaDeSusRecibos(s, ent);
+  if(!(r>0)) return 0-antes;
+  const l=new Date(r), ym=y*12+m;
+  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
   let nodo=_devueltoMemo;
   [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
     const o=k&&typeof k==="object"?k:_sinDato;

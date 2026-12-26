@@ -91,6 +91,10 @@ function flowLlegoIn(s,f,y,m,today){
    Solo guarda la fecha mínima confirmada; el extracto bancario no viaja a la nube. */
 function keepShownAcrossFlows(s,flows){
   if(flows===(s.flows||[])) return s;
+  /* Enlazar o soltar un movimiento sin tocar el ancla es una respuesta (`flowAdelantado`): cambia la cifra a propósito. Conservar la
+     de antes dejaba la nómina contada dos veces dentro del `value`. */
+  const sin=function(l){ return JSON.stringify(l,function(k,v){ return k==="llegadas"?undefined:v; }); };
+  if(sin(flows)===sin(s.flows||[])) return Object.assign({},s,{flows:flows});
   const before=insumosSaldoGasto(s), marked=Object.assign({},s,{flows:flows});
   const after=insumosSaldoGasto(marked);
   const inputs=function(x){ return {injTR:x.injTR,spentByBank:x.spentByBank,
@@ -349,8 +353,8 @@ function flowEstadoMes(s,f,y,m,today){
   // El abono del extracto sin fila en Gastos (aún no importada): llega igual, como hoy.
   const cd=flowConfirmedDay(f,y,m), tx=cd==null?flowEarlyBankTx(s,f,y,m,today):null;
   if(cd!=null&&cd<=today||tx) return {llego:true,day:cd!=null?cd:recDay(tx.date),bank:flowBancoEntra(f),amount:Number(f.amount),extracto:true};
-  // Borrada la fila de la que dijo que sí, el día sigue siendo el de su llegada.
-  const da=ad&&flowAdelantado(s,f,y,m); if(da) return {llego:true,day:da,sinMov:true};
+  // Borrada la fila de la que dijo que sí (o la que enlazó), el día sigue siendo el de su llegada.
+  const da=flowAdelantado(s,f,y,m); if(da) return {llego:true,day:da,sinMov:true};
   if(cuenta) return {llego:true,day:planned,sinMov:true};
   return {llego:false,day:planned,overdue:planned!=null&&planned<today};
 }
@@ -362,7 +366,7 @@ function flowEnlazar(s,flowId,expenseId,y,m,today,ahora){
   const x=(s.expenses||[]).find(function(r){ return r&&r.id===expenseId; });
   if(!f||!x||!flowOccursIn(f,m,y)||!flowFilasElegibles(s,f,y,m,today).some(function(r){ return r.id===x.id; })) return s;
   const ym=y*12+m, d=recDay(x.date), bank=expenseBankOf(x), planned=flowDay(f,y,m);
-  const n=Object.assign({},f,{llegadas:flowLlegadasCon(f.llegadas,ym,{expenseId:x.id,identity:fixedPaymentIdentity(bank,x),date:String(x.date).slice(0,10),bank:bank,amount:Math.abs(Number(x.amount))})});
+  const n=Object.assign({},f,{llegadas:flowLlegadasCon(f.llegadas,ym,{expenseId:x.id,identity:fixedPaymentIdentity(bank,x),date:String(x.date).slice(0,10),bank:bank,amount:Math.abs(Number(x.amount)),ob:esFilaDeBanco(x)})});
   const entra=f.kind==="income"?(f.to||"sabadell"):flowAbonaEn(s,f,y,m);
   /* Las mismas vallas que el extracto (`flowEarlyBankMatches`): importe parecido, como mucho 7 días
      antes y una sola cuenta de recibos en ese banco. Un movimiento de otra cifra (un adelanto de 150 €,
@@ -6837,13 +6841,24 @@ function adelantoFila(s,v){
   const del=expenseDeletedSet(s);
   return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
 }
+/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
+   importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
+   que ya esté en el saldo. Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
+function adelantoAMano(s,f,y,m){
+  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), want=Number(f.amount), ym=flowYm(y,m);
+  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym||!(Math.abs(l.amount-want)<=want*0.1)) return null;
+  if((s.accounts||[]).filter(function(a){ return a.ent===ent&&accFixed(a); }).length>1) return null;
+  if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
+  const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
+  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob)?l.date:null;
+}
 /* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
    nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
 function flowAdelantado(s,f,y,m){
-  const v=adelantoSi(s,f,y,m);
-  if(!v||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
-  const d=recDay(v.a[1]), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f))), r=l.getDate();
-  return l.getFullYear()*12+l.getMonth()+1===v.m&&d<=r&&r<flowDay(f,y,m)?d:null;
+  const v=adelantoSi(s,f,y,m), f0=v?v.a[1]:adelantoAMano(s,f,y,m);
+  if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
+  const d=recDay(f0), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), r=l.getDate();
+  return l.getFullYear()*12+l.getMonth()+1===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;
 }
 /* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, de 8 a 15 días antes (del
    18 al 31 van 13). Diciendo «nómina» o con su nombre, hasta un 10 % de diferencia (la de diciembre lleva la regularización); sin
@@ -6858,12 +6873,12 @@ function adelantoPreguntas(s,nowMs){
   let ps=null;
   (s.flows||[]).forEach(function(f){
     if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)||!flowOccursIn(f,m,y)) return;
-    const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f))), want=Number(f.amount), enlace=flowLlegadaGuardada(f,y,m);
-    if(pl==null||l.getFullYear()!==y||l.getMonth()+1!==m||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||enlace&&enlace.expenseId==null) return;
+    const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=Number(f.amount);
+    if(pl==null||l.getFullYear()!==y||l.getMonth()+1!==m||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;
     if(s.accounts.filter(function(a){ return a.ent===flowBancoEntra(f)&&accFixed(a); }).length!==1) return;   // con dos no se sabe en cuál entró
     flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
       const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
-      if(!(antes>FLOW_ADELANTO&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)||enlace&&enlace.expenseId!==x.id) return;
+      if(!(antes>FLOW_ADELANTO&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)) return;
       if(!nominaAsentada(x)||!nominaLibre(x)||!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
       const g=adelantoDe(s,nominaFila(x)), txt=texto(x), suyo=casa(f,x);
       if(g&&(g.r==="si"||g.r==="no")||ADELANTO_NO_RE.test(txt)) return;
@@ -6899,7 +6914,8 @@ function adelantoDicha(s,x,nowMs){
   const g=x&&Number(x.amount)<0?adelantoDe(s,nominaFila(x)):null, f=g&&(g.r==="si"||g.r==="no")&&(s.flows||[]).find(function(o){ return o&&String(o.id)===g.v.f; });
   if(!f) return null;
   const m=(g.v.m-1)%12+1, y=(g.v.m-m)/12, d=new Date(nowMs!=null?nowMs:Date.now());
-  return g.r==="si"&&!adelantoSi(s,f,y,m)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1===g.v.m};
+  // Si dijo que no y luego la enlazó a mano, manda el enlace: la ficha no puede seguir diciendo que no.
+  return (g.r==="si"?!adelantoSi(s,f,y,m):(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1===g.v.m};
 }
 // → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
 function nominaDicha(s,x){

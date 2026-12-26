@@ -36,6 +36,12 @@ const FIN=["2026-12-25","2026-12-31","2027-01-01"];
 const pregunta=s=>c.adelantoPreguntas(s,ahora).map(q=>(q.conflicto?"!":"")+q.e.id+">"+q.f.id+q.dia).join(" ");
 const dice=(s,r,id,t,f)=>Object.assign({},s,c.adelantoDice(s,s.expenses.find(e=>e.id===(id||"n")),r,f||"f",24324,t||ahora));
 const lee=(s,value,leido)=>Object.assign({},s,{accounts:[cuenta(value,leido)].concat(s.accounts.slice(1))});
+// La sincronización de verdad: el banco contesta con un saldo o, sin él, falla (`balanceOk:false`) y la cuenta queda rancia.
+const sinc=(s,dia,saldo)=>{ el(dia); const at=new Date(ahora).toISOString(), ok=saldo!=null;
+  return copia(c.applyBankBalances(s,[{aspsp:"Sabadell",ok:true,accountPhases:1,balanceAt:at,accounts:[{uid:"S1",iban:"S1",balanceOk:ok,balanceAt:at,balances:ok?[{type:"CLBD",amount:saldo}]:[]}]}]).state); };
+// Enlazarla a mano en Plan ese día, y su «Deshacer».
+const enlaza=(s,dia,id,f)=>{ el(dia); return c.flowEnlazar(s,f||"f",id||"n",2026,12,+dia.slice(8),ahora); };
+const suelta=(antes,s)=>c.flowDeshacer(s,"f",2026,12,c.flowFoto(antes,"f",2026,12),c.flowFoto(s,"f",2026,12),ahora+5);
 const casos=[], caso=(nombre,f)=>{ casos.push([nombre,f]); };
 
 caso("el fallo: sin contestar suma dos veces; con el sí, una; con el no, como estaba",()=>{
@@ -180,6 +186,64 @@ caso("nunca las dos preguntas a la vez: primero, si es la misma nómina",()=>{
   assert.deepEqual(copia(c.gastosPreguntas(s,ahora).map(q=>q.tipo+q.e.id)),copia(c.nominaPreguntas(s,ahora).map(q=>q.tipo+q.e.id)));
   assert.ok(c.nominaPreguntas(s,ahora).length); assert.equal(pregunta(s),"x>f31","la que se manda él no se pregunta");
 });
+caso("enlazada a mano en Plan: ya es la respuesta, y deshacerlo devuelve la cifra y la pregunta",()=>{
+  // El caso del encargo: 2.400 leídos el 25 con la del 23 dentro. Y con el enlace de la víspera, del mismo 31 o de una de hace 21 días.
+  for(const [d,dia] of [["23","2026-12-25"],["23","2026-12-30"],["23","2026-12-31"],["10","2026-12-25"],["10","2026-12-30"]]){
+    el(dia); const s=lee(estado([NOM({date:`2026-12-${d}T12:00:00Z`})]),2400,"2026-12-25T10:00:00"), l=enlaza(s,dia), n=d+" enlazada el "+dia;
+    assert.equal(pregunta(l),"",n); assert.equal(l.flows[0].paidYm,undefined,n+": no es el ancla"); assert.deepEqual(l.accounts,s.accounts,n+": ni toca el saldo");
+    const e=c.flowEstadoMes(l,l.flows[0],2026,12,+dia.slice(8)); assert.deepEqual([e.llego,e.day,e.expense.id],[true,+d,"n"],n);
+    assert.equal(dias(l,dia,"2026-12-31","2027-01-01"),"2400/2400/2400",n);
+    el(dia); const u=suelta(s,l); assert.equal(pregunta(u),d==="23"?"n>f31":"",n); assert.deepEqual(u.accounts,s.accounts,n);
+    assert.equal(dias(u,"2026-12-31","2027-01-01"),"3800/3800",n);
+  }
+  // Tras un «no», el enlace es lo último que dijo; y con la fila borrada o releída con otro id, el banco ya la tiene.
+  el("2026-12-25"); const no=enlaza(dice(estado([NOM()]),"no"),"2026-12-25"); assert.equal(c.adelantoDicha(no,no.expenses[0],ahora),null); assert.equal(dias(no,...FIN),"1500/1500/1500");
+  const b=Object.assign({},enlaza(estado([NOM()]),"2026-12-25"),{expenses:[]}), e=c.flowEstadoMes(b,b.flows[0],2026,12,25);
+  assert.deepEqual([e.llego,e.day],[true,22]); assert.equal(dias(b,...FIN),"1500/1500/1500");
+  // «No es este» también lo suelta: la cifra de siempre, sin volver a preguntar por lo que acaba de negar.
+  el("2026-12-25"); const v=c.flowDesenlazar(enlaza(estado([NOM()]),"2026-12-25"),"f",2026,12,25,ahora+5); assert.equal(pregunta(v),""); assert.equal(dias(v,...FIN),"1500/2900/2900");
+  // Leído ya en su día, manda el banco (1.450 − 1.400 de ancla): no se descuenta otra vez.
+  assert.equal(dias(lee(enlaza(estado([NOM()]),"2026-12-25"),50,"2026-12-31T10:00:00"),"2026-12-31","2027-01-01"),"1450/1450");
+});
+caso("enlazado a mano lo que no puede ser la nómina: la cifra de siempre",()=>{
+  const dos=[PREV(),PREV({id:"g",name:"Nomina Marta"})];
+  for(const [n,s,id] of [["un anticipo de 150",estado([fila("a","2026-12-22",150,"ANTICIPO ACME")]),"a"],["media nómina",estado([NOM({amount:-700})])],
+    ["un 11 % menos",estado([NOM({amount:-1246})])],["en otro banco",estado([NOM({ent:"revolut"})])],["apuntada a mano",estado([NOM({source:"manual"})])],
+    ["dos cuentas de recibos",estado([NOM()],{accounts:[cuenta(1500),cuenta(0,null,{id:"s2",bankIban:"S2"})]})]]){
+    const l=enlaza(s,"2026-12-25",id); assert.ok(l.flows[0].llegadas,n); assert.equal(dias(l,...FIN),"1500/2900/2900",n);
+    if(/otro banco|a mano/.test(n)) assert.equal(dias(Object.assign({},l,{expenses:[]}),...FIN),"1500/2900/2900",n+", y borrada");
+  }
+  const tr=enlaza(estado([NOM()]),"2026-12-25"); tr.expenses=[NOM({category:"traspaso"})]; assert.equal(dias(tr,...FIN),"1500/2900/2900","luego dice que es un traspaso");
+  const re=enlaza(estado([NOM()]),"2026-12-25"); re.expenses=[NOM({reciboId:"r"})]; assert.equal(dias(re,...FIN),"1500/2900/2900","o que es de un recibo");
+  // Dos móviles se la dan a dos entradas: una sola nómina no descuenta dos.
+  const s=estado([NOM()],{flows:dos}), f=enlaza(s,"2026-12-25"), g=enlaza(s,"2026-12-25","n","g");
+  assert.equal(dias(Object.assign({},f,{flows:[f.flows[0],g.flows[1]]}),...FIN),"1500/4300/4300");
+  el("2026-12-25"); assert.equal(dias(dice(g,"si"),...FIN),"1500/2900/2900");
+});
+caso("una lectura fallida no se lleva la respuesta, y la buena que venga detrás tampoco la descuenta dos veces",()=>{
+  const s=lee(estado([NOM({date:"2026-12-23T12:00:00Z"})]),2400,"2026-12-25T10:00:00"), mal=(x,...d)=>d.reduce((a,b)=>sinc(a,b),x);
+  assert.equal(mal(s,"2026-12-27").accounts[0].balanceStale,true);
+  const si=x=>{ el("2026-12-26"); return dice(x,"si"); };
+  for(const [n,x] of [["sí y falla",mal(si(s),"2026-12-27")],["fallan varias",mal(si(s),"2026-12-27","2026-12-28","2026-12-31")],["falla y luego sí",si(mal(s,"2026-12-26"))],
+    ["enlace y falla",mal(enlaza(s,"2026-12-26"),"2026-12-27","2026-12-29")],["falla y luego enlace",enlaza(mal(s,"2026-12-26"),"2026-12-27")]]){
+    assert.equal(dias(x,"2026-12-28","2026-12-31","2027-01-01"),"2400/2400/2400",n);
+    assert.equal(dias(sinc(x,"2026-12-29",2300),"2026-12-29","2026-12-31","2027-01-01"),"2300/2300/2300",n+", y buena el 29");
+    assert.equal(dias(sinc(x,"2026-12-31",2250),"2026-12-31","2027-01-01"),"2250/2250",n+", y buena el 31");
+  }
+  const f=mal(s,"2026-12-26"); assert.equal(pregunta(f),"n>f31","rancia, la pregunta sigue"); assert.equal(dias(f,"2026-12-31","2027-01-01"),"3800/3800","y sin contestar, la cifra de siempre");
+  // Leído antes de que llegara y fallida después: el saldo aún no la trae y su día la suma bien.
+  const antes=mal(lee(s,1000,"2026-12-21T10:00:00"),"2026-12-26"); assert.equal(pregunta(antes),""); assert.equal(dias(enlaza(antes,"2026-12-26"),"2026-12-31"),"2400");
+});
+caso("el sí es de su mes y de su banco, y la fila que pasa a ser otra cosa ya no se enseña",()=>{
+  const si=dice(estado([NOM()]),"si"), e=c.flowEstadoMes(Object.assign({},si,{expenses:[NOM({reciboId:"r"})]}),si.flows[0],2026,12,25);
+  assert.deepEqual([e.llego,e.day,e.expense],[true,22,undefined]);
+  // El 5 de enero, con el banco sin leer desde diciembre, la de enero no ha llegado.
+  el("2027-01-05"); assert.equal(c.flowLlegoIn(si,si.flows[0],2027,1,5),false); assert.equal(c.flowEstadoMes(si,si.flows[0],2027,1,5).expense,undefined);
+  assert.equal(dias(lee(abre(si,"2027-01-25"),1500,"2027-01-25T10:00:00"),"2027-01-31"),"2900");
+  // Dos bancos leídos: el sí de uno no le quita nada al otro.
+  el("2026-12-25"); const dos=Object.assign({},si,{accounts:si.accounts.concat([cuenta(800,null,{id:"b",ent:"bbva"})])}), d=abre(dos,"2026-12-31");
+  assert.deepEqual(d.accounts.filter(a=>a.id!=="t").map(a=>c.saldoCuentaMostrada(a,c.insumosSaldoGasto(d))),[1500,800]);
+});
 for(const [nombre,f] of casos){ el("2026-12-25"); try{ f(); }catch(e){ e.message=nombre+"\n"+e.message; throw e; } }
 
 // Cada freno quitado de uno en uno: si ningún caso cae, ese freno no lo protegía nadie.
@@ -197,13 +261,33 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"?\"conflicto\":v.r}:null;","?v.r:v.r}:null;"],
   [B,"&&!reciboVetado(s,flowVetoId(f),v.e[1],v.e[0]);",";"],
   [B,"&&v.a[0]===flowBancoEntra(f)&&f.kind===\"income\"&&adelantoDe","&&f.kind===\"income\"&&adelantoDe"],
-  [B,"if(!v||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;","if(!v||!flowOccursIn(f,m,y)) return null;"],
-  [B,"===v.m&&d<=r&&r<flowDay(f,y,m)?d:null;","===v.m&&d<=r?d:null;"],
+  [B,"if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;","if(!f0||!flowOccursIn(f,m,y)) return null;"],
+  [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&d<=r?d:null;"],
+  [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&r<flowDay(f,y,m)?d:null;"],
+  [B,"Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(","Number(x.amount)<0&&adelantoMisma("],
+  [B,"&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)","&&v.a[0]===flowBancoEntra(f)"],
+  [P,"&&(f.to||\"sabadell\")===ent&&flowAdelantado(","&&flowAdelantado("],
+  [P,"return 0-antes;","return 0;"],
+  [P,"||c.balanceStale&&!rancia||","||c.balanceStale||"],
+  [B,"lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=","lecturaDeSusRecibos(s,flowBancoEntra(f))), want="],
+  [B,"if(sin(flows)===sin(s.flows||[])) return Object.assign({},s,{flows:flows});",""],
+  [B,"const da=flowAdelantado(","const da=ad&&flowAdelantado("],
+  [B,"||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;","||adelantoSi(s,f,y,m)) return;"],
+  [B,"!(Math.abs(l.amount-want)<=want*0.1)","!(Math.abs(l.amount-want)<=want*0.12)"],
+  [B,"||l.bank!==ent||","||"],
+  [B,"&&accFixed(a); }).length>1) return null;","&&accFixed(a); }).length>2) return null;"],
+  [B,"((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi","((adelantoSi"],
+  [B,"||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })","); })"],
+  [B,"(x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&","(x?flowFilaEncaja(f,x)&&"],
+  [B,"(x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&","(x?esFilaDeBanco(x)&&"],
+  [B,"&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob)?","&&true:l.ob)?"],
+  [B,":l.ob)?l.date:null;",":true)?l.date:null;"],
+  [B,":(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{",":false)?null:{"],
   [B,"||f.once||f.hogar||!(Number(f.amount)>=200)","||f.hogar||!(Number(f.amount)>=200)"],
   [B,"||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||","||flowConfirmedDay(f,y,m)!=null||"],
   [B,"||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||","||l.getDate()>=pl||"],
   [B,"antes<=ADELANTO_DIAS&&dia<=l.getDate())","antes<=ADELANTO_DIAS)"],
-  [B,"||x.category!==\"ingreso\"||!esFilaDeBanco(x)||","||!esFilaDeBanco(x)||"],
+  [B,"||x.category!==\"ingreso\"||!esFilaDeBanco(x)) return;","||!esFilaDeBanco(x)) return;"],
   [B,"if(!nominaAsentada(x)||!nominaLibre(x)||","if(!nominaLibre(x)||"],
   [B,"if(g&&(g.r===\"si\"||g.r===\"no\")||ADELANTO_NO_RE.test(txt)) return;","if(ADELANTO_NO_RE.test(txt)) return;"],
   [B,"if(g&&(g.r===\"si\"||g.r===\"no\")||ADELANTO_NO_RE.test(txt)) return;","if(g&&(g.r===\"si\"||g.r===\"no\")) return;"],
