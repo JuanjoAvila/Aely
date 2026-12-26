@@ -19,7 +19,7 @@
   "e2e/metas-mensual.spec.mjs": 246,
   "e2e/fin36-debt-madrid-month.spec.mjs": 213,
   "e2e/debt-day-prompt.spec.mjs": 202,
-  "e2e/tutoriales.spec.mjs": 780,
+  "e2e/tutoriales.spec.mjs": 201,
   "e2e/presupuesto-hoja-lectura.spec.mjs": 194,
   "e2e/ardilla-chat.spec.mjs": 186,
   "e2e/plan-gestionar.spec.mjs": 183,

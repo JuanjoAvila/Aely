@@ -14,7 +14,9 @@ const copia = (page) => ficha(page).getByTestId("meta-copia");
 const aviso = (page) => page.locator(".toast.toast-toca");
 const aqui = (page) => page.evaluate(() => loadState().goals.find((g) => g.id === "v").saved);
 const choque = (page) => page.locator(".toast.toast-toca", { hasText: "Cambiaste metas o reservas en dos móviles a la vez" });
-const nube = (page) => page.evaluate(() => window.__e2eCloudRows.app_state[0].data.goals.find((g) => g.id === "v").saved);
+// Lo que la fila dice a un móvil al día, y lo que ve uno sin actualizar: los campos de siempre, sin lo que viaja en `apartado`.
+const nube = (page) => page.evaluate(() => goalNubeLee(window.__e2eCloudRows.app_state[0].data).data.goals.find((g) => g.id === "v").saved);
+const nubeCruda = (page) => page.evaluate(() => window.__e2eCloudRows.app_state[0].data.goals.find((g) => g.id === "v").saved);
 
 async function arranca(page) {
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
@@ -79,7 +81,7 @@ test("el total puesto aquí y una reserva del otro móvil: el aviso lo cuenta y 
   await expect(ficha(page)).toBeVisible();
   await expect(ficha(page).getByTestId("goal-saved")).toContainText("250");
   await expect(copia(page)).toHaveCount(0);
-  await esperaNubeQuieta(page); expect(await nube(page)).toBe(250);
+  await esperaNubeQuieta(page); expect(await nube(page)).toBe(250); expect(await nubeCruda(page)).toBe(150);
   // Ya visto: al recargar no vuelve a salir.
   await page.reload(); await arranca(page); await page.waitForTimeout(3000);
   await expect(aviso(page)).toHaveCount(0);

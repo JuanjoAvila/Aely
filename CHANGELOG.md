@@ -1,19 +1,3 @@
-## [4.26.379] — 2026-12-26 · Candidata de beta: lo que traía la 4.26.343 y faltaba aquí, y las pruebas no salen a la red
-
-- **Actualizar desde la 4.26.330 o la 4.26.343**: tope de 8 s al guardar la versión nueva (`12-boot.js`), porque el almacén del móvil puede no contestar nunca y entonces ni entraba ni salía «Actualizar». Vuelven 68 textos que esas versiones aún piden (`01-i18n.js`, bloque final): si la descarga se corta, su portada lee los textos de esta. Los vigila `textos-version-prod`.
-- **Tutoriales sin conexión**: los cuatro dibujos de la ardilla van en el SHELL de `sw.js`. `tour.js` sigue fuera, como en la 4.26.377.
-- **Novedades**: una nota con `resume` tapa las de en medio (`10-app-components.js`). Esta no lo lleva: va en la que suba a producción.
-- **Pruebas**: ningún navegador de pruebas sale a la red (`scripts/freno-red.mjs`); en WebKit, con service worker, `context.route` no intercepta y se llegaba a la nube de verdad.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.378] — 2026-12-26 · Candidata de beta: el carrusel de pestañas va pegado al dedo
-
-- **Carrusel** (`11-app-main.js`, Android y web): de lado claro se reclama a los 12 px y no a los 36, porque un gesto de 60 ms se soltaba antes de que la página se moviera. Con la CPU a ×4 empieza 25 ms antes de soltar en vez de 1.
-- **Al soltar**, muelle en `requestAnimationFrame` con la velocidad de los últimos ~40 ms, en vez de la curva fija de 420 ms, que se queda para la barra. Tocarlo en marcha lo para y lo engancha; en vertical lo suelta a los 5 px, mirado en captura porque Plan corta el `touchmove`.
-- **iOS** sigue igual. Guardián: `e2e/carrusel-al-dedo`. Medidas: `docs/LAG-DESLIZAR.md`, 8ª vuelta.
-- **Por ver en un móvil a 120 Hz**: el tacto. En el gesto lento los fotogramas repetidos pasan de 8 de 564 a 19 de 639.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.377] — 2026-12-26 · Candidata de beta: «Conoce Fuvy» con la ardilla y gestos para cerrar
 
 - **«Conoce Fuvy»** es una guía más de `tutoriales.js`, con su hoja. El recorrido viejo sale de la app y del SHELL de `sw.js`: había dos distintos. `public/tour.js` se sigue publicando, fuera del SHELL: la 4.26.343 lo pide aparte, y le sirve a una página suya sin service worker al mando (con él, rechaza las piezas de otra versión). Las claves `tour_*` se quedan por lo mismo.
