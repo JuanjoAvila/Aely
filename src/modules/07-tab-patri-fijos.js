@@ -1246,32 +1246,93 @@ function diaDelCargoQuePaga(s,e,y,m,t){
   if(!porRecibo.has(k)){ const st=fixedPaymentState(s,e,y,m,t); porRecibo.set(k, st.paid?Number(fixedPaymentDerivedDay(s,st))||0:0); }
   return porRecibo.get(k);
 }
+// De qué cuota es un cargo enlazado que resta como gasto en la cuenta de su deuda, con fecha desde `desde` (ms); si no, null.
+function cuotaDelCargo(s, ent, e, desde){
+  if(!e||!e.debtId||(expenseBankOf(e)||ent)!==ent) return null;
+  const f=parseDate(e.date), ms=+f, d=ms>=desde&&(s.debts||[]).find(function(x){ return x&&x.id===e.debtId; });
+  if(!d||(d.account||"sabadell")!==ent||!expenseCountsCash(e,s)) return null;
+  const p=!e.debtManual&&cuotaMesParcial(d,ms), trozo=p&&cuotaEsTrozo(p.importe,Number(e.amount));
+  const k=(trozo?p:cuotaCargoCercano(d,ms)).key, q=k.split("-").map(Number), dc=debtChargeDay(d,q[0],q[1],s);
+  const vence=+new Date(q[0],q[1]-1,dc==null?31:dc);
+  if(!trozo&&vence-ms>CUOTA_DIAS*86400000) return null;
+  return {d:d, k:k, dc:dc, ms:ms, vence:vence, mes:f.getFullYear()*12+f.getMonth()+1, ymq:q[0]*12+q[1], q:debtNetoDelMes(d,q[0],q[1])};
+}
+// Lo cobrado de una cuota `q`, hasta la cuota: un cargo parecido (174,48 por 175,17) es la cuota entera.
+function cuotaTope(q, x){ return recAmtClose(q,x)?q:Math.min(q,x); }
+/* ¿ES DE VERDAD LA CUOTA DEL MES QUE VIENE? (26/12/2026). La fecha sola no lo dice: 137 € cobrados el 31/12 son la de
+   enero adelantada o la de diciembre atrasada, y tomar una por otra enseñaba 137 € de más hasta volver a leer. Se
+   reparten los cargos de los últimos `CUOTA_HILO` meses por orden, cada uno a la cuota vencida más antigua sin pagar, y
+   solo vale si a uno del mes `ym` ya no le queda otra que la del siguiente. Un importe suelto no paga ninguna; varios que suman la cuota, sí.
+   Se cuenta como atrasado hasta tener una prueba: uno del 31/8 no dice si paga agosto o septiembre. Uno del 1/10 es la de
+   octubre si la de septiembre ya consta cobrada con otro, sin huecos; solo, puede ser la de septiembre atrasada (27/12/2026).
+   Con tres meses seguidos cobrados a fin de mes, ya es costumbre.
+   Cuenta también el cargo gemelo que se quedó sin enlazar: la app solo enlaza uno por mes. */
+const CUOTA_HILO=4;
+function cuotaAdelantadaDeVerdad(s, d, ym){
+  const anyo=function(k){ return Math.floor((k-1)/12); }, mes=function(k){ return k-anyo(k)*12; };
+  const vence=function(k){ return +new Date(anyo(k),mes(k)-1,debtChargeDay(d,anyo(k),mes(k))); }, margen=(CUOTA_DIAS+0.5)*86400000;
+  const ini=+new Date(anyo(ym),mes(ym)-1-CUOTA_HILO,1), tope=+new Date(anyo(ym),mes(ym),1), cobra={}, cargos=[];
+  Object.keys(s.cuotaAlias||{}).forEach(function(k){ if(s.cuotaAlias[k]===d.id) cobra[k]=1; });
+  (s.expenses||[]).forEach(function(e){ const k=e&&e.debtId===d.id&&cuotaAliasKey(e); if(k) cobra[k]=1; });
+  (s.expenses||[]).forEach(function(e){
+    if(!e||e.possibleDup||e.debtId&&e.debtId!==d.id) return;
+    const ms=new Date(dateMs(e.date)).setHours(0,0,0,0);
+    if(ms<ini||ms>=tope) return;
+    if(!e.debtId&&(!cobra[cuotaAliasKey(e)]||(s.cuotaNo||[]).indexOf(keyOfExpense(e))>=0)) return;
+    cargos.push({ms:ms,eur:Number(e.amount)});
+  });
+  // `k`: la cuota más antigua sin pagar (año*12+mes). `claro`: el cargo no puede ser el adelanto de la siguiente.
+  let k=0, seguro=false, seguidos=0, trozos=0;
+  cargos.sort(function(a,b){ return a.ms-b.ms; }).forEach(function(c){
+    const f=new Date(c.ms), este=f.getFullYear()*12+f.getMonth()+1, u=vence(este)<=c.ms?este:este-1, claro=vence(u+1)-c.ms>margen;
+    const entera=function(n){ return recAmtClose(debtNetoDelMes(d,anyo(n),mes(n)),c.eur); };
+    if(!k){ if(entera(u)){ k=claro?u:u+1; seguidos=claro?0:1; } return; }
+    if(!seguro&&claro&&k>=u-1&&entera(u)){ k=u; seguro=true; }
+    else if(!seguro&&k===u&&seguidos>=3){ k++; seguro=true; }
+    if(vence(k)-c.ms>margen) return;
+    if(!entera(k)&&!recAmtClose(debtNetoDelMes(d,anyo(k),mes(k)),trozos+=c.eur)) return;
+    seguidos=k===u?seguidos+1:0; trozos=0; k++;
+  });
+  return k>ym+1;
+}
 /* LA CUOTA QUE RESTA DOS VECES (fallo 17, 26/12/2026). En una cuenta para todo la cuota resta como gasto
    (`expenseCountsCash`) y por calendario (`monthNetForAccount`). La lectura del banco lo compensa; sin una
    posterior (descubierto, banco caído) −70 € salían −270. Se devuelve lo cobrado, hasta la cuota, si las dos
    restas son posteriores a la lectura `r`: un cargo de ese día o de antes pudo entrar en ella, o estar
    pendiente, y se queda como estaba. Se devuelve en el mes del cargo, que puede ser posterior al del
-   vencimiento. El adelantado a un mes anterior no: si la fila llega con ese mes ya cerrado, no restó.
+   vencimiento. El adelantado a un mes anterior no: eso es del cierre (`cuotasAdelantadasAlCerrar`), y aquí solo
+   dice, si lo es de verdad, que esa cuota ya está cobrada: otro cargo del mes resta aparte.
    Un cargo de más de `CUOTA_DIAS` antes de su día puede ser el atrasado del mes anterior. */
 function cuotasRestadasDosVeces(s, ent, y, m, t, r){
   if(!(r>0)||accRole(cuentaDelNetoDeBanco(s.accounts, ent))!=="ambos") return 0;
   const l=new Date(r), fin=+new Date(l.getFullYear(),l.getMonth(),l.getDate()+1), ym=y*12+m, cuotas={};
   (s.expenses||[]).forEach(function(e){
-    if(!e||!e.debtId||(expenseBankOf(e)||ent)!==ent) return;
-    const f=parseDate(e.date), ms=+f, d=ms>=fin&&(s.debts||[]).find(function(x){ return x&&x.id===e.debtId; });
-    if(!d||(d.account||"sabadell")!==ent||!expenseCountsCash(e,s)) return;
-    const p=!e.debtManual&&cuotaMesParcial(d,ms), trozo=p&&cuotaEsTrozo(p.importe,Number(e.amount));
-    const k=(trozo?p:cuotaCargoCercano(d,ms)).key, q=k.split("-").map(Number), dc=debtChargeDay(d,q[0],q[1],s);
-    const vence=+new Date(q[0],q[1]-1,dc==null?31:dc), mes=f.getFullYear()*12+f.getMonth()+1, ymq=q[0]*12+q[1];
-    if(vence<fin||!trozo&&vence-ms>CUOTA_DIAS*86400000||mes>ym||ymq>mes||ymq===ym&&t!=null&&(dc==null||dc>t)) return;
-    const c=cuotas[d.id+"|"+k]=cuotas[d.id+"|"+k]||{q:debtNetoDelMes(d,q[0],q[1]),ymq:ymq,antes:0,total:0};
+    const x=cuotaDelCargo(s,ent,e,fin-CUOTA_DIAS*86400000);
+    if(!x||x.vence<fin||x.mes>ym||x.ymq>ym||x.ms<fin&&x.ymq<=x.mes||x.ymq===ym&&t!=null&&(x.dc==null||x.dc>t)) return;
+    if(x.ymq>x.mes&&!cuotaAdelantadaDeVerdad(s,x.d,x.mes)) return;
+    const c=cuotas[x.d.id+"|"+x.k]=cuotas[x.d.id+"|"+x.k]||{q:x.q,antes:0,total:0};
     c.total+=Number(e.amount)||0;
-    if(mes<ym) c.antes+=Number(e.amount)||0;
+    if(x.mes<ym) c.antes+=Number(e.amount)||0;
   });
   return Object.keys(cuotas).reduce(function(n,k){
-    const c=cuotas[k], tope=function(x){ return recAmtClose(c.q,x)?c.q:Math.min(c.q,x); };
-    return n+(c.q>0?tope(c.total)-(c.ymq<ym&&c.antes>0?tope(c.antes):0):0);
+    const c=cuotas[k];
+    return n+(c.q>0?cuotaTope(c.q,c.total)-(c.antes>0?cuotaTope(c.q,c.antes):0):0);
   },0);
+}
+/* LA CUOTA DEL DÍA 1 COBRADA A FIN DEL MES ANTERIOR (26/12/2026). El cierre de ese mes la resta como gasto y el
+   calendario del siguiente la vuelve a restar: 137 € salían 274 desde el día 1 hasta volver a leer, y releer el 31 no lo
+   arreglaba. Se devuelve en el propio cierre (y, m), el único que sabe qué filas acaba de restar: si la fila llega
+   con el mes ya cerrado, nunca restó. No si su día aún no ha llegado (el calendario no la ha restado); ni la
+   pendiente que ya estaba en la lectura `r`, que el banco pudo no haber descontado; ni si puede ser otra cosa
+   (`cuotaAdelantadaDeVerdad`): ante la duda se queda como antes. */
+function cuotasAdelantadasAlCerrar(s, ent, y, m, r){
+  const l=new Date(r||0), fin=r>0?+new Date(l.getFullYear(),l.getMonth(),l.getDate()+1):0, ym=y*12+m, cuotas={};
+  (s.expenses||[]).forEach(function(e){
+    const x=cuotaDelCargo(s,ent,e,+new Date(y,m-1,1));
+    if(!x||x.mes!==ym||x.ymq!==ym+1||x.vence>Date.now()||e.obPending&&x.ms<fin) return;
+    if(cuotas[x.d.id]==null) cuotas[x.d.id]=cuotaAdelantadaDeVerdad(s,x.d,ym)?x.q:0;
+  });
+  return Object.keys(cuotas).reduce(function(n,k){ return n+cuotas[k]; },0);
 }
 // Lo que hay que devolverle a `paidNet` de un banco (t null = mes cerrado). Ver arriba.
 /* Recordado por los arrays que lee y por la lectura de la marca (que ya dice si vale con el `value` de
