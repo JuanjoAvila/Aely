@@ -2204,6 +2204,10 @@ antes de soltar, que en diagonal espera, que tocarla en marcha la para y que en 
 página en cada uno: ni frenazo y acelerón al soltar, ni salto al llegar, también con un ancho de pantalla con decimales.
 `e2e/gestos-sin-temblor.spec.mjs` mira lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha, y que al
 soltar afloje desde el primer fotograma: ni un tramo a velocidad fija, ni cambios de golpe, ni más de 520 ms para el 99 % del camino.
+`e2e/carrusel-arranque.spec.mjs` (27/12) mira que la página arranque con el dedo sin medir milisegundos, que dependen de la máquina:
+que las vecinas esperen ya en su sitio y con la forma con la que salen, que al coger la página no se recalculen más de 40 elementos
+hasta el primer fotograma (eran de 152 a 219), que App no se pinte con el dedo puesto y que la página que se va suelte el foco, o el
+teclado se quedaría abierto. En iPhone y en pantalla ancha no cambia nada.
 
 Textos de las versiones de antes (26/12/2026): `tests/textos-version-prod.test.mjs` comprueba que `public/i18n/*.json` conserva los que piden
 las versiones que puede tener puestas un móvil, porque su service worker recibe estos textos antes que la portada. Cuáles son

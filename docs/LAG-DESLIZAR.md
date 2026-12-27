@@ -113,6 +113,32 @@ Las hojas y el perfil (`mcCurvaDedo`) no lo tienen: de 1 a 3 fotogramas.
 
 Guardián: `e2e/gestos-sin-temblor.spec.mjs`.
 
+**«Arranca tarde»** (27/12, el mismo vídeo). Desde que el dedo echa a andar, la página tardaba 83 ms en moverse si estaba
+parada y 50 si se cogía en marcha. No era el gesto (2 ms de JS con la CPU a ×6) ni un fotograma aplazado: era **salir del
+host con el dedo puesto**. Enseñar las vecinas recalculaba 150-175 elementos (la visibilidad se hereda), las cuatro páginas
+cambiaban de sitio, las vecinas se pintaban de cero en 15-25 capas y `setHostTab(-1)` volvía a pintar App.
+
+Ahora eso se hace **al asentar**, con la pantalla quieta: las vecinas esperan visibles, en su capa y con el sitio y la forma
+con los que van a salir (`html.mc-vecinas`; en iOS y por encima de 520 px, como estaba), y App no se entera hasta soltar.
+Como ya no quedan `hidden`, el foco de la que se va lo quita `enterScrollHost`: si no, el teclado seguiría abierto.
+Cuándo se reclama el gesto no cambia. Medianas de tres pasadas con la CPU frenada, en Inicio → Gastos, Gastos → Plan y
+Gastos bajada → Inicio. «Trabajo»: ms del hilo principal hasta el primer fotograma. «Se ve»: en qué fotograma de 120 Hz.
+
+| | ×4, trabajo | ×4, se ve | ×6, trabajo | ×6, se ve |
+|---|---|---|---|---|
+| antes | 23 · 22 · 31 | 4 · 3 · 5 | 38 · 40 · 47 | 6 · 6 · 7 |
+| vecinas visibles, en su sitio y con su forma | 15 · 18 · 19 | 3 · 4 · 4 | 32 · 28 · 32 | 5 · 4 · 5 |
+| … y en su capa | 17 · 17 · 17 | 3 · 4 · 3 | 23 · 32 · 29 | 4 · 5 · 5 |
+| … y sin pintar App ni mover la ardilla (**lo elegido**) | 14 · 12 · 14 | 2 · 2 · 2 | 26 · 23 · 21 | 4 · 4 · 4 |
+| solo sin pintar App ni mover la ardilla | 25 · 26 · 24 | 4 · 4 · 4 | 38 · 46 · 52 | 6 · 7 · 7 |
+
+**Se miró y NO:** dejar puesta también `scroll-host-on` (igual que lo elegido); enseñar las vecinas un fotograma después
+(entrarían en blanco); prepararlas en el `touchstart` (lo pagaría cada toque, también subir y bajar); `inert` en vez de
+`aria-hidden` (se hereda y se perderían los toques del final del asiento). Lo que cuesta: tres capas más en reposo. Y durante
+todo el arrastre la página va unos 37 ms detrás del dedo: eso es del móvil, no de la app.
+
+Guardián: `e2e/carrusel-arranque.spec.mjs`, que cuenta elementos y pintados, no milisegundos.
+
 ---
 
 ## ⚠ Lo que YA está arreglado y NO era su tirón (no deshacer)
@@ -371,4 +397,6 @@ Lo permanente que sí queda como guardián:
 - `e2e/carrusel-sin-temblor.spec.mjs` — que al soltar no frene y acelere de golpe, y que no salte al llegar.
 - `e2e/gestos-sin-temblor.spec.mjs` — lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha, y que
   afloje desde que se suelta, sin tramo a velocidad fija.
+- `e2e/carrusel-arranque.spec.mjs` — que al coger la página no haya nada que recolocar, recalcular ni pintar: las vecinas
+  esperan ya puestas y App se entera al soltar.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.

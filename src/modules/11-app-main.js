@@ -160,7 +160,12 @@ function App(){
       if(nav) nav.classList.remove("botnav-hidden","botnav-ola-clear");
     }catch(e){}
     bottomOverscroll.current=false;
-    if(navHiddenRef.current){ navHiddenRef.current=false; setNavHidden(false); }
+    if(navHiddenRef.current){
+      navHiddenRef.current=false;
+      // Misma regla que `revealNav`: con el dedo puesto, solo el DOM (27/12/2026, arranque del carrusel).
+      if(dragging.current && !mcIsIOS()) navFlush.current=true;
+      else setNavHidden(false);
+    }
   };
   const endTopClearNow=function(doReveal){
     if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
@@ -4216,7 +4221,8 @@ function App(){
 
   const tabIds = tabOrderOf(state);
   const prepMountTab=function(i){
-    var id=tabIds[i]; if(!id) return;
+    // Ya montada, ni pedirlo: un `setState` que no cambia nada también puede pintar App, y caía en pleno gesto (27/12/2026).
+    var id=tabIds[i]; if(!id||mountedTabs[id]) return;
     setMountedTabs(function(m){ return m[id]? m : Object.assign({},m,{[id]:true}); });
   };
   const prepMountId=function(id){
@@ -4417,18 +4423,28 @@ function App(){
      ⚠ Las clases van también en el `className` de React (`hostTab`). Si solo se ponían por
      `classList`, el primer `setNavHidden` del fling re-renderizaba App y React pisaba el
      atributo a `"page"` / `"track"` → se perdía el fixed a mitad del momentum y la ola del
-     flick no salía (el tirón con el dedo ya abajo sí, porque no había setState en ese momento). */
+     flick no salía (el tirón con el dedo ya abajo sí, porque no había setState en ese momento).
+
+     LA PÁGINA ARRANCABA TARDE (27/12/2026, vídeo suyo a 120 por segundo): 83 ms desde que el dedo echa a
+     andar si estaba parada, 50 si se cogía en marcha. La diferencia era salir de aquí con el dedo puesto:
+     enseñar las vecinas (la visibilidad se hereda: 150-175 elementos recalculados), recolocar las cuatro
+     páginas, pintarlas de cero en 15-25 capas y volver a pintar App. En el móvil ese trabajo se hace ahora
+     AL ASENTAR, con la pantalla quieta: las vecinas esperan ya pintadas, en su capa y en el sitio exacto en
+     el que van a salir (`html.mc-vecinas`, shell.html), así que al reclamar solo cambian de clase doce
+     elementos. CUÁNDO se reclama no cambia. En iOS y por encima de 520 px (columna con márgenes, donde la
+     vecina asomaría), como estaba. */
   const scrollHostOn=useRef(false);
   const [hostTab,setHostTab]=useState(0);
   const hostTabRef=useRef(0);
+  const vecinasListas=function(){ return !mcIsIOS() && !!window.matchMedia && matchMedia("(pointer:coarse) and (max-width:520px)").matches; };
   const leaveScrollHost=function(){
     const el=trackRef.current; if(!el) return;
     const w=trackW.current||trackAnchoAhora();
     let i=tabRef.current;
     // ANTES de quitar el host: mismo padding ST+10 sin fixed (ver `.scroll-host-swipe` en shell).
     // Si se pone después, un frame con padding 6px + scrollTop viejo corta la cabecera.
-    // La clase la SELLA React vía `hostTab<0` (className del track); classList es refuerzo
-    // hasta el re-render. html.* evita depender de :has en WebViews viejos.
+    // La clase la SELLA React vía `hostTab<0` (className del track); con las vecinas listas React no se
+    // entera hasta asentar y la guarda el `useLayoutEffect` de abajo. html.* evita depender de :has.
     el.classList.add("scroll-host-swipe");
     try{ document.documentElement.classList.add("scroll-host-swipe"); }catch(e){}
     // Si estábamos aparcados con left, recuperar transform antes de arrastrar
@@ -4444,7 +4460,8 @@ function App(){
       if(pgs[k]&&pgs[k].classList) pgs[k].classList.remove("page-scroll-host");
     }
     scrollHostOn.current=false;
-    if(hostTabRef.current!==-1){ hostTabRef.current=-1; setHostTab(-1); }
+    // Con las vecinas listas React se entera al asentar: pintar App aquí eran 5-14 ms del arranque del gesto.
+    if(hostTabRef.current!==-1){ hostTabRef.current=-1; if(!document.documentElement.classList.contains("mc-vecinas")) setHostTab(-1); }
     try{ if(viewportRef.current) viewportRef.current.classList.remove("scroll-host-open"); }catch(e){}
     try{ if(appShellRef.current) appShellRef.current.classList.remove("scroll-host-on"); }catch(e){}
   };
@@ -4460,10 +4477,18 @@ function App(){
     el.classList.add("scroll-host-park");
     el.style.transform="none";
     el.style.left=toX+"px";
-    const pgs=el.children;
+    const pgs=el.children, listas=vecinasListas();
+    document.documentElement.classList.toggle("mc-vecinas",listas);
     for(let k=0;k<pgs.length;k++){
       if(!pgs[k]||!pgs[k].classList) continue;
       pgs[k].classList.toggle("page-scroll-host", k===i);
+      /* La capa de cada vecina se pide AQUÍ y no por CSS: atada a `.page-scroll-host`, la activa la estrenaría
+         justo al reclamar. En la activa, nunca (ver `onStart`). `aria-hidden` porque ya no están `hidden`. */
+      const vecina=listas&&k!==i;
+      // Al quedar `hidden`, el navegador le quitaba el foco y cerraba el teclado: ahora hay que hacerlo.
+      if(vecina&&pgs[k].contains(document.activeElement)) document.activeElement.blur();
+      pgs[k].style.willChange=vecina?"transform":"";
+      if(vecina) pgs[k].setAttribute("aria-hidden","true"); else pgs[k].removeAttribute("aria-hidden");
     }
     // Host ya lleva el padding: quitar el modo gesto (si no, anula el padding del .app).
     el.classList.remove("scroll-host-swipe");
@@ -4478,6 +4503,16 @@ function App(){
       if(nav) nav.classList.remove("botnav-ola-clear");
     }catch(e){}
   };
+  /* React sigue creyendo que hay host mientras se desliza con las vecinas listas. Si App se pinta entre medias
+     por otra cosa y reescribe una clase, se deja como estaba antes de que se vea. */
+  useLayoutEffect(function(){
+    const el=trackRef.current;
+    if(!el || hostTabRef.current>=0 || hostTab<0) return;
+    const quita=function(n,c){ if(n&&n.classList.contains(c)) n.classList.remove(c); };
+    if(!el.classList.contains("scroll-host-swipe")) el.classList.add("scroll-host-swipe");
+    quita(el,"scroll-host-park"); quita(viewportRef.current,"scroll-host-open"); quita(appShellRef.current,"scroll-host-on");
+    for(let k=0;k<el.children.length;k++) quita(el.children[k],"page-scroll-host");
+  });
   // Red de seguridad: si el host se perdió (gesto cancelado / settle a medias), recuperarlo.
   const ensureScrollHost=function(){
     if(asentando()) return;                               // el asentamiento ya lo pondrá
@@ -4967,6 +5002,8 @@ function App(){
     const endAtBottom=axis.current!=="x" && endMax>0 && (endMax-(endPage.scrollTop||0))<=4;
     dragging.current=false;
     if(endAtBottom) discardNavHideFlush();
+    // De lado, en la misma transición que el cambio de pestaña: urgente, App se pintaría dos veces (ver `goTab`).
+    else if(axis.current==="x" && !mcIsIOS()) React.startTransition(flushNavHide);
     else flushNavHide();   // el setState aplazado de la barra (ver applyNavHide)
     // El rAF del arrastre se para AQUÍ: a partir de ahora manda `animarA`, y si los dos escriben
     // el mismo `transform` se pisan y el soltar daría un tirón peor que el que veníamos a quitar.
@@ -5174,6 +5211,8 @@ function App(){
   },[]);
   useEffect(function(){
     const el=viewportRef.current; if(!el) return undefined;
+    // Al quitar el candado o acabar el alta las páginas son nuevas: se colocan ya, y no con el primer toque.
+    if(vecinasListas()&&!asentando()) enterScrollHost(tabRef.current);
     const s=function(e){ gestRef.current.s(e); };
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
@@ -5592,7 +5631,7 @@ function App(){
     mcSandbox() && React.createElement("button",{type:"button",className:"sandbox-bar",
       onClick:function(){ mcExitSandbox(); mcSandboxReload(); }},
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
-    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
+    React.createElement("div",{className:"app-shell"+(hostTab>=0&&hostTabRef.current>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
         React.createElement("div",{className:"track"+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef}, paginas)
       ),
