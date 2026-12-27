@@ -207,12 +207,12 @@ function realHandler(name,env){
 function handlerEnv(initial){
   let current=initial,resolveDialog;const pending={current:{}},ref={current:initial},toasts=[],statuses=[];
   const env={canRecognizeWithdrawal:ctx.canRecognizeWithdrawal,withdrawalReceiptLink:ctx.withdrawalReceiptLink,
-    applyRecognizedWithdrawal:ctx.applyRecognizedWithdrawal,withdrawalRowMatches:ctx.withdrawalRowMatches,
+    diaMadrid:ctx.diaMadrid,applyRecognizedWithdrawal:ctx.applyRecognizedWithdrawal,withdrawalRowMatches:ctx.withdrawalRowMatches,
     reconcileConfirmedWithdrawal:ctx.reconcileConfirmedWithdrawal,
     expenseSourceForCloud:ctx.expenseSourceForCloud,fixedPaymentIdentity:ctx.fixedPaymentIdentity,
     expenseBankOf:ctx.expenseBankOf,fixedPaymentModel:ctx.fixedPaymentModel,linkFixedPayment:ctx.linkFixedPayment,
     // Lo que el handler real consulta desde que el cargo de un recibo entra en Gastos (12/10/2026).
-    fixedPaymentManualLinkWarnings:ctx.fixedPaymentManualLinkWarnings,cargoDeRecibo:ctx.cargoDeRecibo,reciboNoDe:ctx.reciboNoDe,reciboNoIdentidad:ctx.reciboNoIdentidad,admiteMarcaDe:ctx.admiteMarcaDe,sinVetoAMano:ctx.sinVetoAMano,reponerCargoDeRecibo:ctx.reponerCargoDeRecibo,marcarCargosEnlazados:ctx.marcarCargosEnlazados,desenlazarCargoAMano:ctx.desenlazarCargoAMano,cloud:{enabled:()=>false},
+    fixedPaymentManualLinkWarnings:ctx.fixedPaymentManualLinkWarnings,cargoDeRecibo:ctx.cargoDeRecibo,fixedMesCargo:ctx.fixedMesCargo,filasSinMarca:ctx.filasSinMarca,fixedPaymentCedeUI:ctx.fixedPaymentCedeUI,reciboNoDe:ctx.reciboNoDe,reciboNoIdentidad:ctx.reciboNoIdentidad,admiteMarcaDe:ctx.admiteMarcaDe,sinVetoAMano:ctx.sinVetoAMano,reponerCargoDeRecibo:ctx.reponerCargoDeRecibo,marcarCargosEnlazados:ctx.marcarCargosEnlazados,desenlazarCargoAMano:ctx.desenlazarCargoAMano,cloud:{enabled:()=>false},
     quitarRecibo:ex=>env.set(s=>{const r=ctx.quitarCargoDeRecibo(s,ex.id);return r?r.state:s;}),
     accOf:vm.runInContext("accOf",ctx),occAmountIn:ctx.occAmountIn,fixedBancoIn:vm.runInContext("fixedBancoIn",ctx),entOf:vm.runInContext("entOf",ctx),fmtIsoCorto:x=>x,
     state:initial,withdrawalState:ref,withdrawalPending:pending,setWithdrawalStatus:x=>statuses.push(x),sourceActionPending:{current:{}},

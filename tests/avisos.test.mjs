@@ -311,10 +311,33 @@ await t("«Arreglado» solo con la versión puesta; un «no» vuelve a preguntar
   const d = JSON.parse(x.filas[0].detail);
   assert.deepEqual([x.filas.length, x.filas[0].message, d.re, d.va, d.arreglo, x.cola()[0].va.ok], [1, "av-r", "av-a", false, "4.26.330", true]);
 });
+await t("respuestas: manda la última, una desconocida deja «Enviado» y no cuenta como arreglo", () => {
+  const x = app(), de = (res) => x.corre(`avisoRespuesta({id:"av-a"},${JSON.stringify(res)})`);
+  assert.equal(de([{ id: "av-a", e: "sabido" }, { id: "av-z", e: "no" }, { id: "av-a", e: "banco" }]), "banco");
+  assert.equal(de([{ id: "av-a", e: "banco" }, { id: "av-a", e: "del-futuro" }]), null);
+  assert.equal(de([{ id: "av-a", e: "toString" }]), null);
+  assert.equal(x.corre(`avisoArreglo({id:"av-a"},[{id:"av-a",e:"dato"}],"4.26.340")`), null);
+});
+await t("«¿con qué banco te pasa?»: viaja como respuesta, no como «le sigue fallando»", async () => {
+  const x = app();
+  x.pon(aviso("av-a", { ok: true, va: { id: "av-r", banco: "otro", at: "2026-12-21T10:00:00.000Z", ver: "4.26.337" } }));
+  assert.equal(x.corre(`avisoPregunta(${JSON.stringify(x.cola()[0])},"4.26.340")`), true);
+  assert.equal(await x.vacia(), true);
+  const d = JSON.parse(x.filas[0].detail);
+  assert.deepEqual([d.re, d.banco, "va" in d], ["av-a", "otro", false]);
+  const { juntaAvisos, pintaAvisos } = await import("../scripts/avisos.mjs");
+  const r = juntaAvisos([{ kind: "aviso", message: "av-a", detail: JSON.stringify({ id: "av-a", tipo: "carga" }) }, ...x.filas]);
+  assert.deepEqual([r.avisos[0].banco, r.avisos[0].respuesta], ["otro", null]);
+  assert.match(pintaAvisos(r), /banco: "otro"/);
+});
 await t("avisos-resueltos.json: fuente y publicado iguales y bien formados", () => {
   const f = JSON.parse(lee("src/data/avisos-resueltos.json"));
   assert.deepEqual(JSON.parse(lee("public/avisos-resueltos.json")), f);
-  for (const r of f) { assert.deepEqual(Object.keys(r).sort(), ["id", "v"], "el repo es público: solo id y versión"); assert.match(r.id, /^av-[0-9a-f]{24}$/); assert.match(r.v, /^\d+\.\d+\.\d+$/); }
+  for (const r of f) {
+    assert.match(r.id, /^av-[0-9a-f]{24}$/);
+    assert.deepEqual(Object.keys(r).sort(), "e" in r ? ["e", "id"] : ["id", "v"], "el repo es público: solo id y versión o respuesta");
+    if ("e" in r) assert.ok(app().corre("Object.keys(AVISO_FRASES)").includes(r.e)); else assert.match(r.v, /^\d+\.\d+\.\d+$/);
+  }
 });
 await t("lector del PC: junta, quita repetidos, une la respuesta y no obedece ni pinta controles", async () => {
   const { juntaAvisos, pintaAvisos } = await import("../scripts/avisos.mjs");

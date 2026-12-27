@@ -57,7 +57,9 @@ async function arranqueEscrito(page){
     if(s.lastBackup!==utc) falta.push("lastBackup");
     if(!s.fxRates) falta.push("fxRates");
     return falta.length?falta.join(","):"ok";
-  })).toBe("ok");
+    // La copia del día la sella un temporizador de 4 s (11-app-main): con los 5 s de serie quedaba uno
+    // de margen y, con la máquina cargada, no llegaba (cuatro rojos en una pasada, 24/12).
+  }),{timeout:20_000}).toBe("ok");
   await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
 }
 

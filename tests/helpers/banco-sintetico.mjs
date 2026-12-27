@@ -274,7 +274,7 @@ export const K1 = "L1.0";
 const mBody = main.match(/cloud\.bankSync\((\{recoverGaps:true[^;]*?\})(?:, solo&&solo\.aspsps)?\), pDb\]/);
 // La importación ahora se llama `imported`: el plan mensual transforma después esas filas.
 // Este tramo sigue probando el importador real y el suelo recibido, antes de ese plan.
-const mImport = main.match(/const txs=flattenBankTx\(links(?:, prev\.bankTx(?:, prev)?)?\);[\s\S]*?const imported=importObExpenses\([^;]*\);/);
+const mImport = main.match(/const txs=flattenBankTx\(links(?:, prev\.bankTx)?\);[\s\S]*?const imported=importObExpenses\([^;]*\);/);
 const mAck = main.match(/const at=Date\.now\(\), ack=\{\};\s*links\.forEach\(function\(l\)\{[^}]*\}\);/);
 // El efecto que guarda el acuse cuando el estado con sus filas ya está comprometido.
 const mEfecto = main.match(/useEffect\(function\(\)\{\s*(const p=obAckPend\.current;[\s\S]*?)\},\[state\.lastBankSync\]\);/);
@@ -283,7 +283,7 @@ assert.ok(mBody && mImport && mAck && mEfecto, "no se encuentran las piezas del 
 // `opts` es el de runBankSync: sin `auto` es la pulsación del botón, que es lo que simulan estos móviles.
 const cuerpo = new Function("obAckLoad", "opts", "return " + mBody[1] + ";");
 export const cuerpoNuevo = (obAckLoad, opts = {}) => JSON.parse(JSON.stringify(cuerpo(obAckLoad, opts)));
-export const importa = new Function("flattenBankTx", "importObExpenses", "prev", "links", mImport[0] + " return imported;");
+export const importa = new Function("flattenBankTx", "separaConElBanco", "importObExpenses", "prev", "links", mImport[0] + " return imported;");
 // `Date.now()` es la marca que une el acuse con sus filas. Aquí cada respuesta recibe una
 // distinta aunque el test vaya más rápido que el reloj: en un móvil hay una red en medio.
 let marca = MS;
@@ -325,7 +325,7 @@ export const CLIENTES = {
 export function recibe(state, links, tipo, { volcado = true, c = ctx } = {}) {
   if (c === ctx) usa(state);
   // El cliente de producción no pasa la respuesta al importador: no conoce el suelo.
-  const add = (tipo === "prod" ? c.importObExpenses(state, c.flattenBankTx(links)) : importa(c.flattenBankTx, c.importObExpenses, state, links)) || [];
+  const add = (tipo === "prod" ? c.importObExpenses(state, c.flattenBankTx(links)) : importa(c.flattenBankTx, c.separaConElBanco, c.importObExpenses, state, links)) || [];
   if (tipo !== "nuevo") { state.expenses = add.concat(state.expenses); return; }
   const p = recogeAcuse(links, relojMovil);
   const expenses = add.length ? add.concat(state.expenses) : state.expenses;

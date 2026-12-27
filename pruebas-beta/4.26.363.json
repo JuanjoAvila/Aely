@@ -1,0 +1,28 @@
+{
+  "que": "cada cobro paga el recibo de su mes y quitar un enlace no mueve el saldo",
+  "e2e": [
+    "recibos-husos",
+    "plan-recibos-v6",
+    "recibo-soltar",
+    "recibo-cargo-en-gastos",
+    "fin28-manual-link-warning",
+    "plan-expense-links",
+    "recibo-homonimo"
+  ],
+  "node": [
+    "recibos-husos",
+    "mes-recibo",
+    "recibos-ya-pagados-banco",
+    "recibos-237-dinero",
+    "reconcile-bank",
+    "fixed-payment-state",
+    "huella-bundle",
+    "i18n-bundle",
+    "i18n-keys",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}

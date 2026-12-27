@@ -3,7 +3,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { transformSync } from "esbuild";
 
-const source=fs.readFileSync("src/modules/16-help-assistant.js","utf8");
+// La hoja y sus respuestas van aparte del index; la foto de las cifras, en el módulo.
+const source=["src/modules/16-help-assistant.js","src/lazy/ayuda.js"].map(f=>fs.readFileSync(f,"utf8")).join("\n");
 const ctx=vm.createContext({
   React:{createElement:()=>null,useState:()=>[null,()=>{}],useRef:()=>({current:0}),useEffect:()=>{}},
   useBackClose:()=>{}, useSheetSwipe:()=>({sheetRef:{},sheetTouch:{}}),

@@ -192,7 +192,8 @@ t("avisos por cuenta aunque el saldo del banco haya sincronizado", () => {
    Se monta desde `src/` y no desde el bundle para poder romper cada regla a propósito: con su mutante
    dentro, la regla tiene que fallar. El total es el de Inicio, con el texto de `totals`. Datos inventados. */
 const raiz = new URL("../", import.meta.url), lee = (f) => fs.readFileSync(new URL(f, raiz), "utf8").replace(/\r\n/g, "\n");
-const js = JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f)).join("\n");
+// La tarjeta de TR va aparte del index (src/lazy/brokers.js).
+const js = JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f)).concat(lee("src/lazy/brokers.js")).join("\n");
 const html = lee("src/shell.html").replace("<!--MC_APP_SCRIPT-->", () => js);
 const HOY = Date.parse("2026-12-22T11:00:00Z"), HORA = 3600000, DIA = 24 * HORA, TR = "Trade Republic";
 const plano = (v) => JSON.parse(JSON.stringify(v));
@@ -204,7 +205,7 @@ const carga = (fuente) => {
   const trozo = (de, hasta) => { const i = fuente.indexOf(de), f = fuente.indexOf(hasta, i); assert.ok(i > 0 && f > i, de); return fuente.slice(i, f); };
   const deLaApp = (args, cuerpo) => vm.runInNewContext(`(function(${args}){${cuerpo}})`, c);
   c.totalesDe = deLaApp("state,calendarDay,useMemo", trozo("const totals=useMemo(()=>{", "\n\n  const budgetMonth=") + ";return totals;");
-  // «Actualizar» (11) y «Aplicar» en la tarjeta de TR (06), cada uno con su texto.
+  // «Actualizar» (11) y «Aplicar» en la tarjeta de TR (brokers), cada uno con su texto.
   const conSet = "let out=state;const set=function(f){out=f(out);},setDoneN=function(){},setPositions=setDoneN,setStep=setDoneN;";
   c.sincroniza = deLaApp("state,totals,cash", conSet + trozo("const applyBrokerPositions=", "\n\n  // opts.manual = botón") + ";applyBrokerPositions([],'lastTrSync',cash);return out;");
   c.tarjeta = deLaApp("state,totals,cash", conSet + "const positions=[],map={};" + trozo("  const mappedN=positions?positions.filter(function(p){ return map[p.isin]; })", "\n  const disconnect=function(){") + ";apply();return out;");

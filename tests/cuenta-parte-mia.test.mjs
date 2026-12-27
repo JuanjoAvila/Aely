@@ -199,7 +199,7 @@ const mutantes = [
   ["traspaso siempre neutro", "flowBanks[row.ownTransfer]&&row.f===row.mate.f)", "flowBanks[row.ownTransfer])"],
   ["cierres manuales enteros", "const part=shares[i]===1?points:", "const part=true?points:"],
   ["la sincronización pierde la cuenta", "...(accs[i]?{acc:String(accs[i])}:{})", ""],
-  ["el apunte nuevo no la guarda", "    if(tx.acc) e.obAcc=tx.acc;\n    if(tx.origCur){ e.origAmount=Math.abs(tx.origAmount); e.origCur=tx.origCur; }\n    e.obName=e.merchant;", "    e.obName=e.merchant;"],
+  ["el apunte nuevo no la guarda", "    if(tx.acc) e.obAcc=tx.acc;\n    e.obName=e.merchant;", "    e.obName=e.merchant;"],
   ["100 % no borra la entrada", "if(pct==null||pct===100) delete next[key];", "if(pct==null) delete next[key];"],
   ["más de 100 vale", "return n>=0&&n<=100?n:null;", "return n>=0?n:null;"],
   ["recuperar cuenta con ambigüedad", "byKey[k]=(k in byKey && byKey[k]!==tx.acc) ? \"\" : tx.acc;", "byKey[k]=tx.acc;"],
