@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 const lee=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
@@ -16,6 +17,9 @@ const MODULOS=fs.readdirSync(new URL("../src/modules",import.meta.url)).filter(f
 // Todas las pantallas que van aparte, sacadas del código: [fichero, componente].
 const PUERTAS=[...MODULOS.matchAll(/PuertaTrozo,\{\s*src:"([\w-]+\.js)",\s*comp:"(\w+)"/g)].map(m=>[m[1],m[2]])
   .concat([...MODULOS.matchAll(/PuertaPanel\("(\w+)"\)/g)].map(m=>["paneles.js",m[1]]));
+// La huella, calculada en el acto. La de verdad la hace otro hilo y tarda lo que quiera la máquina: con el PC cargado, el
+// reloj de mentira llegaba al plazo antes que ella y la prueba caía sin que la app fallara (27/12/2026).
+const HUELLA={ subtle:{ digest:async(_,b)=>new Uint8Array(createHash("sha256").update(new Uint8Array(b)).digest()) } };
 const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
 
 /** `sello`: la página va sellada y con service worker, así que cada fichero se lee antes de ejecutarlo. */
@@ -25,7 +29,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
   const oye=(e,f)=>{ if(!M.oyen.has(e)) M.oyen.set(e,new Set()); M.oyen.get(e).add(f); }, calla=(e,f)=>M.oyen.get(e)?.delete(f);
   const c=vm.createContext({ navigator:{get onLine(){ return M.cree; },serviceWorker:{controller:sello?{}:null,addEventListener:oye,removeEventListener:calla}}, t:k=>k, console, CURLANG:lang,
     addEventListener:oye, removeEventListener:calla, setInterval:(f,ms)=>{ oye("cada"+ms,f); return f; }, clearInterval:f=>calla("cada60000",f),
-    TextDecoder, Uint8Array, crypto:globalThis.crypto, btoa, useBackClose(){},
+    TextDecoder, Uint8Array, crypto:HUELLA, btoa, useBackClose(){},
     // El service worker que manda: da lo suyo y baja lo nuevo por detrás; sin red ni copia, la portada con un 200.
     fetch:async()=>{ M.leidos=(M.leidos||0)+1; const x=M.cache||(M.red?(M.falta?null:NUEVO):"<!doctype html>"); if(M.red&&!M.falta) setImmediate(()=>{ M.cache=NUEVO; });
       return { ok:x!=null, status:x!=null?200:404, arrayBuffer:async()=>new TextEncoder().encode(x).buffer }; },
