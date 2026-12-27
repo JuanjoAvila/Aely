@@ -179,8 +179,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const fin=function(){
     if(viajeBarra||tocando||!moviendo) return;
-    const i=orden?destino:cerca();
+    // Una orden de recuperación de la pasada anterior puede acabar después
+    // de la nueva. Su scrollend informa de la posición, no de la intención.
+    // Si acabó en otra parada, completar la última pasada ya confirmada.
+    const i=destino<0?cerca():destino;
     if(en(i)) termina(i);
+    else if(!orden&&en(cerca())) rectifica(i);
     else vigila();
   };
   // Hay WebViews que pierden el final de una inercia interrumpida. Mientras lleguen

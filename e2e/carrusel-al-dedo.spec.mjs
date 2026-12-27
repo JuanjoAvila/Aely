@@ -284,6 +284,28 @@ test.describe("WebView Android", () => {
     await expect(page.locator("html")).not.toHaveClass(/settings-open/);
   });
 
+  test("el final de un viaje anterior no deshace la última pasada confirmada", async ({ page }) => {
+    const dedo=await abre(page);
+    const carril=page.locator(".track");
+    const inicio=await carril.evaluate(t=>t.scrollLeft);
+    await pasa(dedo,330,212,Y,Y,4);
+    await activa(page,"plan");
+    // Al encadenar la tercera pasada puede acabar una orden de scrollTo que se
+    // envió justo antes de recibir el nuevo touchstart. Reproducir su llegada
+    // a la parada anterior mientras ya está confirmado el último destino.
+    const finAnterior=await carril.evaluate((t,x)=>{
+      if(t.classList.contains("scroll-host-park")||t.scrollLeft<=x) return false;
+      t.style.scrollSnapType="none";
+      t.scrollTo({left:x,behavior:"instant"});
+      if(t.scrollLeft!==x) return false;
+      t.dispatchEvent(new Event("scrollend"));
+      return true;
+    },inicio);
+    expect(finAnterior).toBe(true);
+    await llega(page,"plan");
+    await expect.poll(()=>carril.evaluate(t=>getComputedStyle(t).scrollSnapType)).toBe("x mandatory");
+  });
+
   test("una pasada breve con pausa final conserva el destino y un intento lento de 45 px vuelve", async ({ page }) => {
     await abre(page);
     const cdp=await page.context().newCDPSession(page);
