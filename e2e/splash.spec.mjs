@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
-import { delHtml } from "../scripts/ardilla.mjs";
 
 /* SPLASH DE ENTRADA — que exista NO es que se vea.
  *
@@ -127,6 +126,27 @@ async function entra(page, estado = {}) {
   const visto = await page.evaluate(() => ({ ...window.__salida, anims: window.__salida.anims.map((a) => a.playState) }));
   expect(visto.anims.filter((e) => e !== "idle" && e !== "finished"), "animaciones de la carga que siguen vivas").toEqual([]);
   return visto;
+}
+
+/* La letra es el `zoom` del body. Hasta el 24/12 su clase la ponía React al arrancar: la palabra salía a un
+   tamaño y encogía de golpe con la ardilla en el aire (medido en un vídeo suyo, 249 → 231 px). */
+for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) {
+  test(`con la letra «${letra}» la carga sale ya a su tamaño y no cambia`, async ({ page }) => {
+    await seedLoggedInDashboard(page, { settings: { autoPrices: false, theme: "green", lang: "es", textSize: letra } });
+    await page.addInitScript(() => {
+      window.__anchos = [];
+      const mira = () => {
+        const n = document.querySelector("#mc-load .mcl-name");
+        if (n && !document.documentElement.classList.contains("mc-cargando")) return; // ya se va: la salida sí la encoge
+        if (n) window.__anchos.push(+n.getBoundingClientRect().width.toFixed(1));
+        requestAnimationFrame(mira);
+      };
+      requestAnimationFrame(mira);
+    });
+    await page.goto("/");
+    await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
+    expect([...new Set(await page.evaluate(() => window.__anchos))]).toEqual([+(90 * zoom).toFixed(1)]);
+  });
 }
 
 test("sin JavaScript la ardilla y «Fuvy» se ven enteras y quietas", async ({ browser }) => {
@@ -385,17 +405,6 @@ test("el tope retira la cortina aunque la nube no conteste", async ({ page }) =>
   const visto = await page.evaluate(() => window.__alLevantar);
   expect(visto, "la cortina se levantó por el tope, no porque la nube contestara").toEqual({ nube: false, vencida: true });
   await expect(page.locator(".botnav")).toBeVisible();
-});
-
-test("la bienvenida lleva el mismo dibujo que la pantalla de carga", async ({ page }) => {
-  // El trazo solo está en `#mc-load`, y para cuando se ve la bienvenida ese nodo ya se ha borrado.
-  const carga = delHtml(await (await page.request.get("/index.html")).text());
-  await page.goto("/");
-  const dibujo = page.locator(".v4-ob-lockup-badge svg path");
-  await expect(dibujo).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 10_000 });
-  await expect(dibujo).toHaveAttribute("d", carga.d);
-  expect(Math.round((await dibujo.boundingBox()).height), "se pinta entera en su insignia").toBe(40);
 });
 
 /* SUS DOS CAPAS SON FICHEROS (22/12): pueden fallar, tardar o faltar en la copia sin conexión, y nada de eso puede

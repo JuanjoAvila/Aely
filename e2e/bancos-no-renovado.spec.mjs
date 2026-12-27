@@ -40,6 +40,8 @@ async function abre(page, { fila, marca, url, fns, issues, dos, pend, dueno }) {
 const salio = (v) => ({ i: "a", n: "CaixaBank", u: "e2e-user", o: "e2e-user", v, t: Date.now() - 60_000, r: 1, x: 1 });
 const cartera = async (page) => { await dismissNews(page); await page.locator('.botnav-tab[data-tour="cartera"]').click(); };
 const avisos = (page) => page.evaluate(() => window.__avisos.join("|"));
+// Con CaixaBank, en un móvil salen antes sus pasos (26/12/2026): el permiso se pide al tocar «Abrir el banco».
+const abreElBanco = async (page) => { await expect(page.getByTestId("banco-pasos")).toBeVisible(); await page.locator(".askback .btn-primary").click(); };
 const foto = async (page, n) => { if (process.env.MC_SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: process.env.MC_SHOT + "-" + n + ".png" }); } };
 
 test("★ vuelve con error y la conexión sigue viva: hasta qué día, y Reintentar", async ({ page }) => {
@@ -65,6 +67,7 @@ test("★ «Renovar» que falla antes de salir de la app: el banco no se da por 
   await abre(page, { fila: { valid_until: en(4) }, fns: { "bank-connect": { data: { error: "error" }, error: null } } });
   await cartera(page);
   await page.locator(".v4-bank-issues.soon .v4-bank-issue-cta").click();
+  await abreElBanco(page);
   await expect.poll(() => avisos(page)).toContain(SIGUE);
   const fila = page.locator(".v4-bank-issues.soon .v4-bank-issue");
   await expect(fila).toHaveCount(1);
@@ -291,6 +294,7 @@ test("★ una lectura de la cartera anterior que llega tarde no pisa la de la nu
 test("★ cambia la cartera con el permiso en el aire: no sale al banco ni queda como suyo", async ({ page }) => {
   await enVuelo(page, { banco: { ok: true, url: "https://bank.invalid/x" } });
   await caduca(page).locator(".v4-bank-issue-cta").click();
+  await abreElBanco(page);
   await page.waitForFunction(() => window.__e2eSuelta["fn:bank-connect"]);
   await suelta(page, "datos_mi_dueno");
   await expect.poll(() => duenos(page)).toEqual([OTRA, OTRA]);
@@ -303,6 +307,7 @@ test("★ cambia la cartera con el permiso en el aire: no sale al banco ni queda
 for (const ok of [true, false]) test("★ entra otra persona con el permiso en el aire y el banco dice que " + (ok ? "sí" : "no") + ": nada a su nombre", async ({ page }) => {
   await enVuelo(page, { banco: ok ? { ok: true, url: "https://bank.invalid/x" } : { error: "error" }, quien: NADIE });
   await caduca(page).locator(".v4-bank-issue-cta").click();
+  await abreElBanco(page);
   await page.waitForFunction(() => window.__e2eSuelta["fn:bank-connect"]);
   await suelta(page, "auth");
   // Aún no se sabe de quién es su cartera, y el banco de la persona de antes ya no se ve.
@@ -317,6 +322,7 @@ for (const ok of [true, false]) test("★ entra otra persona con el permiso en e
 test("sin ningún cambio, el permiso sale al banco y queda a nombre de quien tocó", async ({ page }) => {
   await enVuelo(page, { banco: { ok: true, url: "https://bank.invalid/x" } });
   await caduca(page).locator(".v4-bank-issue-cta").click();
+  await abreElBanco(page);
   await suelta(page, "fn:bank-connect");
   await page.waitForURL(/bank\.invalid/);
 });

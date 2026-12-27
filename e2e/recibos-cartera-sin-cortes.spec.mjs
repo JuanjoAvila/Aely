@@ -108,12 +108,20 @@ for (const vp of [{ width: 360, height: 740 }, { width: 393, height: 851 }, { wi
     expect(await cortados(page, ".page-live .v4-legend, .page-live .v4-card-list button.v4-mov")).toEqual([]);
     // Filtro de diseño 237, F2a: ningún renglón empieza por «·» (a 360 se leía «· Diario + Recibos»).
     expect(await puntoAlEmpezar(page, ".page-live .v4-card-list button.v4-mov .meta")).toEqual([]);
-    // F2b: la leyenda en dos columnas; «Bienes» debajo de «Liquidez», alineado, sin el hueco de antes.
-    const ley = await page.locator(".page-live .v4-legend > .v4-legend-btn").evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), h: Math.round(r.height) }; }));
+    // La leyenda, una línea por cosa a todo el ancho (25/12/2026; antes en dos columnas, filtro de
+    // diseño 237 F2b): Liquidez, Inversiones y Bienes una debajo de otra, alineadas a la izquierda,
+    // cada una de lado a lado de la leyenda y sin huecos grandes entre ellas.
+    const ley = await page.locator(".page-live .v4-legend > .v4-legend-btn").evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(), c = b.parentElement.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height), cl: Math.round(c.left), cr: Math.round(c.right) }; }));
     expect(ley.length).toBe(3);
-    expect(ley[0].t, "Liquidez e Inversiones en la misma fila").toBe(ley[1].t);
-    expect(ley[2].l, "Bienes en la columna de Liquidez").toBe(ley[0].l);
-    expect(ley[2].t - (ley[0].t + ley[0].h), "sin el hueco de 40 px").toBeLessThanOrEqual(6);
+    for (const b of ley) {
+      expect(b.l, "alineadas a la izquierda").toBe(ley[0].l);
+      expect(b.l, "empieza en el borde de la leyenda").toBe(b.cl);
+      expect(b.r, "llega al borde de la leyenda").toBe(b.cr);
+    }
+    for (let i = 1; i < ley.length; i++) {
+      expect(ley[i].t, "una debajo de otra").toBeGreaterThanOrEqual(ley[i - 1].t + ley[i - 1].h);
+      expect(ley[i].t - (ley[i - 1].t + ley[i - 1].h), "sin huecos grandes entre líneas").toBeLessThanOrEqual(6);
+    }
     // F2c: la rentabilidad de una posición en un solo renglón.
     await page.locator('.page-live button.v4-mov[data-broker-key="trade_republic"]').click();
     const rv = page.locator('.page-live [data-inv-position="i2"] .rvsub');
