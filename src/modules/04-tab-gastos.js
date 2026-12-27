@@ -435,7 +435,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const lapidasNow=useMemo(function(){ return {expenses:state.expenses,deleted:state.deleted,
     obAbsorbedPending:state.obAbsorbedPending,obAbsorbedConfirmed:state.obAbsorbedConfirmed,_historyOwner:state._historyOwner}; },
     [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner]);
-  const lapidasDef=useDeferredValue(lapidasNow);
+  /* Con la carga puesta no se difiere (27/12/2026): el segundo pase de lo que trae la nube al arrancar caía con la ardilla
+     ya en el aire y repintaba Gastos entero debajo de ella. Detrás de la cortina no hay dedo al que estorbar. */
+  const lapidasDef=useDeferredValue(window.__mcVuelo!==2&&(window.__mcVuelo||document.getElementById("mc-load"))?null:lapidasNow)||lapidasNow;
   const expensesDef=lapidasDef.expenses;
   // `state` con la porción diferida: lo que se pinta de la lista sale siempre de UNA foto.
   const stateDef=Object.assign({},state,lapidasDef);

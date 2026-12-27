@@ -19135,7 +19135,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const lapidasNow=useMemo(function(){ return {expenses:state.expenses,deleted:state.deleted,
     obAbsorbedPending:state.obAbsorbedPending,obAbsorbedConfirmed:state.obAbsorbedConfirmed,_historyOwner:state._historyOwner}; },
     [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner]);
-  const lapidasDef=useDeferredValue(lapidasNow);
+  /* Con la carga puesta no se difiere (27/12/2026): el segundo pase de lo que trae la nube al arrancar caía con la ardilla
+     ya en el aire y repintaba Gastos entero debajo de ella. Detrás de la cortina no hay dedo al que estorbar. */
+  const lapidasDef=useDeferredValue(window.__mcVuelo!==2&&(window.__mcVuelo||document.getElementById("mc-load"))?null:lapidasNow)||lapidasNow;
   const expensesDef=lapidasDef.expenses;
   // `state` con la porción diferida: lo que se pinta de la lista sale siempre de UNA foto.
   const stateDef=Object.assign({},state,lapidasDef);
@@ -39721,18 +39723,20 @@ function trozoInsiste(f){
 }
 /* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión), "tarda" (sigue en
    camino, y a los 300 ms se dice: en blanco parecía vacía) o "" si aún no se sabe.
-   Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó. */
+   Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó.
+   Con la ardilla de la carga en el aire no se dice nada hasta que se pose (27/12/2026): el calendario de Gastos llegaba
+   entonces y repintaba la pestaña debajo de ella. */
 function useTrozo(src, comp, pide, vez, falla){
   const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
   useEffect(function(){
     if(!pide||e==="ok") return undefined;
     let vivo=true, yendo=false, medias=e==="medias", para=null, quedan=3, luego=0;
-    const tarda=setTimeout(function(){ setE(function(x){ return x||"tarda"; }); },300);
+    const tarda=setTimeout(function(){ Promise.resolve(mcEnTierra()).then(function(){ if(vivo) setE(function(x){ return x||"tarda"; }); }); },300);
     const fin=function(){ vivo=false; clearTimeout(tarda); clearTimeout(luego); if(para) para(); };
     const intenta=function(){
       if(!vivo||yendo) return;
       yendo=true;
-      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){
+      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(mcEnTierra).then(function(x){
         yendo=false;
         if(!vivo) return;
         clearTimeout(tarda);
@@ -41213,7 +41217,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b19c393447b5e4e0dbefc75f75514ab99ca38fb166c7cf16d7206a94647321bf";
+var _rnSha="066a5e3273dd88f79d4a8a293a481f7de4dad85f0948515779505acf22b5efe9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
