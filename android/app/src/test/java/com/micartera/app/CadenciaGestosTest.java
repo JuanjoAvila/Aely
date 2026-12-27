@@ -1,6 +1,7 @@
 package com.micartera.app;
 
 import org.junit.Test;
+import android.view.View;
 import static org.junit.Assert.*;
 
 public class CadenciaGestosTest {
@@ -63,6 +64,37 @@ public class CadenciaGestosTest {
         s.intervalo(t-33333333, t, t-8333333, 0);
         assertEquals(1, s.win33);
         assertEquals(1, s.uiTarde);
+    }
+
+    @Test public void separaPeticionDeFuvyDeLaPreferenciaDeLaVista() {
+        MedidorGestos.Segundo s = new MedidorGestos.Segundo();
+        s.vista(0, true);
+        s.vista(Float.POSITIVE_INFINITY, true);
+        assertEquals(0, s.vLect);
+        assertEquals(-1, s.vHz);
+        s.vista(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH, false);
+        s.vista(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH, true);
+        s.vista(29.97f, true);
+        assertEquals(30, s.vHz);
+        s.vista(View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT, true);
+        s.vista(View.REQUESTED_FRAME_RATE_CATEGORY_LOW, false);
+        assertEquals(5, s.vLect);
+        assertEquals(2, s.vAlta);
+        assertEquals(1, s.v30);
+        assertEquals(3, s.vPide);
+        assertEquals(2, s.vOtra);
+        assertEquals(30, s.vHz);
+    }
+
+    @Test public void soloLaPeticionNumericaEntre29Y31CuentaComoTreinta() {
+        MedidorGestos.Segundo s = new MedidorGestos.Segundo();
+        for (float hz : new float[]{28.99f, 29f, 30f, 31f, 31.01f, 119.9f}) s.vista(hz, false);
+        assertEquals(6, s.vLect);
+        assertEquals(3, s.v30);
+        assertEquals(0, s.vPide);
+        assertEquals(0, s.vOtra);
+        assertEquals(0, s.vAlta);
+        assertEquals(120, s.vHz);
     }
 
     @Test public void promediaTiemposDeSurfaceFlingerSoloEnParesValidos() {

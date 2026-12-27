@@ -8,6 +8,7 @@ import android.view.Choreographer;
 import android.view.FrameMetrics;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
+import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
 
@@ -29,7 +30,25 @@ final class MedidorGestos {
         int pulsos, ventana, perdidos, sf, appTarde, sfTarde, fueraPlazo = -1, gpu = -1;
         int raf = -1, cambiosX = -1, cambiosY = -1, tareas = -1;
         int win33, uiTarde = -1, conTiempo;
+        int vLect, vAlta, v30, vPide, vOtra, vHz = -1;
         long usoNs, asignadoNs;
+
+        // Una categoría negativa o el valor por defecto (NaN) también son
+        // lecturas. El cero puede indicar API inactiva y no permite concluir.
+        void vista(float valor, boolean pide) {
+            if (valor == 0 || Float.isInfinite(valor)) return;
+            vLect++;
+            boolean altaLeida = valor == View.REQUESTED_FRAME_RATE_CATEGORY_HIGH;
+            if (altaLeida) vAlta++;
+            if (valor > 0) {
+                vHz = Math.round(valor);
+                if (valor >= 29 && valor <= 31) v30++;
+            }
+            if (pide) {
+                vPide++;
+                if (!altaLeida) vOtra++;
+            }
+        }
 
         void intervalo(long anterior, long t, long previsto, int faltan) {
             // Una media de 30 fps también puede salir de una secuencia irregular.
@@ -139,6 +158,9 @@ final class MedidorGestos {
             anterior = t;
             if (pasivo && s.ventana == 0) politica.estado(s);
             s.ventana++;
+            // Muestra en el momento del aviso. Si hay cola puede corresponder
+            // a un dibujo posterior al VSYNC con el que se agrupó esta fila.
+            politica.observaVista(s);
             if (Build.VERSION.SDK_INT >= 31) {
                 s.coste(m.getMetric(FrameMetrics.DEADLINE), m.getMetric(FrameMetrics.TOTAL_DURATION),
                         m.getMetric(FrameMetrics.GPU_DURATION));
@@ -228,7 +250,7 @@ final class MedidorGestos {
                 + " API=" + Build.VERSION.SDK_INT + " carril=" + carril + " inicioWebMs=" + esperaWeb
                 + " ventana=" + (conVentana ? 1 : 0) + " superficie=" + (conSuperficie ? 1 : 0));
         if (activo) return;
-        out.println("FUVY s down move Hz modoHz pref alta ahorro calor pulso win perdidos SF appTarde sfTarde plazo GPU rAF X JS50 win33 uiTarde appUs topeUs Y");
+        out.println("FUVY s down move Hz modoHz pref alta ahorro calor pulso win perdidos SF appTarde sfTarde plazo GPU rAF X JS50 win33 uiTarde appUs topeUs Y vLect vAlta v30 vPide vOtra vHz");
         for (int i = 0; i < completos; ++i) {
             Segundo s = filas[i];
             out.println("FUVY " + i + " " + s.toques + " " + s.movimientos + " " + s.hz
@@ -236,7 +258,8 @@ final class MedidorGestos {
                     + " " + s.pulsos + " " + s.ventana + " " + s.perdidos + " " + s.sf
                     + " " + s.appTarde + " " + s.sfTarde + " " + s.fueraPlazo + " " + s.gpu
                     + " " + s.raf + " " + s.cambiosX + " " + s.tareas + " " + s.win33 + " " + s.uiTarde
-                    + " " + s.mediaUs(s.usoNs) + " " + s.mediaUs(s.asignadoNs) + " " + s.cambiosY);
+                    + " " + s.mediaUs(s.usoNs) + " " + s.mediaUs(s.asignadoNs) + " " + s.cambiosY
+                    + " " + s.vLect + " " + s.vAlta + " " + s.v30 + " " + s.vPide + " " + s.vOtra + " " + s.vHz);
         }
     }
 

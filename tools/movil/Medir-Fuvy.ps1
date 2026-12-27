@@ -31,7 +31,7 @@ function Get-FuvyTramo([string[]] $Filas, [int] $Desde, [int] $Hasta) {
     }
     $linea = "Segundos $Desde a $Hasta. Medianas de $n s con movimiento."
     $nombres = $Filas[1] -split ' '
-    foreach ($k in 3,4,5,6,7,10,11,13,18,19,21,22,23,24,25) {
+    foreach ($k in 3,4,5,6,7,10,11,13,18,19,21,22,23,24,25,26,27,28,29,30,31) {
         if ($k -ge $nombres.Count) { continue }
         $serie = @($moviendo | ForEach-Object { [int]($_ -split ' ')[$k] } |
             Where-Object { $_ -ge 0 } | Sort-Object)

@@ -24,7 +24,7 @@ final class CadenciaGestos {
     private final Runnable retira = this::retirar;
     private long consulta, renovar;
     private int calor = -1;
-    private boolean ahorro, sinLectura, activa, equilibraba, boost, cambioWeb;
+    private boolean ahorro, sinLectura, activa, equilibraba, boost, solicitaWeb, restaurarWeb;
     private float anterior, pedido;
     private MedidorGestos medida;
 
@@ -57,6 +57,9 @@ final class CadenciaGestos {
             sinLectura = ahorro = true; // Si no conocemos la política de energía, conservarla.
             calor = -1;
         }
+        // Si Chromium ya sustituyó nuestra petición, no recuperar la anterior al
+        // acabar el gesto aunque la vista vuelva a HIGH por su cuenta.
+        if (Build.VERSION.SDK_INT >= 35 && restaurarWeb) restaurarWeb = sigueAlta();
         if (activa && !permitido(ahorro, calor, false)) retirar();
     }
 
@@ -90,7 +93,8 @@ final class CadenciaGestos {
             try {
                 anterior = web.getRequestedFrameRate();
                 web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
-                cambioWeb = true;
+                solicitaWeb = true;
+                restaurarWeb = anterior != View.REQUESTED_FRAME_RATE_CATEGORY_HIGH && sigueAlta();
             } catch (RuntimeException | LinkageError ignored) {}
             try {
                 if (!ventana.getFrameRateBoostOnTouchEnabled()) {
@@ -117,14 +121,27 @@ final class CadenciaGestos {
         } catch (RuntimeException | LinkageError ignored) {}
     }
 
+    @android.annotation.TargetApi(35)
+    private boolean sigueAlta() {
+        try { return web.getRequestedFrameRate() == View.REQUESTED_FRAME_RATE_CATEGORY_HIGH; }
+        catch (RuntimeException | LinkageError ignored) { return false; }
+    }
+
+    // AwContents puede volver a escribir la preferencia al dibujar. Leer el
+    // campo local durante el diagnóstico, sin invalidar la vista ni forzar HIGH.
+    void observaVista(MedidorGestos.Segundo s) {
+        if (Build.VERSION.SDK_INT < 35) return;
+        try { s.vista(web.getRequestedFrameRate(), solicitaWeb); }
+        catch (RuntimeException | LinkageError ignored) {}
+    }
+
     private void retirar() {
         hilo.removeCallbacks(retira);
         if (!activa) return;
         activa = false;
         if (Build.VERSION.SDK_INT >= 35) {
             try {
-                if (cambioWeb && web.getRequestedFrameRate() == View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
-                    web.setRequestedFrameRate(anterior);
+                if (restaurarWeb && sigueAlta()) web.setRequestedFrameRate(anterior);
             } catch (RuntimeException | LinkageError ignored) {}
             try {
                 if (boost) ventana.setFrameRateBoostOnTouchEnabled(false);
@@ -132,7 +149,7 @@ final class CadenciaGestos {
             try {
                 if (equilibraba) ventana.setFrameRatePowerSavingsBalanced(true);
             } catch (RuntimeException | LinkageError ignored) {}
-            cambioWeb = boost = equilibraba = false;
+            solicitaWeb = restaurarWeb = boost = equilibraba = false;
         }
         try {
             WindowManager.LayoutParams p = ventana.getAttributes();
@@ -148,7 +165,7 @@ final class CadenciaGestos {
         muestrea();
         s.ahorro = sinLectura ? -1 : ahorro ? 1 : 0;
         s.calor = calor;
-        s.alta = cambioWeb ? 1 : 0;
+        s.alta = solicitaWeb ? 1 : 0;
         s.preferida = Math.round(pedido);
         try {
             Display pantalla = web.getDisplay();
