@@ -216,6 +216,32 @@ test.describe("WebView Android", () => {
     await llega(page, "plan");
   });
 
+  test("en tableta el viaje largo de la barra se deja sujetar y el giro corta el viaje anterior", async ({ page }) => {
+    await page.setViewportSize({ width:1194, height:834 });
+    const dedo=await abre(page);
+    const enMarcha=(ida) => page.waitForFunction(ida => {
+      const t=document.querySelector(".track");
+      return t.classList.contains("track-nativo") && !t.classList.contains("scroll-host-park") &&
+        (ida ? t.scrollLeft>t.clientWidth+30 : t.scrollLeft<t.clientWidth*3-30);
+    }, ida, { timeout:2000 });
+    await page.locator('.botnav-tab[data-tour="cartera"]').click();
+    await enMarcha(true);
+    await dedo("touchStart",600,220);
+    const a=await donde(page);
+    expect(a).toBeLessThan(-5);
+    expect(a).toBeGreaterThan(-2*1194+5);
+    await page.waitForTimeout(460);
+    expect(await donde(page)).toBe(a);
+    await dedo("touchEnd");
+    await llega(page,"cartera");
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await enMarcha(false);
+    await page.setViewportSize({ width:834, height:1194 });
+    await llega(page,"inicio");
+    await page.waitForTimeout(460);
+    await llega(page,"inicio");
+  });
+
   test("si baja antes de que acabe la pasada, se mueve la lista de destino y se conserva la de salida", async ({ page }) => {
     const expenses = Array.from({length: 240}, (_, i) => ({ id:"r"+i, date:new Date(FIXTURE_NOW-i*86400000).toISOString(),
       merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));

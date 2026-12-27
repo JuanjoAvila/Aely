@@ -90,21 +90,25 @@ function BizumConceptoPuerta(p){
   const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
   return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
 }
-/* En la WebView el scroll horizontal lo lleva Chromium desde touchstart hasta scrollend.
+/* En la WebView el arrastre y el ajuste al soltar los lleva Chromium desde touchstart hasta scrollend.
    Aquí solo se coordinan los destinos. No sacar de su caja a la lista para deslizar ni
    ir pintando el avance desde JS (27/12/2026, docs/LAG-DESLIZAR.md). */
-function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
+function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
   let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
   let tocando=false, moviendo=false, caduca=0, freno=0;
   const EJE=9, VELOCIDAD=.45;
-  let ancho=0, espera=0, x0=0, t0=0, desde=0, ultima=0, intentos=0;
+  let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, intentos=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
+  let viajeBarra=0;
+  const cortaBarra=function(){
+    if(viajeBarra){ cancelAnimationFrame(viajeBarra); viajeBarra=0; }
+  };
   const limita=function(i){ return Math.max(0,Math.min(el.children.length-1,i)); };
   const cerca=function(){ return limita(Math.round(el.scrollLeft/ancho)); };
   const en=function(i){ return Math.abs(el.scrollLeft-i*ancho)<1; };
   const pasaUmbral=function(dx,t){
     const d=Math.abs(dx);
-    return d>32&&(d/Math.max(1,t-t0)>VELOCIDAD||d>ancho*.2);
+    return d>umbral||(d>32&&d/Math.max(1,t-t0)>VELOCIDAD);
   };
   /* Un fling puede nacer a la altura de la primera parada y saltarse el «always».
      Solo ofrecer los anclajes vecinos. Desde la barra se puede ir a cualquiera. */
@@ -174,7 +178,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
     coloca(i,false);
   };
   const fin=function(){
-    if(tocando||!moviendo) return;
+    if(viajeBarra||tocando||!moviendo) return;
     const i=orden?destino:cerca();
     if(en(i)) termina(i);
     else vigila();
@@ -205,6 +209,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
     prevista=i; anclas(i,true);
   };
   const scroll=function(){
+    if(viajeBarra) return;
     if(vertical&&tocando){
       if(!en(base)) el.scrollLeft=base*ancho;
       return;
@@ -239,11 +244,15 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
   };
   const empieza=function(e){
     if(e.touches.length!==1) return;
+    cortaBarra();
     clearTimeout(espera); espera=0; intentos=0;
     clearTimeout(caduca); freno=0;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
     base=destino<0?cerca():destino;
+    // En tableta se decide con el ancho de la columna, como en la web. Usar el
+    // mismo límite al anticipar y al soltar, también tras girar o cambiar la letra.
+    umbral=Math.max(50,mcAnchoGesto(ancho)*.20);
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=e.timeStamp;
     libre=true; vertical=false; prevista=diferida=-1;
     sujeto=sinClick=moviendo&&Math.abs(desde-base*ancho)>8;
@@ -324,7 +333,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
       const horizontal=Math.abs(dx)>Math.abs(p.clientY-y0)*1.1;
       const j=horizontal&&pasaUmbral(dx,e.timeStamp)?limita(base-Math.sign(dx)):base;
       clearTimeout(caduca);
-      if(j===base||Math.abs(dx)>ancho*.2){
+      if(j===base||Math.abs(dx)>umbral){
         freno=0; preve(j);
       }else if(Math.abs(dx-freno)>EJE){
         // Una pasada que SOLO cuenta por velocidad deja de contar si el dedo
@@ -356,12 +365,15 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
       return;
     }
     const dx=e.changedTouches.length?e.changedTouches[0].clientX-x0:0;
-    const pasa=e.type!=="touchcancel"&&pasaUmbral(dx,e.timeStamp);
+    // El arco del pulgar puede empezar de lado y terminar empujando la
+    // lista. El eje al soltar también cuenta en ese último movimiento.
+    const horizontal=dx!==0&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y0)*1.1;
+    const pasa=e.type!=="touchcancel"&&horizontal&&pasaUmbral(dx,e.timeStamp);
     // Con el hilo ocupado puede llegar touchend ANTES de la primera X del
     // compositor. En reposo esperar la confirmación del scroll. Si se retomó
     // en marcha, conservar la nueva dirección aunque aún se lea la X anterior.
     const avance=Math.abs(el.scrollLeft-desde)>1;
-    const tardia=!avance&&Math.abs(dx)>EJE&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y0)*1.1
+    const tardia=!avance&&horizontal&&Math.abs(dx)>EJE
       &&!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
     if(!moviendo&&en(actual)){
       if(prevista>=0) anclas(base);
@@ -385,6 +397,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
   };
   const ir=function(i,barra){
     if((!barra&&i===marcada)||(i===actual&&!moviendo)) return;
+    cortaBarra();
     clearTimeout(caduca);
     tocando=sujeto=vertical=libre=false;
     diferida=-1;
@@ -392,11 +405,35 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
     orden=true;
     if(moviendo){ el.style.scrollSnapType="none"; el.style.overflowX="hidden"; }
     anclas(-1);
+    // Solo saltos de la barra entre columnas no contiguas de tableta. Con
+    // smooth de extremo a extremo se medía más de un segundo. Conservar
+    // los 420 ms y la entrada de siempre sin transformar la raíz. En cuanto
+    // toca el contenido, la X vuelve a ser del navegador.
+    if(!moviendo&&Math.abs(i-actual)>1&&mcEsAncho()&&!mcReduced()){
+      const x=el.scrollLeft, hasta=i*ancho, t=performance.now();
+      destino=i;
+      arranca();
+      el.style.scrollSnapType="none";
+      viajeBarra=requestAnimationFrame(function paso(ahora){
+        const p=Math.max(0,(ahora-t)/420);
+        if(p<1){
+          el.scrollLeft=x+(hasta-x)*easeTrack(p);
+          viajeBarra=requestAnimationFrame(paso);
+        }else{
+          viajeBarra=0;
+          el.scrollLeft=hasta;
+          el.style.scrollSnapType="";
+          termina(i);
+        }
+      });
+      return;
+    }
     coloca(i,false);
   };
   const redimensiona=function(){
     const w=parseFloat(getComputedStyle(el).width)||el.clientWidth||1;
     if(w===ancho) return;
+    cortaBarra();
     ancho=w;
     const i=destino<0?actual:destino;
     if(!en(i)) coloca(i,true); else if(moviendo) termina(i);
@@ -412,7 +449,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
   el.addEventListener("click",click,true);
   return {ir:ir,cerrar:function(){
     sujeto=false;
-    clearTimeout(espera); clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
+    cortaBarra(); clearTimeout(espera); clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);
     el.removeEventListener("click",click,true);
@@ -5631,7 +5668,10 @@ function App(){
     const el=trackRef.current;
     if(!nativo||!el) return;
     carril.current=mcCarruselAndroid(el,tab,function(){
-      pinNavVisible(320); navSinBlur(true);
+      // En el fondo de la lista, un arco puede desplazar un poco la X
+      // antes de girar en vertical. Solo un cambio de pestaña revela la barra.
+      if(!navHiddenRef.current) pinNavVisible(320);
+      navSinBlur(true);
     },function(i){
       React.startTransition(function(){
         setHostTab(i);
@@ -5643,7 +5683,7 @@ function App(){
       endTopClearNow(false);
     },function(i){
       React.startTransition(function(){ prepMountTab(i-1); prepMountTab(i+1); });
-    });
+    },easeTrack);
     return function(){ carril.current.cerrar(); carril.current=null; navSinBlur(false); };
   },[nativo,locked,state.onboarded,tabIds.join("|")]);
   useEffect(function(){

@@ -2207,7 +2207,10 @@ $pw = 'node_modules/@playwright/test/cli.js'
 node $pw test --workers=1 --retries=0 e2e/carrusel-al-dedo.spec.mjs e2e/carrusel-sin-temblor.spec.mjs e2e/gestos-sin-temblor.spec.mjs e2e/swipe-pestanas.spec.mjs e2e/ajustes-entrar.spec.mjs e2e/ajustes-sin-tiron.spec.mjs e2e/hojas-borde.spec.mjs
 $env:MC_E2E_ANDROID='1'
 node $pw test --workers=1 --retries=0 e2e/carrusel-al-dedo.spec.mjs e2e/swipe-pestanas.spec.mjs e2e/ajustes-entrar.spec.mjs e2e/ajustes-sin-tiron.spec.mjs e2e/hojas-borde.spec.mjs e2e/ola-root.spec.mjs e2e/plan-native-wave.spec.mjs e2e/plan-swipe-segmento.spec.mjs e2e/botnav-esconder.spec.mjs e2e/botnav-indicador.spec.mjs e2e/gastos-fling-sin-tope.spec.mjs e2e/gastos-subs-tiron.spec.mjs e2e/gastos-v5-secciones.spec.mjs e2e/perfil-simetria.spec.mjs e2e/profile-anim.spec.mjs e2e/ux01-layout-shift.spec.mjs e2e/gastos-orden.spec.mjs e2e/gastos-pulsacion.spec.mjs
+node $pw test --workers=1 --retries=0 e2e/rebote-barra-inferior.spec.mjs e2e/recibos-prueba-desliz.spec.mjs e2e/plan-seg-barra.spec.mjs
+node $pw test --workers=1 --retries=0 e2e/tableta-ancho.spec.mjs --grep-invert "iPadOS 26"
 Remove-Item Env:MC_E2E_ANDROID
+node $pw test --workers=1 --retries=0 e2e/tableta-ancho.spec.mjs e2e/rebote-barra-inferior.spec.mjs e2e/recibos-prueba-desliz.spec.mjs e2e/plan-seg-barra.spec.mjs
 node --test --test-concurrency=1 tests/presupuesto-rendimiento.test.mjs tests/track-asentar-raf.test.mjs
 node tools/movil/carrusel-local.mjs --base=1c601ab8b --muestras=7 --series=3 --dpr=4 --intervalo=550
 node tools/movil/carrusel-local.mjs --base=1c601ab8b --muestras=7 --series=3 --dpr=4 --intervalo=340 --y=500
