@@ -95,7 +95,7 @@ function BizumConceptoPuerta(p){
    ir pintando el avance desde JS (27/12/2026, docs/LAG-DESLIZAR.md). */
 function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
   let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
-  let tocando=false, moviendo=false, caduca=0, freno=0;
+  let tocando=false, moviendo=false, caduca=0, freno=false;
   const EJE=9, VELOCIDAD=.45;
   let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, intentos=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
@@ -168,9 +168,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     el.scrollTo({left:i*ancho,behavior:ya||mcReduced()?"instant":"smooth"});
     if(en(i)) termina(i); else vigila();
   };
-  const revoca=function(i){
-    // Restaurar los anclajes solos no detiene la inercia que ya salió hacia
-    // la vecina. Encomendar al navegador la vuelta y confirmarla por posición.
+  const rectifica=function(i){
+    // Cambiar los anclajes no detiene el viaje que ya inició el navegador.
+    // Pedirle que lo sustituya y confirmar la llegada por posición.
     orden=true;
     el.style.scrollSnapType="none";
     el.style.overflowX="hidden";
@@ -235,7 +235,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(!tocando&&!orden&&diferida>=0){
       destino=diferida; diferida=-1;
       if(mcReduced()){ coloca(destino,true); return; }
-      if(destino===base){ revoca(base); return; }
+      if(destino===base){ rectifica(base); return; }
       if(cerca()!==destino) anclas(destino,true);
       marca(destino);
     }
@@ -246,7 +246,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(e.touches.length!==1) return;
     cortaBarra();
     clearTimeout(espera); espera=0; intentos=0;
-    clearTimeout(caduca); freno=0;
+    clearTimeout(caduca); freno=false;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
     base=destino<0?cerca():destino;
@@ -334,16 +334,21 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       const j=horizontal&&pasaUmbral(dx,e.timeStamp)?limita(base-Math.sign(dx)):base;
       clearTimeout(caduca);
       if(j===base||Math.abs(dx)>umbral){
-        freno=0; preve(j);
-      }else if(Math.abs(dx-freno)>EJE){
-        // Una pasada que SOLO cuenta por velocidad deja de contar si el dedo
-        // se para. Retirar la previsión antes de que arranque el snap de ida.
-        // Dar un cuadro de margen al último movimiento agrupado por Chromium.
-        // Tras la pausa se exige movimiento nuevo para anticipar otra vez.
+        if(freno) el.style.scrollSnapType="";
+        freno=false; preve(j);
+      }else if(!freno){
+        // La pasada solo cuenta por velocidad. Si el dedo se detiene, dar
+        // un cuadro de margen al último movimiento agrupado por Chromium.
+        // Pausar también el anclaje de vuelta hasta conocer la hora del final
+        // o hasta que se decida por distancia. No bloquear al dedo en X.
         preve(j);
         const falta=Math.abs(dx)/VELOCIDAD-(e.timeStamp-t0);
         caduca=setTimeout(function(){
-          if(tocando&&!vertical&&!sujeto){ freno=dx; preve(base); }
+          if(tocando&&!vertical&&!sujeto){
+            freno=true;
+            el.style.scrollSnapType="none";
+            preve(base);
+          }
         },falta+16);
       }
     }
@@ -381,8 +386,15 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       if(tardia) diferida=pasa?limita(base-Math.sign(dx)):base;
       return;
     }
-    if(!pasa){ revoca(cerca()); return; }
+    if(!pasa){ rectifica(cerca()); return; }
     if(avance||tardia) destino=limita(base-Math.sign(dx));
+    // Un final en cola aún puede confirmar el cambio por velocidad.
+    // Manda la hora del gesto. Completar el recorrido sin volver al origen.
+    if(freno&&destino>=0){
+      marca(destino);
+      rectifica(destino);
+      return;
+    }
     // Al retomar en marcha el segundo gesto puede acabar antes de la primera
     // parada. También cubre un último avance que solo llegó en touchend.
     if(destino>=0&&prevista!==destino&&(sinClick||cerca()!==destino)) anclas(destino,true);

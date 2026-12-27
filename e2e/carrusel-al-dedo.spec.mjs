@@ -288,14 +288,16 @@ test.describe("WebView Android", () => {
     await abre(page);
     const cdp=await page.context().newCDPSession(page);
     // Marcas de entrada expresas para que un PC ocupado no convierta la pasada en un arrastre lento.
-    const gesto=async (dx, ms, espera=44, ultima=true) => {
+    const gesto=async (dx, ms, espera=44, ultima=true, retraso=0) => {
       const inicio=Date.now()/1000-(ms+espera)/1000;
       const toca=(type,x,t)=>cdp.send("Input.dispatchTouchEvent",{
         type,timestamp:inicio+t/1000,touchPoints:DEDO[type]?[{x,y:Y}]:[]
       });
       await toca("touchStart",242,0);
       for(let k=1;k<=5;k++) await toca("touchMove",242+dx*k/5,ms*k/5);
-      await page.waitForTimeout(espera);
+      // El retraso representa eventos ya tomados pero aún en cola. Solo se
+      // retrasa su entrega. La duración real del gesto la indican sus marcas.
+      await page.waitForTimeout(espera+retraso);
       // Con solo touchEnd Chromium conserva la última velocidad, aunque haya
       // pausa. Un píxel en 42 ms reproduce un final prácticamente detenido.
       if(ultima) await toca("touchMove",242+dx+Math.sign(dx),ms+espera-2);
@@ -320,15 +322,45 @@ test.describe("WebView Android", () => {
       expect(Math.abs(xs.at(-1))).toBeLessThan(.5);
     }
     // También en un gesto aceptado importa el viaje antes de llegar al destino.
-    for (const [dx,id] of [[-65,"plan"],[65,"gastos"]]) {
-      await anota();
-      await gesto(dx,64);
-      await llega(page,id);
-      const xs=await page.evaluate(()=>window.finViaje());
-      const avance=xs.map(x=>(x-xs[0])*Math.sign(dx));
-      expect(avance.at(-1)).toBeGreaterThan(300);
-      for(let k=1;k<avance.length;k++) expect(avance[k],avance.join(",")).toBeGreaterThanOrEqual(avance[k-1]-1);
+    // El último píxel puede llegar cuando el temporizador ya ha retirado
+    // el anclaje. En 42 px el último movimiento agrupado llega a reactivarlo
+    // justo en touchend y el navegador aún tiene el destino anterior.
+    for (const [d,ms,espera,retraso] of [[65,64,44,0],[65,64,44,130],[42,40,28,125]]) {
+      for (const [dx,id] of [[-d,"plan"],[d,"gastos"]]) {
+        await anota();
+        await gesto(dx,ms,espera,true,retraso);
+        await llega(page,id);
+        const xs=await page.evaluate(()=>window.finViaje());
+        const avance=xs.map(x=>(x-xs[0])*Math.sign(dx));
+        const viaje=[dx,ms,espera,retraso].join("/")+" → "+avance.join(",");
+        expect(avance.at(-1)).toBeGreaterThan(300);
+        expect(avance.some(x=>x>90&&x<300),viaje).toBe(true);
+        for(let k=1;k<avance.length;k++) expect(avance[k],viaje).toBeGreaterThanOrEqual(avance[k-1]-1);
+      }
     }
+    expect(await donde(page)).toBe(0);
+  });
+
+  test("una pausa con el dedo puesto permite seguir hasta pasar el umbral de distancia", async ({ page }) => {
+    await abre(page);
+    const cdp=await page.context().newCDPSession(page);
+    const inicio=Date.now()/1000-.45;
+    const toca=(type,x,t)=>cdp.send("Input.dispatchTouchEvent",{
+      type,timestamp:inicio+t/1000,touchPoints:DEDO[type]?[{x,y:Y}]:[]
+    });
+    await toca("touchStart",242,0);
+    for(let i=1;i<=5;i++) await toca("touchMove",242-i*12,i*12);
+    const a=await donde(page);
+    expect(a).toBeLessThan(-30);
+    await page.waitForTimeout(250);
+    expect(await donde(page)).toBe(a);
+    for(let i=1;i<=6;i++) await toca("touchMove",182-i*15,310+i*20);
+    const b=await donde(page);
+    expect(b).toBeLessThan(a-60);
+    expect(b).toBeGreaterThanOrEqual(-151);
+    await toca("touchEnd",0,450);
+    await llega(page,"plan");
+    await aGastos(page);
     expect(await donde(page)).toBe(0);
   });
 
