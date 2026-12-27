@@ -3,10 +3,10 @@
    la app. Y cuando la red se queda colgada, sin contestar ni bien ni mal: la petición se quedaba para siempre y la
    pantalla no volvía a abrir (Chatin, 23/12/2026). Service worker, red y reloj imitados; la puerta y las pantallas,
    reales. Que una etiqueta pasada a otro documento no se ejecuta lo prueba en el navegador e2e/compartir-perezoso. */
-import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 const lee=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
@@ -14,13 +14,15 @@ const PUERTA=lee("src/modules/15-import-hoja.js"), VIEJO="function PrivacidadHoj
 // Quien mira el sello antes de poner la etiqueta vive en la página, no en el bundle.
 const SHELL=lee("src/shell.html"), PON=SHELL.slice(SHELL.indexOf("window.mcSello="),SHELL.indexOf("/* EL SALTO DE LA ARDILLA. Va pegado"));
 const MODULOS=fs.readdirSync(new URL("../src/modules",import.meta.url)).filter(f=>f.endsWith(".js")).map(f=>lee("src/modules/"+f)).join("\n");
+// La espera a que se pose la ardilla de la carga, la de verdad.
+const CORE=lee("src/modules/00-core.js"), POSA=CORE.slice(CORE.indexOf("function mcAlPosarse("),CORE.indexOf("/* Sin `requestIdleCallback` (Safari"));
 // Todas las pantallas que van aparte, sacadas del código: [fichero, componente].
 const PUERTAS=[...MODULOS.matchAll(/PuertaTrozo,\{\s*src:"([\w-]+\.js)",\s*comp:"(\w+)"/g)].map(m=>[m[1],m[2]])
   .concat([...MODULOS.matchAll(/PuertaPanel\("(\w+)"\)/g)].map(m=>["paneles.js",m[1]]));
+// La huella, calculada en el acto. La de verdad la hace otro hilo y tarda lo que quiera la máquina: con el PC cargado, el
+// reloj de mentira llegaba al plazo antes que ella y la prueba caía sin que la app fallara (27/12/2026).
+const HUELLA={ subtle:{ digest:async(_,b)=>new Uint8Array(createHash("sha256").update(new Uint8Array(b)).digest()) } };
 const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
-
-// La huella, al momento: la de Node se calcula en otro hilo, y con la máquina cargada llegaba después de que el reloj de mentira pasara (1 de cada 5, 25/12/2026).
-const HUELLA={subtle:{digest:async(_,b)=>{ const h=createHash("sha256").update(new Uint8Array(b)).digest(); return h.buffer.slice(h.byteOffset,h.byteOffset+h.length); }}};
 
 /** `sello`: la página va sellada y con service worker, así que cada fichero se lee antes de ejecutarlo. */
 function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"}){
@@ -33,12 +35,12 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
     // El service worker que manda: da lo suyo y baja lo nuevo por detrás; sin red ni copia, la portada con un 200.
     fetch:async()=>{ M.leidos=(M.leidos||0)+1; const x=M.cache||(M.red?(M.falta?null:NUEVO):"<!doctype html>"); if(M.red&&!M.falta) setImmediate(()=>{ M.cache=NUEVO; });
       return { ok:x!=null, status:x!=null?200:404, arrayBuffer:async()=>new TextEncoder().encode(x).buffer }; },
-    setTimeout:(f,ms)=>{ M.plazos.set(++id,{f,a:M.t+ms}); return id; }, clearTimeout:i=>M.plazos.delete(i),
+    setTimeout:(f,ms,...x)=>{ M.plazos.set(++id,{f:()=>f(...x),a:M.t+ms}); return id; }, clearTimeout:i=>M.plazos.delete(i),
     document:{ implementation:{createHTMLDocument:()=>({adoptNode:s=>{ s.remove(); s.fuera=true; s.ownerDocument=null; }})},
       documentElement:{dataset:{mc:sello}}, addEventListener:oye, removeEventListener:calla, body:"body",
       createElement:()=>{ const s={ownerDocument:c.document,remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
       if(M.cuelga){ M.colgados.push(s); return; }
-      // Como el worker de la web publicada (hasta PESO 3): contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
+      // Como public/sw.js: contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
     }}},
@@ -49,7 +51,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
   c.useState=v=>{ const k=i++, h=huecos; if(!(k in h)) h[k]=v; return [h[k],x=>{ h[k]=typeof x==="function"?x(h[k]):x; }]; };
   c.useRef=v=>{ const k=i++; return huecos[k]||(huecos[k]={current:v}); };
   c.useEffect=f=>{ const k=i++; if(!(k in huecos)) huecos[k]=f()||(()=>{}); };
-  vm.runInContext(PON+PUERTA,c); M.c=c;
+  vm.runInContext(PON+POSA+PUERTA,c); M.c=c;
   M.avisa=e=>[...(M.oyen.get(e)||[])].forEach(f=>f());
   // Lo que enseña ahora la pantalla que se dejó abierta.
   M.mira=async()=>{ await M.pasa(3000); return M.pinta(); };
@@ -105,7 +107,7 @@ test("sin red y sin copia avisa y cierra; al volver la red abre",async()=>{
 });
 
 test("están todas las pantallas que van aparte, y cada una en su fichero",()=>{
-  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TutorialesHoja"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
+  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TourGuiado"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
   for(const [src,comp] of PUERTAS) assert.match(lee("src/lazy/"+src),new RegExp("^function "+comp+"\\(","m"),src);
 });
 for(const [src,comp] of PUERTAS) test("red colgada con "+comp+" ("+src+"): avisa y cierra, y al volver a tocar abre; lo que llega tarde no pisa",async()=>{
@@ -225,6 +227,13 @@ test("nunca en blanco: a los 300 ms sin llegar dice que está abriendo; con el h
   // Y sin que conteste nadie, no espera los 8 s.
   const C=movil({sello:"nueva"}); C.c.mcMedias=true; C.c.fetch=()=>new Promise(()=>{});
   assert.equal(await C.abre("PrivacidadHoja"),"MediasHoja"); assert.ok(C.t<=1700,"aviso a los "+C.t+" ms"); limpio(C);
+});
+test("con la ardilla de la carga en el aire no se pinta nada, ni el aviso ni la pantalla: entra al posarse",async()=>{
+  for(const cuelga of [true,false]){
+    const M=movil({}); M.c.__mcVuelo=1; M.c.requestAnimationFrame=f=>M.c.setTimeout(f,16); M.cuelga=cuelga;
+    M.abre("ActividadHoja",0); await M.pasa(900); assert.equal(M.pinta(),null,"en el aire");
+    M.c.__mcVuelo=2; M.avisa("mc-posada"); await M.pasa(300); assert.equal(M.pinta(),cuelga?"AbriendoTrozo":"ActividadHoja","posada");
+  }
 });
 test("a medias, «Reintentar» la completa; con otra versión esperando, entra en ella",async()=>{
   const M=movil({cache:VIEJO,red:false,sello:"nueva"});

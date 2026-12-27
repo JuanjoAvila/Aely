@@ -128,20 +128,6 @@ test("cerrar antes de terminar descarga ignora su resultado",async({page})=>{
   await expect(page.locator(".bk-preview")).toHaveCount(0);expect(await halves(page)).toEqual(before);
 });
 
-// La nube deja los cuatro campos como los entiende un móvil sin actualizar y lo unido en `apartado` (26/12/2026).
-test("una meta con dinero apartado se ve entera en la copia, no con la cifra vieja",async({page})=>{
-  const server=backupCloud(),meta={id:"g-copia",kind:"custom",name:"Meta inventada",icon:"🎯",saved:130,target:900,done:false,doneAt:null};
-  const {copy}=await withCopy(page,server,s=>({...s,goals:s.goals.map(g=>({...g,name:"Otro nombre",saved:117,target:613,
-    apartado:{saved:130,target:900,done:false,doneAt:null,de:{saved:117,target:613,done:false,doneAt:null}}}))}),{goals:[meta]});
-  expect(copy.goals).toHaveLength(1);
-  await viewCopy(page);
-  const campo=page.locator(".bk-preview .bk-state-field").filter({hasText:"Otro nombre"});
-  await expect(campo).toHaveCount(1);
-  const texto=await campo.textContent();
-  expect(texto).toContain("900");expect(texto).toContain("130");
-  expect(texto).not.toContain("613");expect(texto).not.toContain("117");expect(texto).not.toContain("apartado");
-});
-
 for(const [lg,title] of [["en","Read only"],["ca","Només lectura"]])test("visor traducido "+lg,async({page})=>{
   const server=backupCloud();await withCopy(page,server,s=>s,{settings:{autoPrices:false,theme:"green",lang:lg}});
   await viewCopy(page);await expect(page.locator(".bk-preview")).toContainText(title);

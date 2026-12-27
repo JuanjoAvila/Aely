@@ -4,7 +4,7 @@ import { seedLoggedInDashboard, dismissNews, FIXTURE_NOW, installFixtureClock } 
 test.use({ timezoneId: "Europe/Madrid" });
 
 /* #937 punto 5 (08/12/2026): en el iPhone de su madre, cambiar a Traspaso la categoría de un
-   movimiento del banco acababa SIEMPRE en «Puede que no se haya guardado. Actualiza los
+   movimiento del banco acababa SIEMPRE en «No se ha confirmado el cambio. Sincroniza los
    movimientos…». No era de Safari: pasa igual en Chromium. La fila de la nube guarda «otros» y la
    app la enseña con la categoría que deduce del comercio (`resolveCategory`); la confirmación
    comparaba la categoría CRUDA de la nube con la que se ve, así que nunca casaba y sincronizar no
@@ -34,7 +34,7 @@ test("una fila del banco con categoría deducida pasa a Traspaso sin error", asy
   await page.getByTestId("expense-all-cat-traspaso").click();
   await page.locator(".askback .btn-primary").click();
   await expect(sheet.getByTestId("exp-cat-traspaso")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Puede que no se haya guardado", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("No se ha confirmado el cambio", { exact: false })).toHaveCount(0);
   const nube = await page.evaluate(() => window.__e2eCloudRows.expenses.map((r) => r.cat));
   expect(nube).toEqual(["traspaso"]);
 });
