@@ -1,3 +1,13 @@
+## [4.26.393] — 2026-12-27 · Candidata de beta: dos móviles cambian la misma meta a la vez y no se pierde nada
+
+- **Juntar** (metas-nube, 00): si el otro móvil escribió encima de algo de aquí ya confirmado, las dos escrituras salen de la misma cifra y se sabe cuánto puso cada una, así que valen las dos. Antes mandaba la nube y lo de aquí se quedaba fuera. Dos totales puestos a mano a la vez siguen sin sumarse: manda la nube y queda copia.
+- **Subida sin respuesta**: lo que llegó a la nube desde aquí sin que volviera la confirmación ya no choca con lo que se apuntó después.
+- **Total puesto a mano** (`goalSyncPuso`): si se pierde en un choque, su copia lo guarda con la cifra que se puso, aunque llevara aportes o repartos encima.
+- **Aviso nuevo** (01, `gl_junta`): quien junta lo ve una vez, con la cifra que queda, porque puede ser el mismo ingreso apuntado en los dos.
+- **Límites conocidos**: el móvil que no junta no ve el aviso; si se vuelve a juntar sin haberlo visto, puede repetirse; si además chocan las reservas de esa meta, sale solo el aviso del choque.
+- **Pruebas**: `goals-avisos` y `goals-movil-viejo-aportes`, con sus mutantes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.392] — 2026-12-26 · Candidata de beta: al soltar, la página y Ajustes frenan solos desde el primer momento
 
 - **La cinta** (11): la 390 no dejaba que el muelle fuese más deprisa que el dedo, y eso dejaba la página a velocidad fija unos 20 fotogramas (154 ms) y luego un frenazo. `muelleDesde` es ahora una frenada: sale a la velocidad que llevaba lo pintado y afloja desde el primer fotograma. A la misma velocidad seguida, de 21 a 6 fotogramas como mucho. Vale para el carrusel y para Ajustes.

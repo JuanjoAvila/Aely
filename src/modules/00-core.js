@@ -7154,8 +7154,10 @@ function goalSyncRecords(list){
     const i=out.findIndex(same);if(i<0) out.push(v);else if(v.notified) out[i].notified=true;
   });
   // Los estados enteros pesan y bastan tres; una copia de dinero que se perdió no la puede sacar otra más nueva.
-  let sobran=out.filter(r=>!r.copia).length-3;
-  return out.filter(r=>r.copia||sobran--<=0);
+  // Las sumas de dos móviles van aparte, la última de cada meta: con cuatro en una misma lectura, la primera se iba sin avisar.
+  const junta=r=>r.code==="goals_junta";
+  let sobran=out.filter(r=>!r.copia&&!junta(r)).length-3;
+  return out.filter((r,i)=>junta(r)?!out.slice(i+1).some(x=>junta(x)&&x.goalId===r.goalId):r.copia||sobran--<=0);
 }
 function goalSyncStore(key,meta){
   const blocked=goalSyncStore.blocked||(goalSyncStore.blocked={});
@@ -7196,7 +7198,7 @@ function goalSyncActivate(key,owner){
    - LO GUARDADO SON DOS COSAS: lo suyo y los asientos de las reservas. Compararlo entero perdía el asiento de un móvil cuando el otro
      tocaba la cifra (50 € de menos). Cada parte se une por su lado y lo guardado se rehace con el registro que queda.
    - LO SUYO VA EN `marca`, con su signo: {m: "+" sumó o "=" fijó, s: lo suyo, id: una por escritura, de: la que había en la nube al
-     escribir, n: los aportes a mano aún sin confirmar, por: el asiento automático que la causó, a: las de aquí
+     escribir, n: los aportes a mano aún sin confirmar, f: el total puesto a mano sobre el que van ([id, cifra]), por: el asiento automático que la causó, a: las de aquí
      sin confirmar que deja atrás}. De `saved` solo no se puede sacar: está
      recortado a 0. Unir no la rehace nunca y su hora no existe a propósito: dos relojes no deciden dinero. */
 function goalSyncAsentado(log,id){
@@ -7207,6 +7209,8 @@ function goalSyncMarcaId(g){ return g&&g.marca&&g.marca.id||""; }
 // Vale si con los asientos de esa misma copia da lo que enseña. Si no, la tocó después un móvil que no la conoce.
 function goalSyncVale(g,asentado){ const m=g.marca; return !!m&&!!m.id&&typeof m.s==="number"&&goalSyncNum(Math.max(0,m.s+asentado))===goalSyncNum(g.saved); }
 function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goalSyncNum((Number(g.saved)||0)-asentado); }
+// El total que se puso con la marca `id`, sin los repartos que entraron después (`vio`): 200 y no 220 en «Habías puesto…».
+function goalSyncPuso(s,g,id,total){ return goalSyncNum(total-goalSyncAsentado((s&&s.reservaLog||[]).filter(x=>x&&x.vio===id),g.id)); }
 /* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
    de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
 function goalSyncEscribe(s,g,saved,modo,id,por){
@@ -7219,6 +7223,9 @@ function goalSyncEscribe(s,g,saved,modo,id,por){
   // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.
   const n=(modo==="+"||por)&&viva&&viva.n||[];
   if(modo==="+") m.n=n.concat([[id,goalSyncNum(saved-(g.saved||0))]]); else if(n.length) m.n=n;
+  // Ni borran el total puesto a mano sobre el que van: si se pierde, la copia de los aportes sola no decía cuál era (26/12/2026).
+  const f=(modo==="+"||por)&&viva&&(viva.f||viva.m==="="&&!viva.por&&[viva.id,goalSyncPuso(s,g,viva.id,g.saved)]);
+  if(f) m.f=f;
   // Las de aquí sin confirmar que esta deja atrás: si una llegó sin respuesta, la nube no la ha escrito nadie más.
   if(viva) m.a=(viva.a||[]).concat(viva.id).slice(-40);
   if(por){ m.por=por; if(viva&&(!viva.por||viva.mano)) m.mano=true; }
@@ -7289,11 +7296,13 @@ function goalAvisosPaso(v,prev,s){
     vivos[k]=true;
     if(w.hechas.indexOf(k)>=0) return;
     w.hechas.push(k);
+    if(c.code==="goals_junta"){ encola({tipo:"junta",goalId:c.goalId,id:goalSyncMarcaId(c.local)}); return; }
     if(c.mano){ aMano=true; encola({tipo:"70",goalId:c.goalId||"",id:k}); }
     if(!c.goalId) return;
     tocadas[c.goalId]=true;
     if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
-    if(c.copia) guarda(c.local,c.copia);
+    // Lo juntado aquí y sin ver se descartó después: el choque ya lo cuenta, y decir además que se juntó sería falso.
+    if(c.copia){ guarda(c.local,c.copia); w.cola=w.cola.filter(x=>x.tipo!=="junta"||x.goalId!==c.goalId); }
   });
   if(prev) goalSyncVueltas(prev,s).forEach(g=>encola({tipo:"71",goalId:g.id}));
   const base=(meta.base||[]).concat(meta.apartadas||[]);
@@ -7310,6 +7319,8 @@ function goalAvisosPaso(v,prev,s){
     } else if(nueva){
       // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
       cierra();
+      // Quien pone aquí otro total ya ha visto el que había: no hace falta contarle de dónde salía.
+      if(m.m==="="&&!m.por) w.cola=w.cola.filter(x=>x.tipo!=="junta"||x.goalId!==g.id||x.id===id);
       if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
       return;
     }
@@ -7328,7 +7339,11 @@ function goalAvisosPaso(v,prev,s){
     // Apartada no se enseña ni se da por sabido: si vuelve, se dice entonces.
     if((s.goals||[]).indexOf(g)<0) return;
     const hay=goalAvisosAsientos(log,g.id);
-    if(goalSyncEqual(hay,ap.sabe)) return;
+    // Mismas reservas y otra cifra: el otro sumó a la vez y se unió a ese total. Hablar aquí de reservas era falso (27/12/2026).
+    if(goalSyncEqual(hay,ap.sabe)){
+      if(queda===goalSyncNum(ap.dicho)) return;
+      encola({tipo:"junta",goalId:g.id,id:id}); w.apuntes[g.id]=Object.assign({},ap,{dicho:queda,avisado:true}); return;
+    }
     const suyos={}; log.forEach(x=>{ if(x&&x.vio&&(x.vio===ap.id||(ap.suyas||[]).indexOf(x.vio)>=0)) suyos[x.id]=true; });
     const nuevos=Object.keys(hay).filter(k=>!ap.sabe[k]&&!suyos[k]), mas=goalSyncNum(nuevos.reduce((n,k)=>n+hay[k][1],0));
     const otro=Object.keys(ap.sabe).some(k=>!goalSyncEqual(hay[k],ap.sabe[k]));
@@ -7365,7 +7380,7 @@ function goalAvisosTras(prev,s,guarda){
 // El primero que se puede enseñar: antes los que dicen qué ha pasado que los de cifras, y el de una meta apartada espera a que vuelva.
 function goalAvisosSiguiente(s){
   const m=s._goalSync, cola=m?goalAvisosLee(m.owner).cola:[];
-  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
+  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"&&a.tipo!=="junta"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
 }
 // Visto es ESTE contenido: si mientras se enseñaba entró otro asiento, el aviso ya es otro y sale.
 function goalAvisosVisto(owner,a){
@@ -7377,6 +7392,8 @@ function goalAvisoTexto(a,s){
   const g=(s.goals||[]).find(x=>x.id===a.goalId)||{};
   if(a.tipo==="71") return tf("gl_vuelve",{name:g.name||""});
   const hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
+  // Con lo marcado desde Gastos, que es la cifra que enseña la ficha.
+  if(a.tipo==="junta") return tf("gl_junta",{name:g.name||"",z:x(metaAhorrado(g,s))});
   if(a.solo||goalSyncNum(a.desde+a.mas)!==hay) return tf("gl_hay",{name:g.name||"",z:x(hay)});
   return tf(a.primera?"gl_entraron":"gl_entraron_mas",{x:x(a.desde),y:x(a.mas),z:x(hay)});
 }

@@ -213,12 +213,23 @@ for (const [s, que, par, dice, mira] of [
    además la de lo repartido que se fue en un choque de reservas, que la 377 no ofrecía. */
 const resumen = (h) => ({ cifras: h.cifras, avisos: h.ms.map((m) => m.avisos) });
 const copiado = (h) => h.ms.map((m) => m.copias("v").map((c) => [c.total, c.queda, (c.n || []).map((x) => x[1]), !!c.duda]));
-for (const [que, ss] of Object.entries({ sinfijar: [300, 2020, 2067, 20213, 20324], todo: [2575, 5144, 5198, 5217, 25271, 35384], nombre: [3508, 3554], borrar: [3715, 3837] })) for (const s of ss) test("semilla " + s + " (" + que + ") con dos al día: igual que con dos en la 377", async () => {
+for (const [que, ss] of Object.entries({ sinfijar: [300, 2020, 2067, 20213, 20324], todo: [2575, 5198, 5217, 35384], nombre: [3508, 3554], borrar: [3715, 3837] })) for (const s of ss) test("semilla " + s + " (" + que + ") con dos al día: igual que con dos en la 377", async () => {
   const g = guion(s, que), antes = await historia([DE377, DE377], g), r = await historia([NUEVO, NUEVO], g), f = r.sv.fila.data.metasFirma;
   assert.deepEqual(resumen(r), resumen(antes)); const mias = copiado(r);
   copiado(antes).forEach((l, i) => l.forEach(([total, queda, n, duda]) => assert.ok(mias[i].some((c) => c[0] === total && c[1] === queda && c[3] === duda && n.every((x) => c[2].includes(x))), "falta la copia de " + total + " €")));
   assert.equal(f.ids.length, 2, "constan los dos"); assert.equal(f.v, undefined, "y nadie los toma por viejos");
   assert.ok(!r.sv.fila.data.goals.concat(r.sv.fila.data.metasQuitadas || []).some((x) => x.apartado), "sin nada aparte");
+});
+/* Y donde la 377 perdía dinero, el que sale de los hechos: 50.000 más todo lo sumado (cada importe es distinto y se sabe cuál falta). La
+   subida propia sin respuesta se tomaba por ajena y se tiraba lo escrito encima; y con eso arreglado, lo que el otro sumó a la vez (26/12/2026). */
+for (const [s, que, cifra, dice] of [
+  [5144, "todo", 50000.05, "uno sumó 0,04 mientras el otro la quitaba: vuelve con los dos aportes"],
+  [31748, "todo", 50000.05, "igual, sin contar dos veces la suma que ya estaba en la nube"],
+  [25271, "todo", 50013.64, "a un total puesto a la vez se le suman los 0,64 del otro; el 0,01 ya se había perdido antes con su aviso"],
+  [30999, "todo", 50000.85, "un total y una suma a la vez"], [31643, "todo", 50003.41, "un total y una suma a la vez, con otras dos debajo"],
+  [32693, "todo", null, "la quitaron los dos: no vuelve"],
+]) test("semilla " + s + " (" + que + ") con dos al día: " + dice, async () => {
+  const r = await historia([NUEVO, NUEVO], guion(s, que)); assert.deepEqual(r.cifras, [cifra, cifra]);
 });
 /* Con uno sin actualizar en casa, que haya dos al día no quita que se le guarde lo suyo: su última escritura se recuerda treinta días. */
 test("dos al día y uno sin actualizar que escribió: se le guarda lo suyo, y al mes se olvida", async () => {
