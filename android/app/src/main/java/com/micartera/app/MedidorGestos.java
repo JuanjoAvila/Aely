@@ -74,7 +74,13 @@ final class MedidorGestos {
         this.politica = politica;
     }
 
-    boolean control() { return activo && "sin".equals(modo); }
+    // Solo se reciben las modalidades enumeradas en CadenciaGestos.diagnostico.
+    // En el cruce se mantiene la lista y se varían por separado la petición de
+    // frecuencia y los dos relojes que podrían enmascarar una caída a 30 Hz.
+    static boolean conLista(String modo) { return modo.startsWith("mixto"); }
+    static boolean sinBucles(String modo) { return modo.contains("pasivo"); }
+    static boolean sinPeticion(String modo) { return modo.equals("sin") || modo.endsWith("-sin"); }
+    boolean control() { return activo && sinPeticion(modo); }
 
     static int segundo(long inicio, long t) {
         long dt = t - inicio;
@@ -108,7 +114,7 @@ final class MedidorGestos {
     void inicia(String modo) {
         parar();
         this.modo = modo;
-        final boolean pasivo = "pasivo".equals(modo);
+        final boolean pasivo = sinBucles(modo);
         final Segundo[] muestra = filas = new Segundo[SEGUNDOS];
         for (int i = 0; i < SEGUNDOS; ++i) {
             filas[i] = new Segundo();
@@ -160,7 +166,7 @@ final class MedidorGestos {
         // En una instalación sin cuenta las listas pueden no tener recorrido.
         // Solo en debug y por orden expresa. No se toca el estado de React ni
         // se crean movimientos. Al salir, incluso por tiempo, se quita la lista.
-        if (BuildConfig.DEBUG && "mixto".equals(modo)) {
+        if (BuildConfig.DEBUG && conLista(modo)) {
             js = js.replace("/* ENSAYO */", """
                 const pg=el.querySelector('.page[data-pag="gastos"]');
                 if(!nativo || !pg) return 0;
@@ -186,7 +192,7 @@ final class MedidorGestos {
         activo = false;
         completos = (int)Math.min(SEGUNDOS, (System.nanoTime() - inicio) / SEGUNDO);
         hilo.removeCallbacks(fin);
-        if (!"pasivo".equals(modo)) Choreographer.getInstance().removeFrameCallback(pulso);
+        if (!sinBucles(modo)) Choreographer.getInstance().removeFrameCallback(pulso);
         if (conVentana) {
             try { ventana.removeOnFrameMetricsAvailableListener(escucha); } catch (RuntimeException ignored) {}
         }

@@ -19,6 +19,20 @@ public class CadenciaGestosTest {
         assertFalse(CadenciaGestos.permitido(false, 0, true));
     }
 
+    @Test public void cruzaPeticionYPulsosSinCambiarLaLista() {
+        for (String orden : new String[]{"sin", "con", "pasivo"}) {
+            assertFalse(MedidorGestos.conLista(orden));
+            assertEquals(orden.equals("sin"), MedidorGestos.sinPeticion(orden));
+            assertEquals(orden.equals("pasivo"), MedidorGestos.sinBucles(orden));
+        }
+        String[] cruce = {"mixto-pasivo-sin", "mixto-pasivo", "mixto", "mixto-sin"};
+        for (int i = 0; i < cruce.length; i++) {
+            assertTrue(MedidorGestos.conLista(cruce[i]));
+            assertEquals(i < 2, MedidorGestos.sinBucles(cruce[i]));
+            assertEquals(i == 0 || i == 3, MedidorGestos.sinPeticion(cruce[i]));
+        }
+    }
+
     @Test public void segundoDelFrameYLimites() {
         long t = 187654321012345L;
         assertEquals(-1, MedidorGestos.segundo(t, t - 1));

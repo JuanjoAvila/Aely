@@ -259,8 +259,15 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara){
     // retroceder la imagen aunque en JavaScript pareciera quieta.
     const toque=t0;
     requestAnimationFrame(function(){
-      if(sujeto&&t0===toque) requestAnimationFrame(function(){
+      if(!sujeto||t0!==toque) return;
+      let renovado=false;
+      requestAnimationFrame(function detiene(t){
         if(!sujeto||t0!==toque) return;
+        // Si el hilo llega más de 16 ms tarde, la X leída puede ir detrás de lo
+        // ya dibujado. Darle un solo turno para ponerse al día antes de fijarla.
+        if(!renovado&&performance.now()-t>16){
+          renovado=true; requestAnimationFrame(detiene); return;
+        }
         el.style.scrollSnapType="none";
         el.style.overflowX="hidden";
         const x=el.scrollLeft, y=el.scrollTop;

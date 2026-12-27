@@ -176,7 +176,10 @@ final class CadenciaGestos {
             case "con":
             case "pasivo":
             case "mixto":
-                if ("mixto".equals(orden) && !BuildConfig.DEBUG) {
+            case "mixto-sin":
+            case "mixto-pasivo":
+            case "mixto-pasivo-sin":
+                if (!BuildConfig.DEBUG && MedidorGestos.conLista(orden)) {
                     salida.println("FUVY la lista temporal requiere la app de pruebas");
                     return;
                 }

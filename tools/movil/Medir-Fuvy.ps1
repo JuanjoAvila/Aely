@@ -1,9 +1,9 @@
-<# Tres pasadas en la app de pruebas y una mixta opcional. Ningun fichero, captura ni dato de cuenta.
+<# Tres pasadas horizontales o cuatro con scroll vertical en la app de pruebas. Ningun fichero, captura ni dato de cuenta.
    El unico comando del telefono es dumpsys de la Activity de Fuvy .debug.
    Dejar abierta la app con datos inventados. Ver tools/movil/README.md. #>
 [CmdletBinding()]
 param(
-    [ValidateSet('comparar','sin','con','pasivo','mixto','leer','parar','borrar')]
+    [ValidateSet('comparar','cruce','sin','con','pasivo','mixto','mixto-sin','mixto-pasivo','mixto-pasivo-sin','leer','parar','borrar')]
     [string] $Accion = 'comparar',
     [string] $Adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 )
@@ -71,12 +71,16 @@ if ($Accion -in 'leer','parar','borrar') {
     Invoke-FuvyMedicion $Accion
     return
 }
-$modos = if ($Accion -eq 'comparar') { 'sin','con','pasivo' } else { $Accion }
+$modos = switch ($Accion) {
+    'comparar' { 'sin','con','pasivo' }
+    'cruce' { 'mixto-pasivo-sin','mixto-pasivo','mixto','mixto-sin' }
+    default { $Accion }
+}
 $resumen = @()
 $ritmos = @()
 foreach ($modo in $modos) {
-    if ($modo -eq 'mixto') {
-        Write-Host 'En 4 s empieza la pasada mixta. Alterna Inicio y Gastos hasta el aviso de bajar.'
+    if ($modo -like 'mixto*') {
+        Write-Host "En 4 s empieza la pasada $modo. Alterna Inicio y Gastos hasta el aviso de bajar."
     } else {
         Write-Host "En 4 s empieza la pasada $modo. Empieza en Inicio y desliza 3 veces a cada lado sin parar."
     }
@@ -86,7 +90,7 @@ foreach ($modo in $modos) {
         throw "No arranco la medicion. $cabecera"
     }
     Write-Host 'Ya. Mantener el ritmo durante 24 segundos.'
-    if ($modo -eq 'mixto') {
+    if ($modo -like 'mixto*') {
         Start-Sleep -Seconds 13
         Write-Host 'En Gastos, lanza la lista hacia arriba y hacia abajo. Enseguida vuelve a pasar a Inicio y Gastos.'
         Start-Sleep -Seconds 11
@@ -110,13 +114,13 @@ foreach ($modo in $modos) {
     if (-not ($salida | Where-Object { $_ -match '^FUVY \d+ ' -and [int]($_ -split ' ')[19] -gt 0 })) {
         throw 'El carrusel no se movio. Cierra la guia con Ahora no o Saltar y desliza sobre las paginas.'
     }
-    if ($modo -eq 'mixto' -and -not ($salida | Where-Object {
+    if ($modo -like 'mixto*' -and -not ($salida | Where-Object {
         $_ -match '^FUVY 1[2-9] ' -and [int]($_ -split ' ')[25] -ge 5
     })) {
         throw 'Falta el recorrido vertical. Al aviso de bajar, desliza en Gastos de abajo arriba y de vuelta.'
     }
     # Juntar las lineas al final para que las primeras no se pierdan
-    # entre las 72 filas de contadores. El modo pasivo carece de pulso y rAF.
+    # entre las filas de contadores. El modo pasivo carece de pulso y rAF.
     $resumen += "$modo. " + (Get-FuvyTramo $salida 3 12)
     $resumen += "$modo. " + (Get-FuvyTramo $salida 16 22)
     $ritmos += "$modo. " + (Get-FuvyCadencia $salida)

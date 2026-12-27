@@ -48,14 +48,23 @@ Pega este bloque en Windows PowerShell. No hay que cambiar la política de ejecu
 ```powershell
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
+$cruce = $false
+$modos = if ($cruce) { 'mixto-pasivo-sin','mixto-pasivo','mixto','mixto-sin' } else { 'sin','con','pasivo' }
 $comparar = @()
-foreach ($modo in 'sin','con','pasivo') {
+foreach ($modo in $modos) {
     Write-Host "Vuelve a Inicio. En 4 segundos empieza la pasada $modo."
     Start-Sleep -Seconds 4
     $ok = & $adb -d shell dumpsys activity $act fuvy-fps $modo | Select-String "^\s*FUVY $modo midiendo 24 s "
     if (-not $ok) { throw 'Comprueba el cable y abre Fuvy (debug) en primer plano.' }
-    Write-Host 'Ya. Desliza tres veces a cada lado sin parar.'
-    Start-Sleep -Seconds 24
+    if ($cruce) {
+        Write-Host 'Ya. Alterna Inicio y Gastos.'
+        Start-Sleep -Seconds 13
+        Write-Host 'En Gastos desliza arriba y abajo. Vuelve a alternar Inicio y Gastos.'
+        Start-Sleep -Seconds 11
+    } else {
+        Write-Host 'Ya. Desliza tres veces a cada lado sin parar.'
+        Start-Sleep -Seconds 24
+    }
     Write-Host 'Fin. Deja de deslizar.'
     Start-Sleep -Seconds 2
     $datos = @(& $adb -d shell dumpsys activity $act fuvy-fps leer |
@@ -66,6 +75,9 @@ foreach ($modo in 'sin','con','pasivo') {
     }
     if (-not ($datos | Where-Object { $_ -match '^FUVY \d+ ' -and [int]($_ -split ' ')[19] -gt 0 })) {
         throw 'Cierra la guia con Ahora no o Saltar y desliza sobre las paginas.'
+    }
+    if ($cruce -and -not ($datos | Where-Object { $_ -match '^FUVY 1[2-9] ' -and [int]($_ -split ' ')[25] -ge 5 })) {
+        throw 'Falta el recorrido vertical de Gastos.'
     }
     $comparar += $modo, $datos[1], $datos[12], $datos[21]
 }
@@ -102,9 +114,24 @@ Start-Sleep -Seconds 2
 
 Con PowerShell 7 también puedes usar `pwsh.exe -NoProfile -File .\Medir-Fuvy.ps1 -Accion mixto`. Comprueba cambios en `X`, luego varios seguidos en `Y` y de nuevo en `X`. Examina las filas 12 a 19 y en cuál de ellas cambian `win`, `win33`, `pulso` y `Hz`. Algún cambio vertical aislado puede venir de recuperar la altura de una pestaña. La lista reproduce el gesto y la inercia, con menos trabajo que una cuenta con muchos gastos.
 
+## Aislar el efecto de medir durante el cruce de ejes
+
+Puedes **sustituir la prueba anterior** por cuatro pasadas mixtas de 30 s si la caída solo aparece al combinar la lista y las pestañas. Las cuatro usan la misma lista temporal. Alterna Inicio y Gastos, lanza la lista al aviso del segundo 13 y vuelve a alternar. Mantén el mismo brillo y el grabador apagado.
+
+| Orden | Petición de frecuencia de Fuvy | Bucles de pulsos y rAF |
+|---|---|---|
+| `mixto-pasivo-sin` | Desactivada | Apagados |
+| `mixto-pasivo` | Activa durante los gestos si lo permite la energía | Apagados |
+| `mixto` | Activa en las mismas condiciones | Encendidos |
+| `mixto-sin` | Desactivada | Encendidos |
+
+En PowerShell 7 usa `pwsh.exe -NoProfile -File .\Medir-Fuvy.ps1 -Accion cruce`. En Windows PowerShell, vuelve al bloque de 90 segundos y pon `$cruce = $true`. El modo sin bucles sigue contando los eventos de la ventana y de desplazamiento.
+
+Compara las dos primeras y luego las dos últimas. Si la caída en `win` y `win33` aparece solo sin petición y hay valores positivos en `alta` o `pref` en la otra toma, hay un indicio a favor de la petición. Compara también la segunda con la tercera y la primera con la cuarta. Si la caída solo aparece con los bucles apagados, medir mediante pulsos puede estar ocultándola. Si cambia el calor o el ahorro entre pasadas o solo falla la última, deja enfriar y repite en orden inverso para separar el efecto de la duración.
+
 ## Cómo leer el resultado
 
-`carril=1`, `ventana=1` y 24 filas indican que se abrió la ruta nueva y se registró el medidor de ventana. `carril=2` es el carrusel antiguo. `0` indica que no se detectó el carril. `inicioWebMs` indica el retardo inicial del contador web. Cada fila es un segundo, desde el cero. Compara los segundos 3–12 con los 16–22. La variante de PowerShell 7 agrupa las seis líneas de medianas al final, solo de segundos con movimientos. Si recibes el aviso de que el carrusel no se movió, comprueba antes de repetir que la guía se ha cerrado y que las pestañas cambian. Comprueba también las filas, sobre todo `move`, `perdidos`, `ahorro` y `calor`. Un valor de −1 indica que falta esa medida.
+`carril=1`, `ventana=1` y 24 filas indican que se abrió la ruta nueva y se registró el medidor de ventana. `carril=2` es el carrusel antiguo. `0` indica que no se detectó el carril. `inicioWebMs` indica el retardo inicial del contador web. Cada fila es un segundo, desde el cero. Compara los segundos 3–12 con los 16–22. La variante de PowerShell 7 agrupa las medianas de cada pasada al final, solo de segundos con movimientos. Si recibes el aviso de que el carrusel no se movió, comprueba antes de repetir que la guía se ha cerrado y que las pestañas cambian. Comprueba también las filas, sobre todo `move`, `perdidos`, `ahorro` y `calor`. Un valor de −1 indica que falta esa medida.
 
 La línea final de cada pasada del script señala los **dos primeros segundos seguidos** con entre 27 y 33 frames de ventana, al menos el 80 % de sus intervalos cerca de 33 ms y ningún aviso perdido. Solo cuenta segundos con movimiento, del 1 al 22. Indica si antes hubo al menos tres segundos de 75 fps o más. La señal permite localizar las filas que conviene comparar.
 
