@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.393",
+  "d": "2026-12-27",
+  "t": {
+   "es": "Metas: valen los cambios de los dos móviles",
+   "en": "Goals: changes from both phones count",
+   "ca": "Metes: valen els canvis dels dos mòbils"
+  },
+  "items": {
+   "es": [
+    "Si dos móviles cambian la misma meta a la vez, se juntan los dos cambios y un aviso te dice cuánto hay ahora.",
+    "Si los dos ponen un total distinto a mano, se queda uno y el otro no se pierde: la app te avisa para que elijas."
+   ],
+   "en": [
+    "If two phones change the same goal at once, both changes are combined and a notice tells you how much there is now.",
+    "If both set a different total by hand, one stays and the other isn't lost: the app tells you so you can choose."
+   ],
+   "ca": [
+    "Si dos mòbils canvien la mateixa meta alhora, s'ajunten els dos canvis i un avís et diu quant hi ha ara.",
+    "Si tots dos posen un total diferent a mà, se'n queda un i l'altre no es perd: l'app t'avisa perquè triïs."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con dos móviles que compartan una meta y los dos en esta versión: pon uno sin conexión y cambia el total de la meta a 200 €. En el otro, súmale 7 €. Vuelve a conectar el primero y abre la app en los dos. BIEN: los dos enseñan 207 € y el primero te avisa de que se juntaron los cambios. MAL: uno enseña 200 € u otra cifra, o faltan los 7 € sin aviso.",
+    "Suma dinero a una meta desde un solo móvil y ciérrala. BIEN: la cifra sube una vez y no sale ningún aviso. MAL: se suma dos veces o te dice que otro móvil la cambió."
+   ],
+   "en": [
+    "With two phones that share a goal, both on this version: take one offline and change the goal's total to €200. On the other, add €7. Reconnect the first one and open the app on both. RIGHT: both show €207 and the first one tells you the changes were combined. WRONG: one shows €200 or another amount, or the €7 is missing with no notice.",
+    "Add money to a goal from a single phone and close it. RIGHT: the amount goes up once and there's no notice. WRONG: it's added twice, or it says another phone changed it."
+   ],
+   "ca": [
+    "Amb dos mòbils que comparteixin una meta i tots dos en aquesta versió: deixa'n un sense connexió i canvia el total de la meta a 200 €. A l'altre, suma-hi 7 €. Torna a connectar el primer i obre l'app a tots dos. BÉ: tots dos ensenyen 207 € i el primer t'avisa que s'han ajuntat els canvis. MALAMENT: un ensenya 200 € o una altra xifra, o falten els 7 € sense avís.",
+    "Suma diners a una meta des d'un sol mòbil i tanca-la. BÉ: la xifra puja una vegada i no surt cap avís. MALAMENT: se suma dues vegades o et diu que un altre mòbil l'ha canviada."
+   ]
+  }
+ },
+ {
   "v": "4.26.392",
   "d": "2026-12-26",
   "t": {

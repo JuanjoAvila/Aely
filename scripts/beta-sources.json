@@ -36435,6 +36435,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -51321,6 +51325,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -94874,6 +94882,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -102463,6 +102475,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -144860,6 +144876,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoSale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -149218,6 +149238,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoSale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -189316,6 +189340,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -285569,6 +285597,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -300655,6 +300687,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -313157,6 +313193,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoSale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -318615,6 +318655,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -328852,6 +328896,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true
@@ -331714,6 +331762,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPuso"
       }
     ],
     "unidades": true

@@ -86,11 +86,29 @@ function mergeGoalsThreeWay(base,local,remote,c){
         if(Object.prototype.hasOwnProperty.call(source,k)) Object.defineProperty(g,k,{value:source[k],enumerable:true,writable:true,configurable:true});
       });
       // Lo suyo: quien lo escribió. Fijar un total vale sobre los asientos que se conocían; los de después suman siempre.
-      const mia=!c.alDia&&goalSyncVale(right.g,ar)&&((left.g.marca||{}).a||[]).includes(goalSyncMarcaId(right.g)), lw=goalSyncTotal(left.g,old.g,al,ab), sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar);
+      const lw=goalSyncTotal(left.g,old.g,al,ab), a=(left.g.marca||{}).a||[], idR=goalSyncMarcaId(right.g);
+      /* La nube trae una escritura de aquí que llegó sin respuesta: lo de después ya va encima, no choca. Entre dos al día tomarla por ajena
+         dejaba una meta en 50.000,01 en vez de 50.000,21 (26/12/2026). Pero solo si nadie más ha podido ponerla ni cambiarla: tiene que ser
+         posterior a lo confirmado (otro pudo volver a una de antes), no la automática del mes, que se llama igual en todos los móviles, ni
+         la que lleva sumado algo que otro dejó aparte. */
+      const eco=lw&&a.indexOf(idR)>a.indexOf(idB)&&right.g.marca.m!=="?"&&!right.g.marca.por&&!(c.crudas||{})[id];
+      const mia=goalSyncVale(right.g,ar)&&(c.alDia?eco:a.includes(idR)), sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar);
       /* Un móvil sin actualizar puede dejar en la nube un asiento que su meta no lleva sumado. La meta está como se confirmó: nadie la ha
          escrito, y contarlo como escritura tiraba los aportes de aquí (26/12/2026). */
       const suelto=!c.alDia&&lw&&!!left.g.marca&&ar!==ab&&goalMismosJuntos(right.g,old.g)&&!goalSyncVale(right.g,ar), rw=!mia&&!suelto&&goalSyncTotal(right.g,old.g,ar,ab), w=rw?right.g:left.g;
       suyo=rw?sr:sl; if(w.marca) g.marca=w.marca;
+      /* El otro siguió escribiendo encima de lo que aquí ya estaba confirmado (va en su cadena), así que las dos escrituras salen de la misma
+         cifra y se sabe cuánto puso cada uno: valen las dos. Mandando la nube se tiraba lo de aquí justo por no haber tirado lo suyo
+         (26/12/2026). Si la suya ya lleva algo de aquí se contaría dos veces, y dos totales no se pueden sumar: ahí sigue mandando la nube,
+         con su copia. La marca es la de aquí puesta sobre la suya, sin su cadena: lo de antes ya no es de lo que parte. */
+      const lm=left.g.marca||{}, rm=right.g.marca||{}, aR=rm.a||[], suyas=a.slice(a.indexOf(idB)+1).concat(lm.id);
+      const lleva=suyas.some(x=>x===idR||x===rm.de||aR.includes(x)||(rm.n||[]).some(y=>y[0]===x));
+      const fija=m=>{ const l=m.a||[], i=m.f?l.indexOf(m.f[0]):0; return m.m==="="||!!m.f&&(i<0||i>l.indexOf(idB)); };
+      if(c.alDia&&lw&&rw&&idB&&aR.includes(idB)&&(lm.de===idB||a.includes(idB))&&!lleva&&!(c.crudas||{})[id]&&[lm,rm].every(m=>m.m!=="?"&&!m.por)&&!(fija(lm)&&fija(rm))&&goalSyncVale(left.g,al)&&goalSyncVale(right.g,ar)){
+        suyo=goalSyncNum(sl+sr-goalSyncSuyo(old.g,ab)); g.marca=Object.assign({},lm,{s:suyo,de:idR}); delete g.marca.a;
+        // Siempre se dice: puede ser el mismo ingreso apuntado en los dos. Sin copia: lo de aquí ya está dentro, y «Sumar» lo contaría otra vez.
+        conflicts.push({code:"goals_junta",goalId:id,local:goalSyncCopy(left.g),notified:true});
+      }
       if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");
       /* Lo escribió un móvil sin marca y los dos enseñan el mismo total con asientos distintos: no se sabe si ya los contaba. Sumarlos
          otra vez sería inventar dinero: se queda ese total, se avisa y la copia lleva los dos: ese y el que sería sumándolos. */
@@ -106,7 +124,8 @@ function mergeGoalsThreeWay(base,local,remote,c){
       // Apartada en lo confirmado y de vuelta con otra cifra que no firma nadie: también es de un móvil sin actualizar. Aquí y no solo en «en
       // las dos listas»: si otro móvil lee antes, la nube ya llega con una sola y este se quedaba sin su copia (fila 65).
       if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca={total:goalSyncNum(left.g.saved),queda:goalSyncNum(right.g.saved)};
-      const lu=goalSyncEscrita(left.g,old.g,al,ab)||nuevo(L,R,id), ru=goalSyncEscrita(right.g,old.g,ar,ab)||nuevo(R,L,id);
+      // Lo que llegó de aquí sin respuesta no es que el otro la esté usando: quitada en los dos, volvía sola (26/12/2026).
+      const lu=goalSyncEscrita(left.g,old.g,al,ab)||nuevo(L,R,id), ru=(eco?goalSyncCampos(right.g,old.g,left.g).some(k=>!goalSyncMismo(right.g,old.g,k)&&!goalSyncMismo(right.g,left.g,k)):goalSyncEscrita(right.g,old.g,ar,ab))||nuevo(R,L,id);
       /* Si la quitó un móvil sin actualizar (no está en ninguna lista), se devuelve cuando la devolvería otro como él: en cuanto aquí difiera
          en algo de lo confirmado, claves sin valor incluidas. Si no, se iba con un aporte que entre dos de los viejos se quedaba (26/12/2026). */
       const viejo=!c.alDia&&!!right.falta&&!goalSyncEqual(left.g,old.g), delMes=goalSyncAsentado(R.log.filter(x=>x&&String(x.id).indexOf("mensual|")===0&&!B.log.some(y=>y&&y.id===x.id)),id);
@@ -133,6 +152,14 @@ function mergeGoalsThreeWay(base,local,remote,c){
       if(choca) c1.copia=goalSyncCopy(choca);
       if(vino==="?"&&fields.length<2&&!distinto) c1.duda=true; else c1.mano=true;
       conflicts.push(c1);
+      /* Debajo de esos aportes iba un total puesto a mano: copia aparte, porque la de los aportes se va al pulsar «Sumar» y con ella se iba la
+         única señal del total. Si llegó a la nube (`tras`: él o lo que se escribió aquí encima), quien vino después ya lo había leído. */
+      const f=n.length&&lm.f, tras=f?(lm.a||[]).slice(Math.max(0,(lm.a||[]).indexOf(f[0]))):[];
+      if(f&&f[1]!==queda&&![goalSyncMarcaId(g),(g.marca||{}).de,idB].some(x=>tras.includes(x))){
+        const c2={id:f[0],total:f[1],queda:queda}; if(vino==="?") c2.duda=true;
+        // El choque ya se avisa con la de arriba.
+        conflicts.push({code:c1.code,goalId:id,local:goalSyncCopy(left.g),copia:c2,notified:true});
+      }
     }
     // En las dos listas y con otra cifra (solo la deja un móvil sin actualizar): manda la de siempre y de la otra queda copia, si no la hay ya.
     const doble=(de("r").apartadas||[]).find(x=>x&&x.id===id);
@@ -432,9 +459,14 @@ function goalSyncCopiaReservas(prev,merged,b,r){
   (prev.goals||[]).concat(prev.metasQuitadas||[]).forEach(g=>{
     const n=(prev.reservaLog||[]).filter(x=>x&&x.id&&x.goalId===g.id&&x.amount>0&&!x.releaseOf&&String(x.id).indexOf("mensual|")!==0&&!hay(x)).map(x=>[x.id,typeof x.aportado==="number"?x.aportado:x.amount]);
     const queda=n.length&&merged.goals.concat(merged.apartadas).find(x=>x.id===g.id); if(!queda) return;
-    const i=out.findIndex(c=>c.goalId===g.id&&c.copia&&!c.duda&&!c.copia.duda&&!c.copia.dos);
-    if(i>=0) out[i]=Object.assign({},out[i],{copia:Object.assign({},out[i].copia,{n:(out[i].copia.n||[]).concat(n)})});
-    else out.push({code:"goals_reserve_lost",goalId:g.id,local:goalSyncCopy(g),copia:{id:"r"+n[n.length-1][0],total:goalSyncNum(g.saved),queda:goalSyncNum(queda.saved),n:n}});
+    const i=out.findIndex(c=>c.goalId===g.id&&c.copia&&!c.duda&&!c.copia.duda&&!c.copia.dos), c=out[i];
+    if(c){
+      // Un total puesto a mano se queda en su copia y con la cifra que se puso, sin los repartos de después: con ellos dentro no se veía (26/12/2026).
+      const puso=goalSyncPuso(prev,g,c.copia.id,c.copia.total), suyo=!c.copia.n&&(g.marca||{}).m==="="&&puso!==c.copia.queda;
+      out[i]=Object.assign({},c,{copia:Object.assign({},c.copia,suyo?{total:puso}:{n:(c.copia.n||[]).concat(n)})});
+      if(!suyo) return;
+    }
+    out.push(Object.assign({code:"goals_reserve_lost",goalId:g.id,local:goalSyncCopy(g),copia:{id:"r"+n[n.length-1][0],total:goalSyncNum(g.saved),queda:goalSyncNum(queda.saved),n:n}},c?{notified:true}:null));
   });
   return out;
 }
@@ -459,7 +491,7 @@ function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     let uso=null; const aporte=id=>{ if(!uso) uso=metaAportes(Object.assign({},prev,{expenses:(prev.expenses||[]).filter(e=>e.metaPend)})); return !!uso[id]; };
     const lado=(goals,apartadas,reservas)=>({goals:goals||[],apartadas:apartadas||[],reservas:reservas});
     const b=lado(kept.base,kept.apartadas,baseReserves),l=lado(prev.goals,prev.metasQuitadas,localReserves),r=lado(remote.goals,remote.metasQuitadas,reserves);
-    merged=mergeGoalsThreeWay(kept?kept.base:null,prev.goals,remote.goals,{b:b,l:l,r:r,choque:reject,aporte:aporte,devueltas:kept.devueltas,otroNuevo:otroNuevo,alDia:alDia,
+    merged=mergeGoalsThreeWay(kept?kept.base:null,prev.goals,remote.goals,{b:b,l:l,r:r,choque:reject,aporte:aporte,devueltas:kept.devueltas,otroNuevo:otroNuevo,alDia:alDia,crudas:leida.crudas,
       // Con reservas nuevas en los dos lados uno de antes se queda la nube entera, y con ella la meta que había quitado.
       tira:localChanged&&!goalSyncEqual(reserves,baseReserves)&&!goalSyncEqual(localReserves,reserves)});
     if(reject){ merged.conflicts=[{code:"goals_reserve_conflict",local:goalSyncSnapshot(prev)}].concat(goalSyncCopiaReservas(prev,merged,baseReserves,reserves).filter(x=>x.copia)); if(goalSyncPierde(l,b,r,merged)) merged.conflicts[0].mano=true; }
