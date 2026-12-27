@@ -1,0 +1,40 @@
+{
+  "que": "Deudas, compras en otra moneda, retenciones y nómina adelantada",
+  "e2e": [
+    "gastos-nomina-adelantada",
+    "ajustes-perezoso",
+    "deuda-interes",
+    "deuda-saldo-banco",
+    "deudas-alargar-plazo",
+    "plan-recibos-t6",
+    "gastos-suscripciones-deteccion",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "deuda-ultima-cuota-mes",
+    "deuda-medio-corregir",
+    "deuda-trozo-nombre",
+    "cuota-dos-veces",
+    "cuenta-otra-moneda",
+    "retencion-soltada",
+    "nomina-adelantada-pregunta",
+    "efectivo-cierre",
+    "importe-tecleado",
+    "detector-compra-suelta",
+    "deuda-saldo-banco",
+    "presupuesto-deudas-servidor",
+    "puerta-trozo",
+    "inicio-deps-ajustes",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}

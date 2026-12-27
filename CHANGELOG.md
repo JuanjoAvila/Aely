@@ -1,3 +1,23 @@
+## [4.26.394] — 2026-12-27 · Producción: deudas, compras en otra moneda, retenciones y nómina adelantada
+
+- **Última cuota de una deuda con plazo**: `debtFin` y `debtCuentaEnMes` (07) dan el mes de la última. Recibos, el presupuesto y la previsión la cuentan una vez, en su mes, también pasado su día. Sin plazo no se anuncia: el ancla no dice si la cuota de su mes ya estaba cobrada. El saldo del banco no cambia.
+- **La cuota que restaba dos veces**: en una cuenta de gasto y recibos a la vez, la cuota resta como gasto y por calendario, y solo una lectura posterior del banco lo compensaba. En descubierto, o con el saldo leído por el puente de Trade Republic o tecleado, se veía una cuota de menos. `cuotasRestadasDosVeces` devuelve una de las dos al pintar y al cerrar el mes; `netoAlLeer` ancla sin ella.
+- **La cuota del día 1 cobrada a fin de mes**: el cierre la restaba como gasto y el calendario del mes siguiente otra vez. `cuotaAdelantadaDeVerdad` reparte los cargos por orden y solo la devuelve si consta que es la del mes que viene; en la duda, como antes. La gráfica de patrimonio recalcula cuando cambia la hora de lectura.
+- **Corregir el saldo de una deuda sin interés** ya no borra su cuota de los meses cerrados, que bajaba el gasto medio. Confirmar la cifra que ya se ve también cuenta la deuda desde hoy.
+- **Un trozo de cuota no es cualquier compra**: compartir una palabra con el nombre de la deuda bastaba para atarle un cargo, y una compra en tienda dejaba de sumar. Por el nombre hace falta algo más: que diga préstamo, cuota o recibo, una financiera conocida, dos palabras en común o un comercio que ya cobró una cuota entera (`cuotaNombreSeguro`).
+- **Compras en otra moneda**: el importe pasa a euros al leer el extracto, con el cambio conocido, y se guarda al lado el original. Sin cambio no se inventa: «—» en Gastos, y la compra espera en el extracto hasta tenerlo. Dos móviles con distinto cambio no la cuentan dos veces (`mismoCargoOriginal`).
+- **Retenciones**: la que el banco deja de enseñar, o cobra por otro importe, deja de contar si la respuesta es completa y cubre su día. Se esconde con su categoría y su nota; si el banco la confirma, vuelve.
+- **Nómina adelantada**: la prevista que llega más de siete días antes se pregunta una vez en Gastos. Con el sí, o enlazándola a mano en Plan, su día no la vuelve a sumar (`flowAdelantado`). Borrar el ingreso enlazado por error quita su efecto.
+- **Sin cuenta de gasto diario** el mes también se cierra: el efectivo y los recibos dejaban de restar el día 1 y los saldos subían solos.
+- **Importes tecleados**: un punto seguido de tres cifras son miles en presupuesto por categoría, efectivo, amortizar, inversiones, recompensas, compartidos, viaje y conversor (`importeLeido`). Lo que no se entiende no se guarda y se dice.
+- **Suscripciones**: una compra suelta de importe parecido en el mismo comercio ya no deshace el grupo de la suscripción.
+- **Límites conocidos**: un móvil sin actualizar puede contar dos veces una compra en otra moneda. El «—» sale solo en Gastos; las demás pantallas omiten la compra. Una retención confirmada otro día con otra referencia cuenta una vez, pero pierde categoría y nota; con el mismo importe y nombre siguen contando las dos (FIN-15). Quien paga siempre un mes tarde, o hace un pago aparte idéntico a la cuota, puede ver una cuota de más desde el día 1 hasta leer el banco. Los trozos de una cuota cuyo nombre no dice que es un préstamo cuentan como gasto hasta marcarlos. Un ingreso enlazado por error como nómina no se corrige con el mes ya cerrado hasta la siguiente lectura, y si está repetido casi igual hay que borrar los dos.
+- **Servidor**: `presupuesto.ts` e `ingest` llevan la misma cuenta de la última cuota y la retención soltada; se despliegan aparte.
+- **Peso**: el cajón de Ajustes sale del index a `public/ajustes.js`, y lo pedido caduca si se cierra antes de que llegue. Topes a 2184 y 623 KB, lo medido más dos.
+- **Pruebas**: `deuda-ultima-cuota-mes`, `deuda-medio-corregir`, `deuda-trozo-nombre`, `cuota-dos-veces`, `cuenta-otra-moneda`, `retencion-soltada`, `nomina-adelantada-pregunta`, `efectivo-cierre`, `importe-tecleado` y `detector-compra-suelta`; en el navegador, `ajustes-perezoso` y `gastos-nomina-adelantada`.
+- **Rama**: sale de la 4.26.373 de producción y no trae nada más de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.373] — 2026-12-26 · Hotfix de producción: cifras que no cuadraban con el banco
 
 - **Cuenta de los dos**: el banco la nombra por sus dos titulares y lo que se pasaba a ella salía como gasto. Es tuya si uno de los nombres es el de Perfil, entero, los demás son personas y a tu otro banco llega a tu nombre. En la duda, como antes.

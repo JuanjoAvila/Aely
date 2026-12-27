@@ -1,5 +1,70 @@
 [
  {
+  "v": "4.26.394",
+  "d": "2026-12-27",
+  "t": {
+   "es": "Tus deudas, tu nómina y tus compras, mejor contadas",
+   "en": "Your debts, salary and purchases, counted better",
+   "ca": "Els teus deutes, la nòmina i les compres, més ben comptats"
+  },
+  "items": {
+   "es": [
+    "La última cuota de una deuda con plazo sale en su mes, en Recibos y en el presupuesto, y no vuelve a salir después.",
+    "Si pagas un préstamo desde la misma cuenta con la que haces tus compras, su cuota ya no se resta dos veces cuando estás en descubierto o cuando el banco la cobra unos días antes.",
+    "Corregir a mano el saldo de una deuda sin interés ya no baja tu gasto medio.",
+    "Una compra en una tienda que se llama parecido a una de tus deudas vuelve a contar como gasto.",
+    "Lo que compras desde una cuenta en otra moneda se cuenta en euros. Si aún no se sabe el cambio, Gastos te lo enseña con «—» y espera a tenerlo.",
+    "Si tu banco retiene un importe y luego lo suelta o cobra otro distinto, la retención deja de contar como gasto.",
+    "Si tu nómina llega más de una semana antes de su día, Fuvy te pregunta en Gastos si es esa, para no contarla dos veces.",
+    "Si no tienes una cuenta para el gasto diario, tus saldos ya no suben solos al empezar el mes.",
+    "Al escribir un importe, 12.500 son doce mil quinientos. Si algo no se entiende, no se guarda y se avisa.",
+    "Una compra suelta en una tienda ya no esconde la suscripción que pagas en ella.",
+    "Si usas Fuvy en varios móviles, actualízalos todos el mismo día: uno sin actualizar puede contar dos veces una compra en otra moneda."
+   ],
+   "en": [
+    "The last payment of a debt with a term shows in its month, in Bills and in the budget, and does not show again afterwards.",
+    "If you pay a loan from the same account you use for shopping, its payment is no longer taken off twice when you are overdrawn or when the bank charges it a few days early.",
+    "Correcting the balance of an interest-free debt by hand no longer lowers your average spending.",
+    "A purchase in a shop with a name similar to one of your debts counts as spending again.",
+    "What you buy from an account in another currency is counted in euros. If the rate is not known yet, Spending shows it with “—” and waits for it.",
+    "If your bank holds an amount and then releases it or charges a different one, the hold no longer counts as spending.",
+    "If your salary arrives more than a week before its day, Fuvy asks you in Spending whether it is that one, so it is not counted twice.",
+    "If you have no account for daily spending, your balances no longer go up by themselves when the month starts.",
+    "When you type an amount, 12.500 means twelve thousand five hundred. If something cannot be understood, it is not saved and you are told.",
+    "A one-off purchase in a shop no longer hides the subscription you pay there.",
+    "If you use Fuvy on several phones, update them all on the same day: one that is not updated may count a purchase in another currency twice."
+   ],
+   "ca": [
+    "L'última quota d'un deute amb termini surt al seu mes, a Rebuts i al pressupost, i no torna a sortir després.",
+    "Si pagues un préstec des del mateix compte amb què fas les compres, la seva quota ja no es resta dues vegades quan estàs en descobert o quan el banc la cobra uns dies abans.",
+    "Corregir a mà el saldo d'un deute sense interès ja no fa baixar la teva despesa mitjana.",
+    "Una compra en una botiga que es diu semblant a un dels teus deutes torna a comptar com a despesa.",
+    "El que compres des d'un compte en una altra moneda es compta en euros. Si encara no se sap el canvi, Despeses t'ho ensenya amb «—» i espera a tenir-lo.",
+    "Si el teu banc reté un import i després el deixa anar o en cobra un de diferent, la retenció deixa de comptar com a despesa.",
+    "Si la teva nòmina arriba més d'una setmana abans del seu dia, Fuvy et pregunta a Despeses si és aquesta, per no comptar-la dues vegades.",
+    "Si no tens un compte per a la despesa diària, els teus saldos ja no pugen sols en començar el mes.",
+    "En escriure un import, 12.500 són dotze mil cinc-cents. Si alguna cosa no s'entén, no es desa i s'avisa.",
+    "Una compra solta en una botiga ja no amaga la subscripció que hi pagues.",
+    "Si fas servir Fuvy en diversos mòbils, actualitza'ls tots el mateix dia: un sense actualitzar pot comptar dues vegades una compra en una altra moneda."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre los recibos del mes en que acaba una deuda con plazo. BIEN: su última cuota sale ese mes y ya no sale en el siguiente. MAL: no sale, o vuelve a salir.",
+    "En Gastos, pon 1.500 de presupuesto a una categoría. BIEN: se guarda mil quinientos. MAL: se guarda 1,50."
+   ],
+   "en": [
+    "In Plan, open the bills of the month in which a debt with a term ends. RIGHT: its last payment shows that month and not in the next one. WRONG: it does not show, or it shows again.",
+    "In Spending, set a budget of 1.500 for a category. RIGHT: fifteen hundred is saved. WRONG: 1.50 is saved."
+   ],
+   "ca": [
+    "A Pla, obre els rebuts del mes en què acaba un deute amb termini. BÉ: la seva última quota surt aquell mes i ja no surt al següent. MALAMENT: no surt, o torna a sortir.",
+    "A Despeses, posa 1.500 de pressupost a una categoria. BÉ: es desa mil cinc-cents. MALAMENT: es desa 1,50."
+   ]
+  }
+ },
+ {
   "v": "4.26.373",
   "d": "2026-12-26",
   "t": {
