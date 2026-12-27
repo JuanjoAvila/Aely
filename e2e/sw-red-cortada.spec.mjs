@@ -162,19 +162,29 @@ for (const puertas of [["", "index.html"], ["index.html", ""]]) test("con el wor
     page = await cierraYabre(page, context, s.url + puertas[1]);
     await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
     await page.waitForTimeout(2000);
-    // El worker viejo guarda la portada después de darla, y en una máquina cargada tarda más de 2 s (3 de 16, 26/12/2026).
+    // El worker viejo guarda la portada después de darla y sin `waitUntil`: en una máquina cargada el navegador lo apaga antes y no
+    // la guarda nunca, por mucho que se espere (3 de 18 en la nube, 27/12/2026). Se le vuelve a pedir, que es solo preparar el daño.
     const suyas = () => page.evaluate(async () => {
       const c = await caches.open((await caches.keys()).find((k) => k.startsWith("micartera-")));
       return Promise.all(["./", "./index.html"].map(async (u) => (await (await c.match(u)).text()).match(/APP_VERSION: ?"([^"]+)"/)[1]));
     });
-    await expect.poll(suyas, { timeout: 15_000 }).toEqual(["9.99.999", "9.99.999"]);
+    const pisadas = async () => {
+      const v = await suyas();
+      if (v.some((x) => x !== "9.99.999")) { s.dadas = []; await page.evaluate((u) => fetch(u).then((r) => r.text()), s.url + puertas[1]); }
+      return v;
+    };
+    await expect.poll(pisadas, { timeout: 15_000, intervals: [1000] }).toEqual(["9.99.999", "9.99.999"]);
     s.corta = () => true;
     const otra = await cierraYabre(page, context, s.url + puertas[1]);
     expect(await abierta(otra)).toBe("anterior");
     await conversorAbre(otra);
     s.corta = () => false;
     const conRed = await cierraYabre(otra, context, s.url + puertas[1]);
-    await expect.poll(() => estadoSw(conRed), { timeout: 20_000 }).toBe("installed,activated");
+    await expect.poll(() => estadoSw(conRed), { timeout: 20_000 }).toBe("installed,activated").catch(async (e) => {
+      console.log("DIAG177", JSON.stringify({ dadas: s.dadas, cortadas: s.cortadas.slice(-12), abierta: await abierta(conRed), ...(await conRed.evaluate(async () => ({
+        app: CONFIG.APP_VERSION, medias: window.mcMedias, ks: await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).length])), up: await navigator.serviceWorker.getRegistration().then((r) => r.update().then(() => [r.installing, r.waiting, r.active].map((w) => w && w.state), (x) => String(x))) }))) }));
+      throw e;
+    });
     s.corta = () => true;
     const fin = await cierraYabre(conRed, context, s.url + puertas[0]);
     expect(await abierta(fin)).toBe("nueva");
