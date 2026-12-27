@@ -336,6 +336,17 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
   const otra = (filas, leido, cifra) => ve(abre(lee(monta("fijos", false, [prevista("f", "Nomina", 1500, 1)], filas), "2026-12-" + leido, cifra), "2027-01-01"));
   assert.equal(otra([fila("a", "30", 400, "ANTICIPO NOMINA ACME SL")], "31", 2400), 3900, "un anticipo no es la nómina");
   assert.equal(otra([nom("31")], "28", 2000), 3500, "leído antes de que llegara: el saldo no la trae");
+  // Con dos nóminas casi iguales manda el nombre entero: la extra de Acme no es la de Roble, que aún no ha llegado; y la que Acme cobró
+  // el 2 es la suya, no un «Sueldo», que llegó el 27 y no se suma otra vez el día 1.
+  for (const role of ["fijos", "ambos"]) {
+    const dos = (flows, filas, leido, cifra, d) => ve(abre(lee(monta(role, false, flows, filas), "2026-12-" + leido, cifra), d));
+    const roble = [[prevista("f", "Nomina Acme", 1500, 2), prevista("h", "Nomina Roble", 1510, 2)], [nom("26"), fila("p", "26", 1500, "NOMINA ACME SL")], "28", 5000];
+    assert.equal(dos(...roble, "2027-01-01"), 5000, role + ": ninguna ha llegado a su día");
+    assert.equal(dos(...roble, "2027-01-02"), 6510, role + ": falta la de Roble");
+    const sueldo = [[prevista("f", "Nomina Acme", 1500, 5), prevista("h", "Sueldo", 1500, 1)], [nom("02"), fila("m", "27", 1500, "NOMINA ROBLE SA")], "31", 5000];
+    assert.equal(dos(...sueldo, "2027-01-01"), 5000, role + ": el sueldo ya había llegado");
+    assert.equal(dos(...sueldo, "2027-01-05"), 6500, role + ": falta la de Acme");
+  }
 });
 
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }

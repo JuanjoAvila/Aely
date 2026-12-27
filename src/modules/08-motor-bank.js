@@ -288,7 +288,8 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
   const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
   const duenas=filas.map(suya);
-  // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1).
+  // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
+  // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
   const nombre=function(f,x){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
@@ -298,15 +299,15 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       filas.forEach(function(x,j){
         const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
         if(dist< -FLOW_ADELANTO||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
-        const casa=flowFilaCasa(s,f,x,o[0],o[1]), n=nombre(f,x);
-        if(duenas[j]||casa||n&&amt>=want*0.75&&!s.flows.some(function(q){ return q&&q!==f&&nombre(q,x)>=n; })) pares.push({f:f,k:k,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});
+        const casa=flowFilaCasa(s,f,x,o[0],o[1]), n=nombre(f,x), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x):0; })));
+        if(duenas[j]||!(n===1&&otra>1)&&(casa||n>otra&&amt>=want*0.75)) pares.push({f:f,k:k,fija:!!duenas[j]||n>1,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});
       });
     });
   });
   const pon=function(k,visto){ return pares.some(function(p){
     if(p.k!==k||visto.has(p.x)) return false;
     visto.add(p.x);
-    const q=de.get(p.x); if(q&&!pon(q.k,visto)) return false;
+    const q=de.get(p.x); if(q&&(q.fija&&!p.fija||!pon(q.k,visto))) return false;
     de.set(p.x,p); return true;
   }); };
   new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
