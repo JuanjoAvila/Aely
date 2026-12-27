@@ -1,0 +1,40 @@
+{
+  "que": "Cifras que no cuadraban con el banco",
+  "e2e": [
+    "deuda-interes",
+    "deuda-saldo-banco",
+    "deudas-alargar-plazo",
+    "deudas-tae-descuento",
+    "plan-altas-hoja",
+    "plan-recibos-t6",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "traspaso-conjunta",
+    "paga-extra-mes",
+    "comision-cajero",
+    "mes-cerrado-cobrado",
+    "plan-recibos-cerrado",
+    "plan-inversion-una-vez",
+    "meta-libertad-cartera",
+    "deuda-interes",
+    "deuda-saldo-banco",
+    "deuda-alta-interes",
+    "deudas-metas-edicion",
+    "deudas-plazo-cuota",
+    "bank-permiso-largo",
+    "atm-dual",
+    "month-budget-stats",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}

@@ -22,12 +22,7 @@ export function juntaAvisos(filas) {
   }
   // Manda la última respuesta: un «no» de ayer lo cierra el «sí» de hoy.
   respuestas.sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  for (const r of respuestas) {
-    const a = avisos.get(r.re);
-    if (!a) continue;
-    if (r.banco) a.banco = r.banco; // contesta a «¿con qué banco te pasa?», no es un «va / no va»
-    else a.respuesta = { va: r.va === true, arreglo: r.arreglo, at: r.at };
-  }
+  for (const r of respuestas) if (avisos.has(r.re)) avisos.get(r.re).respuesta = { va: r.va === true, arreglo: r.arreglo, at: r.at };
   return { avisos: [...avisos.values()].sort((a, b) => String(a.at).localeCompare(String(b.at))), ilegibles };
 }
 
@@ -37,7 +32,6 @@ export function pintaAvisos({ avisos, ilegibles }) {
     out.push("- " + linea(a.id, 60) + " · " + linea(a.tipo, 20) + " · v" + linea(a.ver, 20) + " · " + linea(a.at, 30));
     if (a.texto) out.push("  dice: " + JSON.stringify(linea(a.texto)));
     if (a.mov) out.push("  movimiento: " + linea(JSON.stringify(a.mov), 600));
-    if (a.banco) out.push("  banco: " + JSON.stringify(linea(a.banco, 40)));
     if (a.respuesta) out.push("  responde: " + (a.respuesta.va ? "ya le va" : "le sigue fallando") + " (arreglo " + linea(a.respuesta.arreglo, 20) + ")");
   }
   return out.join("\n");

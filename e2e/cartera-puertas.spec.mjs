@@ -73,10 +73,22 @@ test("cancelar o teclear basura no cambia el valor", async ({ page }) => {
   await oro.click();
   await dlg.locator("input.ask-in").fill("abc");
   await dlg.getByRole("button", { name: "Guardar" }).click();
-  await expect(dlg).toHaveCount(0);
-
+  // Lo que no se entiende no cierra la hoja callando (26/12/2026): se avisa y sigue ahí lo escrito, para corregirlo.
+  await expect(dlg.getByText("Pon un importe válido")).toBeVisible();
+  await expect(dlg.locator("input.ask-in")).toHaveValue("abc");
   await page.waitForTimeout(600);
   expect((await leeEstado(page)).investments.find((i) => i.id === "oro").value).toBe(1200);
+  await dlg.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dlg).toHaveCount(0);
+  await page.waitForTimeout(600);
+  expect((await leeEstado(page)).investments.find((i) => i.id === "oro").value).toBe(1200);
+
+  // Y sin coma, el punto son miles: «12.500» son doce mil quinientos.
+  await oro.click();
+  await dlg.locator("input.ask-in").fill("12.500");
+  await dlg.getByRole("button", { name: "Guardar" }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect.poll(async () => (await leeEstado(page)).investments.find((i) => i.id === "oro").value).toBe(12500);
 });
 
 test("una cuenta se renombra y cambia de rol desde su ficha, también la extra del banco", async ({ page }) => {

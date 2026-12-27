@@ -245,9 +245,7 @@ async function anteElBanco(page, { nativo, contesta, mira = 0 }) {
   await page.route("**/back.html*", (r) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "text/html", body: '"confirm:"' }));
   await page.route(BANCO, async (r) => { veces.banco++; await contesta(r); });
   // El enlace llega enseguida: así el segundo toque cae con el candado de la petición ya suelto.
-  // El caducado, Revolut: con CaixaBank en un móvil sale antes la hoja de pasos (4.26.388), que tiene sus pruebas en `banco-pasos`.
-  const enlaces = LINKS.map((l) => (l.status === "expired" ? { ...l, aspsp_name: "Revolut" } : l));
-  await arranca(page, { __cloudRows: { bank_links: enlaces }, __cloudFns: { "bank-connect": { data: { ok: true, url: BANCO }, error: null } }, __cloudDelays: { "fn:bank-connect": 40 } });
+  await arranca(page, { __cloudFns: { "bank-connect": { data: { ok: true, url: BANCO }, error: null } }, __cloudDelays: { "fn:bank-connect": 40 } });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
   await expect(push(page)).toHaveClass(/open/, { timeout: 10_000 });
   const renovar = push(page).locator('[data-act="bk-renovar"]'), leer = push(page).locator(".bk-rf");

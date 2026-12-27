@@ -66,7 +66,7 @@ test("recorrido con la nómina a mitad de mes: lo más justo es el día 15, ante
 test("la nómina llega tarde: falta, se dice cuánto pasar y antes de qué día", async ({ page }) => {
   // 500 → 200 (15) → −200 (25) y la nómina del 28 ya no lo salva.
   const recibos = await abrePlan(page, { fixed: [recibo("luz", "Luz", 300, 15), recibo("seg", "Seguro", 400, 25)], flows: [nomina(28)] });
-  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Faltan 200 €/);
+  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Falta 200 €/);
   const hoja = await abreLlega(page, recibos);
   const sab = hoja.locator('[data-testid="llega-banco"][data-bank="sabadell"]');
   await expect(sab.getByTestId("llega-cifra")).toHaveText("te faltan200,00 €");
@@ -82,7 +82,7 @@ test("el mismo día primero sale y luego entra", async ({ page }) => {
     accounts: cuenta(100), fixed: [recibo("luz", "Luz", 50, 25)],
     flows: [nomina(20, { amount: 500 }), { id: "tr", kind: "transfer", name: "Paso a Revolut", amount: 300, from: "sabadell", to: "revolut", day: 20 }],
   });
-  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Faltan 200 €/);
+  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Falta 200 €/);
   const hoja = await abreLlega(page, recibos);
   const sab = hoja.locator('[data-testid="llega-banco"][data-bank="sabadell"]');
   await expect(sab.getByTestId("llega-tip")).toHaveText("Pasa 200 € a Sabadell antes del 20");
@@ -143,7 +143,7 @@ test("un recibo vencido sin cobro acreditado es cargo de hoy: filas, cifra, píl
   const recibos = await abrePlan(page, { accounts: cuenta(800), _dynBalAnchored: true,
     fixed: [recibo("tel", "Teléfono", 30, 7), recibo("luz", "Luz", 300, 15), recibo("coche", "Coche", 200, 18), recibo("seg", "Seguro", 400, 25)] });
   await expect(recibos.getByTestId("plan-summary").locator(".pr6-big")).toHaveText("930,00 €");
-  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Faltan 130 €/);
+  await expect(recibos.getByTestId("plan-llega")).toHaveText(/Falta 130 €/);
   const hoja = await abreLlega(page, recibos);
   const sab = hoja.locator('[data-testid="llega-banco"][data-bank="sabadell"]');
   await expect(sab).toContainText("Tienes hoy770,00 €");
@@ -151,13 +151,12 @@ test("un recibo vencido sin cobro acreditado es cargo de hoy: filas, cifra, píl
   await expect(sab).toContainText("Sin cobrar, ya restado del saldo+ 30,00 €");
   await expect(sab.getByTestId("llega-cifra")).toHaveText("te faltan130,00 €");
   await expect(sab.getByTestId("llega-tip")).toHaveText("Pasa 130 € a Sabadell antes del 25");
-  // Inicio: el mismo saldo y el Teléfono en «Por revisar» como «No ha llegado», por su importe.
+  // Inicio: el mismo saldo y el Teléfono en «Para revisar» como «No ha llegado», por su importe.
   await page.locator(".v4-sheet-back").first().click({ position: { x: 20, y: 20 } });
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  // Con 3 días de retraso Plan (premontado) también tiene su «Por revisar», y Gastos el suyo: se mira
-  // la página de Inicio por su nombre, no por el texto.
-  const inicio = page.locator('.page-live[data-pag="dash"]').filter({ hasText: "Por revisar" });
+  // Con 3 días de retraso Plan (premontado) también tiene su «Para revisar»: se descarta su página.
+  const inicio = page.locator(".page-live").filter({ hasText: "Para revisar" }).filter({ hasNotText: "Tu plan del mes" });
   await expect(inicio).toContainText("770,00 €");
   await expect(inicio).toContainText(/Teléfono\s*Sabadell · No ha llegado\s*30,00 €/);
   expect(await saldoVisto(page)).toEqual([770]);
