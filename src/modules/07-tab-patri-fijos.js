@@ -1263,8 +1263,9 @@ function cuotaTope(q, x){ return recAmtClose(q,x)?q:Math.min(q,x); }
    enero adelantada o la de diciembre atrasada, y tomar una por otra enseñaba 137 € de más hasta volver a leer. Se
    reparten los cargos de los últimos `CUOTA_HILO` meses por orden, cada uno a la cuota vencida más antigua sin pagar, y
    solo vale si a uno del mes `ym` ya no le queda otra que la del siguiente. Un importe suelto no paga ninguna; varios que suman la cuota, sí.
-   Se empieza a contar en el primer cargo que no puede ser adelantado: uno del 31/8 no dice si paga agosto o septiembre,
-   uno del 1/10 sí. Hasta entonces se cuenta como atrasado; con tres meses seguidos cobrados así, ya es costumbre.
+   Se cuenta como atrasado hasta tener una prueba: uno del 31/8 no dice si paga agosto o septiembre. Uno del 1/10 es la de
+   octubre si la de septiembre ya consta cobrada con otro, sin huecos; solo, puede ser la de septiembre atrasada (27/12/2026).
+   Con tres meses seguidos cobrados a fin de mes, ya es costumbre.
    Cuenta también el cargo gemelo que se quedó sin enlazar: la app solo enlaza uno por mes. */
 const CUOTA_HILO=4;
 function cuotaAdelantadaDeVerdad(s, d, ym){
@@ -1285,7 +1286,8 @@ function cuotaAdelantadaDeVerdad(s, d, ym){
   cargos.sort(function(a,b){ return a.ms-b.ms; }).forEach(function(c){
     const f=new Date(c.ms), este=f.getFullYear()*12+f.getMonth()+1, u=vence(este)<=c.ms?este:este-1, claro=vence(u+1)-c.ms>margen;
     const entera=function(n){ return recAmtClose(debtNetoDelMes(d,anyo(n),mes(n)),c.eur); };
-    if(!seguro&&(!k||claro)){ if(!entera(u)) return; k=u; seguro=claro; trozos=0; }
+    if(!k){ if(entera(u)){ k=claro?u:u+1; seguidos=claro?0:1; } return; }
+    if(!seguro&&claro&&k>=u-1&&entera(u)){ k=u; seguro=true; }
     else if(!seguro&&k===u&&seguidos>=3){ k++; seguro=true; }
     if(vence(k)-c.ms>margen) return;
     if(!entera(k)&&!recAmtClose(debtNetoDelMes(d,anyo(k),mes(k)),trozos+=c.eur)) return;

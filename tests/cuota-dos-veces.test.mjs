@@ -248,7 +248,7 @@ Object.keys(LEE).forEach(k=>{
     });
   });
   test("402 · "+k+" · unas veces el último día y otras el 1: la del 31/12 es la de enero",()=>{
-    [["2026-08-31","2026-10-01","2026-10-30","2026-12-01"],["2026-10-01","2026-10-31","2026-11-30"],["2026-10-01","2026-11-01","2026-11-30"],["2026-09-30","2026-11-01","2026-11-30"]].forEach(h=>
+    [["2026-08-31","2026-10-01","2026-10-30","2026-12-01"],["2026-09-01","2026-10-01","2026-10-31","2026-11-30"],["2026-10-01","2026-11-01","2026-11-30"],["2026-09-30","2026-11-01","2026-11-30"]].forEach(h=>
       dias(lee(k,LEIDA,1000,{expenses:meses(...h)}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],520],["2027-01-02",[],520],["2027-02-01",[aviso("d","2027-02-01",100)],40]]));
   });
   test("402 · "+k+" · siempre a fin de mes: con tres seguidas ya es costumbre; con dos, puede ir una por detrás",()=>{
@@ -287,5 +287,28 @@ Object.keys(LEE).forEach(k=>{
   test("402 · "+k+" · la de diciembre a trozos también la paga",()=>{
     dias(lee(k,LEIDA,1000,{expenses:meses("2026-10-01","2026-11-01").concat(pagada("y","2026-12-01",60),pagada("z","2026-12-03",40))}),
       [["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],520]]);
+  });
+  // Cobrada el 1, puede ser la del mes anterior con retraso: solo cuenta como la suya si consta también la anterior.
+  test("402 · "+k+" · la del día 1 sin nada antes puede ir una por detrás: sale como antes",()=>{
+    // Noviembre cobrada el 1/12 y diciembre el 31/12. El 1/1 faltan por cobrar el alquiler (380) y enero.
+    dias(lee(k,"2026-11-25T10:00:00",1000),[["2026-12-01",[aviso("b","2026-12-01",100)],520],["2026-12-31",[aviso("d","2026-12-31",100)],420],["2027-01-01",[],-60],["2027-01-31",[],-60]]);
+  });
+  test("402 · "+k+" · la del día 1 tras un mes en blanco, lo mismo",()=>{
+    // Una el 31/7, nada en agosto ni el 1/9, y luego el 1/10 y el 31/10: pueden ser septiembre y octubre.
+    dias(lee(k,"2026-09-25T10:00:00",1000,{expenses:meses("2026-07-31")}),[["2026-10-01",[aviso("b","2026-10-01",100)],520],["2026-10-31",[aviso("d","2026-10-31",100)],420],["2026-11-01",[],-60]]);
+    // Otra del 31 y otra del 1 después no quitan la duda.
+    dias(lee(k,LEIDA,1000,{expenses:meses("2026-08-31","2026-10-31","2026-12-01")}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],420]]);
+  });
+  test("402 · "+k+" · una del 1 y dos a fin de mes no es prueba; dos juntas sin nada antes, sí (la atrasada y la siguiente)",()=>{
+    dias(lee(k,LEIDA,1000,{expenses:meses("2026-10-01","2026-10-31","2026-11-30")}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],420]]);
+    dias(lee(k,LEIDA,1000),[["2026-12-31",[aviso("b","2026-12-31",100),aviso("d","2026-12-31",100)],800],["2027-01-01",[],420]]);
+  });
+  test("402 · "+k+" · la del día 1 con la anterior cobrada, también a trozos, sí lo prueba",()=>{
+    [meses("2026-11-01","2026-12-01"),meses("2026-10-31","2026-12-01"),meses("2026-10-01").concat(pagada("y","2026-11-01",60),pagada("z","2026-11-03",40),aviso("x","2026-12-01",100)),meses("2026-10-01","2026-11-01","2026-12-01").concat(pagada("y","2026-10-10",50))].forEach(h=>
+      dias(lee(k,LEIDA,1000,{expenses:h}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],520]]));
+  });
+  test("402 · "+k+" · siempre el día 1 y una sin cobrar, o antes solo un trozo suelto: la del 31/12 puede ser la atrasada",()=>{
+    [meses("2026-08-01","2026-09-01","2026-10-01","2026-11-01"),meses("2026-09-01","2026-10-01","2026-12-01"),meses("2026-12-01").concat(pagada("y","2026-11-10",50))].forEach(h=>
+      dias(lee(k,LEIDA,1000,{expenses:h}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],420]]));
   });
 });
