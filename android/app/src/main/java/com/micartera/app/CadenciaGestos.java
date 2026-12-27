@@ -1,0 +1,198 @@
+package com.micartera.app;
+
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.view.Display;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.WebView;
+
+import java.io.PrintWriter;
+
+/** Una preferencia de esta ventana, solo durante el arrastre y su inercia. El sistema
+ *  conserva la última palabra. Nunca cambiar de resolución ni forzar un modo de pantalla. */
+final class CadenciaGestos {
+    private final Window ventana;
+    private final WebView web;
+    private final PowerManager energia;
+    private final Handler hilo = new Handler(Looper.getMainLooper());
+    private final Runnable retira = this::retirar;
+    private long consulta, renovar;
+    private int calor = -1;
+    private boolean ahorro, sinLectura, activa, equilibraba, boost, cambioWeb;
+    private float anterior, pedido;
+    private MedidorGestos medida;
+
+    CadenciaGestos(Window ventana, WebView web) {
+        this.ventana = ventana;
+        this.web = web;
+        energia = web.getContext().getSystemService(PowerManager.class);
+    }
+
+    static float preferida(float actual, float[] alternativas) {
+        float hz = actual;
+        for (float otra : alternativas) if (otra > hz) hz = otra;
+        return hz;
+    }
+
+    static boolean permitido(boolean ahorro, int calor, boolean control) {
+        return !control && !ahorro && calor < PowerManager.THERMAL_STATUS_MODERATE;
+    }
+
+    // No hacer consultas al sistema a 120 Hz. En una racha basta una por segundo.
+    void muestrea() {
+        long ahora = SystemClock.uptimeMillis();
+        if (ahora < consulta) return;
+        consulta = ahora + 1000;
+        try {
+            ahorro = energia.isPowerSaveMode();
+            if (Build.VERSION.SDK_INT >= 29) calor = energia.getCurrentThermalStatus();
+            sinLectura = false;
+        } catch (RuntimeException e) {
+            sinLectura = ahorro = true; // Si no conocemos la política de energía, conservarla.
+            calor = -1;
+        }
+        if (activa && !permitido(ahorro, calor, false)) retirar();
+    }
+
+    void observa(MotionEvent evento) {
+        int accion = evento.getActionMasked();
+        if (medida != null) medida.toque(accion);
+        if (Build.VERSION.SDK_INT < 31) return;
+        if (accion == MotionEvent.ACTION_DOWN || (accion == MotionEvent.ACTION_MOVE
+                && SystemClock.uptimeMillis() >= renovar)) {
+            long ahora = SystemClock.uptimeMillis();
+            renovar = ahora + 800;
+            muestrea();
+            if (!permitido(ahorro, calor, medida != null && medida.control())) return;
+            if (!activa) pedir();
+            // También se suelta si un sistema o un diálogo se queda el final del gesto.
+            aplaza(1600);
+        } else if (activa && (accion == MotionEvent.ACTION_UP || accion == MotionEvent.ACTION_CANCEL)) {
+            aplaza(600);
+        }
+    }
+
+    private void aplaza(int ms) {
+        hilo.removeCallbacks(retira);
+        hilo.postDelayed(retira, ms);
+    }
+
+    @android.annotation.TargetApi(31)
+    private void pedir() {
+        activa = true;
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                anterior = web.getRequestedFrameRate();
+                web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
+                cambioWeb = true;
+            } catch (RuntimeException | LinkageError ignored) {}
+            try {
+                if (!ventana.getFrameRateBoostOnTouchEnabled()) {
+                    ventana.setFrameRateBoostOnTouchEnabled(true);
+                    boost = true;
+                }
+            } catch (RuntimeException | LinkageError ignored) {}
+            try {
+                if (ventana.isFrameRatePowerSavingsBalanced()) {
+                    ventana.setFrameRatePowerSavingsBalanced(false);
+                    equilibraba = true;
+                }
+            } catch (RuntimeException | LinkageError ignored) {}
+        }
+        try {
+            WindowManager.LayoutParams p = ventana.getAttributes();
+            Display pantalla = web.getDisplay();
+            if (pantalla == null || p.preferredDisplayModeId != 0 || p.preferredRefreshRate != 0) return;
+            Display.Mode modo = pantalla.getMode();
+            float hz = preferida(modo.getRefreshRate(), modo.getAlternativeRefreshRates());
+            if (hz <= 60) return;
+            pedido = p.preferredRefreshRate = hz;
+            ventana.setAttributes(p);
+        } catch (RuntimeException | LinkageError ignored) {}
+    }
+
+    private void retirar() {
+        hilo.removeCallbacks(retira);
+        if (!activa) return;
+        activa = false;
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                if (cambioWeb && web.getRequestedFrameRate() == View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
+                    web.setRequestedFrameRate(anterior);
+            } catch (RuntimeException | LinkageError ignored) {}
+            try {
+                if (boost) ventana.setFrameRateBoostOnTouchEnabled(false);
+            } catch (RuntimeException | LinkageError ignored) {}
+            try {
+                if (equilibraba) ventana.setFrameRatePowerSavingsBalanced(true);
+            } catch (RuntimeException | LinkageError ignored) {}
+            cambioWeb = boost = equilibraba = false;
+        }
+        try {
+            WindowManager.LayoutParams p = ventana.getAttributes();
+            if (pedido != 0 && p.preferredRefreshRate == pedido) {
+                p.preferredRefreshRate = 0;
+                ventana.setAttributes(p);
+            }
+        } catch (RuntimeException ignored) {}
+        pedido = 0;
+    }
+
+    void estado(MedidorGestos.Segundo s) {
+        muestrea();
+        s.ahorro = sinLectura ? -1 : ahorro ? 1 : 0;
+        s.calor = calor;
+        s.alta = cambioWeb ? 1 : 0;
+        s.preferida = Math.round(pedido);
+        try {
+            Display pantalla = web.getDisplay();
+            if (pantalla != null) {
+                s.hz = Math.round(pantalla.getRefreshRate());
+                s.modoHz = Math.round(pantalla.getMode().getRefreshRate());
+            }
+        } catch (RuntimeException ignored) {}
+    }
+
+    void pausa() {
+        retirar();
+        if (medida != null) medida.parar();
+    }
+
+    // Solo por la consola de diagnóstico de Android. No hay intent, URL ni puente web.
+    void diagnostico(PrintWriter salida, String orden) {
+        if (Build.VERSION.SDK_INT < 26) {
+            salida.println("FUVY requiere API 26");
+            return;
+        }
+        if (medida == null) medida = new MedidorGestos(ventana, web, this);
+        switch (orden) {
+            case "sin":
+            case "con":
+            case "pasivo":
+            case "mixto":
+                if ("mixto".equals(orden) && !BuildConfig.DEBUG) {
+                    salida.println("FUVY la lista temporal requiere la app de pruebas");
+                    return;
+                }
+                if (!web.hasWindowFocus()) {
+                    salida.println("FUVY abre la app en primer plano");
+                    return;
+                }
+                retirar();
+                medida.inicia(orden);
+                break;
+            case "parar": pausa(); break;
+            case "borrar": pausa(); medida = null; break;
+            case "leer": break;
+            default: salida.println("FUVY sin | con | pasivo | parar | leer | borrar"); return;
+        }
+        if (medida != null) medida.imprime(salida);
+        else salida.println("FUVY borrado");
+    }
+}

@@ -3,7 +3,7 @@
  * Con la letra «Normal» (`html.smalltext body{zoom:0.92}`) el foco del recorrido viejo salía descuadrado en su Oppo (4/8): el rect
  * viene en px de pantalla y left/top se leían antes del zoom. Es la letra que deja la bienvenida, así que se mira aquí siempre. */
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, simulaWebViewAndroid } from "./fixtures.mjs";
 import { espera, saltar } from "./helpers/bienvenida.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 755 }, serviceWorkers: "block", locale: "es-ES" });
@@ -13,6 +13,10 @@ const aro = async (page) => { await page.waitForTimeout(1200); const a = await p
 const guardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")));
 const hechos = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_tut_hechos") || "[]"));
 async function bienvenida(page) {
+  // El paseo sin cuenta hace lecturas al arrancar. Probarlo sin conexión,
+  // como la APK de la medición. Cualquier escritura sigue pasando por el freno.
+  await page.route("**/rest/v1/**", (r) => r.request().method()==="GET" ? r.abort("internetdisconnected") : r.fallback());
+  await simulaWebViewAndroid(page);
   await page.goto("/");
   await espera(page);
   await saltar(page).click();

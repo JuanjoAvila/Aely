@@ -1,4 +1,145 @@
-# Medir en SU móvil (adb + CDP)
+# Medir los gestos en Android por USB
+
+Esta prueba necesita la **APK de prueba con el código nativo**. Cambiar solo el paquete web deja fuera la petición de frecuencia y el medidor. El script usa ADB por USB. No necesita abrir DevTools, reenviar un puerto ni activar `MICARTERA_WEBDEBUG`.
+
+## Construir en local
+
+Desde la raíz, con las dependencias de desarrollo instaladas, JDK y SDK Android configurados, prepara una compilación local limpia. Usa el nombre del archivo generado en el comando de instalación o copia `android/app/build/outputs/apk/debug/app-debug.apk` como `Fuvy-deslizar-local.apk` junto a `tools/movil/Medir-Fuvy.ps1`.
+
+```powershell
+npm.cmd run apk:prep
+.\android\gradlew.bat -p android :app:testDebugUnitTest :app:assembleDebug
+```
+
+## Preparar una vez
+
+En un equipo de confianza, con el SDK de Android y un único móvil conectado y autorizado para depuración por USB, abre PowerShell en la carpeta de la APK y el script. Se usan **Fuvy (debug)** y el identificador `com.micartera.app.debug`, separados de la app habitual. Es una compilación de desarrollo. Pon el móvil en modo avión, sin wifi, y usa solo datos inventados. Si esa variante ya estaba instalada, **no la sustituyas ni borres sus datos**. Además de comprobarlo antes, la [opción `-R` de Android](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/services/core/java/com/android/server/pm/PackageManagerShellCommand.java) impide reemplazarla.
+
+```powershell
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+$instalada = & $adb -d shell pm list packages com.micartera.app.debug
+if ($LASTEXITCODE -ne 0) {
+    throw 'Comprueba la conexion USB.'
+} elseif ($instalada -match '^package:com\.micartera\.app\.debug$') {
+    throw 'Ya hay una Fuvy de pruebas instalada. No se toca.'
+} else {
+    & $adb -d install -R .\Fuvy-deslizar-local.apk
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo instalar la APK de prueba. No sustituyas otra copia.' }
+    & $adb -d shell am start -n com.micartera.app.debug/com.micartera.app.MainActivity
+}
+```
+
+Comprueba que se ha abierto **Fuvy (debug)**. En el primer arranque pulsa **Empezar**, **Siguiente** dos veces y **Poner … al mes** con un importe ficticio. Elige **Seguir sin cuenta**. Cuando aparezca la guía, pulsa **Ahora no**. Si ya la has empezado, pulsa **Saltar**. Espera a que se cierre. No concedas acceso a notificaciones ni inicies sesión. Deja el móvil en Inicio, en vertical y con la grabación de pantalla apagada. Para la primera prueba conserva los ajustes de pantalla y batería. Al ser otro paquete, el sistema puede asignarle una frecuencia distinta. Si el móvil muestra ajustes de frecuencia por app, comprueba los de Fuvy y los de Fuvy (debug) por separado. Apunta la versión del sistema y la WebView. Esta orden filtra la línea de versión.
+
+```powershell
+& $adb -d shell dumpsys webviewupdate | Select-String 'Current WebView package'
+```
+
+## La prueba en 90 segundos
+
+En cada aviso «Ya», desliza por el centro de la página **tres veces a la izquierda y tres a la derecha**. Repite a unas dos pasadas por segundo, sin detenerte, durante 24 s. Evita las tiras de filtros. Vuelve a Inicio en cada descanso y mantén el mismo ritmo y brillo.
+
+1. `sin` suspende la petición de frecuencia de Fuvy. Mantiene el desplazamiento nativo.
+2. `con` activa la petición normal durante el gesto.
+3. `pasivo` la mantiene y quita los dos bucles de diagnóstico, el de Android y el de JavaScript. Sirve para detectar si medir cambia el resultado.
+
+Pega este bloque en Windows PowerShell. No hay que cambiar la política de ejecución. Al final se vuelven a mostrar los segundos 10 y 19 de cada pasada como referencia rápida.
+
+```powershell
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+$act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
+$comparar = @()
+foreach ($modo in 'sin','con','pasivo') {
+    Write-Host "Vuelve a Inicio. En 4 segundos empieza la pasada $modo."
+    Start-Sleep -Seconds 4
+    $ok = & $adb -d shell dumpsys activity $act fuvy-fps $modo | Select-String "^\s*FUVY $modo midiendo 24 s "
+    if (-not $ok) { throw 'Comprueba el cable y abre Fuvy (debug) en primer plano.' }
+    Write-Host 'Ya. Desliza tres veces a cada lado sin parar.'
+    Start-Sleep -Seconds 24
+    Write-Host 'Fin. Deja de deslizar.'
+    Start-Sleep -Seconds 2
+    $datos = @(& $adb -d shell dumpsys activity $act fuvy-fps leer |
+        ForEach-Object { if ($_ -match '^\s*(FUVY .+?)\s*$') { $Matches[1] } })
+    $datos
+    if ($datos.Count -ne 26 -or $datos[0] -notmatch "^FUVY $modo segundos=24 .* carril=1 .* ventana=1 ") {
+        throw 'Falta la medida. Comprueba el APK y manten la app abierta.'
+    }
+    if (-not ($datos | Where-Object { $_ -match '^FUVY \d+ ' -and [int]($_ -split ' ')[19] -gt 0 })) {
+        throw 'Cierra la guia con Ahora no o Saltar y desliza sobre las paginas.'
+    }
+    $comparar += $modo, $datos[1], $datos[12], $datos[21]
+}
+$comparar
+```
+
+Si usas PowerShell 7 y admite scripts locales, puedes hacer las mismas tres pasadas y obtener las medianas con esta orden en lugar del bloque anterior.
+
+```powershell
+pwsh.exe -NoProfile -File .\Medir-Fuvy.ps1
+```
+
+## Los 30 segundos que reproducen la secuencia del vídeo
+
+Opcional tras las tres pasadas. En `mixto` se usa la misma petición que en `con`. Solo en la APK de desarrollo, durante la medida, se añaden 160 renglones numerados al final de Gastos. Así hay recorrido vertical aun sin cuenta. Desaparecen al terminar, al interrumpir la medida o al salir de la actividad. No se crea ninguna operación.
+
+Empieza en Inicio. Alterna con Gastos hasta el segundo aviso. En Gastos, desliza hacia arriba y enseguida hacia abajo. Mientras la lista frena vuelve a Inicio con el dedo hacia la derecha y sigue alternando en horizontal. Con el mismo PowerShell y USB puedes pegar este bloque.
+
+```powershell
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+$act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
+Write-Host 'En 4 segundos empieza la pasada mixta.'
+Start-Sleep -Seconds 4
+$ok = & $adb -d shell dumpsys activity $act fuvy-fps mixto | Select-String '^\s*FUVY mixto midiendo 24 s '
+if (-not $ok) { throw 'Comprueba que esta abierta Fuvy (debug).' }
+Write-Host 'Ya. Alterna Inicio y Gastos.'
+Start-Sleep -Seconds 13
+Write-Host 'En Gastos desliza arriba y abajo. Vuelve a alternar Inicio y Gastos.'
+Start-Sleep -Seconds 11
+Write-Host 'Fin.'
+Start-Sleep -Seconds 2
+& $adb -d shell dumpsys activity $act fuvy-fps leer | Select-String '^\s*FUVY '
+```
+
+Con PowerShell 7 también puedes usar `pwsh.exe -NoProfile -File .\Medir-Fuvy.ps1 -Accion mixto`. Comprueba cambios en `X`, luego varios seguidos en `Y` y de nuevo en `X`. Examina las filas 12 a 19 y en cuál de ellas cambian `win`, `win33`, `pulso` y `Hz`. Algún cambio vertical aislado puede venir de recuperar la altura de una pestaña. La lista reproduce el gesto y la inercia, con menos trabajo que una cuenta con muchos gastos.
+
+## Cómo leer el resultado
+
+`carril=1`, `ventana=1` y 24 filas indican que se abrió la ruta nueva y se registró el medidor de ventana. `carril=2` es el carrusel antiguo. `0` indica que no se detectó el carril. `inicioWebMs` indica el retardo inicial del contador web. Cada fila es un segundo, desde el cero. Compara los segundos 3–12 con los 16–22. La variante de PowerShell 7 agrupa las seis líneas de medianas al final, solo de segundos con movimientos. Si recibes el aviso de que el carrusel no se movió, comprueba antes de repetir que la guía se ha cerrado y que las pestañas cambian. Comprueba también las filas, sobre todo `move`, `perdidos`, `ahorro` y `calor`. Un valor de −1 indica que falta esa medida.
+
+La línea final de cada pasada del script señala los **dos primeros segundos seguidos** con entre 27 y 33 frames de ventana, al menos el 80 % de sus intervalos cerca de 33 ms y ningún aviso perdido. Solo cuenta segundos con movimiento, del 1 al 22. Indica si antes hubo al menos tres segundos de 75 fps o más. La señal permite localizar las filas que conviene comparar.
+
+| Al seguir deslizando | Qué indica y cómo contrastarlo |
+|---|---|
+| `modoHz` baja junto con `Hz`, `pulso` y `win` | Mira primero el modo de pantalla. Si solo baja `Hz` o el pulso, puede haber un límite por app aunque el panel siga en un modo alto. Repite con frecuencia alta y, si el sistema lo ofrece, la misma frecuencia para **Fuvy (debug)**. Restaura los ajustes al terminar. |
+| Se cae en `sin` y aguanta en `con` y `pasivo` con `pref` o `alta` activos | La petición ayuda en ese aparato. Confírmalo repitiendo en orden inverso con el móvil a la misma temperatura. Si cae igual en las tres, la petición por sí sola resulta insuficiente. |
+| `ahorro=1` o `calor` llega a 2 o más | Fuvy respeta el ahorro y el límite térmico. Repite tras dejar enfriar el móvil y, por separado, sin ahorro de batería. Un cero no excluye políticas propias del fabricante. |
+| `win` y `win33` se mantienen cerca de 30, `perdidos=0` | Se reproduce en la ventana la regularidad del vídeo. Si `win` ronda 30 y `win33` es bajo hay huecos desiguales o pausas. Si `win` y `SF` se mantienen altos solo se descarta la caída de cadencia de la ventana en esa toma. |
+| `Hz` y `pulso` altos, `win` y `SF` cerca de 30, casi sin retrasos ni avisos perdidos | La ventana se entrega con menor cadencia. Contrasta `pasivo` y la grabación apagada. Estos contadores solos no separan WebView, política del sistema y compositor. |
+| `win` alto y `rAF` o `X` bajos | Comprueba `JS50` y `move`. Una tarea larga puede retrasar la observación web mientras el compositor sigue desplazando. Una ventana también puede pintar el fondo sin mover el carril. |
+| Suben `plazo`, `GPU`, `appTarde` o `sfTarde` | Hay frames tardíos. El primero mide el tiempo total frente al presupuesto. El segundo cuenta los que solo con GPU ya lo superan. Los dos últimos son las clasificaciones de aplicación y composición del sistema. Con `perdidos` altos, `win` es un mínimo. |
+| Solo cae en `pasivo` o solo al grabar | La propia medición o la grabadora influyen. Repite la pasada `con` una vez con grabación y otra sin ella. No hace falta compartir ninguna captura. |
+
+`win33` cuenta intervalos de ventana de 30 a 36,67 ms sin avisos perdidos, un margen de ±10 % alrededor de 33,33 ms. `uiTarde` cuenta comienzos de frame posteriores a la sincronización prevista para la interfaz de Android. En Android 16 o posterior, `appUs` y `topeUs` son el tiempo medio usado y el concedido a la app, en microsegundos, sobre los frames emparejados con tiempos válidos. Si sube el tiempo concedido, sin retrasos ni mayor tiempo de trabajo, investiga el cambio de cadencia. Si crece el tiempo usado y hay frames fuera de plazo, investiga el trabajo de la app o de la GPU.
+
+`down` y `move` cuentan eventos Android. `Hz` es la frecuencia comunicada a la app, `modoHz` la del modo de pantalla y `pref` la petición numérica de Fuvy. `alta` indica que se pudo pedir la categoría alta en la vista. `pulso` cuenta callbacks de Choreographer. `win` cuenta frames renderizados de la ventana por instante de sincronización distinto. `SF` cuenta los frames de esa ventana que SurfaceFlinger ha clasificado y que se pudieron emparejar por ID en Android 16 o posterior. Si `superficie=0` o no llegan clasificaciones, las columnas de SurfaceFlinger no sirven para decidir. Pueden llegar tarde. `rAF` cuenta callbacks del navegador, `X` e `Y` cambios observados de posición horizontal y vertical y `JS50` tareas largas. Ningún contador aislado demuestra cuántas imágenes diferentes del contenido vio el ojo.
+
+## Repetir o terminar
+
+Si solo quieres repetir una modalidad, deja su nombre en el `foreach`. Para consultar o borrar los contadores desde la misma consola, usa estas órdenes.
+
+```powershell
+$act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
+& $adb -d shell dumpsys activity $act fuvy-fps leer   | Select-String '^\s*FUVY '
+& $adb -d shell dumpsys activity $act fuvy-fps borrar | Select-String '^\s*FUVY '
+```
+
+`parar` interrumpe la toma. La última muestra vive en la RAM de la actividad. Se reemplaza al empezar otra y desaparece al borrar o destruir la actividad. El script muestra contadores en la consola sin guardar archivos ni abrir conexiones externas. El medidor no registra coordenadas, cuentas, texto ni imágenes. Al acabar, cierra la app de pruebas y desactiva la depuración USB si la habías activado para esto.
+
+---
+
+# Instrumentación anterior por CDP
+
+Solo los experimentos históricos que siguen usan depuración de la WebView.
 
 > Estas cuatro herramientas son las que encontraron el fallo del gesto la noche del 2026-07-27.
 > **No son de usar y tirar: sin ellas se mide a ciegas.** Contexto completo en

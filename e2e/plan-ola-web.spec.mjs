@@ -4,7 +4,7 @@
    click de ratón no recorre el reset táctil del cierre lateral. */
 import { test, expect } from "@playwright/test";
 import crypto from "node:crypto";
-import { seedLoggedInDashboard, installFixtureClock, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, installFixtureClock, dismissNews, esperaNubeQuieta } from "./fixtures.mjs";
 
 test.use({ viewport: { width: 393, height: 740 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
 const root = page => page.locator("[data-bills-manage]");
@@ -37,6 +37,9 @@ async function begin(page, info) {
   // La copia local automática del arranque sella lastBackup a los ~4 s. No atribuir esa
   // escritura natural de metadatos a la navegación ni rebajar el oracle de persistencia.
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("micartera_v3") || "{}").lastBackup === "2026-09-26", null, { timeout: 15000 });
+  // El acuse del guardado de lastBackup llega después de la marca local, incluso
+  // sin tocar nada. Esperarlo ANTES de navegar y conservar la comparación byte a byte.
+  await esperaNubeQuieta(page);
   await page.locator('.botnav-tab[data-tour="plan"]').tap();
   await page.locator('.v4-screen > [data-seg="recibos"] button.link').filter({ hasText: /^(Gestionar|Todos)\b/ }).tap();
   await expect(root(page)).toBeVisible(); await page.waitForTimeout(650);

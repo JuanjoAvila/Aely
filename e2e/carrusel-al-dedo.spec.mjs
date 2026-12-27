@@ -1,15 +1,15 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW } from "./fixtures.mjs";
 
 /* LA PÁGINA VA PEGADA AL DEDO (26/12/2026). En Android esperaba a 36 px para moverse: un gesto rápido se soltaba antes de
    que se moviera nada, y tocar el carrusel en marcha no lo paraba. En iOS no cambia, y se comprueba aquí mismo. */
 const Y = 200;   // libre de zonas que se tragan el gesto, en Inicio y en Gastos
 const DEDO = { touchStart: 1, touchMove: 1 };
 
-async function abre(page) {
+async function abre(page, datos = {}) {
   await installFixtureClock(page);
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, datos);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
@@ -44,14 +44,23 @@ test("la página se mueve con el dedo puesto, antes de soltar", async ({ page })
   expect(await donde(page)).toBe(0);
 });
 
-test("en diagonal espera como siempre, y hacia abajo no se mueve de lado", async ({ page }) => {
+async function diagonalCorta(page) {
   const dedo = await abre(page);
   await dedo("touchStart", 330, 400);
   for (const [x, y] of [[320, 396], [310, 391], [300, 387]]) await dedo("touchMove", x, y);
-  expect(await donde(page)).toBe(0);
+  const dx = await donde(page);
+  if (await page.locator(".track-nativo").count()) {
+    // 30×13 es horizontal para Chromium. Puede acompañar al dedo, nunca
+    // adelantarlo ni pasar de pestaña. La diagonal vertical se prueba abajo.
+    expect(dx).toBeLessThan(0);
+    expect(dx).toBeGreaterThanOrEqual(-30);
+  } else expect(dx).toBe(0);
   await dedo("touchEnd");
+  await quieto(page);
   await activa(page, "gastos");
-});
+  expect(await donde(page)).toBe(0);
+}
+test("en diagonal espera como siempre, y hacia abajo no se mueve de lado", async ({ page }) => diagonalCorta(page));
 
 test("tocar el carrusel en marcha lo para, y al levantar el dedo acaba en su sitio", async ({ page }) => {
   const dedo = await abre(page);
@@ -88,5 +97,386 @@ test.describe("en iPhone", () => {
     for (const x of [290, 270]) await dedo("touchMove", x);
     expect(await donde(page)).toBe(-20);   // desde donde se reclama, a 40 px
     await dedo("touchEnd");
+  });
+});
+
+/* En Android hay que enviar entrada al navegador. Un TouchEvent despachado por
+   la propia página no puede desplazar un contenedor nativo. Las pruebas de arriba
+   siguen cubriendo el camino web y el umbral de iOS, sin simular Capacitor. */
+test.describe("WebView Android", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
+    });
+  });
+  const llega = async (page, id) => {
+    await activa(page, id);
+    await quieto(page);
+    const host = page.locator('.track > .page-scroll-host[data-pag="' + (id === "inicio" ? "dash" : id) + '"]');
+    await expect(host).toHaveCount(1);
+    // Al girar queda una columna centrada si el ancho supera el máximo de la app.
+    await expect.poll(() => host.evaluate(p => {
+      const r = p.getBoundingClientRect();
+      return !p.inert && p.childElementCount > 0 && Math.abs(r.left+r.width/2-innerWidth/2) < .5;
+    })).toBe(true);
+  };
+  const pasa = async (dedo, x0, x1, y = Y, y1 = y, n = 8) => {
+    await dedo("touchStart", x0, y);
+    for (let i=1; i<=n; ++i) await dedo("touchMove", x0+(x1-x0)*i/n, y+(y1-y)*i/n);
+    await dedo("touchEnd");
+  };
+
+  test("un arco de 30 por 13 no adelanta al dedo y termina en Gastos", async ({ page }) => diagonalCorta(page));
+
+  test("el navegador desplaza la página ya en 24 px y conserva el scroll vertical nativo", async ({ page }) => {
+    const dedo = await abre(page);
+    await dedo("touchStart", 330);
+    for (const x of [322,314,306]) await dedo("touchMove", x);
+    const antes = await donde(page);
+    expect(antes).toBeLessThanOrEqual(-6);
+    expect(antes).toBeGreaterThanOrEqual(-24);
+    const rasgos = await page.evaluate(() => {
+      const t = document.querySelector(".track"), p = t.children[1], padres = [];
+      for (let e = p; e; e = e.parentElement) {
+        const c = getComputedStyle(e);
+        if (c.transform !== "none" || c.filter !== "none" || c.willChange.includes("transform")) padres.push(e.className);
+      }
+      return [t.scrollLeft>t.clientWidth, getComputedStyle(t).scrollSnapType, getComputedStyle(p).scrollSnapStop,
+        getComputedStyle(t).overscrollBehaviorY, getComputedStyle(t).overflowY, padres];
+    });
+    expect(rasgos).toEqual([true, "x mandatory", "always", "auto", "auto", []]);
+    await dedo("touchEnd");
+    await llega(page, "gastos");
+    expect(await donde(page)).toBe(0);
+  });
+
+  test("agarra en marcha, no pulsa debajo, continúa al soltar y permite volver", async ({ page }) => {
+    const dedo = await abre(page);
+    await page.evaluate(() => {
+      window.clics = 0;
+      document.querySelector(".track").addEventListener("click", () => window.clics++);
+    });
+    await pasa(dedo, 330, 212, Y, Y, 4);
+    await dedo("touchStart", 180);
+    const a = await donde(page);
+    expect(a).toBeLessThan(-5);
+    expect(a).toBeGreaterThan(-390);
+    await page.waitForTimeout(150);
+    expect(await donde(page)).toBe(a);
+    await dedo("touchEnd");
+    await llega(page, "plan");
+    expect(await page.evaluate(() => window.clics)).toBe(0);
+    await aGastos(page);
+    await pasa(dedo, 330, 212, Y, Y, 4);
+    await pasa(dedo, 105, 289, Y, Y, 5);
+    await llega(page, "gastos");
+  });
+
+  test("si frena antes de soltar también se puede sujetar el anclaje sin perder la altura de Gastos", async ({ page }) => {
+    const expenses = Array.from({length: 240}, (_, i) => ({ id:"p"+i, date:new Date(FIXTURE_NOW-i*36e5).toISOString(),
+      merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));
+    const dedo = await abre(page, { expenses });
+    const carril = page.locator(".track");
+    const y = () => carril.evaluate(t => t.scrollTop);
+    await carril.evaluate(t => { t.scrollTop=1800; });
+    await expect.poll(y).toBe(1800);
+    await dedo("touchStart", 330);
+    for (const x of [310, 280, 250, 230]) await dedo("touchMove", x);
+    // Sin velocidad final. Chromium puede empezar una segunda animación de
+    // anclaje que no cede al siguiente toque aunque se oculte el eje X.
+    await page.waitForTimeout(112);
+    await dedo("touchEnd");
+    await dedo("touchStart", 180);
+    const a = await donde(page);
+    expect(a).toBeLessThan(-5);
+    expect(a).toBeGreaterThan(-390);
+    await page.waitForTimeout(150);
+    expect(await donde(page)).toBe(a);
+    expect(await y()).toBe(1800);
+    await dedo("touchEnd");
+    await llega(page, "plan");
+    await aGastos(page);
+    expect(await y()).toBe(1800);
+  });
+
+  test("al sujetar un viaje de la barra la página se queda quieta y al soltar llega a Plan", async ({ page }) => {
+    const dedo = await abre(page);
+    await page.locator('.botnav-tab[data-tour="plan"]').click();
+    await page.waitForFunction(() => {
+      const t = document.querySelector(".track");
+      return t.scrollLeft > t.clientWidth + 30;
+    }, null, { timeout: 2000 });
+    await dedo("touchStart", 180);
+    const a = await donde(page);
+    expect(a).toBeLessThan(-5);
+    expect(a).toBeGreaterThan(-390);
+    await page.waitForTimeout(150);
+    expect(await donde(page)).toBe(a);
+    await dedo("touchEnd");
+    await llega(page, "plan");
+  });
+
+  test("si baja antes de que acabe la pasada, se mueve la lista de destino y se conserva la de salida", async ({ page }) => {
+    const expenses = Array.from({length: 240}, (_, i) => ({ id:"r"+i, date:new Date(FIXTURE_NOW-i*86400000).toISOString(),
+      merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));
+    const dedo=await abre(page, { expenses });
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page, "inicio");
+    await pasa(dedo,337,64,200);
+    // El segundo gesto empieza de verdad en pleno viaje.
+    const x=await donde(page);
+    expect(x).toBeGreaterThan(1);
+    expect(x).toBeLessThan(page.viewportSize().width/2);
+    await dedo("touchStart",161,576);
+    for(let i=1;i<=12;++i) await dedo("touchMove",161+i/2,576-i*25);
+    const y=()=>page.locator('.page[data-pag="gastos"]').evaluate(p=>(p.hasAttribute("data-raiz")?p.parentElement:p).scrollTop);
+    await expect.poll(y).toBeGreaterThan(150);
+    await dedo("touchEnd");
+    await llega(page, "gastos");
+    expect(await y()).toBeGreaterThan(150);
+    expect(await page.locator('.page[data-pag="dash"]').evaluate(p=>p.scrollTop)).toBe(0);
+  });
+
+  test("tres pasadas breves de ida y vuelta cuentan una a una aunque falte la primera parada", async ({ page }) => {
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page, "inicio");
+    const paso=async (id, x, fin) => {
+      await pasa(dedo, x, fin, 200, 200, 4);
+      await page.waitForTimeout(80);
+      expect(await page.locator(".botnav-tab.active").getAttribute("data-tour")).toBe(id);
+    };
+    await paso("gastos",330,212);
+    expect(await donde(page)).toBeGreaterThan(0);
+    await paso("plan",330,244);
+    await paso("cartera",330,231);
+    await llega(page,"cartera");
+    await paso("plan",43,171);
+    await paso("gastos",43,129);
+    await paso("inicio",43,150);
+    await llega(page,"inicio");
+    await expect(page.locator("html")).not.toHaveClass(/settings-open/);
+  });
+
+  test("una pasada breve con pausa final conserva el destino y un intento lento de 45 px vuelve", async ({ page }) => {
+    await abre(page);
+    const cdp=await page.context().newCDPSession(page);
+    // Marcas de entrada expresas para que un PC ocupado no convierta la pasada en un arrastre lento.
+    const gesto=async (dx, ms, espera=44, ultima=true) => {
+      const inicio=Date.now()/1000-(ms+espera)/1000;
+      const toca=(type,x,t)=>cdp.send("Input.dispatchTouchEvent",{
+        type,timestamp:inicio+t/1000,touchPoints:DEDO[type]?[{x,y:Y}]:[]
+      });
+      await toca("touchStart",242,0);
+      for(let k=1;k<=5;k++) await toca("touchMove",242+dx*k/5,ms*k/5);
+      await page.waitForTimeout(espera);
+      // Con solo touchEnd Chromium conserva la última velocidad, aunque haya
+      // pausa. Un píxel en 42 ms reproduce un final prácticamente detenido.
+      if(ultima) await toca("touchMove",242+dx+Math.sign(dx),ms+espera-2);
+      await toca("touchEnd",0,ms+espera);
+    };
+    const anota=()=>page.evaluate(() => {
+      const pg=document.querySelector('[data-pag="gastos"]'), xs=[];
+      let raf;
+      const mide=()=>{ xs.push(pg.getBoundingClientRect().left); raf=requestAnimationFrame(mide); };
+      mide();
+      window.finViaje=()=>{ cancelAnimationFrame(raf); delete window.finViaje; return xs; };
+    });
+    // Arrancó deprisa pero se lo pensó. En una versión llegaba al origen,
+    // saltaba una página entera y terminaba bien tras corregir una segunda vez.
+    for (const args of [[-45,150],[-45,40,80],[-28,24,60],[-65,64,460,false],[-65,64,460,true]]) {
+      await anota();
+      await gesto(...args);
+      await llega(page,"gastos");
+      await page.waitForTimeout(140);  // incluir el scrollend de la inercia anterior
+      const xs=await page.evaluate(()=>window.finViaje());
+      expect(Math.max(...xs.map(Math.abs)), "Gesto "+args.join("/")+" → "+xs.join(",")).toBeLessThan(90);
+      expect(Math.abs(xs.at(-1))).toBeLessThan(.5);
+    }
+    // También en un gesto aceptado importa el viaje antes de llegar al destino.
+    for (const [dx,id] of [[-65,"plan"],[65,"gastos"]]) {
+      await anota();
+      await gesto(dx,64);
+      await llega(page,id);
+      const xs=await page.evaluate(()=>window.finViaje());
+      const avance=xs.map(x=>(x-xs[0])*Math.sign(dx));
+      expect(avance.at(-1)).toBeGreaterThan(300);
+      for(let k=1;k<avance.length;k++) expect(avance[k],avance.join(",")).toBeGreaterThanOrEqual(avance[k-1]-1);
+    }
+    expect(await donde(page)).toBe(0);
+  });
+
+  test("un desliz de borde a borde solo pasa una y la barra puede cruzar varias", async ({ page }) => {
+    const dedo = await abre(page);
+    const w = page.viewportSize().width;
+    await pasa(dedo, w-5, 5);
+    await llega(page, "plan");
+    await pasa(dedo, 5, w-5);
+    await llega(page, "gastos");
+    await page.locator('.botnav-tab[data-tour="cartera"]').tap();
+    await llega(page, "cartera");
+    await page.locator('.botnav-tab[data-tour="inicio"]').tap();
+    await llega(page, "inicio");
+    await pasa(dedo, 45, 332);
+    await expect(page.locator(".settings-push.open")).toHaveCount(1);
+  });
+
+  test("un toque en la barra durante el viaje manda una vez, incluso si rectifica el destino", async ({ page }) => {
+    const dedo=await abre(page);
+    await page.evaluate(() => {
+      window.pulsaciones=[];
+      document.querySelector(".botnav").addEventListener("click", e=>{
+        window.pulsaciones.push(e.target.closest(".botnav-tab")?.dataset.tour);
+      },true);
+    });
+    await pasa(dedo,337,110);
+    const x=await donde(page);
+    expect(x).toBeLessThan(-60);
+    expect(x).toBeGreaterThan(-page.viewportSize().width+5);
+    await page.locator('.botnav-tab[data-tour="cartera"]').tap();
+    await llega(page,"cartera");
+    await pasa(dedo,43,278);
+    await page.locator('.botnav-tab[data-tour="cartera"]').tap();
+    await llega(page,"cartera");
+    expect(await page.evaluate(()=>window.pulsaciones)).toEqual(["cartera","cartera"]);
+  });
+
+  test("al acabar la entrada solo recibe foco la pestaña visible y no quedan animaciones de entrada retenidas", async ({ page }) => {
+    const dedo=await abre(page, { expenses:[{id:"g1", date:new Date(FIXTURE_NOW).toISOString(),
+      merchant:"Tienda inventada", category:"super", source:"manual", amount:42}] });
+    await pasa(dedo,336,45);
+    await llega(page,"plan");
+    await pasa(dedo,55,348);
+    await llega(page,"gastos");
+    const pagina=page.locator(".track");
+    await expect.poll(()=>pagina.evaluate(t=>[...t.children].filter(p=>!p.inert).map(p=>p.dataset.pag))).toEqual(["gastos"]);
+    // El control de capas se hace en la traza. Aquí se protege la causa observable
+    // incluso sin GPU. Con fill-mode both figuran como terminadas para siempre.
+    const pendientes=()=>pagina.evaluate(t=>t.getAnimations({subtree:true})
+      .filter(a=>["rise","v4bar","v4growup"].includes(a.animationName)).map(a=>a.playState));
+    await expect.poll(pendientes).toEqual([]);
+    const digitos=pagina.locator(".gx-dig-tira");
+    expect(await digitos.count()).toBeGreaterThan(0);
+    await expect(digitos.first()).toHaveCSS("will-change","auto");
+  });
+
+  test("una diagonal vertical baja Gastos, la barra vuelve y los meses se mueven por separado", async ({ page }) => {
+    const expenses = Array.from({length: 480}, (_, i) => ({ id:"m"+i, date:new Date(FIXTURE_NOW - i*86400000).toISOString(),
+      merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));
+    const dedo = await abre(page, { expenses });
+    const lista = page.locator('.page[data-pag="gastos"]');
+    await pasa(dedo, 270, 183, 571, 242, 14);
+    await expect.poll(() => lista.evaluate(p => (p.hasAttribute("data-raiz")?p.parentElement:p).scrollTop)).toBeGreaterThan(110);
+    await expect(page.locator(".botnav")).toHaveClass(/botnav-hidden/);
+    await llega(page, "gastos");
+    const meses = lista.locator(".gx-meses");
+    await expect(meses).toBeVisible();
+    const [y, a, max] = await meses.evaluate(p => {
+      const r = p.getBoundingClientRect();
+      return [r.y + r.height/2, p.scrollLeft, p.scrollWidth-p.clientWidth];
+    });
+    expect(max).toBeGreaterThan(50);
+    await pasa(dedo, a>max/2?55:335, a>max/2?335:55, y);
+    await expect.poll(() => meses.evaluate(p => p.scrollLeft)).not.toBe(a);
+    await llega(page, "gastos");
+    // Cuando ya no queda tira en esa dirección tampoco se pasa a la página de al lado.
+    await meses.evaluate(p => p.scrollTo({ left:0, behavior:"instant" }));
+    await expect.poll(() => meses.evaluate(p => p.scrollLeft)).toBe(0);
+    await pasa(dedo,55,335,y);
+    await llega(page,"gastos");
+    expect(await meses.evaluate(p=>p.scrollLeft)).toBe(0);
+    await pasa(dedo, 173, 180, 246, 538, 14);
+    await expect(page.locator(".botnav")).not.toHaveClass(/botnav-hidden/);
+    await llega(page, "gastos");
+  });
+
+  test("varias pantallas más abajo se ve la vecina al arrastrar y al volver se conserva la posición", async ({ page }) => {
+    const expenses = Array.from({length:400}, (_,i) => ({id:"g"+i,date:new Date(FIXTURE_NOW-i*36e5).toISOString(),
+      merchant:"Comercio "+i, category:"super", source:"manual", amount:4+i%7}));
+    const dedo=await abre(page,{expenses});
+    // Preguntar por la caja que desplaza de verdad, también al contrastar la
+    // compilación anterior donde cambia la raíz vertical de un tab al siguiente.
+    const raiz=page.locator(".track.track-nativo, .track:not(.track-nativo) > .page-scroll-host");
+    const posicion=() => raiz.evaluate(t => Math.round(t.scrollTop));
+    await raiz.evaluate(t=>{ t.scrollTop=4000; });
+    await expect.poll(posicion).toBe(4000);
+    await dedo("touchStart",341,550);
+    for (const x of [300,252,205,172,140]) await dedo("touchMove",x,550);
+    await expect.poll(() => page.locator('.page[data-pag="plan"]').evaluate(p => {
+      const r=p.getBoundingClientRect();
+      return r.left>0 && r.left<innerWidth*.7 && Math.abs(r.top)<1 && p.childElementCount>0;
+    })).toBe(true);
+    await dedo("touchMove",53,550);
+    await dedo("touchEnd");
+    await llega(page,"plan");
+    expect(await posicion()).toBe(0);
+    await pasa(dedo,38,343);
+    await llega(page,"gastos");
+    expect(await posicion()).toBe(4000);
+    const {width,height}=page.viewportSize();
+    for (const vista of [{width:height,height:width},{width,height}]) {
+      await page.setViewportSize(vista);
+      await llega(page,"gastos");
+      await expect.poll(() => raiz.evaluate(t => Math.round(t.getBoundingClientRect().width))).toBe(vista.width);
+      expect(await posicion()).toBe(4000);
+    }
+    // También cerca de los 45 grados la intención vertical conserva la página.
+    await raiz.evaluate(t=>{
+      let minimo=t.scrollTop;
+      const lee=()=>{ minimo=Math.min(minimo,t.scrollTop); };
+      t.addEventListener("scroll",lee);
+      window.minimoTrasGiro=()=>{ t.removeEventListener("scroll",lee); return minimo; };
+    });
+    await pasa(dedo,337,92,582,312,18);
+    // El primer toque tras girar reactivaba una inercia antigua de 4000 a 0.
+    expect(await page.evaluate(()=>window.minimoTrasGiro())).toBeGreaterThanOrEqual(3999);
+    await expect.poll(posicion).toBeGreaterThan(4150);
+    await llega(page,"gastos");
+    await pasa(dedo,326,59,524,480);
+    await llega(page,"plan");
+    expect(await page.locator('.page[data-pag="gastos"]').evaluate(p=>p.scrollTop)).toBeGreaterThan(4150);
+  });
+
+  test("una cancelación no bloquea la siguiente pasada y el perfil sigue abriendo", async ({ page }) => {
+    const dedo = await abre(page);
+    await dedo("touchStart", 330);
+    await dedo("touchMove", 275);
+    await dedo("touchMove", 263);
+    await dedo("touchCancel");
+    await llega(page, "gastos");
+    await pasa(dedo, 49, 339);
+    await llega(page, "inicio");
+    await pasa(dedo, 175, 181, 181, 508, 14);
+    await expect(page.locator(".profile-pull.open")).toHaveCount(1);
+    await expect(page.locator(".settings-push.open")).toHaveCount(0);
+  });
+
+  test("letra enorme, giro y reducir movimiento conservan el encaje", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const dedo = await abre(page, { settings:{ textSize:"huge" } });
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.body).zoom))).toBeCloseTo(1.26);
+    await pasa(dedo, 336, 46);
+    expect(await donde(page)).toBe(-page.viewportSize().width);
+    await llega(page, "plan");
+    const { width, height } = page.viewportSize();
+    await page.setViewportSize({ width:height, height:width });
+    await llega(page, "plan");
+    await page.setViewportSize({ width, height });
+    await llega(page, "plan");
+  });
+
+  test.describe("ancho fraccionario en el carril del navegador", () => {
+    test.use({ viewport:{ width:391, height:792 }, deviceScaleFactor:3.69 });
+    test("no se acumula un píxel de error por pestaña", async ({ page }) => {
+      const dedo=await abre(page, { settings:{ textSize:"huge" } });
+      const ancho=await page.locator(".track").evaluate(t=>parseFloat(getComputedStyle(t).width));
+      expect(Math.abs(ancho-Math.round(ancho))).toBeGreaterThan(.1);
+      for (const [id,izq] of [["plan",true],["cartera",true],["plan",false],["gastos",false],["inicio",false]]) {
+        await pasa(dedo,izq?335:44,izq?44:335);
+        await llega(page,id);
+        const error=await page.locator(".track > .page-scroll-host").evaluate(p=>Math.abs(p.getBoundingClientRect().left)*devicePixelRatio);
+        expect(error,id).toBeLessThan(1);
+      }
+    });
   });
 });

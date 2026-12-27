@@ -1,25 +1,20 @@
-// Medición PNG del guardián FAB; capturas sintéticas, sin métricas de fluidez.
-import zlib from "node:zlib";
+// Con la raíz implícita de Chromium, Playwright suma al clip la posición
+// de la lista (241 px en la prueba del FAB) aunque window.scrollY sea 0.
+// fullPage + clip solicita directamente las coordenadas del documento fijo.
+import { PNG } from "pngjs";
+
+export async function recortePantalla(page, clip) {
+  const imagen = await page.screenshot({ clip, fullPage: process.env.MC_E2E_ANDROID === "1" });
+  const scale = await page.evaluate(() => devicePixelRatio);
+  if (Math.abs(imagen.readUInt32BE(16) - clip.width * scale) > 1 ||
+      Math.abs(imagen.readUInt32BE(20) - clip.height * scale) > 1) throw Error("Escala inesperada en el recorte");
+  return imagen;
+}
+
 export function decodePng(buf) {
-  let pos = 8, w = 0, h = 0; const idat = [];
-  while (pos < buf.length) {
-    const len = buf.readUInt32BE(pos), type = buf.toString('ascii', pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
-    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); }
-    if (type === 'IDAT') idat.push(data);
-    pos += 12 + len;
-  }
-  const raw = zlib.inflateSync(Buffer.concat(idat)), bpp = 4, stride = w * bpp, out = Buffer.alloc(h * stride);
-  for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)];
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0;
-      let v = raw[y * (stride + 1) + 1 + x];
-      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
-      else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
-      out[y * stride + x] = v & 255;
-    }
-  }
-  return { w, h, px: out };
+  // Chromium también devuelve RGB de tres canales. Comparar siempre sobre RGBA.
+  const { width: w, height: h, data: px } = PNG.sync.read(buf);
+  return { w, h, px };
 }
 // Píxel de FAB: lo que se aleja del color de fondo del recorte (esquina). Umbral alto: la sombra
 // del FAB es tenue y no debe contar como círculo.

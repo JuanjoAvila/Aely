@@ -55,9 +55,13 @@ test("Apuntar: se ensaya en seco sin dejar rastro, y su velo se queda los toques
   expect(await page.evaluate(() => window.__mcApuntarCash), "el ensayo gastó la marca de efectivo").toBe(true);
 
   // Inicio algo bajado: si el velo dejara pasar el dedo, la página de detrás se movería.
-  const fondo = () => page.evaluate(() => document.querySelector(".track .page-live").scrollTop);
-  await page.evaluate(() => { document.querySelector(".track .page-live").scrollTop = 160; });
-  const bajado = await fondo();
+  const fondo = (y) => page.evaluate((y) => {
+    const pg = document.querySelector('.track [data-pag="dash"]');
+    const sc = pg.hasAttribute("data-raiz") ? pg.parentElement : pg;
+    if (y != null) sc.scrollTop = y;
+    return sc.scrollTop;
+  }, y);
+  const bajado = await fondo(160);
   expect(bajado, "Inicio no tiene recorrido con estos datos: el arrastre no probaría nada").toBeGreaterThan(40);
   await page.evaluate(() => document.querySelector(".botnav-fab").click());
   const hoja = page.locator(".v4-exp-sheet");

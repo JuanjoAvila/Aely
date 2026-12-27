@@ -53,7 +53,7 @@ async function irAPlan(page) {
 /** Traza por rAF: tiempo, scrollTop y `top` en pantalla del segmento visible. */
 async function arrancarTraza(page) {
   await page.evaluate(() => {
-    const pg = document.querySelectorAll(".page")[2];
+    const pg = (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]);
     window.__tr = []; window.__trOn = true;
     const loop = (t) => {
       if (!window.__trOn) return;
@@ -89,12 +89,12 @@ for (const segNombre of ["recibos", "deudas", "metas"]) {
     } else {
       // Recibos arranca recogido (tres y «Ver los N»): se despliega para tener lista que bajar.
       await page.locator('[data-seg="recibos"] [data-testid="plan-due"] .pr6-more').first().click();
-      await page.evaluate(() => { document.querySelectorAll(".page")[2].scrollTop = 0; });
+      await page.evaluate(() => { (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop = 0; });
     }
     await page.waitForTimeout(600);
     // El gesto solo tiene sentido si hay lista que bajar y estamos arriba del todo.
     const antes = await page.evaluate(() => {
-      const pg = document.querySelectorAll(".page")[2];
+      const pg = (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]);
       return { st: pg.scrollTop, recorrible: pg.scrollHeight - pg.clientHeight };
     });
     expect(antes.st).toBe(0);
@@ -109,7 +109,7 @@ for (const segNombre of ["recibos", "deudas", "metas"]) {
     const tr = await pararTraza(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 
-    const despues = await page.evaluate(() => document.querySelectorAll(".page")[2].scrollTop);
+    const despues = await page.evaluate(() => (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop);
     // El gesto aterrizó: si no bajó, la medida no vale (§7 bis).
     expect(despues, "el arrastre no movió la lista: la muestra no vale").toBeGreaterThan(100);
     expect(await pestanaActiva(page)).toBe("plan");

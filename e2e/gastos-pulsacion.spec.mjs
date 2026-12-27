@@ -29,7 +29,7 @@ async function abreGastos(page) {
   await expect(gastosCifra(page)).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.querySelector(".gx-head").getBoundingClientRect().left)).toBeLessThan(40);
   // Bajado a media lista, con filas montadas por debajo y por encima.
-  await page.evaluate(() => { document.querySelector(".page-scroll-host").scrollTop = 2400; });
+  await page.evaluate(() => { document.querySelector(".track-nativo, .page-scroll-host").scrollTop = 2400; });
   await page.waitForTimeout(600);
   // Una fila ordenable a media pantalla: lejos de la cabecera fija y de la barra de abajo.
   const fila = await page.evaluate(() => {
@@ -110,7 +110,7 @@ test("un toque corto abre la ficha; mantener y soltar sin mover no la abre ni ca
 
 test("deslizar en vertical antes de que se levante es scroll y no ordena", async ({ page }) => {
   const { fila, cdp } = await abreGastos(page);
-  const st0 = await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTop);
+  const st0 = await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTop);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: fila.x, y: fila.y }] });
   for (let i = 1; i <= 12; i++) {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: fila.x, y: fila.y - i * 12 }] });
@@ -120,7 +120,7 @@ test("deslizar en vertical antes de que se levante es scroll y no ordena", async
   await page.waitForTimeout(700);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTop)).toBeGreaterThan(st0 + 60);
+  expect(await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTop)).toBeGreaterThan(st0 + 60);
   expect(await page.evaluate(() => window.__alzadas)).toBe(0);
   expect(await ordenGuardado(page)).toBeNull();
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "gastos");
