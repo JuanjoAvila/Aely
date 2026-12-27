@@ -388,8 +388,9 @@ function AltaCuentaManual({state,set,onClose}){
   // creer que la lista estaba rota (#1128: el banco que ya tenía cuenta «no salía»).
   const lista=Object.keys(ENT).filter(entidadParaRecibos).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
   const falta=!!ent&&bancos.indexOf(ent)<0;
-  const txt=raw.trim(), saldo=Number(txt.replace(",","."));
-  const valido=/^-?(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(txt)&&Number.isSafeInteger(Math.round(saldo*100));
+  // «12.500» son doce mil quinientos, como en el resto de campos (27/12/2026): aquí se rechazaba. El menos sí vale: un descubierto.
+  const txt=raw.trim(), menos=txt[0]==="-", leido=importeLeido(menos?txt.slice(1):txt), saldo=menos&&leido?-leido:leido;
+  const valido=!!txt&&leido!=null&&Number.isSafeInteger(Math.round(leido*100));
   const listo=!!ent&&!falta&&valido;
   const guardar=function(e){
     e.preventDefault();

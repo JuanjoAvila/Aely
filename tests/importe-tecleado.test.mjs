@@ -133,5 +133,14 @@ await test("gastos compartidos: 1.234 € entre dos",()=>{
     return {n:v.state.shared[0].expenses.map(e=>e.amount),avisos:v.avisos.length}; };
   assert.deepEqual(plain(con("1.234")),{n:[1234],avisos:0});assert.deepEqual(plain(con("1.2.3")),{n:[],avisos:1});
 });
+await test("cuenta a mano: 12.500 son doce mil quinientos, un descubierto vale y lo ilegible no deja guardar",()=>{
+  h.PlanEditSheet=({closer,children})=>{ closer.current=()=>{};return children; }; // la hoja sin sus gestos
+  const alta=txt=>{ const v=pantalla("AltaCuentaManual",base({_historyOwner:"o1"}),{onClose(){}});
+    v.busca(e=>e.type==="select").props.onChange({target:{value:"ing"}});
+    const saldo=e=>e.type==="input"&&e.props.inputMode==="decimal";v.teclea(saldo,txt);
+    if(v.busca(e=>e.props["data-act"]==="manual-save").props.disabled) return v.pinta().some(e=>e.props.role==="alert"&&e.texto===t("ac_manual_bad"))?"avisa":"calla";
+    v.busca(e=>e.type==="form").props.onSubmit({preventDefault(){}});return v.state.accounts[0].value; };
+  for(const [txt,n] of [["12.500",12500],["12.500,50",12500.5],["-1.200",-1200],["-3,5",-3.5],["1200",1200],["0",0],["1.2345","avisa"],["-","avisa"],["1a","avisa"],["","calla"]]) assert.equal(alta(txt),n,"«"+txt+"»");
+});
 console.log("\nimporte-tecleado: "+total+" bien, "+fallos+" mal");
 process.exit(fallos?1:0);

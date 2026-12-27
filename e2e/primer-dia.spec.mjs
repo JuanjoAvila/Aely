@@ -357,7 +357,7 @@ test("PD2 · rechaza importes parciales, permite saldo cero y no duplica el banc
   await pestana(page, "cartera");
   const hoja = await cuentaManual(page, "ing", "1a");
   const guardar = hoja.locator('[data-act="manual-save"]');
-  for (const valor of ["1a", "1,23.4", "1,234", "", "1e3"]) {
+  for (const valor of ["1a", "1,23.4", "1,2345", "-", "", "1e3"]) {
     await hoja.locator('input[inputmode="decimal"]').fill(valor);
     await expect(guardar).toBeDisabled();
   }

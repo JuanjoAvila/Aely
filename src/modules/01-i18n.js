@@ -1192,17 +1192,17 @@ Object.assign(LANG.ca,{
 Object.assign(LANG.es,{
   ac_add_manual:"Añadir cuenta manual", ac_choose_bank:"Elige tu banco", ac_bank_have:"ya la tienes", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nombre de la cuenta (opcional)",
   ac_manual_help:"Apunta el saldo de hoy sin conectar tu banco. Podrás actualizarlo en la ficha de la cuenta.",
-  ac_manual_bad:"Escribe el saldo sin separadores de miles y con dos decimales como máximo."
+  ac_manual_bad:"Escribe un saldo válido, con dos decimales como máximo."
 });
 Object.assign(LANG.en,{
   ac_add_manual:"Add manual account", ac_choose_bank:"Choose your bank", ac_bank_have:"already added", ac_manual_amount:"Current balance (€)", ac_manual_name:"Account name (optional)",
   ac_manual_help:"Enter today’s balance without connecting your bank. You can update it in the account details.",
-  ac_manual_bad:"Enter the balance without thousands separators and with up to two decimal places."
+  ac_manual_bad:"Enter a valid balance, with up to two decimal places."
 });
 Object.assign(LANG.ca,{
   ac_add_manual:"Afegir compte manual", ac_choose_bank:"Tria el teu banc", ac_bank_have:"ja la tens", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nom del compte (opcional)",
   ac_manual_help:"Anota el saldo d’avui sense connectar el banc. El podràs actualitzar a la fitxa del compte.",
-  ac_manual_bad:"Escriu el saldo sense separadors de milers i amb dos decimals com a màxim."
+  ac_manual_bad:"Escriu un saldo vàlid, amb dos decimals com a màxim."
 });
 Object.assign(LANG.es,{
   ac_bills_to:"¿Pasar los recibos sin banco a {bank}?", ac_bills_review:"Revisar recibos",
