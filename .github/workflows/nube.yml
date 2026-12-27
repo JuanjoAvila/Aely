@@ -1,0 +1,51 @@
+# TEMPORAL: build y pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build y Node
+        run: |
+          mkdir -p "$RUNNER_TEMP/s"; set +e
+          npm run build > "$RUNNER_TEMP/s/build.txt" 2>&1; b=$?; echo "EXIT build $b" | tee "$RUNNER_TEMP/s/exit.txt"
+          git status --short | tee "$RUNNER_TEMP/s/status.txt"; git add -A public; git diff --cached --binary > "$RUNNER_TEMP/s/public.patch"; git reset -q
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1
+          m=$b
+          for t in "node scripts/check-syntax.mjs" "node tests/i18n-keys.test.mjs" "node tests/security.test.mjs" "node tests/huella-bundle.test.mjs" "node tests/presupuesto-rendimiento.test.mjs" "node tests/relevant-tests.test.mjs" "node tests/docs-frescura.test.mjs" "node --test tests/ux16-ajustador.test.mjs" "node tests/auth-disposal.test.mjs" "node tests/auth-disposal-fit.test.mjs"; do
+            n=$(echo "$t" | sed 's/.*\///'); $t > "$RUNNER_TEMP/s/$n.txt" 2>&1; e=$?; [ $e -ne 0 ] && m=1; echo "EXIT $n $e" | tee -a "$RUNNER_TEMP/s/exit.txt"; [ $e -ne 0 ] && tail -30 "$RUNNER_TEMP/s/$n.txt"; done
+          tail -6 "$RUNNER_TEMP/s/presupuesto-rendimiento.test.mjs.txt"; exit $m
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build
+          path: ${{ runner.temp }}/s
+          retention-days: 3
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci && npx playwright install chromium --with-deps && npm run build
+      - run: npx playwright test e2e/deudas-metas-edicion-v4.spec.mjs e2e/backup-restauracion.spec.mjs e2e/fin04-first-pull.spec.mjs e2e/pr297-r2-plan-sync.spec.mjs e2e/sync-pull-refresco.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/smoke.spec.mjs e2e/csp.spec.mjs --project=chromium --workers=2 --retries=0
