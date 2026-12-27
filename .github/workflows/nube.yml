@@ -1,0 +1,21 @@
+# TEMPORAL: arranque de la 386 contra la 390. Solo en ramas claude/nube-*; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  arranque:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { t: [1, 2] } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
+      - run: |
+          for v in 386:77f8a9459 390:334f3af8c; do d=/tmp/v${v%%:*}; mkdir -p $d; git archive ${v#*:} | tar -x -C $d; ln -s $PWD/node_modules $d/node_modules; (cd $d; node scripts/minify-html.mjs; node scripts/csp-sellar.mjs); gzip -6 -c $d/public/index.html | wc -c; done
+          node mide.mjs 25 /tmp/v386/public /tmp/v390/public
