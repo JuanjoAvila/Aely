@@ -295,5 +295,48 @@ t("sin diaria: el 1 de enero los saldos no suben, y poner una cuenta como diaria
   assert.deepEqual(ve(abre(con, "2027-01-02")), ve(tarde));
 });
 
+/* La nómina del día 1 que llega el 30 o el 31 (27/12/2026): el saldo leído ya la traía y el 1 de enero el calendario la sumaba otra
+   vez. Se lee el banco el último día y se abre en enero sin volver a leer: lo pintado tiene que ser lo del banco, y el día previsto
+   (el 1, el 2 o el 5) no puede moverlo. `cifra`: lo que dice el banco, a mano. */
+t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", () => {
+  const c = loadPureLogicFromFile(), reloj = { ms: 0 };
+  c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [reloj.ms])); } static now() { return reloj.ms; } };
+  const abre = (s, d) => { reloj.ms = Date.parse(d + "T12:00:00Z"); const q = d.split("-").map(Number); return c.reconcileEarlyIncomeAnchors(c.reconcileTR(JSON.parse(JSON.stringify(s))), q[0], q[1], q[2]); };
+  const ve = (s) => c.saldoCuentaMostrada(s.accounts[0], c.insumosSaldoGasto(s));
+  const lee = (s, d, saldo) => { s = abre(s, d); return c.applyBankBalances(s, [{ aspsp: "Sabadell", ok: true, accountPhases: 1, balanceAt: new Date(reloj.ms).toISOString(), accounts: [{ uid: "S1", iban: "S1", balanceOk: true, balanceAt: new Date(reloj.ms).toISOString(), balances: [{ type: "CLBD", amount: saldo }] }] }]).state; };
+  const fila = (id, dia, eur, merchant, x) => ({ id, ent: "sabadell", date: "2026-12-" + dia + "T12:00:00.000Z", amount: -eur, merchant, obName: merchant, category: eur > 0 ? "ingreso" : "super", source: "ob", status: "BOOK", obAcc: "S1", extId: "X" + id, ...x });
+  const prevista = (id, name, amount, day, x) => ({ id, kind: "income", name, amount, to: "sabadell", day, ...x });
+  const monta = (role, spendFrom, flows, expenses, x) => ({ accounts: [{ id: "s", ent: "sabadell", name: "N", role, spendFrom, value: 2000, bankIban: "S1", ...x }], flows, expenses, fixed: [], debts: [], oneoffs: [], deleted: [], investments: [], assets: [], obAccounts: [], bankTx: expenses.map(({ id, ent, date, amount, merchant }) => ({ id: "b" + id, ent, date: date.slice(0, 10), amount, merchant, status: "BOOK" })), gemelos: [], settings: { expenseBanks: ["sabadell"] }, _netoUnaCuenta: true, trAnchor: "2026-12", cierreSinDiaria: "2026-12", trasAbonoDesde: 20261101 });
+  const compra = fila("g", "10", -300, "SUPER ENCINA"), nom = (dia, x) => fila("n", dia, 1500, "NOMINA ACME SL", x);
+  const CASOS = [
+    // [qué, entradas previstas, movimientos, día de la lectura, cifra]
+    ["la del 1, el 31", [prevista("f", "Nomina", 1500, 1)], [nom("31")], "31", 3200],
+    ["la del 1, el 30", [prevista("f", "Nomina", 1500, 1)], [nom("30")], "31", 3200],
+    ["la del 5, el 30", [prevista("f", "Nomina", 1500, 5)], [nom("30")], "31", 3200],
+    ["la del 28, el 25", [prevista("f", "Nomina", 1500, 28)], [nom("25")], "25", 3200],
+    ["la del 1 subida", [prevista("f", "Nomina", 1500, 1)], [nom("31", { amount: -1620 })], "31", 3320],
+    ["con la paga extra el mismo día", [prevista("f", "Nomina", 1500, 1)], [nom("31"), fila("p", "31", 1500, "PAGA EXTRA ACME SL")], "31", 4700],
+    ["dos nóminas del día 1", [prevista("f", "Nomina Acme", 1500, 1), prevista("h", "Nomina Globex", 900, 1)], [nom("31"), fila("m", "31", 900, "NOMINA GLOBEX SA")], "31", 4100],
+  ];
+  for (const [role, spendFrom] of [["fijos", false], ["ambos", false], ["ambos", true]]) for (const [que, flows, filas, dia, cifra] of CASOS) {
+    const quien = que + ", " + role + (spendFrom ? " con gasto diario" : "");
+    const s = lee(monta(role, spendFrom, flows, [compra, ...filas]), "2026-12-" + dia, cifra);
+    assert.equal(ve(s), cifra, quien + ", al leer");
+    let e = s;
+    for (const d of ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-06"]) { e = abre(e, d); assert.equal(ve(e), cifra, quien + ", el " + d); }
+    assert.equal(ve(abre(s, "2027-01-06")), cifra, quien + ", sin abrir hasta el 6");
+    // El móvil que cierra el mes antes de bajar los movimientos solo tiene la cuenta: vale lo que apuntó el que leyó.
+    if (!spendFrom && role === "fijos") {
+      const sinFilas = abre({ ...s, expenses: [] }, "2027-01-01");
+      assert.equal(ve(sinFilas), cifra, quien + ", sin los movimientos");
+      assert.equal(ve(abre({ ...sinFilas, expenses: s.expenses }, "2027-01-06")), cifra, quien + ", al llegarle");
+    }
+  }
+  // Lo que no es ella se sigue sumando en su día: un anticipo, y la que aún no estaba al leer.
+  const otra = (filas, leido, cifra) => ve(abre(lee(monta("fijos", false, [prevista("f", "Nomina", 1500, 1)], filas), "2026-12-" + leido, cifra), "2027-01-01"));
+  assert.equal(otra([fila("a", "30", 400, "ANTICIPO NOMINA ACME SL")], "31", 2400), 3900, "un anticipo no es la nómina");
+  assert.equal(otra([nom("31")], "28", 2000), 3500, "leído antes de que llegara: el saldo no la trae");
+});
+
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }
 console.log("efectivo-cierre: OK");

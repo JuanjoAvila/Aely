@@ -268,6 +268,60 @@ function flowFilaCasa(s,f,x,y,m){
   return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant)
     ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt);
 }
+/* LA NÓMINA DEL DÍA 1 QUE LLEGÓ EL 30 O EL 31 (27/12/2026). El saldo leído ese día ya la traía, y desde el día 1 el calendario
+   la sumaba otra vez: 5.000 con 3.500 en el banco hasta volver a leer. Es lo de la cuota (`cuotasAdelantadasAlCerrar`, 07) con lo
+   que entra, y se arregla en el mismo sitio, el cierre del mes (y, m) → [{f, sig}] entradas que esa cuenta ya lleva dentro y el
+   calendario vuelve a sumar: del mes siguiente (`sig`), o de este si su día es posterior a la lectura (la del 28 que llegó el 25).
+   Aquí no vale exigir un único candidato, como al anclar dentro del mes (`flowEarlyBankTx`): con la paga extra el mismo día da igual
+   cuál de las dos sea la nómina, el calendario la suma una vez de más. Si él ya dijo cuál era (`flowAdelantado`), esa ya no se suma. Por eso se reparten: cada movimiento, a una sola entrada,
+   también las de este mes, empezando por la que más se le parece y sin dejar ninguna fuera si hay otro reparto. Con su nombre
+   vale aunque venga subida o junto con la extra; un anticipo, no.
+   La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba. */
+function entradasAdelantadasAlCerrar(s,a,y,m,r){
+  const sig=flowMesDespues(y,m), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
+  const filas=flowFilasDelMes(s,flowYm(y,m)).filter(function(x){
+    const d=String(x.date).slice(0,10);
+    return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del)&&(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);
+  });
+  if(!filas.length) return [];
+  const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
+  // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
+  const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
+  const duenas=filas.map(suya);
+  // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1).
+  const nombre=function(f,x){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; };
+  (s.flows||[]).forEach(function(f){
+    if(!f||!(Number(f.amount)>0)) return;
+    [[y,m],sig].forEach(function(o,i){
+      const planned=flowDay(f,o[0],o[1]), k=f.id+"|"+(o[0]*12+o[1]);
+      if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||i&&flowConfirmedDay(f,o[0],o[1])!=null) return;
+      filas.forEach(function(x,j){
+        const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
+        if(dist< -FLOW_ADELANTO||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
+        const casa=flowFilaCasa(s,f,x,o[0],o[1]), n=nombre(f,x);
+        if(duenas[j]||casa||n&&amt>=want*0.75&&!s.flows.some(function(q){ return q&&q!==f&&nombre(q,x)>=n; })) pares.push({f:f,k:k,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});
+      });
+    });
+  });
+  const pon=function(k,visto){ return pares.some(function(p){
+    if(p.k!==k||visto.has(p.x)) return false;
+    visto.add(p.x);
+    const q=de.get(p.x); if(q&&!pon(q.k,visto)) return false;
+    de.set(p.x,p); return true;
+  }); };
+  new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
+  de.forEach(function(p){ if(p.dos) out.push({f:p.f,sig:p.sig,x:p.x}); });
+  return out;
+}
+/* Lo mismo, dicho por el móvil que lee: va en la marca del ancla (`selloAncla`, 07) y sube con ella. El estado llega antes que los
+   movimientos, así que el móvil recién instalado que cierra el mes no tiene con qué saberlo y sumaba la nómina otra vez.
+   Sin las que resta la cuenta de gasto diario: esas dependen de tener la fila. → {m:"2026-12", l:[[entrada, 1 si es del mes que viene, movimiento]]} */
+function adelantosLeidos(s,a,t){
+  const r=new Date(t||Date.now()), y=r.getFullYear(), m=r.getMonth()+1;
+  if(!isFinite(+r)||!llevaNetoDeBanco(s.accounts,a)) return null;
+  const l=entradasAdelantadasAlCerrar(s,Object.assign({},a,{balanceStale:false}),y,m,+r).filter(function(p){ return !(accDaily(a)&&expenseCountsCash(p.x,s)); });
+  return l.length?{m:flowYm(y,m),l:l.map(function(p){ return [p.f.id,p.sig?1:0,p.x.id]; })}:null;
+}
 /* SIN NOMBRE, UNA NÓMINA CASA CON UNA DIFERENCIA PEQUEÑA (fallo de la pareja, 02/12/2026): su «Sou» de
    1.400 € cobró 1.400,25 en CaixaBank con el nombre de la empresa, y al céntimo no casaba nunca: ni sola
    ni, en diciembre, se veía ya como cobrada. Un ingreso previsto de un BANCO (`flowFilaEncaja`: mismo
@@ -3081,8 +3135,8 @@ function applyBankBalances(s, links){
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
         const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
-        const plan = planAnclado(s, a);
-        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || (a.anclaReglas.p||0)!==(plan?plan.p:0) || (a.anclaReglas.n||0)!==(plan?plan.n:0);
+        const d = adelantosLeidos(s, a, leidaAt), plan = d ? Object.assign({d:d}, planAnclado(s, a)) : planAnclado(s, a);
+        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || (a.anclaReglas.p||0)!==(plan&&plan.p||0) || (a.anclaReglas.n||0)!==(plan&&plan.n||0) || JSON.stringify(a.anclaReglas.d||null)!==JSON.stringify(d);
         if(!(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia) && sinMarca){
           // Solo falta (o cambia) la marca: se pone sin reescribir lo demás (el rastro sigue tal cual).
           accounts[ownerOf[k]]=Object.assign({}, a, { anclaReglas:selloAncla(a.value, leidaAt, plan) });

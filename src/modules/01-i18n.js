@@ -3921,6 +3921,22 @@ function reconcileTR(s){
   }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
   let guard=0;
+  /* La nómina que esta cuenta ya lleva dentro y el calendario suma otra vez (`entradasAdelantadasAlCerrar`, 08): sale del `value`,
+     y la del mes que viene se marca como llegada el día 1, con la misma marca de siempre (`paidYm`/`paidDay`, que ya entiende
+     un móvil sin actualizar). Las dos cosas a la vez: así el saldo no se mueve ni el día 1 ni su día previsto, sea el 1, el 2 o el 5.
+     Si a este móvil aún no le ha llegado el movimiento, vale lo que apuntó el que leyó (`adelantosLeidos`, 08). */
+  const adelantado=function(a){
+    if(!llevaNetoDeBanco(s.accounts, a)) return 0;
+    const van=entradasAdelantadasAlCerrar(s, a, ay, am+1, (devuelto.get(a)||{}).r||saldoLeidoDelBanco(s, a.ent, a));
+    const d=conMarca.indexOf(a)>=0&&a.anclaReglas.d;
+    if(d&&d.m===mk(ay,am)) d.l.forEach(function(q){
+      const f=s.flows.find(function(z){ return z&&z.id===q[0]; }), sig=!!q[1];
+      if(f&&!s.expenses.some(function(e){ return e.id===q[2]; })&&!van.some(function(x){ return x.f===f&&x.sig===sig; })&&flowConfirmedDay(f,am+sig>11?ay+1:ay,(am+sig)%12+1)==null) van.push({f:f,sig:sig});
+    });
+    if(!van.length) return 0;
+    s.flows=s.flows.map(function(f){ return !van.some(function(x){ return x.sig&&x.f===f; }) ? f : Object.assign({}, f, {paidYm:ay*12+am+2, paidDay:1, paidBank:f.to||"sabadell", paidAmount:Number(f.amount)}); });
+    return van.reduce(function(n,x){ return n+Number(x.f.amount); }, 0);
+  };
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
     let efectivo=0;
@@ -3987,7 +4003,7 @@ function reconcileTR(s){
       if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
       // La cuota del mes que viene que este cierre acaba de restar como gasto (`cuotasAdelantadasAlCerrar`, 07).
       // Tras el interés: el banco ya la había cobrado.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn)).toFixed(2);
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - adelantado(acc)).toFixed(2);
       // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
       if(acc.roundupManual!=null) delete acc.roundupManual;
       if(acc.savebackManual!=null) delete acc.savebackManual;
@@ -4005,6 +4021,9 @@ function reconcileTR(s){
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
       // Con dos sobres, solo el que lo resta al pintar (`sobreDelGasto`).
       if(a2===sobre) v -= efectivo;
+      // Con el uso «Todo» y sin ser la elegida también restaba sus compras al pintarse: sin esto volvían solas el día 1.
+      else if(!acc && accDaily(a2)) v -= gastoDelCierre(s, a2, key, ay, am).spent;
+      if(accFixed(a2)) v -= adelantado(a2);
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}
