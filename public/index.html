@@ -711,9 +711,10 @@
   .track.track-nativo.scroll-host-park>.page:not(.page-scroll-host){visibility:visible;pointer-events:auto;}
   html:is(.bills-open,.sheet-open,.settings-open) .track.track-nativo,
   .app-shell.profile-gesturing .track.track-nativo,.track.track-nativo.gx-ordenando{overflow:hidden;}
-  /* En Inicio, el dedo hacia la derecha abre Ajustes, nunca el historial del navegador.
-     pan-right es desplazar la vista hacia la derecha (dedo a la izquierda). */
-  .track-nativo>.page-scroll-host[data-pag="dash"]{touch-action:pan-right pan-y;}
+  /* Solo en Inicio en reposo la derecha del dedo abre Ajustes. En plena salida
+     aún se puede tocar la parte visible de Inicio para invertir la pasada.
+     Chromium decide el eje ya al tocar. pan-right permite el dedo a la izquierda. */
+  .track-nativo.scroll-host-park>.page-scroll-host[data-pag="dash"]{touch-action:pan-right pan-y;}
   /* Los gestos locales (gráfica, calendario, buscador) y las tiras de filtros conservan
      el eje horizontal, incluso al tirar desde el último chip. */
   .track-nativo [data-noswipe]{touch-action:pan-y;}
@@ -49007,7 +49008,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(en(base)||Math.abs(el.scrollLeft-desde)<=1){ diferida=i; return; }
     prevista=i; anclas(i,true);
   };
-  let sujetoX=-1, ultimoMovimiento=0, impulso=0, pausaFinal=false, pausaLarga=false;
+  let sujetoX=-1, ultimoMovimiento=0, impulso=0, pausaFinal=false, pausaLarga=0;
   const fija=function(renueva){
     const x=el.scrollLeft, y=el.scrollTop;
     if(renueva){
@@ -49064,7 +49065,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     cortaBarra();
     const recupera=reanudadoEn>0&&!orden&&e.timeStamp-reanudadoEn<2*TURNO_CORTO;
     clearTimeout(espera); espera=0; reanudadoEn=0;
-    clearTimeout(caduca); freno=pausaLarga=false;
+    clearTimeout(caduca); freno=false; pausaLarga=0;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
     base=destino<0?cerca():destino;
@@ -49128,7 +49129,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // el anclaje recién iniciado dejaba escapar otros 54 px bajo el dedo.
         const intervalo=t-primero;
         const parcial=primero-toque<(conImpulso?intervalo:Math.min(TURNO_CORTO,intervalo));
-        if(corto||(!programado&&parcial)) sujetoX=fija(false);
+        // Tras frenar, incluso un ajuste programado puede seguir avanzando
+        // si la parada no cambió la X. Comprobarla antes de renovar la caja.
+        if(corto||interrumpido||(!programado&&parcial)) sujetoX=fija(false);
         else fija(!programado);
       });
     });
@@ -49168,7 +49171,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       const p=e.touches[0], dx=p.clientX-x0;
       // Chromium puede juntar una última muestra con touchend tras una
       // pausa de más de 100 ms. Cuenta también el intervalo que la precede.
-      pausaFinal=ultimoMovimiento>t0&&e.timeStamp-ultimoMovimiento>2*TURNO_CORTO;
+      // Puede entregar DOS movimientos juntos al levantar. El primero se
+      // tomó antes de pausar y podía rearmar el anclaje en plena parada.
+      // Para reanudar, las dos muestras deben ser posteriores a la pausa.
+      pausaFinal=ultimoMovimiento<pausaLarga||(ultimoMovimiento>t0&&e.timeStamp-ultimoMovimiento>2*TURNO_CORTO);
       ultimoMovimiento=e.timeStamp;
       // Si rectifica, la vuelta también es un destino. El último touchmove
       // puede llegar pegado a touchend y aún quedar la inercia de la ida.
@@ -49186,7 +49192,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // Si vuelve a mover el dedo se reponen los anclajes arriba.
         if(j!==base) caduca=setTimeout(function(){
           if(tocando&&!vertical&&!sujeto){
-            pausaLarga=true;
+            pausaLarga=performance.now();
             el.style.scrollSnapType="none";
           }
         },2*TURNO_CORTO);

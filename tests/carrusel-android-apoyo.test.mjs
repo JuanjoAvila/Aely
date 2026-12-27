@@ -12,7 +12,7 @@ assert.ok(inicio >= 0);
 const fuente = main.slice(inicio, main.indexOf("\n}", inicio) + 2);
 const nada = () => {};
 
-function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false } = {}) {
+function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false, atrasado = false } = {}) {
   const eventos = {}, dibujos = [], paradas = [];
   let ahora = 0, vigila, destinoPendiente = null, renovaciones = 0;
   const el = {
@@ -55,6 +55,13 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     if (detenido) {
       ahora = 108;
       vigila();
+      assert.equal(el.style.scrollSnapType, "none");
+    }
+    if (atrasado) {
+      // Se entregan juntas dos muestras. La primera se tomó ANTES de que
+      // venciera el temporizador, aunque el hilo principal la recibió después.
+      ahora = 90 + freno;
+      dedo("touchmove", 199, 88);
       assert.equal(el.style.scrollSnapType, "none");
     }
     if (reanuda) {
@@ -290,4 +297,46 @@ test("si se invierte un viaje tras frenar, el ajuste anterior deja de empujar du
   assert.equal(c.el.scrollTop, 140);
   assert.equal(c.el.style.overflowX, "");
   assert.equal(c.renovaciones(), 0);
+});
+
+test("una muestra anterior a la pausa entregada al soltar no vuelve a armar el anclaje", t => {
+  const c = carril(t, {freno: 112, detenido: true, agrupado: true, atrasado: true, pausa: 5});
+  assert.equal(c.pendiente(), null);
+  c.dibuja(17.67);
+  assert.deepEqual(c.paradas, [[510, 140]]);
+  assert.equal(c.renovaciones(), 0);
+});
+
+test("si la orden de parada no tuvo efecto después de frenar, se corta el avance bajo el dedo", t => {
+  for (const viajando of [false, true]) {
+    const c = carril(t, {freno: 112, detenido: true, viajando, pausa: viajando ? 64 : 5});
+    c.dibuja(17.67);
+    assert.equal(c.pendiente(), null);
+    const x = c.el.scrollLeft;
+    // Un último cuarto de píxel al redondear no justifica reconstruir la caja.
+    c.avanza(x + .25);
+    assert.equal(c.renovaciones(), 0);
+    // El anclaje continúa aunque ya se haya pedido la parada en esa misma X.
+    c.avanza(x + 24);
+    assert.deepEqual(c.paradas.at(-1), [x + 24, 140]);
+    assert.equal(c.renovaciones(), 1);
+    c.avanza(x + 26);
+    assert.equal(c.renovaciones(), 1);
+    c.suelta();
+    assert.equal(c.pendiente(), 720);
+    assert.equal(c.el.style.overflowX, "");
+  }
+});
+
+test("el aviso del ajuste anterior no para un nuevo desplazamiento vertical", t => {
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 64});
+  c.dibuja(17.67);
+  c.baja();
+  c.el.scrollTop = 90;
+  c.avanza(548);
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+  assert.equal(c.el.children[1].scrollTop, 140);
 });

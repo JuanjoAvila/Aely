@@ -263,6 +263,34 @@ test.describe("WebView Android", () => {
     expect(await page.locator('.page[data-pag="dash"]').evaluate(p=>p.scrollTop)).toBe(0);
   });
 
+  test("al salir de Inicio se puede invertir nada más soltar sobre la parte de Inicio aún visible", async ({ page }) => {
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page, "inicio");
+    const carril=page.locator(".track");
+    const x=()=>carril.evaluate(t=>t.scrollLeft);
+    const permiso=()=>carril.evaluate(t=>getComputedStyle(t.children[0]).touchAction);
+    expect(await permiso()).toContain("pan-right");
+    await dedo("touchStart",310,500);
+    for(const i of [290,270,240,210,180]) await dedo("touchMove",i,500);
+    await page.waitForTimeout(112);
+    const salida=await x();
+    expect(salida).toBeGreaterThan(70);
+    expect(salida).toBeLessThan(165);
+    // CDP espera una entrega al levantar. Si el dedo llega antes, Chromium
+    // decide el eje con la página aún en este estado y la barra sin cambiar.
+    const enMarcha=await permiso();
+    await dedo("touchEnd");
+    await dedo("touchStart",54,500);
+    for(const i of [70,90,110,130,150,170,190]) await dedo("touchMove",i,500);
+    expect(await x()).toBeLessThan(salida-35);
+    await dedo("touchEnd");
+    await llega(page,"inicio");
+    await expect(page.locator("html")).not.toHaveClass(/settings-open/);
+    expect(enMarcha).not.toContain("pan-right");
+    expect(await permiso()).toContain("pan-right");
+  });
+
   test("al sujetar la vuelta a Gastos se puede bajar con el mismo dedo", async ({ page }) => {
     const expenses = Array.from({length: 240}, (_, i) => ({ id:"v"+i, date:new Date(FIXTURE_NOW-i*36e5).toISOString(),
       merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));
