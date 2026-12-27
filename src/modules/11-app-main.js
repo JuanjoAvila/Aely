@@ -96,8 +96,8 @@ function BizumConceptoPuerta(p){
 function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
   let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
   let tocando=false, moviendo=false, caduca=0, freno=false;
-  const EJE=9, VELOCIDAD=.45;
-  let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, intentos=0;
+  const EJE=9, VELOCIDAD=.45, TURNO_CORTO=12;
+  let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, reanudadoEn=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
   let viajeBarra=0;
   const cortaBarra=function(){
@@ -150,8 +150,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const termina=function(i){
     clearTimeout(espera); espera=0;
-    const sinAncla=intentos>0||el.style.scrollSnapType==="none";
-    destino=diferida=-1; actual=base=i; intentos=0;
+    const sinAncla=reanudadoEn>0||el.style.scrollSnapType==="none";
+    destino=diferida=-1; actual=base=i; reanudadoEn=0;
     entregaY(i);
     anclas(i);
     el.style.overflowX="";
@@ -196,8 +196,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(falta>1){ espera=setTimeout(revisa,falta); return; }
     const i=destino<0?cerca():destino;
     if(en(i)){ termina(i); return; }
-    ultima=performance.now();
-    coloca(i,++intentos>1);
+    const segundo=reanudadoEn>0;
+    ultima=reanudadoEn=performance.now();
+    coloca(i,segundo);
   };
   const vigila=function(){
     ultima=performance.now();
@@ -212,6 +213,20 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(en(base)||Math.abs(el.scrollLeft-desde)<=1){ diferida=i; return; }
     prevista=i; anclas(i,true);
   };
+  let sujetoX=-1, ultimoMovimiento=0, impulso=0, pausaFinal=false;
+  const fija=function(renueva){
+    const x=el.scrollLeft, y=el.scrollTop;
+    if(renueva){
+      // Si se interrumpió el fling antes de su primer paso, Chromium puede
+      // iniciar otro snap que no cede al scrollTo. Renovar la caja sin ocultar
+      // ni desmontar las páginas. El viaje de la barra sí admite corte directo.
+      el.style.display="block";
+      void getComputedStyle(el).display;
+      el.style.display="";
+    }
+    el.scrollTo({left:x,top:y,behavior:"instant"});
+    return x;
+  };
   const scroll=function(){
     if(viajeBarra) return;
     if(vertical&&tocando){
@@ -225,6 +240,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // bajo el dedo y confunde el comienzo de la siguiente pasada.
         desde=el.scrollLeft; sujeto=false;
         el.style.overflowX=""; el.style.scrollSnapType="";
+      }else if(sujetoX>=0&&Math.abs(el.scrollLeft-sujetoX)>1){
+        // Con turnos cortos se dibujan uno o dos avances mientras se renueva
+        // la caja. Evitarlo salvo si realmente sigue moviéndose bajo el dedo.
+        sujetoX=-1; fija(true);
       }
       return;
     }
@@ -249,7 +268,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const empieza=function(e){
     if(e.touches.length!==1) return;
     cortaBarra();
-    clearTimeout(espera); espera=0; intentos=0;
+    const recupera=reanudadoEn>0&&!orden&&e.timeStamp-reanudadoEn<2*TURNO_CORTO;
+    clearTimeout(espera); espera=0; reanudadoEn=0;
     clearTimeout(caduca); freno=false;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
@@ -259,43 +279,47 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     umbral=Math.max(50,mcAnchoGesto(ancho)*.20);
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=e.timeStamp;
     libre=true; vertical=false; prevista=diferida=-1;
+    sujetoX=-1;
     sujeto=sinClick=moviendo&&Math.abs(desde-base*ancho)>8;
     if(!moviendo) return;
     // Incluso a 1 px de llegar el nuevo dedo ya parte del destino. Si quedan los
     // anclajes de la página de salida, la segunda pasada seguida vuelve atrás.
+    // Una orden enviada justo al tocar puede entrar dos pasadas tarde.
+    // Cancelarla sin anclajes solo al inicio. Si ya iba en marcha, imponer
+    // la X leída al tocar hacía volver a una posición que ya pasó.
+    if(recupera){
+      el.style.scrollSnapType="none";
+      el.scrollTo({left:desde,behavior:"instant"});
+    }
     anclas(base);
     el.style.overflowX=""; el.style.scrollSnapType="";
     if(!sujeto) return;
     // Si ya viene otro arrastre, ocultar la X en touchstart lo deja a la espera
     // del hilo principal. Dar margen al primer movimiento. Si sigue apoyado,
-    // parar la inercia en el compositor. Reescribir la X leída al tocar hacía
-    // retroceder la imagen aunque en JavaScript pareciera quieta.
+    // parar la inercia en el compositor. Durante el arrastre normal, reponer
+    // la X leída al tocar hacía retroceder la página aunque en JS pareciera quieta.
     const toque=t0;
-    requestAnimationFrame(function(){
+    requestAnimationFrame(function(primero){
       if(!sujeto||t0!==toque) return;
-      let renovado=false;
+      let renovado=false, enVuelo=false;
       requestAnimationFrame(function detiene(t){
         if(!sujeto||t0!==toque) return;
-        // Si el hilo llega más de 16 ms tarde, la X leída puede ir detrás de lo
-        // ya dibujado. Darle un solo turno para ponerse al día antes de fijarla.
-        if(!renovado&&performance.now()-t>16){
-          renovado=true; requestAnimationFrame(detiene); return;
+        // Con menos de 12 ms entre turnos se puede parar la página antes
+        // de recibir el primer touchmove que ya está en cola. Darle margen
+        // solo en plena inercia. En los primeros 24 ms (dos turnos cortos)
+        // y en los viajes de la barra, esperar más deja escapar el apoyo.
+        if(!renovado){
+          enVuelo=!programado&&impulso>0&&t-primero<TURNO_CORTO&&toque-impulso>2*TURNO_CORTO;
+          // Si el hilo llega más de 16 ms tarde, la X también puede ir por
+          // detrás de la imagen. Dar un solo turno extra en total.
+          if(enVuelo||performance.now()-t>16){
+            renovado=true; requestAnimationFrame(detiene); return;
+          }
         }
         el.style.scrollSnapType="none";
         el.style.overflowX="hidden";
-        const x=el.scrollLeft, y=el.scrollTop;
-        if(!programado){
-          // Si el nuevo dedo interrumpió el fling antes de su primer paso,
-          // Chromium puede haber arrancado otro snap al cerrar el gesto. Ese
-          // viaje sigue incluso con X oculta y scrollTo instantáneo. Renovar
-          // solo en este apoyo la caja de scroll, sin ocultar ni desmontar
-          // las páginas. Resolver el estilo intermedio sin pedir su geometría.
-          el.style.display="block";
-          void getComputedStyle(el).display;
-          el.style.display="";
-        }
-        // El viaje programado desde la barra sí admite corte directo.
-        el.scrollTo({left:x,top:y,behavior:"instant"});
+        if(enVuelo) sujetoX=fija(false);
+        else fija(!programado);
       });
     });
     prepara(base);
@@ -332,6 +356,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // compositor YA está volviendo. Anticipar el anclaje sin dar la pasada por hecha.
     if(!vertical&&!sujeto&&e.touches.length===1){
       const p=e.touches[0], dx=p.clientX-x0;
+      // Chromium puede juntar una última muestra con touchend tras una
+      // pausa de más de 100 ms. Cuenta también el intervalo que la precede.
+      pausaFinal=ultimoMovimiento>t0&&e.timeStamp-ultimoMovimiento>2*TURNO_CORTO;
+      ultimoMovimiento=e.timeStamp;
       // Si rectifica, la vuelta también es un destino. El último touchmove
       // puede llegar pegado a touchend y aún quedar la inercia de la ida.
       const horizontal=Math.abs(dx)>Math.abs(p.clientY-y0)*1.1;
@@ -360,6 +388,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const suelta=function(e){
     if(!tocando||e.touches.length) return;
     clearTimeout(caduca); tocando=false; diferida=-1;
+    // Si estuvo quieto antes de soltar, Blink puede empezar el anclaje
+    // incluso sin impulso. En tal caso el siguiente apoyo lo corta desde el inicio.
+    impulso=!pausaFinal&&ultimoMovimiento>t0&&e.timeStamp-ultimoMovimiento<=2*TURNO_CORTO?e.timeStamp:0;
     if(vertical){
       vertical=false; orden=true;
       el.style.overflowX="";
