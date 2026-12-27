@@ -263,6 +263,36 @@ test.describe("WebView Android", () => {
     expect(await page.locator('.page[data-pag="dash"]').evaluate(p=>p.scrollTop)).toBe(0);
   });
 
+  test("al sujetar la vuelta a Gastos se puede bajar con el mismo dedo", async ({ page }) => {
+    const expenses = Array.from({length: 240}, (_, i) => ({ id:"v"+i, date:new Date(FIXTURE_NOW-i*36e5).toISOString(),
+      merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));
+    const dedo=await abre(page, { expenses });
+    const t=page.locator(".track");
+    await pasa(dedo,48,222,500,500,5);
+    await llega(page, "inicio");
+    await pasa(dedo,310,178,500,510,5);
+    // Ya se ve la mayor parte de la lista, pero el carrusel aún no ha llegado.
+    await page.waitForFunction(() => {
+      const t=document.querySelector(".track");
+      return t.scrollLeft>t.clientWidth*.55 && t.scrollLeft<t.clientWidth-10;
+    }, null, { timeout: 2000 });
+    await dedo("touchStart",170,500);
+    const x=await donde(page);
+    expect(x).toBeGreaterThan(1);
+    await page.waitForTimeout(70);
+    expect(await donde(page)).toBe(x);
+    // Al llegar el primer movimiento ya se había pedido parar la inercia.
+    for(const [x,y] of [[165,488],[159,470],[153,450],[148,425],[148,400],[152,370],[157,345],[166,315],[177,285]]) {
+      await dedo("touchMove",x,y);
+    }
+    const altura=()=>t.evaluate(t=>t.scrollTop);
+    await expect.poll(altura).toBeGreaterThan(100);
+    await dedo("touchEnd");
+    await llega(page, "gastos");
+    expect(await altura()).toBeGreaterThan(100);
+    expect(await page.locator('.page[data-pag="dash"]').evaluate(p=>p.scrollTop)).toBe(0);
+  });
+
   test("tres pasadas breves de ida y vuelta cuentan una a una aunque falte la primera parada", async ({ page }) => {
     const dedo=await abre(page);
     await page.locator('.botnav-tab[data-tour="inicio"]').click();

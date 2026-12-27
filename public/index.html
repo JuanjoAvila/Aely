@@ -48893,6 +48893,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, reanudadoEn=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
   let viajeBarra=0;
+  let interrumpido=false;
   const cortaBarra=function(){
     if(viajeBarra){ cancelAnimationFrame(viajeBarra); viajeBarra=0; }
   };
@@ -49006,7 +49007,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(en(base)||Math.abs(el.scrollLeft-desde)<=1){ diferida=i; return; }
     prevista=i; anclas(i,true);
   };
-  let sujetoX=-1, ultimoMovimiento=0, impulso=0, pausaFinal=false;
+  let sujetoX=-1, ultimoMovimiento=0, impulso=0, pausaFinal=false, pausaLarga=false;
   const fija=function(renueva){
     const x=el.scrollLeft, y=el.scrollTop;
     if(renueva){
@@ -49031,7 +49032,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       if(en(base)){
         // Si ya llegó, volver a la lectura anterior hace retroceder la página
         // bajo el dedo y confunde el comienzo de la siguiente pasada.
-        desde=el.scrollLeft; sujeto=false;
+        desde=el.scrollLeft; sujeto=interrumpido=false;
         el.style.overflowX=""; el.style.scrollSnapType="";
       }else if(sujetoX>=0&&Math.abs(el.scrollLeft-sujetoX)>1){
         // Con turnos cortos se dibujan uno o dos avances mientras se renueva
@@ -49063,7 +49064,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     cortaBarra();
     const recupera=reanudadoEn>0&&!orden&&e.timeStamp-reanudadoEn<2*TURNO_CORTO;
     clearTimeout(espera); espera=0; reanudadoEn=0;
-    clearTimeout(caduca); freno=false;
+    clearTimeout(caduca); freno=pausaLarga=false;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
     base=destino<0?cerca():destino;
@@ -49074,18 +49075,26 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     libre=true; vertical=false; prevista=diferida=-1;
     sujetoX=-1;
     sujeto=sinClick=moviendo&&Math.abs(desde-base*ancho)>8;
+    interrumpido=sujeto&&programado&&el.style.scrollSnapType==="none";
     if(!moviendo) return;
     // Incluso a 1 px de llegar el nuevo dedo ya parte del destino. Si quedan los
     // anclajes de la página de salida, la segunda pasada seguida vuelve atrás.
     // Una orden enviada justo al tocar puede entrar dos pasadas tarde.
     // Cancelarla sin anclajes solo al inicio. Si ya iba en marcha, imponer
     // la X leída al tocar hacía volver a una posición que ya pasó.
-    if(recupera){
+    // El ajuste tras una pausa también puede conservar la dirección vieja
+    // durante todo el nuevo arrastre. Cortarlo si ya salió la orden. Si está
+    // esperando su dibujo basta la comprobación de t0 antes de enviarla.
+    if(recupera||interrumpido&&el.style.overflowX==="hidden"){
       el.style.scrollSnapType="none";
       el.scrollTo({left:desde,behavior:"instant"});
     }
     anclas(base);
-    el.style.overflowX=""; el.style.scrollSnapType="";
+    el.style.overflowX="";
+    // Al coger un viaje programado con los anclajes en pausa, reactivarlos
+    // aquí o al primer movimiento podía devolverlo al origen de golpe.
+    // Mantenerlos en pausa hasta que se decida la siguiente parada.
+    if(!interrumpido) el.style.scrollSnapType="";
     if(!sujeto) return;
     // Si ya viene otro arrastre, ocultar la X en touchstart lo deja a la espera
     // del hilo principal. Dar margen al primer movimiento. Si sigue apoyado,
@@ -49094,7 +49103,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     const toque=t0;
     requestAnimationFrame(function(primero){
       if(!sujeto||t0!==toque) return;
-      let renovado=false, enVuelo=false;
+      const conImpulso=!programado&&impulso>0;
+      let renovado=false, corto=false;
       requestAnimationFrame(function detiene(t){
         if(!sujeto||t0!==toque) return;
         // Con menos de 12 ms entre turnos se puede parar la página antes
@@ -49102,16 +49112,23 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // solo en plena inercia. En los primeros 24 ms (dos turnos cortos)
         // y en los viajes de la barra, esperar más deja escapar el apoyo.
         if(!renovado){
-          enVuelo=!programado&&impulso>0&&t-primero<TURNO_CORTO&&toque-impulso>2*TURNO_CORTO;
+          corto=conImpulso&&t-primero<TURNO_CORTO;
           // Si el hilo llega más de 16 ms tarde, la X también puede ir por
           // detrás de la imagen. Dar un solo turno extra en total.
-          if(enVuelo||performance.now()-t>16){
+          if((corto&&toque-impulso>2*TURNO_CORTO)||performance.now()-t>16){
             renovado=true; requestAnimationFrame(detiene); return;
           }
         }
         el.style.scrollSnapType="none";
         el.style.overflowX="hidden";
-        if(enVuelo) sujetoX=fija(false);
+        // Si el primer cuadro llegó nada más tocar, renovar aquí la caja
+        // podía cortar la bajada de Gastos. Parar la X sin cambiar de caja y
+        // comprobar en scroll si sigue avanzando. Tras frenar antes de soltar
+        // solo dar ese margen si el primer turno fue corto. En otro caso
+        // el anclaje recién iniciado dejaba escapar otros 54 px bajo el dedo.
+        const intervalo=t-primero;
+        const parcial=primero-toque<(conImpulso?intervalo:Math.min(TURNO_CORTO,intervalo));
+        if(corto||(!programado&&parcial)) sujetoX=fija(false);
         else fija(!programado);
       });
     });
@@ -49123,7 +49140,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // de 245 x 270 px terminaba en Plan. Conservar la lista y la inercia en Y.
     // El gesto horizontal normal no espera esta decisión ni una llamada a JS.
     if(libre&&e.touches.length){
-      if(!sujeto&&el.style.scrollSnapType==="none") el.style.scrollSnapType="";
+      if(!sujeto&&!interrumpido&&el.style.scrollSnapType==="none") el.style.scrollSnapType="";
       const x=Math.abs(e.touches[0].clientX-x0), y=Math.abs(e.touches[0].clientY-y0);
       if(Math.max(x,y)>EJE){
         libre=false;
@@ -49143,7 +49160,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(sujeto&&e.touches.length&&Math.abs(e.touches[0].clientX-x0)>=5){
       sujeto=false;
       el.style.overflowX="";
-      el.style.scrollSnapType="";
+      if(!interrumpido) el.style.scrollSnapType="";
     }
     // Si el dedo frena antes de levantar, touchend puede llegar cuando el
     // compositor YA está volviendo. Anticipar el anclaje sin dar la pasada por hecha.
@@ -49159,8 +49176,20 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       const j=horizontal&&pasaUmbral(dx,e.timeStamp)?limita(base-Math.sign(dx)):base;
       clearTimeout(caduca);
       if(j===base||Math.abs(dx)>umbral){
-        if(freno) el.style.scrollSnapType="";
+        // La primera muestra tras la pausa puede venir con touchend. Esperar
+        // a ver otro avance antes de reactivar el anclaje del navegador.
+        if(!interrumpido&&(freno||pausaLarga&&!pausaFinal)) el.style.scrollSnapType="";
         freno=false; preve(j);
+        // Tras pasar por distancia, si el dedo se detiene antes de levantar,
+        // pausar el snap mientras sigue apoyado. Al llegar touchend Chromium
+        // ya puede estar iniciando un segundo anclaje difícil de interrumpir.
+        // Si vuelve a mover el dedo se reponen los anclajes arriba.
+        if(j!==base) caduca=setTimeout(function(){
+          if(tocando&&!vertical&&!sujeto){
+            pausaLarga=true;
+            el.style.scrollSnapType="none";
+          }
+        },2*TURNO_CORTO);
       }else if(!freno){
         // La pasada solo cuenta por velocidad. Si el dedo se detiene, dar
         // un cuadro de margen al último movimiento agrupado por Chromium.
@@ -49218,7 +49247,21 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(avance||tardia) destino=limita(base-Math.sign(dx));
     // Un final en cola aún puede confirmar el cambio por velocidad.
     // Manda la hora del gesto. Completar el recorrido sin volver al origen.
-    if(freno&&destino>=0){
+    // Tras una pausa real el compositor puede agrupar el último avance
+    // con touchend. Pedir el ajuste desde la X anterior hacía retroceder
+    // hasta 6,5 px. Dar un dibujo completo para recibir la última posición.
+    if(pausaLarga&&!impulso&&!freno&&destino>=0&&!mcReduced()){
+      const meta=destino, dedo=t0;
+      marca(meta); orden=true;
+      el.style.scrollSnapType="none";
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          if(moviendo&&orden&&!tocando&&t0===dedo&&destino===meta) rectifica(meta);
+        });
+      });
+      return;
+    }
+    if((freno||interrumpido)&&destino>=0){
       marca(destino);
       rectifica(destino);
       return;
@@ -49288,7 +49331,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
   return {ir:ir,cerrar:function(){
-    sujeto=false;
+    sujeto=orden=false;
     cortaBarra(); clearTimeout(espera); clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);

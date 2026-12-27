@@ -12,12 +12,12 @@ assert.ok(inicio >= 0);
 const fuente = main.slice(inicio, main.indexOf("\n}", inicio) + 2);
 const nada = () => {};
 
-function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false } = {}) {
+function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false } = {}) {
   const eventos = {}, dibujos = [], paradas = [];
-  let ahora = 0, vigila, destinoPendiente = null;
+  let ahora = 0, vigila, destinoPendiente = null, renovaciones = 0;
   const el = {
-    children: Array.from({length: 4}, () => ({style: {}})),
-    style: {}, classList: { add: nada, remove: nada }, scrollLeft: 360, scrollTop: 140,
+    children: Array.from({length: 4}, () => ({style: {}, scrollTop: 0, setAttribute: nada, removeAttribute: nada})),
+    style: { set display(v) { if (v === "block") renovaciones++; } }, classList: { add: nada, remove: nada }, scrollLeft: 360, scrollTop: 140,
     querySelector() { return this.children[1]; },
     addEventListener(tipo, f) { eventos[tipo] = f; },
     removeEventListener: nada,
@@ -41,8 +41,8 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
   });
   const control = crea(el, 1, nada, nada, nada, nada);
   t.after(() => control.cerrar());
-  const dedo = (type, x, ms) => {
-    const p = {clientX: x, clientY: 210};
+  const dedo = (type, x, ms, y = 210) => {
+    const p = {clientX: x, clientY: y};
     ahora = Math.max(ahora, ms);
     eventos[type]({type, timeStamp: ms, touches: type === "touchend" ? [] : [p], changedTouches: [p]});
   };
@@ -52,8 +52,24 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     dedo("touchstart", 312, 0);
     avanza(452);
     dedo("touchmove", 205, 84);
-    if (agrupado) dedo("touchmove", 193, 90 + freno);
-    dedo("touchend", agrupado ? 193 : 205, 90 + freno);
+    if (detenido) {
+      ahora = 108;
+      vigila();
+      assert.equal(el.style.scrollSnapType, "none");
+    }
+    if (reanuda) {
+      dedo("touchmove", 198, 70 + freno);
+      // Esta muestra aún podría llegar agrupada con el final. El siguiente
+      // movimiento confirma que el dedo ha vuelto a deslizar.
+      assert.equal(el.style.scrollSnapType, "none");
+      dedo("touchmove", 190, 83 + freno);
+      assert.equal(el.style.scrollSnapType, "");
+    }
+    if (agrupado) {
+      dedo("touchmove", 193, 90 + freno);
+      if (detenido) assert.equal(el.style.scrollSnapType, "none");
+    }
+    dedo("touchend", reanuda ? 190 : agrupado ? 193 : 205, 90 + freno);
   }
   if (recuperacion) {
     // No hubo otro scroll desde que se levantó el dedo. La tarea de rescate
@@ -64,13 +80,28 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     if (recuperacion === "en curso") avanza(477);
   } else avanza(510);
   const comienzo = 90 + freno + pausa;
-  dedo("touchstart", 284, comienzo);
+  if (viajando) {
+    // Dejar que arranque el ajuste de la pasada anterior antes de volver a tocar.
+    for (const ms of [8, 24]) {
+      ahora = 90 + freno + ms;
+      for (const f of dibujos.splice(0)) f(ahora);
+    }
+    assert.equal(destinoPendiente, 720);
+    avanza(532);
+  }
+  if (retoca) dedo("touchstart", 284, comienzo);
   const dibuja = (ms, retraso = 0) => {
     ahora = comienzo + ms + retraso;
     for (const f of dibujos.splice(0)) f(comienzo + ms);
   };
-  dibuja(1);
+  dibuja(primerCuadro);
   return {el, paradas, avanza, dibuja, cerrar: control.cerrar,
+    renovaciones: () => renovaciones,
+    invierte: () => dedo("touchmove", 359, comienzo + 11),
+    acabaX: () => dedo("touchend", 359, comienzo + 82),
+    fin: () => eventos.scrollend(),
+    baja: () => dedo("touchmove", 280, comienzo + 25, 197),
+    suelta: () => dedo("touchend", 280, comienzo + 92, 40),
     pendiente: () => destinoPendiente, sigue: () => dedo("touchmove", 258, comienzo + 8)};
 }
 
@@ -143,4 +174,120 @@ test("la última muestra agrupada con el final no oculta una pausa del dedo", t 
   const c = carril(t, {freno: 112, agrupado: true});
   c.dibuja(9.33);
   assert.deepEqual(c.paradas, [[510, 140]]);
+});
+
+test("dos cuadros de espera y después vertical conservan la caja que recibió el dedo", t => {
+  const c = carril(t);
+  c.dibuja(17.67);
+  assert.deepEqual(c.paradas, [[510, 140]]);
+  c.avanza(511);
+  c.baja();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  // El compositor ya puede empujar la lista nueva. Al soltar, ni se borra
+  // lo que avanzó ni queda el carrusel bloqueado en esa pestaña.
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollTop, 90);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("si el anclaje corre con el dedo quieto se detiene una sola vez en la posición más reciente", t => {
+  const c = carril(t);
+  c.dibuja(17.67);
+  assert.equal(c.renovaciones(), 0);
+  c.avanza(517);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[510, 140], [517, 140]]);
+  c.avanza(518);
+  assert.equal(c.renovaciones(), 1);
+});
+
+test("al retomar nada más soltar se pide la parada sin anticipar una renovación", t => {
+  for (const opciones of [{pausa: 3}, {freno: 112, pausa: 29}]) {
+    const c = carril(t, opciones);
+    c.dibuja(17.67);
+    assert.deepEqual(c.paradas, [[510, 140]]);
+    c.baja();
+    assert.equal(c.renovaciones(), 0);
+    c.suelta();
+  }
+});
+
+test("si ya pasaron dos periodos completos, la parada del anclaje es inmediata", t => {
+  const c = carril(t, {primerCuadro: 21});
+  c.avanza(521);
+  c.dibuja(37.67);
+  assert.deepEqual(c.paradas, [[521, 140]]);
+  assert.equal(c.renovaciones(), 1);
+});
+
+test("tras frenar antes de soltar, un primer turno largo detiene el anclaje sin otro avance", t => {
+  for (const pausa of [3, 25, 80]) {
+    const c = carril(t, {freno: 112, pausa, primerCuadro: 15});
+    c.avanza(552);
+    c.dibuja(31.67);
+    assert.deepEqual(c.paradas, [[552, 140]]);
+    assert.equal(c.renovaciones(), 1);
+    c.dibuja(48.33);
+    assert.equal(c.renovaciones(), 1);
+  }
+});
+
+test("si se frena con el dedo puesto se cancela el viaje sin reactivar la parada anterior", t => {
+  for (const agrupado of [true, false]) {
+    const c = carril(t, {freno: 112, detenido: true, agrupado, pausa: 5});
+    assert.equal(c.pendiente(), null);
+    assert.equal(c.el.style.scrollSnapType, "none");
+    c.dibuja(17.67);
+    assert.equal(c.pendiente(), null);
+    assert.deepEqual(c.paradas, [[510, 140]]);
+    c.baja();
+    assert.equal(c.renovaciones(), 0);
+    c.el.scrollTop = 90;
+    c.suelta();
+    assert.equal(c.el.scrollTop, 90);
+    assert.equal(c.el.children[1].scrollTop, 140);
+  }
+});
+
+test("si vuelve a arrastrar después de la pausa conserva el impulso del navegador", t => {
+  const c = carril(t, {freno: 112, detenido: true, reanuda: true});
+  assert.equal(c.pendiente(), null);
+  c.dibuja(9.33);
+  c.sigue();
+  c.dibuja(17.67);
+  assert.deepEqual(c.paradas, []);
+  assert.notEqual(c.el.style.overflowX, "hidden");
+});
+
+test("cuando se frenó se recibe la última posición antes de completar el viaje", t => {
+  for (const cerrar of [false, true]) {
+    const c = carril(t, {freno: 112, detenido: true, agrupado: true, pausa: 0, retoca: false});
+    assert.equal(c.pendiente(), null);
+    c.avanza(516);
+    if (cerrar) c.cerrar();
+    c.dibuja(17.67);
+    assert.equal(c.pendiente(), cerrar ? null : 720);
+    assert.equal(c.el.scrollLeft, 516);
+    assert.equal(c.renovaciones(), 0);
+  }
+});
+
+test("si se invierte un viaje tras frenar, el ajuste anterior deja de empujar durante el arrastre", t => {
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 40});
+  c.invierte();
+  c.dibuja(17.67);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.scrollLeft, 532);
+  assert.notEqual(c.el.style.overflowX, "hidden");
+  c.avanza(432);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+  assert.equal(c.el.style.overflowX, "");
+  assert.equal(c.renovaciones(), 0);
 });
