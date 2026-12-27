@@ -3650,10 +3650,11 @@ function obAbsorptionMatches(e,delSet){
   return !!(lookup["ob-absorbed3|"+base+"|"+p[5]+"|"+p[6]]||lookup["ob-absorbed2|"+base+"|"+p[5]]);
 }
 /* Lápidas anteriores al Paso 0 guardaban la clave sin id: siguen ocultando ese manual. */
-function expenseIsTombstoned(e, delSet){
+// `soltada`: sin mirar la retención que soltó el banco, que se esconde pero sigue siendo una fila de la tabla (`obRetiradaKey`).
+function expenseIsTombstoned(e, delSet, soltada){
   if(e&&esFilaDeBanco(e)&&e.amount===0)return true; // Una preautorización a cero no es un movimiento.
   if(!delSet) return false;
-  if(e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
+  if(!soltada&&e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
   const confirmed=expenseConfirmedSets.get(delSet);
   if(confirmed&&obConfirmedMatches(e,confirmed.list,confirmed.owner))return true;
   if(obAbsorptionMatches(e,delSet))return true;

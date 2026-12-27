@@ -751,7 +751,9 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      // La retención que soltó el banco sigue escondida, pero restando en el saldo de su mes (`obRetiradaKey`): hasta cerrarlo, baja y sube como las demás.
+      const tapada=function(e){ return expenseIsTombstoned(e, delSet, String(e.date).slice(0,7)>=(stateRef.current.trAnchor||"")); };
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !tapada(e); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
@@ -779,7 +781,7 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || tapada(e)) return;
         const id=tableKeys[keyOfExpense(e)];
         if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
@@ -829,7 +831,7 @@ function App(){
         // acredita presencia; el resto del histórico no necesita esa clave compuesta.
         const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
         previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k]&&!expenseIsTombstoned(e,delSet))count++;}});
       }
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
@@ -1341,7 +1343,7 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
-        // Solo las retenciones que acaba de soltar el banco: los demás borrados tienen su propio reintento.
+        // Solo las retenciones soltadas de un mes ya pasado: los demás borrados tienen su propio reintento.
         borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
@@ -1398,9 +1400,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map()};
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map(),fin:new Map()};
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
-        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at, pend.altas);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la

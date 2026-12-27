@@ -4303,19 +4303,17 @@ function obCoveredPending(txs, expenses){
    con su categoría y su nota, tapada por una lápida de SU id y de la referencia que tenía. Hay bancos que
    dejan de enseñarla un día y la confirman al siguiente: ese cobro la adopta, cambia la referencia y vuelve a
    contar tal como él la dejó. Nunca por día, importe y nombre: taparía otra compra igual.
-   `ret`: del (lápidas), fuera y vuelve (clave → fila, lo que decide esta pasada). */
+   SE QUEDA TAMBIÉN EN LA NUBE HASTA PASADO SU MES (27/12/2026). El `value` se ancló con ella restando y así lo pintan los móviles que la
+   tienen; borrada de la tabla, el que no llegó a verla y el recién instalado enseñaban de más justo ese importe hasta leer el banco.
+   `ret`: del (lápidas), fuera, vuelve y fin (clave → fila, lo que decide esta pasada). */
 function obRetiradaKey(e){ return "expense-id|"+e.id+"|"+e.extId; }
-function obAplicaRetiradas(s,ret,at,altas){
+function obAplicaRetiradas(s,ret,at){
   let out=s;
-  ret.fuera.forEach(function(e,k){
-    out=Object.assign({},out,lapidaPon(out,k,at));
-    // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
-    if(cloud.enabled()&&isExpenseUuid(e.id)) out.borradosPend=borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})]);
-  });
-  // La que vuelve se sube otra vez: su fila de la nube ya se había borrado.
-  ret.vuelve.forEach(function(e,k){
-    out=Object.assign({},out,lapidaLevanta(out,k,at),{borradosPend:borradosPendQuita(out.borradosPend,[{id:e.id,lapida:k}])});
-    altas[e.id]=1;
+  ret.fuera.forEach(function(e,k){ out=Object.assign({},out,lapidaPon(out,k,at)); });
+  ret.vuelve.forEach(function(e,k){ out=Object.assign({},out,lapidaLevanta(out,k,at)); });
+  // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
+  ret.fin.forEach(function(e,k){
+    if(cloud.enabled()&&isExpenseUuid(e.id)) out=Object.assign({},out,{borradosPend:borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})])});
   });
   return out;
 }
@@ -4347,8 +4345,9 @@ function obReconcilePending(expenses,txs,links,ret){
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
     const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key), clave=obRetiradaKey(e), oculta=!!del[clave];
-    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida.
-    if(oculta&&Date.now()-dateMs(e.date)>30*86400000){removed.add(e);return;}
+    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida. Con 32 días su mes ya está cerrado
+    // siempre: la del día 1 se iba el 31 y ese mismo mes dejaba de restar.
+    if(oculta&&Date.now()-dateMs(e.date)>32*86400000){removed.add(e);if(ret.fin)ret.fin.set(clave,e);return;}
     const previous=prior.get(key),wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e));
     let next=wasPending&&!e.obPending?Object.assign({},e,{obPending:true}):e;
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}

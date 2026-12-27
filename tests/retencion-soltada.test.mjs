@@ -6,14 +6,16 @@ import fs from "node:fs";
 import vm from "node:vm";
 import {test} from "node:test";
 import {loadPureLogic} from "../scripts/load-pure-logic.mjs";
+import {codeMask} from "../scripts/beta-source-code.mjs";
 import * as bank from "./helpers/bank-download-fixture.mjs";
+import {withOwnerStorage} from "./helpers/owner-storage-fixture.mjs";
 import {E,FakeDate,reloj} from "./helpers/banco-sintetico.mjs";
 import {budget} from "./helpers/ingest-handler-fixture.mjs";
 
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8").replaceAll("\r\n","\n");
 // La fuente, no el `public/index.html` de la última compilación: se prueba lo que se está cambiando.
 const html=read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n"));
-const c=loadPureLogic(html);c.Date=FakeDate;
+const c=withOwnerStorage(loadPureLogic(html));c.Date=FakeDate;
 const nube=vm.runInContext("cloud",c);nube.enabled=()=>true;
 const estado=()=>({user:{id:"dueno"},accounts:[{id:"cx",ent:"caixabank",role:"diario",spendFrom:true,value:1000}],settings:{expenseBanks:["caixabank"]},expenses:[],gemelos:[],deleted:[],fixed:[],debts:[],oneoffs:[],flows:[],investments:[],goals:[],assets:[],budget:1000,bankTx:[]});
 const mov=(id,dia,eur,tienda,estado)=>({entry_reference:id,booking_date:"2026-10-"+dia,value_date:"2026-10-"+dia,status:estado||"BOOK",transaction_amount:{amount:eur.toFixed(2),currency:"EUR"},credit_debit_indicator:"DBIT",creditor:{name:tienda}});
@@ -72,7 +74,7 @@ for(const [como,vuelta] of [["se confirma con otra referencia",mov("b","10",20,F
   enReloj("deja de enseñarla un día y "+como+": cuenta una vez y conserva lo puesto a mano",()=>{
     const uno=aMano(corre([["10",[ret("p","10",20,F)]]])),id=fila(uno,F).id;
     const dos=lee(uno,"11",[pan]);assert.equal(gastado(dos),1000);
-    assert.equal(dos.borradosPend.length,1);assert.equal(dos.borradosPend[0].id,id,"en la nube se borra por su id");
+    assert.equal((dos.borradosPend||[]).length,0,"en la nube se queda hasta pasado su mes");
     assert.deepEqual([...dos.deleted],["expense-id|"+id+"|p"],"nunca una lápida que tape otra compra igual");
     // De una lectura cortada solo entran cobros firmes; un pendiente espera a la siguiente completa.
     for(const extra of vuelta.status==="BOOK"?[{},{truncated:true}]:[{}]){
@@ -103,13 +105,20 @@ enReloj("sin uuid no se manda borrar nada: el borrado iría por día, importe y 
   const uno=corre([["10",[ret("p","10",80,G)]]]);
   const s=lee({...uno,expenses:uno.expenses.map(e=>e.merchant===G?{...e,id:"viejo-1"}:e)},"11",[pan]);
   assert.equal(gastado(s),1000);assert.equal((s.borradosPend||[]).length,0);
+  reloj.ms=Date.parse("2026-11-20T18:00:00Z");
+  const t=bank.updater(html,[{aspsp:"CaixaBank",ok:true,syncFrom:"2026-11-10",accounts:[{uid:"u1",iban:"ES00SINTETICA",ok:true,transactions:[E.mapTransaction({...pan,entry_reference:"n",booking_date:"2026-11-14"})]}]}],s,c,true).state;
+  assert.ok(!fila(t,G));assert.equal((t.borradosPend||[]).length,0);
 });
 
 enReloj("pasado el mes, la fila escondida se va del todo",()=>{
   let s=corre([["01",[ret("p","01",80,G)]],["03",[]]]);assert.equal(s.expenses.length,2);
+  const id=fila(s,G).id;
+  // El 31 su mes sigue abierto: si se fuera ya, dejaría de restar en un saldo anclado con ella.
+  const fin=lee(s,"31",[pan]);assert.ok(fila(fin,G));assert.equal((fin.borradosPend||[]).length,0);
   reloj.ms=Date.parse("2026-11-05T18:00:00Z");
   s=bank.updater(html,[{aspsp:"CaixaBank",ok:true,syncFrom:"2026-10-25",accounts:[{uid:"u1",iban:"ES00SINTETICA",ok:true,transactions:[E.mapTransaction({...pan,entry_reference:"n",booking_date:"2026-11-04"})]}]}],s,c,true).state;
   assert.ok(!fila(s,G));
+  assert.deepEqual([...s.borradosPend].map(b=>b.id),[id],"y ahora sí se borra de la nube, por su id");
 });
 
 // El otro móvil: recibe la lápida con el estado y las filas por la tabla.
@@ -122,6 +131,43 @@ enReloj("dos móviles: el otro la esconde, y la enseña otra vez cuando se confi
   const a3=lee(a2,"12",[pan,mov("b","10",20,F)]);b={...b,...c.lapidasUnion(b,a3)};
   b={...b,expenses:c.mergeExpensesFromCloud(b.expenses,a3.expenses.map(sube).map(c.expenseFromRow),c.expenseDeletedSet(b)).list};
   assert.equal(gastado(b),3000);assert.equal(b.expenses.length,2);
+});
+
+/* Fallo F de la 394 (27/12/2026): el saldo se ancló con la retención restando. El móvil que no llegó a verla y el
+   recién instalado no recibían la fila y enseñaban de más justo ese importe. Se baja con el lector real de la app. */
+const app=read("src/modules/11-app-main.js"),mascara=codeMask(app),ini=mascara.indexOf("const syncCloudExpenses=function(");
+let cierre=mascara.indexOf("{",ini)+1;for(let n=1;n;cierre++)n+=mascara[cierre]==="{"?1:mascara[cierre]==="}"?-1:0;
+async function baja(s,filas){
+  const m={stateRef:{current:s},subidas:[],sessionRef:{current:{user:{id:"dueno"}}},wS:{current:0},wR:{},wP:{},wC:{},wRead:{},wOwner:{},natPlugin:()=>null,mcSandbox:()=>false,
+    set:f=>{m.stateRef.current=f(m.stateRef.current);},subirGastosEnLotes:l=>m.subidas.push(...l),subeVersion:()=>{},retryObAbsorbedCloud:()=>Promise.resolve(),setTimeout,clearTimeout,
+    cloud:{pullExpenses:p=>{p.valid=true;p.userId="dueno";return Promise.resolve(structuredClone(filas));},setExpenseCat:()=>Promise.resolve(0),setExpenseDup:()=>Promise.resolve(0),setExpenseRecibo:()=>Promise.resolve(0)}};
+  const nombres=Object.keys(m).filter(k=>k!=="subidas");
+  const r=await vm.runInContext("(function("+nombres.join(",")+"){"+app.slice(ini,cierre)+";return syncCloudExpenses;})",c)(...nombres.map(k=>m[k]))();
+  return {s:m.stateRef.current,subidas:m.subidas,nuevos:r.nuevos};
+}
+const saldo=s=>cts(c.saldoCuentaMostrada(s.accounts[0],c.insumosSaldoGasto(s)));
+test("dos móviles: el que no llegó a ver la retención y el recién instalado enseñan el saldo del banco",async()=>{
+  const antes=reloj.ms;
+  try{
+    const inicio={...estado(),_historyOwner:"dueno",trAnchor:"2026-10",obAbsorbedPending:[]};
+    const a1=lee(inicio,"10",[pan,ret("p","10",60,G)]),filas=a1.expenses.map(sube);
+    // El banco dice 1.980: quedan los 10 de la panadería, y la cuenta se ancló con los 60 aún restando.
+    const a2=lee({...a1,accounts:[{...a1.accounts[0],value:2050,saldoLeidoAt:reloj.ms}]},"11",[pan]);
+    assert.equal(saldo(a2),198000);assert.equal(gastado(a2),1000);
+    const estadoNube=s=>({...s,expenses:[],bankTx:[]});
+    const vio={...estadoNube(a2),expenses:structuredClone(a1.expenses)},pudo={...estadoNube(a2),expenses:a1.expenses.filter(e=>e.merchant!==G)};
+    for(const [quien,s,nuevos] of [["ya la tenía",vio,0],["no llegó a verla",pudo,0],["recién instalado",estadoNube(a2),1]]){
+      const r=await baja(s,filas);
+      assert.equal(saldo(r.s),198000,quien);assert.equal(gastado(r.s),1000,quien+": sigue sin contar como gasto");
+      assert.equal(r.nuevos,nuevos,quien+": la escondida no se anuncia");
+      const otra=await baja(r.s,filas);assert.equal(otra.s.expenses,r.s.expenses,quien+": releer no reescribe el histórico");
+    }
+    // Si un móvil anterior la borró de la tabla, quien la tiene la repone mientras su mes siga abierto; después ya no.
+    const sin=filas.filter(f=>f.comercio!==G);
+    assert.deepEqual((await baja(a2,sin)).subidas.map(e=>e.merchant),[G]);
+    assert.deepEqual((await baja({...a2,trAnchor:"2026-11"},sin)).subidas,[]);
+    assert.equal((await baja({...estadoNube(a2),trAnchor:"2026-11"},filas)).s.expenses.length,1,"cerrado su mes ya no baja");
+  }finally{reloj.ms=antes;}
 });
 
 // Un móvil sin actualizar no conoce la lápida y vuelve a subir su fila: el widget tampoco la cuenta.

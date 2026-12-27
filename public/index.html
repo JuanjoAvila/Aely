@@ -8268,10 +8268,11 @@ function obAbsorptionMatches(e,delSet){
   return !!(lookup["ob-absorbed3|"+base+"|"+p[5]+"|"+p[6]]||lookup["ob-absorbed2|"+base+"|"+p[5]]);
 }
 /* Lápidas anteriores al Paso 0 guardaban la clave sin id: siguen ocultando ese manual. */
-function expenseIsTombstoned(e, delSet){
+// `soltada`: sin mirar la retención que soltó el banco, que se esconde pero sigue siendo una fila de la tabla (`obRetiradaKey`).
+function expenseIsTombstoned(e, delSet, soltada){
   if(e&&esFilaDeBanco(e)&&e.amount===0)return true; // Una preautorización a cero no es un movimiento.
   if(!delSet) return false;
-  if(e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
+  if(!soltada&&e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
   const confirmed=expenseConfirmedSets.get(delSet);
   if(confirmed&&obConfirmedMatches(e,confirmed.list,confirmed.owner))return true;
   if(obAbsorptionMatches(e,delSet))return true;
@@ -31995,19 +31996,17 @@ function obCoveredPending(txs, expenses){
    con su categoría y su nota, tapada por una lápida de SU id y de la referencia que tenía. Hay bancos que
    dejan de enseñarla un día y la confirman al siguiente: ese cobro la adopta, cambia la referencia y vuelve a
    contar tal como él la dejó. Nunca por día, importe y nombre: taparía otra compra igual.
-   `ret`: del (lápidas), fuera y vuelve (clave → fila, lo que decide esta pasada). */
+   SE QUEDA TAMBIÉN EN LA NUBE HASTA PASADO SU MES (27/12/2026). El `value` se ancló con ella restando y así lo pintan los móviles que la
+   tienen; borrada de la tabla, el que no llegó a verla y el recién instalado enseñaban de más justo ese importe hasta leer el banco.
+   `ret`: del (lápidas), fuera, vuelve y fin (clave → fila, lo que decide esta pasada). */
 function obRetiradaKey(e){ return "expense-id|"+e.id+"|"+e.extId; }
-function obAplicaRetiradas(s,ret,at,altas){
+function obAplicaRetiradas(s,ret,at){
   let out=s;
-  ret.fuera.forEach(function(e,k){
-    out=Object.assign({},out,lapidaPon(out,k,at));
-    // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
-    if(cloud.enabled()&&isExpenseUuid(e.id)) out.borradosPend=borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})]);
-  });
-  // La que vuelve se sube otra vez: su fila de la nube ya se había borrado.
-  ret.vuelve.forEach(function(e,k){
-    out=Object.assign({},out,lapidaLevanta(out,k,at),{borradosPend:borradosPendQuita(out.borradosPend,[{id:e.id,lapida:k}])});
-    altas[e.id]=1;
+  ret.fuera.forEach(function(e,k){ out=Object.assign({},out,lapidaPon(out,k,at)); });
+  ret.vuelve.forEach(function(e,k){ out=Object.assign({},out,lapidaLevanta(out,k,at)); });
+  // Sin uuid el borrado iría por día, importe y nombre, y se llevaría la otra igual.
+  ret.fin.forEach(function(e,k){
+    if(cloud.enabled()&&isExpenseUuid(e.id)) out=Object.assign({},out,{borradosPend:borradosPendPon(out.borradosPend,[Object.assign(borradoPendiente(s,e),{lapida:k})])});
   });
   return out;
 }
@@ -32039,8 +32038,9 @@ function obReconcilePending(expenses,txs,links,ret){
   (expenses||[]).map(function(e,i){return{e:e,i:i};}).filter(function(item){const e=item.e,k=e&&obReferenceKey(expenseBankOf(e),e.extId,e.amount),tx=refs.get(k);return e&&(e.obPending||prior.has(k)||(tx&&obIsPending(tx)));}).sort(function(a,b){return String(a.e.extId||"").localeCompare(String(b.e.extId||""));}).forEach(function(item){
     const e=item.e;if(!esFilaDeBanco(e)||!e.extId||!(e.amount>0))return;
     const key=obReferenceKey(expenseBankOf(e),e.extId,e.amount), same=refs.get(key), clave=obRetiradaKey(e), oculta=!!del[clave];
-    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida.
-    if(oculta&&Date.now()-dateMs(e.date)>30*86400000){removed.add(e);return;}
+    // Pasado el mes ya no la va a cobrar nadie: fuera, o volvería a contar al caducar su lápida. Con 32 días su mes ya está cerrado
+    // siempre: la del día 1 se iba el 31 y ese mismo mes dejaba de restar.
+    if(oculta&&Date.now()-dateMs(e.date)>32*86400000){removed.add(e);if(ret.fin)ret.fin.set(clave,e);return;}
     const previous=prior.get(key),wasPending=!!e.obPending||!!(previous&&obPendingGroup(previous)===obPendingGroup(e));
     let next=wasPending&&!e.obPending?Object.assign({},e,{obPending:true}):e;
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
@@ -41212,7 +41212,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1cca15cfa0d74b89aae1f632e8d713192b6d0a5f88bef6763cced4df46a76a6d";
+var _rnSha="b19c393447b5e4e0dbefc75f75514ab99ca38fb166c7cf16d7206a94647321bf";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48897,7 +48897,9 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      // La retención que soltó el banco sigue escondida, pero restando en el saldo de su mes (`obRetiradaKey`): hasta cerrarlo, baja y sube como las demás.
+      const tapada=function(e){ return expenseIsTombstoned(e, delSet, String(e.date).slice(0,7)>=(stateRef.current.trAnchor||"")); };
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !tapada(e); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
@@ -48925,7 +48927,7 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || tapada(e)) return;
         const id=tableKeys[keyOfExpense(e)];
         if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
@@ -48975,7 +48977,7 @@ function App(){
         // acredita presencia; el resto del histórico no necesita esa clave compuesta.
         const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
         previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k]&&!expenseIsTombstoned(e,delSet))count++;}});
       }
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
@@ -49487,7 +49489,7 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
-        // Solo las retenciones que acaba de soltar el banco: los demás borrados tienen su propio reintento.
+        // Solo las retenciones soltadas de un mes ya pasado: los demás borrados tienen su propio reintento.
         borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
@@ -49544,9 +49546,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map()};
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map(),fin:new Map()};
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
-        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at, pend.altas);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
