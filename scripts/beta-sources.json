@@ -72981,6 +72981,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVUELVE_CARGO_RE"
+      },
+      {
+        "file": "src/modules/02-ui-shared.js",
+        "function": "mcCurvaDedo"
       }
     ],
     "unidades": true
