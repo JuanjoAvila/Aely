@@ -1,3 +1,17 @@
+## [4.26.396] — 2026-12-28 · Candidata de beta: el calendario de Suscripciones al ritmo del dedo, con la 4.26.394 de producción dentro
+
+- **Al soltar la hoja del calendario** (`calendario-hoja.js`): iba a ritmo fijo, de 22 a 8 px por fotograma de golpe, o del revés de uno al siguiente, y se paraba en seco. `suelto` sale a la velocidad de lo pintado y frena hasta posarse; no se pasa.
+- **Tras el taco**: enrollada en diagonal es más ancha que él y asomaba unos 20 px por lado. Se estrecha al bajar.
+- **Un día tocado mientras la hoja vuelve a su sitio** se elige; antes se perdía. Un gesto que no llega a moverla ya no deja la lista del día sin su marca: vuelve la del mes.
+- **A cambio**: un tirón corto se posa en 600 ms (antes 367) y una vuelta a su sitio en 550 (antes 167). La flecha no cambia. Medido en navegador con reloj a 120 Hz; sin probar en un móvil real.
+- **Entra la 4.26.394 de producción** (su detalle, en su entrada): la beta no la llevaba y seguía restando dos veces una cuota y sumando dos veces la nómina adelantada. El saldo da lo mismo que en ella en todas las carteras inventadas que se compararon, salvo en la nómina de madrugada de más abajo.
+- **Lo que la beta conserva a propósito**: el mes de un movimiento con hora es el de Madrid. Un recibo cobrado de madrugada el día 1 es del mes que empieza; en producción sigue en el que acaba. No cambia el saldo, sí a qué mes se apunta.
+- **La nómina cobrada el día 1 de madrugada no se suma dos veces** (`adelantoFilas`, `flowAdelantado`, 08): su clave guarda el día cortado en UTC («31/12») y la fila está en enero. Con el «sí» ya dicho no se encontraba, y el día previsto la sumaba otra vez. Pasaba también en la 4.26.394.
+- **El mismo reloj para lo demás de esa hora**: el cierre con entradas adelantadas (`entradasAdelantadasAlCerrar`), el cargo repetido de un recibo (`pr6SinCargoRepetido`) y la retención soltada (00 y 11) miran el día de Madrid.
+- **Peso**: topes de la beta de 2236 y 636 KB a 2197 y 633. Es temporal: se recorta antes de producción, que va con 2188 y 624.
+- **Pruebas**: caso nuevo en `nomina-adelantada-pregunta` con dos mutantes. `mes-como-la-330` sigue siendo solo de producción: congela allí el mes de los recibos de madrugada, que en la beta es otro a propósito.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.395] — 2026-12-28 · Candidata de beta: la ardilla triste y la que se guarda la bellota
 
 - **Triste** (`src/lazy/despensa.js`, `despensa-gestos.js`): al tocar «Usarlos» con menos guardado de lo pasado. Antes salía la que celebra aunque se siguiera por encima.

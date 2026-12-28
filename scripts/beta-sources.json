@@ -2790,6 +2790,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -5673,6 +5677,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -8386,6 +8394,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -12344,6 +12356,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_ADELANTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -15057,6 +15073,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -18478,6 +18498,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -23489,6 +23513,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantosLeidos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -26100,6 +26128,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -28798,6 +28830,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -30017,6 +30053,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ]
   },
@@ -32919,6 +32959,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -36729,6 +36773,90 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_ADEUDO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentSinVecinos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilaSuya"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentNoche"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentCorrida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedHoy"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedHoyDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentDeOtro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentDelNombre"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentSobra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentUnaVez"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentDiaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentCorridaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentCerca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentPropio"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentBind"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "fixedHoyVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "fixedPaymentVisto"
       }
     ],
     "unidades": true
@@ -41773,6 +41901,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -45724,6 +45856,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -48843,6 +48979,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -60259,6 +60399,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -62936,6 +63080,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -65634,6 +65782,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -68214,6 +68366,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -70884,6 +71040,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -74510,6 +74670,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -81045,6 +81209,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEsSuMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -86135,6 +86303,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -90058,6 +90230,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -92175,6 +92351,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -96758,6 +96938,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -102939,6 +103123,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -119564,6 +119752,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -122919,6 +123111,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -129264,6 +129460,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -133745,6 +133945,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -137159,6 +137363,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -139578,6 +139786,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -144027,6 +144239,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -145244,6 +145460,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -147373,6 +147593,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -151724,6 +151948,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowFilaCasa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -156246,6 +156474,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantosLeidos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -159336,6 +159568,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -163571,6 +163807,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -165924,6 +166164,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -171237,6 +171481,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "edge": [
@@ -177226,6 +177474,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -180420,6 +180672,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -183763,6 +184019,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -186894,6 +187154,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -190006,6 +190270,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -193144,6 +193412,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -195737,6 +196009,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -198888,6 +199164,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -201910,6 +202190,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -205055,6 +205339,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -208288,6 +208576,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -209155,6 +209447,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -210568,6 +210864,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -213914,6 +214214,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -217236,6 +217540,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -220014,6 +220322,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -222459,6 +222771,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -225170,6 +225486,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -230533,6 +230853,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -236001,6 +236325,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -238529,6 +238857,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -244091,6 +244423,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -246965,6 +247301,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -249617,6 +249957,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -250678,6 +251022,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "native": [
@@ -253145,6 +253493,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -257639,6 +257991,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -260632,6 +260988,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -265508,6 +265868,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -272457,6 +272821,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -275326,6 +275694,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -277984,6 +278356,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -280654,6 +281030,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -284339,6 +284719,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -288048,6 +288432,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -291824,6 +292212,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -295290,6 +295682,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -299105,6 +299501,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -301932,6 +302332,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -305453,6 +305857,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -307758,6 +308166,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -310337,6 +310749,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -319433,6 +319849,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantosLeidos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -327677,6 +328097,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -333215,6 +333639,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -335886,6 +336314,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -338482,6 +338914,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -341193,6 +341629,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -343888,6 +344328,10 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "debtFin"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
@@ -346850,6 +347294,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "listaDePalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoFilas"
       }
     ],
     "unidades": true
