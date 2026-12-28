@@ -283,10 +283,11 @@ async function carga(page, plataforma, prisa = false) {
       // React monta en una tarea aparte, que unas veces le gana al vigilante (va detrás en el HTML) y otras no: aquí, nunca.
       MessagePort.prototype.postMessage = function (...a) { if (mira) manda.apply(this, a); else cola.push(() => manda.apply(this, a)); };
       levanta = () => { // como si su mínimo ya hubiera pasado, la nube hubiera contestado y el hilo estuviera libre: tres vueltas, la segunda y la tercera a su hora (en la segunda cierra el paso y en la tercera se va)
-        const ahora = Date.now, lista = window.__mcBootReady, ya = ahora() + 1_000;
+        const ahora = Date.now, lista = window.__mcBootReady, ocioso = window.requestIdleCallback, ya = ahora() + 1_000;
         window.__mcBootReady = true;
+        window.requestIdleCallback = (f) => { f(); return 1; }; // el hilo libre: las tres vueltas van seguidas y el de verdad no llegaría a llamar
         for (const ms of [0, 60, 120]) { Date.now = () => ya + ms; v.vueltas = (v.vueltas || 0) + 1; mira(); }
-        Date.now = ahora; window.__mcBootReady = lista;
+        Date.now = ahora; window.__mcBootReady = lista; window.requestIdleCallback = ocioso;
       };
     }
     new MutationObserver(() => {

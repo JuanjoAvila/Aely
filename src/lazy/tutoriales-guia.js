@@ -49,10 +49,11 @@ function ttGuia(S,o){
     if(sobre){ const cx=p.x?p.x(F,a):F.x+F.w*.76,suelo=p.suelo?p.suelo(F):F.y+4,y=suelo-pies,by=suelo-techo-13-bh;return{bx:entre(cx-bw*.5,14,w-bw-14),by:Math.max(28,by),px:cx-a*.06,pico:"bajo",ella:{a,x:cx-a*.5,y,lado:p.lado||(A0.x+A0.w/2<=cx?1:-1)}}; }
     let by=F.y+F.h+techo+7;const max=fondo()-bh;if(by>max)by=Math.max(max,F.y+F.h+a*.72);const cx=bx+bw*(p.lx||.77);return{bx,by,px:cx,ella:{a,x:cx-a*.5,y:by+3-pies,lado:A0.x+A0.w/2<=cx?1:-1},pisa:true}; };
   const tiempo=B=>{ const[x,y]=ahora(ella.caja),[ex,ey]=donde(B.e||vuelo);return Math.round(entre(330+.34*Math.hypot(ex+B.x-x,ey+B.y-y),360,540)); };
-  /* Lo de la app llega tarde (una hoja que se monta) y moviéndose (sube): se mide cuando existe y lleva tres fotogramas quieto. */
+  /* Lo de la app llega tarde (una hoja que se monta) y moviéndose (sube): se mide cuando existe y lleva tres fotogramas quieto.
+     Una hoja aún entera bajo la pantalla no está quieta, está por subir: medida ahí, el globo se ponía encima de ella (28/12/2026). */
   const asienta=async p=>{ const lista=()=>[].concat(p.foco?p.foco():[],p.aro?p.aro():[]), t0=performance.now(); let antes="",n=0;
     for(;;){ const l=lista(), bien=l.every(e=>e&&e.isConnected&&e.offsetWidth>0); if(bien&&l.every(e=>raiz.contains(e))) return true;
-      const h=bien?l.map(e=>ahora(e).map(v=>v.toFixed(1)).join()).join(";"):""; n=h&&h===antes?n+1:0; antes=h;
+      const h=bien&&!(p.capa&&l[0]&&ahora(l[0])[1]>=alto()-1)?l.map(e=>ahora(e).map(v=>v.toFixed(1)).join()).join(";"):""; n=h&&h===antes?n+1:0; antes=h;
       if(n>=3) return true; if(performance.now()-t0>1600) return bien;
       await new Promise(r=>requestAnimationFrame(r)); if(!S.viva()||!T) return false; } };
   const luces=p=>{ let F=mide(p.foco(),p.m,p.r);if(p.capa)F={x:-1,y:F.y+(p.m??8),w:ancho()+2,h:alto()-F.y+60,r:27};const s=T.sena;return[F,s&&s[0].isConnected?mide(...s):p.aro?mide(p.aro(),p.am??5,p.ar??18):F]; };

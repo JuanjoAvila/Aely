@@ -656,3 +656,20 @@ test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve 
   await expect(page.locator(".tt")).toHaveCount(0);
   await expect(page.locator(".settings-push.open")).toBeVisible();
 });
+
+// Medida antes de que empezara a subir, la guía la daba por quieta y el globo acababa encima de ella (28/12/2026).
+test("la hoja que tarda en empezar a subir: el globo la espera y no la tapa", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await seccion(page);
+  await tarjeta(page, "recibos").click();
+  await dice(page, "abre Todos");
+  await page.waitForTimeout(1200);
+  await boc(page).getByRole("button", { name: "Saltar" }).click();
+  await page.addStyleTag({ content: '[data-sheet="recibo-pasos"]{animation:subeTarde .8s linear both!important}@keyframes subeTarde{0%,50%{transform:translateY(100%)}100%{transform:none}}' });
+  await page.locator('.tt .fic [data-mini="r-varios"]').click();
+  await expect(page.locator(".tt .boc.on")).toHaveCount(1, { timeout: 15_000 });
+  await page.waitForTimeout(1200);
+  const [globo, hoja] = await page.evaluate(() => [document.querySelector(".tt .boc").getBoundingClientRect().bottom, document.querySelector('[data-sheet="recibo-pasos"]').getBoundingClientRect().top]);
+  expect(hoja, "la hoja ha subido").toBeLessThan(400);
+  expect(globo).toBeLessThanOrEqual(hoja + 1);
+});
