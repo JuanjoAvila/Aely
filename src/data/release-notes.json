@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.398",
+  "d": "2026-12-30",
+  "t": {
+   "es": "Más comercios con su categoría",
+   "en": "More shops with their category",
+   "ca": "Més comerços amb la seva categoria"
+  },
+  "items": {
+   "es": [
+    "Fuvy reconoce más comercios y pone su categoría a los gastos nuevos. Lo que tú hayas cambiado a mano sigue igual.",
+    "Tres subcategorías nuevas: Podología, Parafarmacia, y Bares y tapas.",
+    "En el paseo de bienvenida, el botón responde a la primera aunque lo toques nada más aparecer."
+   ],
+   "en": [
+    "Fuvy recognises more shops and sets the category of new expenses. Anything you changed by hand stays as it is.",
+    "Three new subcategories: Podiatry, Parapharmacy, and Bars & tapas.",
+    "In the welcome tour, the button now responds first time, even if you tap it as soon as it appears."
+   ],
+   "ca": [
+    "Fuvy reconeix més comerços i posa la categoria a les despeses noves. El que hagis canviat a mà continua igual.",
+    "Tres subcategories noves: Podologia, Parafarmàcia, i Bars i tapes.",
+    "Al recorregut de benvinguda, el botó respon a la primera encara que el toquis tan bon punt apareix."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, mira la categoría de tus compras nuevas de estos días. BIEN: cada una está donde la pondrías tú. MAL: alguna sale en «Otros» o en una que no es.",
+    "Apunta un gasto en Salud y busca «podología». BIEN: sale y se guarda. MAL: no sale, o al volver a abrirlo ya no está."
+   ],
+   "en": [
+    "In Spending, check the category of your new purchases. RIGHT: each one is where you would put it. WRONG: one shows under “Other” or in the wrong one.",
+    "Add an expense in Health and look for “podiatry”. RIGHT: it shows and is saved. WRONG: it does not show, or it is gone when you open it again."
+   ],
+   "ca": [
+    "A Despeses, mira la categoria de les compres noves d'aquests dies. BÉ: cadascuna és on la posaries tu. MALAMENT: alguna surt a «Altres» o en una que no és.",
+    "Apunta una despesa a Salut i busca «podologia». BÉ: surt i es desa. MALAMENT: no surt, o en tornar-la a obrir ja no hi és."
+   ]
+  }
+ },
+ {
   "v": "4.26.397",
   "d": "2026-12-29",
   "t": {

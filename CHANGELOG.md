@@ -1,3 +1,13 @@
+## [4.26.398] — 2026-12-30 · Candidata de beta: más comercios con su categoría, con la 4.26.397 de producción dentro
+
+- **Motor de categorías de comercios** (`supabase/functions/_shared/categorias_motor.js` y `categorias_catalogo.js`): en un gasto nuevo, una marca o una palabra de negocio reconocida entera va antes que las listas de siempre. Lo que la persona enseñó sigue mandando. Va aparte del index, en `public/categorias-motor.js`, y sin él todo se comporta como antes.
+- **Tres subcategorías**: Podología y Parafarmacia en Salud, y Bares y tapas en Bares. Un móvil sin actualizar lee la pareja que ya conocía.
+- **Entra la 4.26.397 de producción** (su detalle, en su entrada). El día de cada fila sigue siendo el de Madrid, también en las preguntas de la nómina.
+- **Paseo de bienvenida**: el toque que se guarda mientras entra un paso vale solo para ese paso.
+- **Peso**: los lectores de ficheros de bróker (Revolut, DEGIRO e IBKR en CSV) salen del index a `src/lazy/brokers.js`, donde ya estaba la tarjeta que los usa: 21 KB menos en cada arranque.
+- **Pruebas**: las esperas al service worker esperan de verdad (`import-hoja`, `web-version-nueva`), con un guardián en `relevant-tests`; `categorias-motor` y sus tres tandas.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.397] — 2026-12-29 · Producción: la nómina que llega antes se pregunta y no cambia sola la cifra
 
 - **Sin contestar, la cifra de la 4.26.394**: ni Plan, ni el saldo, ni el cierre del mes cambian por una sospecha. Antes de esta regla, una duda se cerraba sola el día 1, la pregunta desaparecía y la app enseñaba de más; y con dos sueldos del mismo pagador sumaba 1.500 € callada.

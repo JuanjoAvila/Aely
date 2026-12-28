@@ -2842,6 +2842,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aprendidoPorBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
       }
     ],
     "unidades": true
@@ -10098,6 +10118,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "native": [
@@ -12560,6 +12588,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aprendidoPorBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
       }
     ],
     "native": [
@@ -18798,6 +18846,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aprendidoPorBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
       }
     ],
     "unidades": true
@@ -23861,6 +23929,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -33671,6 +33747,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -35364,6 +35448,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -42777,6 +42873,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "edge": [
@@ -46804,6 +46912,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -49999,6 +50115,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -51337,6 +51461,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ]
   },
@@ -55309,6 +55441,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -58718,6 +58858,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -64212,6 +64360,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -69594,6 +69750,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aprendidoPorBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
       }
     ],
     "unidades": true
@@ -72316,6 +72492,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -75994,6 +76178,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -82581,6 +82773,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -87847,6 +88047,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -91826,6 +92034,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -93999,6 +94215,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -98634,6 +98858,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -101630,6 +101862,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -104895,6 +105135,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -107701,6 +107949,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -109635,6 +109891,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -111525,6 +111789,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -113528,6 +113800,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -115544,6 +115828,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -117062,6 +117354,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -118986,6 +119286,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -121620,6 +121928,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -125051,6 +125367,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -126897,6 +127221,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -128911,6 +129243,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -131472,6 +131812,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -133564,6 +133912,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "native": [
@@ -136141,6 +136497,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -139603,6 +139967,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -142206,6 +142578,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -144302,6 +144682,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "native": [
@@ -146843,6 +147231,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -148284,6 +148680,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -150429,6 +150829,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -154832,6 +155240,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -159406,6 +159822,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -162572,6 +162996,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -164676,6 +165108,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "native": [
@@ -166827,6 +167267,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -169196,6 +169644,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -171126,6 +171582,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -174589,6 +175053,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -176490,6 +176962,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -178432,6 +178912,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "edge": [
@@ -180794,6 +181282,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -184064,6 +184560,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -187459,6 +187967,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -190666,6 +191182,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -193854,6 +194378,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -197068,6 +197600,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -203048,6 +203592,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -206222,6 +206778,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -209443,6 +210007,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -212752,6 +213324,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -218722,6 +219302,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -222096,6 +222684,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -224934,6 +225530,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -227563,6 +228167,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -230334,6 +230946,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -232722,6 +233342,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "edge": [
@@ -235765,6 +236393,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -237997,6 +238633,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -239888,6 +240532,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "native": [
@@ -244017,6 +244669,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -245898,6 +246558,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -249771,6 +250439,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -252705,6 +253381,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -255541,6 +256225,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -259481,6 +260173,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -261206,6 +261906,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -264043,6 +264751,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -267112,6 +267828,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -269186,6 +269910,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -272052,6 +272784,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -273878,6 +274618,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -276085,6 +276833,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -279085,6 +279841,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEarlyBankMatches"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -282014,6 +282778,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -284856,6 +285628,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -287702,6 +288482,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -291439,6 +292227,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -295200,6 +295996,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -299028,6 +299832,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -302546,6 +303358,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -306413,6 +307233,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -309252,6 +310080,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -312825,6 +313665,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
       }
     ],
     "unidades": true
@@ -315338,6 +316190,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -318089,6 +318949,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -320077,6 +320945,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -322579,6 +323459,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -324557,6 +325445,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -327249,6 +328149,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -329558,6 +330466,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -331619,6 +332535,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -335553,6 +336477,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -338133,6 +339065,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "netoAlLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aprendidoPorBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
       }
     ],
     "unidades": true
@@ -341155,6 +342111,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsElegibles"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
       }
     ],
     "unidades": true
@@ -343838,6 +344806,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -346494,6 +347470,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -349265,6 +350249,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -352020,6 +353012,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -355042,6 +356042,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoNegadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
@@ -356929,6 +357937,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaMotorVale"
       }
     ],
     "unidades": true
