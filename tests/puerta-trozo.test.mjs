@@ -3,7 +3,6 @@
    la app. Y cuando la red se queda colgada, sin contestar ni bien ni mal: la petición se quedaba para siempre y la
    pantalla no volvía a abrir (Chatin, 23/12/2026). Service worker, red y reloj imitados; la puerta y las pantallas,
    reales. Que una etiqueta pasada a otro documento no se ejecuta lo prueba en el navegador e2e/compartir-perezoso. */
-import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -231,9 +230,9 @@ test("nunca en blanco: a los 300 ms sin llegar dice que está abriendo; con el h
 });
 test("con la ardilla de la carga en el aire no se pinta nada, ni el aviso ni la pantalla: entra al posarse",async()=>{
   for(const cuelga of [true,false]){
-    const M=movil({}); M.c.__mcVuelo=1; M.c.requestAnimationFrame=f=>M.c.setTimeout(f,16); M.cuelga=cuelga;
+    const M=movil({}); M.c.__mcVuelo=1; M.c.mcMoviendo=()=>false; M.c.requestAnimationFrame=f=>M.c.setTimeout(f,16); M.cuelga=cuelga;
     M.abre("ActividadHoja",0); await M.pasa(900); assert.equal(M.pinta(),null,"en el aire");
-    M.c.__mcVuelo=2; M.avisa("mc-posada"); await M.pasa(300); assert.equal(M.pinta(),cuelga?"AbriendoTrozo":"ActividadHoja","posada");
+    M.c.__mcVuelo=2; M.avisa("mc-suelo"); await M.pasa(300); assert.equal(M.pinta(),cuelga?"AbriendoTrozo":"ActividadHoja","posada");
   }
 });
 test("a medias, «Reintentar» la completa; con otra versión esperando, entra en ella",async()=>{

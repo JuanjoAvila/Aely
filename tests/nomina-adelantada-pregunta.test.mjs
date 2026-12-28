@@ -46,7 +46,7 @@ const suelta=(antes,s)=>c.flowDeshacer(s,"f",2026,12,c.flowFoto(antes,"f",2026,1
 const GASTOS=source("src/modules/04-tab-gastos.js"), BORRAR=GASTOS.slice(GASTOS.indexOf("  const delExpense=function("),GASTOS.indexOf("  /* Posible repetido OB",GASTOS.indexOf("  const delExpense=function(")));
 function borra(s0,id){
   let s=s0; const ref=()=>({current:null}), dep={state:s0,set:f=>{ s=f(s); },cloud:{enabled:()=>false},undoTimerRef:ref(),undoDeleteRef:ref(),setUndoDelete:()=>{},setTimeout:()=>1,clearTimeout:()=>{},keyOfE:c.keyOfExpense};
-  for(const k of ["expenseDeletionKey","gemeloAutomaticoDe","lapidaPon","lapidaLevanta","pushGemelos","bankDeletionLink"]) dep[k]=c[k];
+  for(const k of ["expenseDeletionKey","gemeloAutomaticoDe","lapidaPon","lapidaLevanta","pushGemelos","bankDeletionLink","dividendoReinvertido","dividendoMueve"]) dep[k]=c[k];
   const [del,undo]=new Function(...Object.keys(dep),BORRAR+"\nreturn [delExpense,undoLastDelete];")(...Object.values(dep));
   del(s0.expenses.find(e=>e.id===id)); const b=s; undo(); return [copia(b),copia(s)];
 }
@@ -56,7 +56,7 @@ function edita(s0,id,x){
   let s=s0; const o=s0.expenses.find(e=>e.id===id), nada=()=>{};
   const dep={state:s0,set:f=>{ s=f(s); },cloud:{enabled:()=>false},editExp:{id,merchant:o.merchant,amount:String(Math.abs(o.amount)),income:o.amount<0,date:o.date.slice(0,10)},setEditExp:nada,showToast:nada,t:k=>k,separarGemelo:nada,
     mcSandbox:()=>false,mcSandboxTransition:()=>false,renameSequence:{current:0},retryRenames:nada,editCola:{current:{pend:[]}},subeEdicionesDeGasto:nada};
-  for(const k of ["comercioCodigo","comercioVisto","montoEditable","comercioAliasPon","gemeloAutomaticoDe","ranuraLibre","autoCategory","expenseRenameDraft","lapidasAlRenombrar","lapidasAlEditar","expenseDeletionKey","keyOfExpense","rekeyFixedPaymentExpense","subRekey","nominaEdita"]) dep[k]=c[k];
+  for(const k of ["comercioCodigo","comercioVisto","montoEditable","comercioAliasPon","gemeloAutomaticoDe","ranuraLibre","autoCategory","expenseRenameDraft","lapidasAlRenombrar","lapidasAlEditar","expenseDeletionKey","keyOfExpense","dichoAlEditar","rekeyFixedPaymentExpense","subRekey","nominaEdita"]) dep[k]=c[k];
   new Function(...Object.keys(dep),EDITAR+"\nreturn saveEdit;")(...Object.values(dep))(o,x); return copia(s);
 }
 const casos=[], caso=(nombre,f)=>{ casos.push([nombre,f]); };
@@ -324,6 +324,16 @@ caso("borrar la repetida no suelta la buena, aunque el banco la corrija o la qui
     assert.equal(dias(borra(z,"z")[0],...FIN),"2400/2400/2400",n+", borró la de otro banco");
   }
 });
+// Su clave guarda el día cortado en UTC («31/12») y la fila está en enero: el «sí» no la encontraba y el 10 la sumaba otra vez (28/12/2026).
+caso("la del 10 que entra el 1 a las 00:15: el sí la encuentra en su mes y no la suma dos veces",()=>{
+  const s=estado([NOM({date:"2026-12-31T23:15:00Z"})],{flows:[PREV({day:10})],accounts:[cuenta(1500,"2027-01-01T10:00:00")],trAnchor:"2027-01",cierreSinDiaria:"2027-01"});
+  const l=["2027-01-01","2027-01-09","2027-01-10","2027-01-20"]; assert.equal(dias(s,...l),"1500/1500/2900/2900","sin contestar");
+  el("2027-01-01"); assert.equal(pregunta(s),"n>f10");
+  assert.equal(dias(dice(s,"si",null,null,null),...l),"1500/1500/2900/2900","el sí de diciembre no vale para enero");
+  el("2027-01-01"); const si=Object.assign({},s,c.adelantoDice(s,s.expenses[0],"si","f",24325,ahora));
+  assert.equal(pregunta(si),""); assert.equal(dias(si,...l),"1500/1500/1500/1500");
+  const v=c.flowEstadoMes(si,si.flows[0],2027,1,1); assert.equal([v.llego,v.expense&&v.expense.id,v.day,v.mes].join(),"true,n,1,1","y Plan enseña su movimiento");
+});
 caso("leída el mismo día en que llega: ya está en el saldo",()=>{
   const s=lee(estado([NOM()]),1500,"2026-12-22T18:00:00"); el("2026-12-22"); assert.equal(pregunta(s),"n>f31"); assert.equal(dias(s,"2026-12-22","2026-12-31"),"1500/2900");
   el("2026-12-22"); const si=dice(s,"si"); assert.equal(dias(si,"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500"); assert.equal(dias(enlaza(s,"2026-12-22"),"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500");
@@ -332,6 +342,8 @@ for(const [nombre,f] of casos){ el("2026-12-25"); try{ f(); }catch(e){ e.message
 
 // Cada freno quitado de uno en uno: si ningún caso cae, ese freno no lo protegía nadie.
 const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
+  [B,"return otro===ym?l:l.concat(flowFilasDelMes(s,otro));","return l;"],
+  [B,"v&&String(f0).slice(0,7)!==flowYm(y,m)?1:recDay(f0)","recDay(f0)"],
   [P,"return porClave.get(clave)-antes;","return porClave.get(clave);"],
   [P,"return devuelve-antes;","return devuelve;"],
   [P,"&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);","?Number(f.amount)||0:0);"],
@@ -419,7 +431,7 @@ assert.deepEqual(vivos,[],"mutantes vivos");
   assert.ok(desde>0&&hasta>desde);
   const sube=(nube,mio)=>{ const ref=current=>({current}); let n=0;
     const dep={cloudReadRef:ref({owner:"u",ready:true,baseData:nube}),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref("t"),cloud:{pushState:()=>{ n++; return new Promise(()=>{}); }}};
-    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"]) dep[k]=c[k];
+    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken","goalNubeEscribe","goalFirmaClave"]) dep[k]=c[k];
     new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep))("u",mio); return n; };
   const s=estado([NOM()]), si=dice(s,"si"), no=dice(s,"no",null,null,ahora+60000), a=Object.assign({},si,c.reciboNoUnion(si,no)), b=Object.assign({},no,c.reciboNoUnion(no,si));
   assert.notDeepEqual(copia(a.reciboNo),copia(b.reciboNo),"cada uno, con lo suyo delante");

@@ -285,7 +285,7 @@ function flowFilaCasa(s,f,x,y,m){
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const sig=flowMesDespues(y,m), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
   const filas=flowFilasDelMes(s,flowYm(y,m)).filter(function(x){
-    const d=String(x.date).slice(0,10);
+    const d=diaMadrid(x.date);
     return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del)&&(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);
   });
   if(!filas.length) return [];
@@ -2870,7 +2870,7 @@ function pr6SinCargoRepetido(s,y,m,items){
   (s.fixed||[]).forEach(function(f){ vivos["fixed_"+f.id]=1; });
   var cargos=function(rows,x){
     return (rows||[]).filter(function(r){
-      return r&&!r.possibleDup&&Number(r.amount)>0&&pr6Cent(r.amount)===x.pa&&String(r.date||"").slice(0,10)===ym+"-"+String(x.d).padStart(2,"0")&&!expenseIsTombstoned(r,borrados);
+      return r&&!r.possibleDup&&Number(r.amount)>0&&pr6Cent(r.amount)===x.pa&&diaMadrid(r.date)===ym+"-"+String(x.d).padStart(2,"0")&&!expenseIsTombstoned(r,borrados);
     }).length;
   };
   return items.map(function(x){
@@ -7751,7 +7751,7 @@ function adelantoBorrada(s,q){
     const b=bankDeletionScope(g,true), k=bankDeletionLegacyKey(g), p=k.split("|");
     return g.aviso===""&&del[g.banco]&&(!b||b.indexOf(a[0])>=0)&&Number(p[1])===a[2]
       &&[p[2],a[3]].some(function(n){ return del[g.banco.slice(0,-k.length)+[a[1],p[1],n].join("|")+ord]; });
-  })&&!flowFilasDelMes(s,a[1].slice(0,7)).some(function(x){
+  })&&!adelantoFilas(s,a[1]).some(function(x){
     const f=nominaFila(x), o=nominaApunte(f);
     return flowFilaLibre(x,del)&&o[0]===a[0]&&(o[1]===a[1]&&o[2]===a[2]
       ||o[3]===a[3]&&Math.abs(nominaDia(f)-nominaDia(q))<=TRASPASO_VENTANA_DIAS&&flowImporteCasiExacto({kind:"income"},-a[2],-o[2]));
@@ -7765,9 +7765,15 @@ function adelantoSi(s,f,y,m){
   });
   return d?d.v:null;
 }
+// Las filas del mes de ese apunte. Su clave guarda el día cortado en UTC: la nómina del 1 a las 00:15 dice «31/12» y está en enero, así
+// que el último día se mira también en el mes que empieza; si no, el «sí» no la encontraba y el día previsto la sumaba otra vez (28/12/2026).
+function adelantoFilas(s,dia){
+  const ym=dia.slice(0,7), otro=new Date(Date.parse(dia+"T12:00:00Z")+864e5).toISOString().slice(0,7), l=flowFilasDelMes(s,ym);
+  return otro===ym?l:l.concat(flowFilasDelMes(s,otro));
+}
 function adelantoFila(s,v){
   const del=expenseDeletedSet(s);
-  return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
+  return adelantoFilas(s,String(v.a[1])).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
 }
 /* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
    importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
@@ -7785,7 +7791,8 @@ function adelantoAMano(s,f,y,m){
 function flowAdelantado(s,f,y,m){
   const v=adelantoSi(s,f,y,m), f0=v?v.a[1]:adelantoAMano(s,f,y,m);
   if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
-  const d=recDay(f0), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), r=l.getDate();
+  // Se le preguntó por una fila de ESTE mes: si su clave dice el anterior, es de la madrugada del día 1 (`adelantoFilas`).
+  const d=v&&String(f0).slice(0,7)!==flowYm(y,m)?1:recDay(f0), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), r=l.getDate();
   return l.getFullYear()*12+l.getMonth()+1===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;
 }
 /* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, de 8 a 15 días antes (del

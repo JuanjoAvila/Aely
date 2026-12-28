@@ -6075,7 +6075,7 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
   const out=expRowsCierra(l), del=expenseDeletedSet(foto);
   _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
   // La retención que soltó el banco sigue restando en su mes hasta cerrarlo: la misma regla que `pullExpenses` (11).
-  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del, String(e.date).slice(0,7)>=(foto.trAnchor||"")); });
+  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del, diaMadrid(e.date).slice(0,7)>=(foto.trAnchor||"")); });
   await mcCedeHilo(); if(!vale()) return otra();
   const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope, del);
   await mcCedeHilo(); if(!vale()) return otra();

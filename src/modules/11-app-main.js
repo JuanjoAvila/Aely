@@ -835,7 +835,7 @@ function App(){
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
       // La retención que soltó el banco sigue escondida, pero restando en el saldo de su mes (`obRetiradaKey`): hasta cerrarlo, baja y sube como las demás.
-      const tapada=function(e){ return expenseIsTombstoned(e, delSet, String(e.date).slice(0,7)>=(stateRef.current.trAnchor||"")); };
+      const tapada=function(e){ return expenseIsTombstoned(e, delSet, diaMadrid(e.date).slice(0,7)>=(stateRef.current.trAnchor||"")); };
       const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
       // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
       const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
