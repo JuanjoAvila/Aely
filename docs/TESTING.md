@@ -35,7 +35,7 @@ navegador, una detrás de otra en la misma línea; dos ficheros, 14 casos, 55 s)
 
 ```sh
 node scripts/relevant-tests.mjs --files src/modules/09-tab-debts-goals.js   # qué toca ese módulo; no corre nada
-npm run beta:lista                                                          # qué correrá el push y si cabe
+npm run beta:lista                                                          # qué correrá el push; roja si falta la lista o no cabe
 ```
 
 El mapa peca de largo (ese módulo da 105 de 397): es de donde se escoge, no la lista. Por eso
