@@ -75,19 +75,18 @@ const FORBID_OB_BANCO = [
   /\bs'apunten\s+soles\b/i,
 ];
 
-/* La bienvenida se ve sin cuenta: que los gastos «entran solos» solo se dice con «si conectas tu banco» delante, y la
-   pantalla de la cuenta dice que es ella la que deja conectarlo. */
-test("bienvenida: lo del banco va con su condición, y la cuenta dice que hace falta", () => {
+test("bienvenida (paso 2 y tarjeta sin lector): sin banco/nube a ciegas", () => {
   const LANG = loadLang();
-  const dice = { es: [/^Y si conectas tu banco, /, /conectas tu banco/], en: [/^Connect your bank and /, /connect your bank/], ca: [/^I si connectes el teu banc, /, /connectes el teu banc/] };
-  for (const lang of Object.keys(dice)) {
-    assert.match(LANG[lang].tt_h2_s, dice[lang][0]);
-    assert.match(LANG[lang].tt_h4_s, dice[lang][1]);
+  const keys = ["v4_ob_title2", "v4_ob_sub2", "v4_ob_c2s_banco"];
+  assertSinPromesasNube(LANG, keys, "onboarding");
+  for (const lang of ["es", "en", "ca"]) {
+    for (const key of keys) {
+      const txt = LANG[lang][key];
+      for (const re of FORBID_OB_BANCO) {
+        assert.doesNotMatch(txt, re, `onboarding-banco · ${lang} · ${key}: «${txt}»`);
+      }
+    }
   }
-  const resto = ["tt_h0_t", "tt_h0_s", "tt_h1_t", "tt_h1_s", "tt_h2_t", "tt_h3_t", "tt_h3_s", "tt_h4_t"];
-  assertSinPromesasNube(LANG, resto, "onboarding");
-  for (const lang of ["es", "en", "ca"]) for (const key of resto) for (const re of FORBID_OB_BANCO)
-    assert.doesNotMatch(LANG[lang][key], re, `onboarding-banco · ${lang} · ${key}: «${LANG[lang][key]}»`);
 });
 
 /* El lector solo manda algo si hay cuenta (`handleNotiGasto` sale si no hay dirección con token), y entonces el texto

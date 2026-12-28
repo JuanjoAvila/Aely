@@ -83,10 +83,6 @@ Sin DSN: la app funciona igual; Sentry no hace nada.
 npm run build:sentry
 ```
 
-Desde el 24/12/2026 el fichero lleva solo lo que se usa (73 KB; entero eran 351 KB en cada actualización). La lista
-está en `scripts/bundle-sentry.mjs`: si la app necesita otra función de Sentry, se añade ahí y se regenera. Que los
-avisos siguen saliendo lo comprueba `e2e/privacidad-consentimiento.spec.mjs` con el fichero de verdad.
-
 Ver también [TESTING.md](TESTING.md) · [PLAYWRIGHT-WIN.md](PLAYWRIGHT-WIN.md).
 
 ## Frontera SEC-03 preparada

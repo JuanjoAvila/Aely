@@ -6,7 +6,6 @@ import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
 import { CLAVE, UNO, DOS, ID2, raiz, pestana, idDe, lista, recarga, cierraAvisos, empieza, alta, entrar, cierraDesdeFuera, salir } from "./helpers/sesion.mjs";
 import { gastosAbreGasto, padTeclea } from "./fixtures.mjs";
-import { saltar } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 180_000 });
 test.describe.configure({ mode: "parallel" });
@@ -242,7 +241,7 @@ for (const como of ["la sesión caída", "sin cobertura"])
     await entrar(page, DOS); await alFrente(page);
     expect.soft((await estado(page)).gastos, "la otra cuenta no ve nada").toEqual([]);
     expect.soft(enNube(nube, ID2).gastos, "ni lo tiene en su nube").toEqual([]);
-    if (await saltar(page).count()) await empieza(page);
+    if (await page.locator(".v4-ob-skip").count()) await empieza(page);
     await cierraAvisos(page); await pestana(page, "gastos"); await alFrente(page);
     expect.soft(enNube(nube, ID2).gastos, "tampoco al pasar por Gastos").toEqual([]);
     await salir(page); await entrar(page, UNO); await alFrente(page);

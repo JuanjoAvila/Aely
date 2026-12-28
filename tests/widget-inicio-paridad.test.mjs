@@ -233,11 +233,10 @@ if(!pauseOnly){
     }
     const c=loadPureLogic(read('src/shell.html').replace('<!--MC_APP_SCRIPT-->',()=>order.map(file=>sources[file]).join('\n')));
     const main=sources['11-app-main.js'],a=main.indexOf('const totals=useMemo(()=>{'),b=main.indexOf('\n\n  const budgetMonth=',a);
-    const start=main.indexOf('const wPer='),end=main.indexOf('  // Tour de bienvenida:',start);
+    const start=main.indexOf('const budW=wV2?'),end=main.indexOf('  // Tour de bienvenida:',start);
     assert.ok(a>=0&&b>a&&start>=0&&end>start,'bloques reales de totals y envío nativo');
     const totals=vm.runInNewContext('(function(state,calendarDay){'+main.slice(a,b)+';return totals;})',c);
-    // Aquí no hay despensa guardada en otro aparato: `vista` (343, 23/12/2026) es el propio estado.
-    const send=vm.runInNewContext('(function(state,totals,wV2,useEffect,natPlugin,cloud,uid,wR,wC,wRead,CURLANG,calendarDay,setCalendarDay,set,document){const lecturaNube=0,vista=state;'+main.slice(start,end)+'})',c);
+    const send=vm.runInNewContext('(function(state,totals,wV2,useEffect,natPlugin,cloud,uid,wR,wC,wRead,CURLANG,calendarDay,setCalendarDay,set,document){const lecturaNube=0;'+main.slice(start,end)+'})',c);
     return {c,totals,send};
   }
   function exercise(r){
