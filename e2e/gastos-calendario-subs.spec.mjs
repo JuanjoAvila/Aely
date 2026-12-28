@@ -136,12 +136,12 @@ test("varios toques seguidos en la flecha llevan al mes que toca y la cifra es l
 });
 
 /** Arrastra de verdad por encima del calendario: `dx` negativo pasa al mes siguiente. */
-async function arrastra(page, dx, alto = 0.6) {
+async function arrastra(page, dx, alto = 0.6, pasos = 12) {
   const c = await cal(page).boundingBox(), y = c.y + c.height * alto, x = c.x + (dx < 0 ? c.width * 0.85 : c.width * 0.2);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  for (let i = 1; i <= 12; i++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 12, y }] });
+  for (let i = 1; i <= pasos; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / pasos, y }] });
     await page.waitForTimeout(16);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -168,7 +168,7 @@ test("con el dedo se pasa la hoja y no se cambia de pestaña; un gesto corto la 
    paraba en seco. Se mira lo que se pinta (`p`, en meses) en px de dedo, con el reloj de mentira de `helpers/dedo.mjs`. */
 async function sonda(page) {
   await page.route("**/calendario-subs.js*", async (r) => {
-    let js = await (await r.fetch()).text();
+    let js = await (await r.fetch({ maxRetries: 3 })).text();
     for (const [de, a] of [["motor.pinta(avance(x0),pos.seg,pos.seg+1)", "(window.__p=pos.seg+avance(x0),motor.pinta(avance(x0),pos.seg,pos.seg+1))"], ["pos.k=k; pos.seg=null;", "window.__p=k; pos.k=k; pos.seg=null;"]]) {
       expect(js.split(de).length, "la prueba no encuentra: " + de).toBe(2); js = js.replace(de, a);
     }
@@ -176,8 +176,10 @@ async function sonda(page) {
   });
 }
 async function suelta(page, gesto, toca = null) {
-  const c = await cal(page).boundingBox(), sentido = Math.sign(gesto.pasos[0]);
+  // Con la hoja ya montada (se monta en reposo) y la sección quieta: antes de eso el dedo puede caer fuera.
+  await cal(page).locator("canvas:not([class])").waitFor({ state: "attached", timeout: 15_000 });
   await page.waitForTimeout(700);
+  const c = await cal(page).boundingBox(), sentido = Math.sign(gesto.pasos[0]);
   await page.evaluate(([k, toca]) => {
     const px = document.querySelector('[data-testid="sub-cal"] canvas').getBoundingClientRect().width * 0.92; let n = 0;
     window.__p = k; window.__asoma = 0;
@@ -199,7 +201,8 @@ async function suelta(page, gesto, toca = null) {
 }
 const alReves = (g) => ({ pasos: g.pasos.map((v) => -v), resto: -g.resto });
 test.describe("al soltar la hoja", () => {
-  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5 });
+  // Sin service worker: sirve él el fichero y la sonda no llega a ponerse.
+  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5, serviceWorkers: "block" });
   for (const [n, g] of [["al mes siguiente", alReves(GESTOS["rápido"])], ["al mes anterior", GESTOS["rápido"]]]) test(`${n}: sigue a la velocidad del dedo y frena hasta posarse (de 22 a 8 px de golpe)`, async ({ page }) => {
     await sonda(page); const errores = await abre(page); await listo(page);
     const r = await suelta(page, g);
@@ -207,7 +210,9 @@ test.describe("al soltar la hoja", () => {
     expect(r.cambio, r.lee).toBeLessThan(0.2);
     expect(Math.min(...r.tras), "no vuelve atrás: " + r.lee).toBeGreaterThan(-0.01);
     expect(r.tras.at(-1), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
-    expect(await page.evaluate(() => [window.__detras, Math.round(window.__asoma)]), "detrás del taco no asoma por los lados").toEqual([1, 0]);
+    // Hacia atrás, la hoja sale de detrás del taco y no siempre se pinta un cuadro tan al principio.
+    if (n === "al mes siguiente") expect(await page.evaluate(() => window.__detras), "se ha pintado detrás del taco").toBe(1);
+    expect(await page.evaluate(() => Math.round(window.__asoma)), "detrás del taco no asoma por los lados").toBe(0);
     expect(errores).toEqual([]);
   });
   test("si vuelve a su sitio, da la vuelta poco a poco y no se para en seco (7 px por fotograma del revés, de golpe)", async ({ page }) => {
@@ -223,6 +228,19 @@ test.describe("al soltar la hoja", () => {
     expect(await page.evaluate(() => window.__alTocar), "se toca con la hoja en el aire: " + r.lee).toBeGreaterThan(SET);
     await expect(lista(page).locator("h2")).toHaveText("Lunes 14 de septiembre");
     await expect(nombres(page)).toHaveText(["Netflix"]);
+  });
+});
+
+for (const reducedMotion of ["no-preference", "reduce"]) test.describe(`con un día elegido (${reducedMotion})`, () => {
+  test.use({ reducedMotion });
+  test("un gesto tan corto que la hoja no se mueve quita el día y también su lista", async ({ page }) => {
+    await abre(page); await listo(page);
+    const h2 = lista(page).locator("h2"), dia = cal(page).locator('[data-d="14"]');
+    for (const dx of [-20, 20]) {
+      await dia.click(); await expect(h2).toHaveText("Lunes 14 de septiembre");
+      await page.waitForTimeout(300); await arrastra(page, dx, 0.6, 1);
+      await expect(h2).toHaveText("Próximas"); await expect(dia).toHaveAttribute("aria-pressed", "false");
+    }
   });
 });
 

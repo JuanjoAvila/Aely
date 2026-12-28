@@ -322,7 +322,7 @@ function calHoja(o){
       if(!motor&&W) monta();
       dedo.plano=plano(); dedo.p0=pos.seg==null?pos.k:pos.seg+avance(x0); dedo.base=Math.round(dedo.p0);
       if(!dedo.plano&&pos.seg!=null) mueve(x0,0);
-      if(dia!=null){ elige(null); o.elige(null); }
+      if(dia!=null){ dedo.quita=true; elige(null); o.elige(null); }
     }
     dedo.r.push([e.timeStamp,e.clientX]); if(dedo.r.length>6) dedo.r.shift();
     dx/=dedo.z;
@@ -339,6 +339,8 @@ function calHoja(o){
     m=Math.max(q.base-1,Math.min(q.base+1,m));
     if(m!==meta) ve(m,true); else if(!plano()) sigue();
     suelto(e.timeStamp);
+    // Si la hoja no ha llegado a moverse no hay nada que posar, y la lista se quedaba en el día que el dedo acaba de quitar.
+    if(q.quita&&pos.seg==null&&!tras) o.posada(meta);
   };
   // Con la hoja ya en el dedo, si este se tuerce hacia abajo no es además el tirón de sección.
   const suyo=function(e){ if(dedo&&dedo.on) e.stopPropagation(); };
