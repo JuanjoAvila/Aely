@@ -50,6 +50,8 @@ async function bancos(page) {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
   await expect(page.locator(".v4-banks-push")).toHaveClass(/open/, { timeout: 10_000 });
 }
+// Lo pintado sale del trozo: si la pantalla volviera al index, estos tests no estarían probando nada.
+const delTrozo = (page, hoja) => page.evaluate((h) => typeof window[h] === "function", hoja);
 const PUERTAS = {
   "el fichero de Revolut": {
     abre: (page) => page.locator('.v4-banks-push .bk-row[data-broker="revolut"]').click({ timeout: 10_000 }),
@@ -58,6 +60,7 @@ const PUERTAS = {
       await f.locator("textarea").fill(CSV);
       await f.getByRole("button", { name: /Analizar/i }).click();
       await expect(f).toContainText("0.033466 onzas");
+      expect(await delTrozo(page, "BrokerImportHoja")).toBe(true);
     },
   },
   "la vista previa de IBKR": {
@@ -66,7 +69,10 @@ const PUERTAS = {
       await c.locator(".bx-card-h").click();
       await c.locator('[data-act="bx-review"]').click();
     },
-    pinta: (page) => expect(page.locator('[data-broker-api="ibkr"] [data-bf-row]')).toHaveCount(2, { timeout: 10_000 }),
+    async pinta(page) {
+      await expect(page.locator('[data-broker-api="ibkr"] [data-bf-row]')).toHaveCount(2, { timeout: 10_000 });
+      expect(await delTrozo(page, "BrokerFilePreviewHoja")).toBe(true);
+    },
   },
 };
 
