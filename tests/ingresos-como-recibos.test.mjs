@@ -212,7 +212,7 @@ const MUTANTES=[
   ["sin mirar si otra entrada lo reclama",'flowFilaCasa(s,o,x,y,m);\n  })?null:x;','flowFilaCasa(s,o,x,y,m);\n  })?x:x;'],
   ["enlazar un adelanto no ancla",'Object.assign(n,{paidYm:ym,paidDay:d,','Object.assign({},{paidYm:ym,paidDay:d,'],
   ["enlazar ancla también lo que llega tarde",'bank===entra&&planned!=null&&d<planned','bank===entra&&planned!=null'],
-  ["el veto no aparta el movimiento",'||flowFilaVetada(s,f,x)) return false;',') return false;'],
+  ["el veto no aparta el movimiento",'flowImporteCasiExacto(f,want,amt))&&!flowFilaVetada(s,f,x);','flowImporteCasiExacto(f,want,amt));'],
   ["un enlace que no ancla da la entrada por llegada",'llego:cuenta,day:cuenta?recDay(x.date):planned','llego:true,day:recDay(x.date)'],
   ["la marca a mano da la entrada por llegada antes de que la cuente el saldo",'llego:cuenta,day:cuenta?mano:planned','llego:true,day:mano'],
   ["deshacer pisa el ancla de una sincronización",'if(!tras||ks.every(','if(true||ks.every('],

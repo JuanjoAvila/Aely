@@ -38,10 +38,10 @@ async function abre(page, url) {
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
   await expect(page.locator(".botnav")).toBeVisible();
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     const r = await navigator.serviceWorker.getRegistration();
     return !!(r && r.active && r.active.state === "activated" && navigator.serviceWorker.controller);
-  }, null, { timeout: 20_000 });
+  }), { timeout: 20_000 }).toBe(true);
   await page.evaluate(() => { window.__mismaSesion = 1; });
 }
 

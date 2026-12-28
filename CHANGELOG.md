@@ -1,3 +1,26 @@
+## [4.26.398] — 2026-12-30 · Candidata de beta: más comercios con su categoría, con la 4.26.397 de producción dentro
+
+- **Motor de categorías de comercios** (`supabase/functions/_shared/categorias_motor.js` y `categorias_catalogo.js`): en un gasto nuevo, una marca o una palabra de negocio reconocida entera va antes que las listas de siempre. Lo que la persona enseñó sigue mandando. Va aparte del index, en `public/categorias-motor.js`, y sin él todo se comporta como antes.
+- **Tres subcategorías**: Podología y Parafarmacia en Salud, y Bares y tapas en Bares. Un móvil sin actualizar lee la pareja que ya conocía.
+- **Entra la 4.26.397 de producción** (su detalle, en su entrada). El día de cada fila sigue siendo el de Madrid, también en las preguntas de la nómina.
+- **Paseo de bienvenida**: el toque que se guarda mientras entra un paso vale solo para ese paso.
+- **Peso**: los lectores de ficheros de bróker (Revolut, DEGIRO e IBKR en CSV) salen del index a `src/lazy/brokers.js`, donde ya estaba la tarjeta que los usa: 21 KB menos en cada arranque.
+- **Pruebas**: las esperas al service worker esperan de verdad (`import-hoja`, `web-version-nueva`), con un guardián en `relevant-tests`; `categorias-motor` y sus tres tandas.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.397] — 2026-12-29 · Producción: la nómina que llega antes se pregunta y no cambia sola la cifra
+
+- **Sin contestar, la cifra de la 4.26.394**: ni Plan, ni el saldo, ni el cierre del mes cambian por una sospecha. Antes de esta regla, una duda se cerraba sola el día 1, la pregunta desaparecía y la app enseñaba de más; y con dos sueldos del mismo pagador sumaba 1.500 € callada.
+- **Se pregunta más**: por el nombre aprendido de otros meses, por quien pagó esa entrada el mes pasado (hasta un 50 % de diferencia), por los 8 a 12 días de adelanto y por el ingreso que cabe en dos entradas del mismo banco (`adelantoPreguntas`). Un movimiento, una pregunta cada vez. Dicho que lo de un pagador no es de una entrada, y si ese pagador ya tiene la suya, no se vuelve a preguntar cada mes (`yaNo`).
+- **La pregunta cruza el mes**: sigue en Gastos después del cierre. Contestar entonces corrige el saldo que el cierre ya dejó guardado, y deshacer en el acto lo devuelve (`adelantoMueve`, `entradasAdelantadasAlCerrar`).
+- **Varios móviles**: la respuesta de la última semana se guarda con otra marca (`traspasoNo|adelanto7|`), que las versiones anteriores conservan sin leer; si la leyeran, descontarían la nómina dos veces.
+- **La carga espera a que React acabe de pintar**: tras cerrar el paso esperaba una vuelta fija de 60 ms, y en un móvil lento lo pendiente se pintaba con la ardilla volando. Ahora espera a que el hilo quede libre (`requestIdleCallback`), con un reloj aparte de 1,5 s por si no llama nunca. Sin él, como antes.
+- **Importar de un broker** sale del index a `public/importar-broker.js`, para que quepa lo anterior.
+- **Límites conocidos**: una nómina prevista más adelante en el mes que llega el día 1 pasada la medianoche puede sumarse dos veces, igual que en la 4.26.394. Con dos sueldos y sin cuenta de gasto diario, uno muy distinto del previsto puede apuntarse al otro. Si la otra nómina de la casa se retrasa o no llega, contestar puede dejar el saldo peor hasta la siguiente lectura: antes lo tapaba contar esta dos veces (166 vistas de 320.131). Deshacer días después se corrige también al leer el saldo.
+- **Pruebas**: `nomina-nombre-aprendido`, `nomina-memoria`, `nomina-adelantada-pregunta` y `nomina-pregunta-viva` (15 casas y 72 variantes contra las cifras de la 4.26.394); en el navegador, `gastos-nomina-adelantada`, `broker-perezoso` y `ardilla-novedades`.
+- **Rama**: sale de la 4.26.394 de producción y no trae nada de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.396] — 2026-12-28 · Candidata de beta: el calendario de Suscripciones al ritmo del dedo, con la 4.26.394 de producción dentro
 
 - **Al soltar la hoja del calendario** (`calendario-hoja.js`): iba a ritmo fijo, de 22 a 8 px por fotograma de golpe, o del revés de uno al siguiente, y se paraba en seco. `suelto` sale a la velocidad de lo pintado y frena hasta posarse; no se pasa.

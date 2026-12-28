@@ -913,8 +913,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     if(!sigue(state)) return;
     set(function(s){
       if(!sigue(s)) return s;
-      const n=new Date();
-      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,n.getFullYear()*12+n.getMonth()+1,n.getTime()):nominaDice(s,q.e,v,n.getTime()));
+      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,q.m,Date.now()):nominaDice(s,q.e,v,Date.now()));
     });
     setUndoNomina({e:q.e,msg:msg,ad:!!q.f});
   };
@@ -2689,7 +2688,7 @@ let _gxFilaCache={s:null, k:null, m:null};
    Se pliega con grid-rows (siempre montado, para animar); cerrado no se puede tabular. */
 const GX_SUB_ALFA=["","cc","99","70","52"];
 function GxCatSubs({id, color, subs, abierta, onFiltra}){
-  const partes=subsOf(id).filter(function(k){ return subs[k]>0; }).map(function(k){ return {k:k, v:subs[k]}; })
+  const partes=subsElegibles(id).filter(function(k){ return subs[k]>0; }).map(function(k){ return {k:k, v:subs[k]}; })
     .sort(function(a,b){ return b.v-a.v; });
   if(subs[""]>0) partes.push({k:"", v:subs[""]});
   const tot=partes.reduce(function(m,p){ return m+p.v; },0)||1;

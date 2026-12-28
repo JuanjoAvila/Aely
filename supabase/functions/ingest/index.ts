@@ -1,3 +1,6 @@
+// Carga el motor nuevo de categorías y su catálogo (misma fuente que la app), antes de clasificar.
+import "../_shared/categorias_catalogo.js";
+import "../_shared/categorias_motor.js";
 // ============================================================
 // Edge Function: ingest
 // Recibe las notificaciones de Trade Republic (lector nativo de la app Android,
@@ -174,6 +177,7 @@ async function atender(req: Request): Promise<Response> {
   let importeOrig: number | null = null;      // lo que marcaba el precio, si no fue en euros
   let divisaOrig: string | null = null;
 
+  let ovLeido = false, ovEstado: unknown = undefined;   // catOverrides, si ya se leyó el estado (Wallet en otra divisa)
   if (fuente === "wallet") {
     /* WALLET VA AL REVÉS QUE TR: el comercio en el TÍTULO y el importe en el TEXTO. Y puede venir
        en otra moneda, que es justo el caso del crucero pagando con Revolut. */
@@ -182,6 +186,7 @@ async function atender(req: Request): Promise<Response> {
     let eur: number | null = pago.divisa === "EUR" ? +pago.importe.toFixed(2) : null;
     if (pago.divisa !== "EUR") {
       const { data: stFx } = await supabase.from("app_state").select("data").eq("user_id", userId).maybeSingle();
+      ovLeido = true; ovEstado = stFx?.data?.catOverrides;
       eur = aEuros(pago.importe, pago.divisa, stFx?.data);
       if (eur === null) {
         /* SIN TIPO NO SE GUARDA — misma regla que el botón de apuntar. Convertir «a lo que sea»
@@ -321,6 +326,24 @@ async function atender(req: Request): Promise<Response> {
   /* La compra entra PENDIENTE y se libera después del INSERT. Es lo que cierra la carrera real
      Consum/Wallet + TR del 23/9: las dos peticiones consultaron antes de que la otra fila existiese.
      Si se descubre el gemelo después, se borra solo la fila recién creada; el primer gasto queda. */
+  /* Lo que el usuario enseñó manda también en el aviso del móvil (cuarta tanda, 28/12/2026): si no,
+     el servidor guardaba la categoría del motor y la app la enseñaba aunque él hubiera enseñado otra. */
+  /* Solo se lee catOverrides, y se reutiliza la lectura de Wallet si ya la hubo. El cajero (traspaso) no cambia. */
+  let filaMarcaOtros = false;
+  if (tipo === "gasto" && fuente !== "myinvestor" && cat !== "traspaso") {
+    try {
+      if (!ovLeido) {
+        const { data: stOv } = await supabase.from("app_state").select("ov:data->catOverrides").eq("user_id", userId).maybeSingle();
+        ovEstado = (stOv as { ov?: unknown } | null)?.ov;
+      }
+      const ens = (globalThis as unknown as { FuvyLoEnsenado?: (ov: unknown, m: string) => string | null }).FuvyLoEnsenado;
+      const aprendida = ens ? ens(ovEstado, comercio) : null;
+      if (aprendida) cat = aprendida;
+      /* «otros» guardado se releería por palabra clave. La marca ob_name = comercio, solo en esta fila
+         nueva, le dice a la app que ese «otros» es el enseñado; lo ya guardado no lleva marca. */
+      if (aprendida === "otros" && !obName) filaMarcaOtros = true;
+    } catch (_) { /* sin estado: se queda lo clasificado */ }
+  }
   const necesitaPuertaCarrera = tipo === "gasto";
   const fila: Record<string, unknown> = {
     user_id: userId, fecha, importe, comercio, cat,
@@ -333,6 +356,7 @@ async function atender(req: Request): Promise<Response> {
   };
   if (eventKey) fila.ingest_event_id = eventKey;
   if (obName) fila.ob_name = obName;
+  else if (filaMarcaOtros) fila.ob_name = comercio;
   // Solo cuando hubo divisa de verdad: así una noti normal en euros escribe EXACTAMENTE las mismas
   // columnas que antes y no depende de que la migración 0020 esté aplicada.
   if (divisaOrig) { fila.importe_orig = importeOrig; fila.divisa = divisaOrig; }
