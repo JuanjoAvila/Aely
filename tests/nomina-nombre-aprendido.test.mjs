@@ -234,6 +234,28 @@ bloque("dos nóminas en el banco: lo que ya salía bien sigue bien, y si hay dud
   igual(quien(cta([["Nomina Roble", 1500, 31], ["Nomina", 1480, 10]], [["2026-12-30", 1480, "NOMINA GLOBEX SA"]], ["2026-12-01", "2026-12-28", "2026-12-31"], "2026-12")), "n0>f1", "once días antes y con otra en el banco");
 });
 
+/* DOS SUELDOS EN EL MISMO BANCO Y CON DÍAS PEGADOS (28/12/2026). «Nomina», 2.000 el 2, y «Nomina pareja», 1.980 el 1: el 1 entran los
+   1.841 de la pareja y la del 2, que se llama solo «Nomina», se los apuntaba como suyos por adelantado. El 2 faltaban 2.000 sin preguntar. */
+bloque("dos sueldos en el banco: el que llega no paga la previsión del otro", () => {
+  const dos = (rol, flows, tx, leidas, desde) => { const c = casa({ rol, desde, flows: flows.map((f, i) => entrada("f" + i, ...f)), tx: tx.map(([d, eur, m], i) => mov("n" + i, d, eur, m)) }); leidas.forEach((d) => c.lee(d)); return c; };
+  const R = "NOMINA ROBLE SL", G = "NOMINA GLOBEX SA", A = "NOMINA ACME SL";
+  for (const rol of Object.keys(ROLES)) for (const alReves of [false, true]) {
+    const o = (l) => (alReves ? [...l].reverse() : l);
+    for (const [suya, prevista, llega] of [["Nomina pareja", 1980, 1841], ["Nomina pareja", 1980, 1980], ["Nomina pareja", 1500, 1500], ["Nomina pareja", 1500, 1725], ["Sueldo pareja", 1500, 1725]])
+      igual(dos(rol, o([["Nomina", 2000, 2], [suya, prevista, 1]]), [["2026-12-01", llega, G], ["2026-12-02", 2000, R]], ["2026-12-01"], "2026-12").lejos(["2026-12-01", "2026-12-02", "2026-12-06"]), [0, 0, 0], [rol, suya, prevista, llega, alReves].join(" "));
+    // Con meses de los que aprender el nombre, igual.
+    for (const llega of [1841, 1980]) igual(dos(rol, o([["Nomina", 2000, 2], ["Nomina pareja", 1980, 1]]), [["2026-11-01", 1980, G], ["2026-11-02", 2000, R], ["2026-12-01", llega, G], ["2026-12-02", 2000, R]], ["2026-11-01", "2026-11-03", "2026-12-01"], "2026-11").lejos(["2026-12-02", "2026-12-06"]), [0, 0], rol + " con historia " + llega + " " + alReves);
+  }
+  // Otras parejas de sueldos sacadas del banco inventado al azar.
+  const rol = "ambos";
+  igual(dos(rol, [["Sueldo pareja", 1500, 1], ["Nomina", 900, 5]], [["2026-12-01", 1725, A], ["2026-12-05", 900, G]], ["2026-12-01"], "2026-12").lejos(["2026-12-18"]), [0], "la de 1.500 con más no es la de 900");
+  igual(dos(rol, [["Nomina 2", 2000, 2], ["Nomina Ana", 2000, 5]], [["2027-04-01", 2000, A], ["2027-04-05", 2000, A]], ["2027-04-01"], "2027-04").lejos(["2027-04-05"]), [0], "dos iguales, la del 2 llega el 1");
+  igual(dos(rol, [["Nomina pareja", 1500, 1], ["Sueldo", 1500, 28]], [["2026-12-01", 1500, G], ["2026-12-25", 1500, G], ["2026-12-28", 1500, "SUELDO ACME SL"]], ["2026-12-01", "2026-12-26"], "2026-12").lejos(["2026-12-29"]), [0], "la de la pareja del 1 llega el 25 y la del 28, en su día");
+  igual(dos(rol, [["Sueldo pareja", 2000, 5], ["Nomina Roble", 1200, 30]], [["2027-02-25", 2000, A], ["2027-02-28", 1200, R]], ["2027-02-25"], "2027-02").lejos(["2027-03-01"]), [0], "2.000 no son los 1.200 de Roble");
+  // Donde solo encaja una entrada, lo de siempre: la que llega el 30 con más no se suma otra vez, y los 500 del día 1 sí.
+  for (const r of Object.keys(ROLES)) igual(dos(r, [["Nomina", 3000, 31], ["Pension", 500, 1]], [["2026-12-30", 3240, R], ["2027-01-01", 500, "PENSION SEG SOCIAL"]], ["2026-12-01", "2026-12-30"], "2026-12").lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [0, 0, 0], r + ", nómina de 3.000 y otra de 500");
+});
+
 // Un abono de la misma empresa diez días antes, casi igual, no se distingue de la nómina hasta que llega ella: se pregunta.
 bloque("un abono de su empresa diez días antes de la nómina no se la quita sin preguntar", () => {
   for (const rol of ["ambos", "fijos y diario aparte"]) {
