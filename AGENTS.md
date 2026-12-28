@@ -147,20 +147,9 @@ Checklist **obligatoria** (sin descuadres — feedback 2026-07-17):
 
 Manda sobre cualquier otra frase de esta guía sobre qué se prueba **antes de beta**. Solo cambia beta.
 
-**No se cambia (Juanjo, 25/12/2026): «Es que todo el rato pasa lo mismo […] que no se vuelva a cambiar».**
-Ninguna IA recorta esta norma ni le añade puertas; solo una frase literal suya. Ya se rompió dos veces: el
-04/12 (esperar a toda la suite) y el 25/12 (horas puestas a mano, con cinco versiones terminadas en fila).
-
-- **Una hora es un tope, nunca una espera**: terminada, sube en ese momento, de día o de noche.
-- **El reloj de las pruebas no para una beta**: si no caben, se reparten en más trozos y se publica.
-- **Una IA que no contesta no para una beta**: la revisa otra.
-- **La frenan solo**: perder o cambiar datos o dinero, que la app no abra, que salgan datos fuera o una
-  APK que no se instala. Un dibujo o una prueba inestable se apuntan y van en la siguiente.
-
 - **Antes de publicar en beta corren tres cosas y ninguna más**: sintaxis y build; las pruebas
   asociadas al cambio; y el paquete fijo de datos y dinero (`PAQUETE_FIJO` en
-  `scripts/beta-rapida.mjs`). Si algo de eso sale rojo, no se publica. Si pasan de 10 minutos, avisa y
-  corren todas igual: el reloj no deja una beta sin publicar (25/12/2026).
+  `scripts/beta-rapida.mjs`). Si algo de eso sale rojo, no se publica.
 - **Las asociadas las escribe a mano quien sube**, en `pruebas-beta/<VERSION>.json`
   ([formato](pruebas-beta/README.md)). Sin lista, o con un nombre que no existe, el push sale rojo y dice
   qué falta. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera.

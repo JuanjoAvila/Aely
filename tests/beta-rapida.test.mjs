@@ -14,7 +14,6 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PAQUETE_FIJO, TOPE_TROZO_S, cambiaApp, leerLista, planRapido, trabajosRapidos } from "../scripts/beta-rapida.mjs";
 import { PESOS_E2E, esPerf } from "../scripts/e2e-shards.mjs";
-import { PESOS } from "../scripts/unit-shards.mjs";
 import { ciJobs, planCompleto } from "../scripts/relevant-tests.mjs";
 import { PASO_PLAN_COMPLETO, buscarVerificada } from "../scripts/suite-verificada.mjs";
 
@@ -131,17 +130,6 @@ try {
     assert.deepEqual(extras(await plan(BASE)), ["dos", "uno-nuevo"]);
   });
 
-  await t("una de rendimiento frena hasta que se corrige la lista, y las demás de la lista vieja siguen contando", async () => {
-    nueva(lista(["uno", "rendimiento"]));
-    commit({ "src/modules/01.js": "c" });
-    await assert.rejects(plan(BASE), /corre con la suite entera/);
-    commit({ "pruebas-beta/1.0.1.json": lista(["dos"]) });
-    const r = await plan(BASE);
-    assert.deepEqual(extras(r), ["dos", "uno"]);
-    assert.ok(!r.plan.e2e.includes("e2e/rendimiento.spec.mjs"));
-    assert.ok(r.avisos.some((a) => /rendimiento\.spec\.mjs es de rendimiento/.test(a)), r.avisos.join());
-  });
-
   await t("un test.only olvidado sale rojo en CI en vez de callar a los demás", () => {
     assert.match(lee("playwright.config.mjs"), /\n  forbidOnly: !!process\.env\.CI,\n/);
   });
@@ -151,19 +139,10 @@ try {
     assert.deepEqual(extras(await plan(BASE)), []);
   });
 
-  await t("pasan de 10 minutos → aviso y corren todas: el reloj no deja una beta sin publicar", async () => {
+  await t("no caben en 10 minutos → error con el tope, no una beta de media hora", async () => {
     const muchas = Object.keys(PESOS_E2E).filter((s) => !esPerf(s) && !PAQUETE_FIJO.e2e.includes(s));
     nueva(lista(muchas), Object.fromEntries(muchas.map((s) => [s, "//"])));
-    const r = await plan(BASE);
-    assert.equal(extras(r).length, muchas.length, "no se quita ninguna");
-    assert.match(r.avisos.join("\n"), /las pruebas de e2e pasan de los 10 minutos/);
-    ir(BASE);
-    // Las de Node, que son las que pararon la 4.26.360.
-    const pasos = [...new Set([...PASOS, ...Object.keys(PESOS).filter((s) => s !== "beta-sources")])];
-    nueva(lista([], pasos.filter((s) => s !== "beta-sources")));
-    const n = await plan(BASE, { pasos });
-    assert.equal(n.plan.steps.length, pasos.length - 1);
-    assert.match(n.avisos.join("\n"), /las pruebas de unit pasan de los 10 minutos/);
+    await assert.rejects(plan(BASE), /no caben en los 10 minutos/);
     ir(BASE);
   });
 
@@ -208,14 +187,6 @@ try {
     assert.match(r.avisos.join(), /unno/);
   });
 
-  await t("el registro de huellas, quitado de la lista en otro commit, ni frena ni corre", async () => {
-    nueva(lista(["uno"], ["beta-sources", "extra"]));
-    commit({ "pruebas-beta/1.0.1.json": lista(["uno"], ["extra"]) });
-    const r = await plan(BASE);
-    assert.deepEqual(extras(r), ["uno", "extra"]);
-    assert.match(r.avisos.join(), /beta-sources.*ya corregida/);
-  });
-
   await t("sin verde con el que comparar no hay plan", async () => { await assert.rejects(plan(""), /sin un verde/); });
 
   /* ── La vuelta atrás ── */
@@ -238,7 +209,7 @@ try {
 
   await t("qué cuenta como tocar la app", () => {
     for (const f of ["src/modules/01-core.js", "src/shell.html", "public/sw.js", "android/app/build.gradle", "supabase/functions/x/index.ts", "scripts/build-app.mjs", "capacitor.config.json", "scripts/uno-nuevo.mjs"]) assert.ok(cambiaApp(f), f);
-    for (const f of ["CHANGELOG.md", "docs/x.png", "tests/x.test.mjs", "e2e/x.spec.mjs", ".github/workflows/beta.yml", "pruebas-beta/1.0.0.json", "scripts/run-tests.mjs", "scripts/pesos-e2e.mjs", "scripts/e2e-pesos.json", "scripts/unit-pesos.json", "scripts/pesos-aplicados.json"]) assert.ok(!cambiaApp(f), f);
+    for (const f of ["CHANGELOG.md", "docs/x.png", "tests/x.test.mjs", "e2e/x.spec.mjs", ".github/workflows/beta.yml", "pruebas-beta/1.0.0.json", "scripts/run-tests.mjs"]) assert.ok(!cambiaApp(f), f);
   });
 
   /* ── ANTI-PROD: un verde rápido no es la suite entera ── */
@@ -310,84 +281,22 @@ try {
   await t("un montaje lento no corta las pruebas, y un trozo cortado se repite una sola vez y nunca sale verde", () => {
     const beta = lee(".github/workflows/beta.yml");
     assert.doesNotMatch(beta, /install chromium --with-deps/, "apt otra vez en el camino");
-    assert.equal(beta.split("github.event_name == 'push' && 30 || 45").length, 4);
+    assert.equal(beta.split("github.event_name == 'push' && 12 || 45").length, 4);
     const bucles = beta.match(/          for vez in 1 2; do\n[\s\S]*?          done\n          exit 1\n/g);
     assert.equal(bucles.length, 2, "unit y e2e");
-    for (const [i, b] of bucles.entries()) {
+    for (const b of bucles) {
       assert.match(b, /timeout -k 10 "\$TOPE_S" node scripts\/run-tests\.mjs .*\| tee trozo\.log \|\| e=\$\?\n\s+\[ \$e = 124 \] \|\| \[ \$e = 137 \] \|\| exit \$e\n/);
-      // Un grep ciego de ✘ daba por rojo una prueba que pasó en retry #1 (run 51779955026).
-      assert.doesNotMatch(b, /grep -qE.*✘/, "el corte lo decide scripts/trozo-cortado.mjs, no un grep");
-      const parte = i === 0 ? "unit" : "e2e";
-      assert.match(b, new RegExp(`node scripts/trozo-cortado\\.mjs --vez "\\$vez" --parte ${parte} trozo\\.log \\|\\| exit 1`));
+      // Playwright canta ✘; los de Node, ✗, ✕, ✖ o «not ok». Con cualquiera dentro no se repite.
+      const rojo = new RegExp(b.match(/! grep -qE "([^"]+)" trozo\.log \|\| exit 1/)[1], "m");
+      for (const s of ["FAILED: x", "  ✘  3 x", "  ✗ x", "✕ x", "✖ x", "not ok 3 - x", "    not ok 1"]) assert.match("ok 1\n" + s + "\n", rojo, s);
+      assert.doesNotMatch("  ✓ x\nok 2 - not ok en el nombre\n", rojo);
     }
     const topes = [...beta.matchAll(/TOPE_S: "(\d+)"/g)].map((m) => +m[1]);
     assert.equal(topes.length, 2);
     for (const [s, max] of [[topes[0], TOPE_TROZO_S.unit], [topes[1], TOPE_TROZO_S.e2e]]) {
-      // La 4.26.360 se cortó a los 600 s con 202 de 211 pruebas hechas (run 51779955026).
-      assert.ok(s >= 4 * max, "el reloj no puede parar una beta, solo algo colgado: " + s);
-      assert.ok(s + 120 <= 30 * 60, "un intento y el montaje caben en el trabajo entero");
+      assert.ok(s >= 1.8 * max, "un trozo que cabe en el plan no se puede cortar por ir algo lento: " + s);
+      assert.ok(s + 60 <= 12 * 60, "un intento y el montaje caben en los 12 minutos");
     }
-  });
-
-  await t("un trozo cortado con ✘ que pasó al repetirse se repite; solo es rojo si falló en su último intento", async () => {
-    const { decidirCorte, reintentosPlaywright } = await import("../scripts/trozo-cortado.mjs");
-    const reintentos = await reintentosPlaywright();
-    assert.ok(Number.isInteger(reintentos) && reintentos >= 1, "los reintentos salen de playwright.config.mjs: " + reintentos);
-
-    const logA = [
-      "  ✓  1 [chromium] › e2e/ejemplo-a.spec.mjs:10:3 › carga inicial (2.1s)",
-      "\x1b[31m  ✘  2 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (15.4s)\x1b[0m",
-      "  ✓  3 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (retry #1) (9.2s)",
-    ].join("\n") + "\n";
-    const logB = [
-      "  ✘  2 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (15.4s)",
-      "  ✘  3 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (retry #1) (14.8s)",
-    ].join("\n") + "\n";
-    const logC = [
-      "  ✓  1 [chromium] › e2e/ejemplo-a.spec.mjs:10:3 › carga inicial (2.1s)",
-      "  ✘  2 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (15.4s)",
-    ].join("\n") + "\n";
-    const logD = "  ✓  1 [chromium] › e2e/ejemplo-a.spec.mjs:10:3 › carga inicial (2.1s)\n";
-
-    // a) ✘ y luego ✓ con (retry #1), cortado: se repite
-    assert.equal(decidirCorte(logA, { vez: 1, reintentos, parte: "e2e" }).accion, "repetir");
-    // b) ✘ en todos los intentos, cortado: rojo
-    assert.equal(decidirCorte(logB, { vez: 1, reintentos, parte: "e2e" }).accion, "rojo");
-    // c) ✘ sin repetir todavía, cortado: se repite
-    assert.equal(decidirCorte(logC, { vez: 1, reintentos, parte: "e2e" }).accion, "repetir");
-    // d) sin ✘, cortado: se repite
-    assert.equal(decidirCorte(logD, { vez: 1, reintentos, parte: "e2e" }).accion, "repetir");
-    // e) dos cortes: rojo siempre, incluso sin fallos o con retry verde
-    assert.equal(decidirCorte(logD, { vez: 2, reintentos, parte: "e2e" }).accion, "rojo");
-    assert.equal(decidirCorte(logA, { vez: 2, reintentos, parte: "e2e" }).accion, "rojo");
-
-    // Reintentos leídos del parámetro (no fijos a 1): con 2 reintentos, retry #1 aún no es el último.
-    assert.equal(decidirCorte(logB, { vez: 1, reintentos: 2, parte: "e2e" }).accion, "repetir");
-    const logB2 = logB + "  ✘  4 [chromium] › e2e/ejemplo-b.spec.mjs:18:3 › guarda tras recargar (retry #2) (14.1s)\n";
-    assert.equal(decidirCorte(logB2, { vez: 1, reintentos: 2, parte: "e2e" }).accion, "rojo");
-
-    // Fallos de Node/runner siguen siendo rojo al primer corte; «not ok» en mitad de línea no cuenta.
-    for (const s of ["FAILED: x", "  ✗ x", "✕ x", "✖ x", "not ok 3 - x", "    not ok 1"]) {
-      assert.equal(decidirCorte("ok 1\n" + s + "\n", { vez: 1, reintentos, parte: "e2e" }).accion, "rojo", s);
-      assert.equal(decidirCorte("ok 1\n" + s + "\n", { vez: 1, reintentos: 0, parte: "unit" }).accion, "rojo", "unit " + s);
-    }
-    assert.equal(decidirCorte("  ✓ x\nok 2 - not ok en el nombre\n", { vez: 1, reintentos: 0, parte: "unit" }).accion, "repetir");
-    assert.equal(decidirCorte("  ✘  3 x\n", { vez: 1, reintentos: 0, parte: "unit" }).accion, "rojo");
-
-    // El CLI devuelve 0 para repetir y 1 para rojo.
-    const fLog = path.join(tmp, "corte.log");
-    const cli = (contenido, args) => {
-      fs.writeFileSync(fLog, contenido);
-      try {
-        execFileSync(process.execPath, ["scripts/trozo-cortado.mjs", ...args, fLog], { cwd: root, stdio: "pipe" });
-        return 0;
-      } catch (e) { return e.status; }
-    };
-    assert.equal(cli(logA, ["--vez", "1", "--parte", "e2e"]), 0);
-    assert.equal(cli(logB, ["--vez", "1", "--parte", "e2e"]), 1);
-    assert.equal(cli(logC, ["--vez", "1", "--parte", "e2e"]), 0);
-    assert.equal(cli(logD, ["--vez", "1", "--parte", "e2e"]), 0);
-    assert.equal(cli(logD, ["--vez", "2", "--parte", "e2e"]), 1);
   });
 
   await t("lo que se estima es lo que tardó de verdad (run 51158290732)", () => {

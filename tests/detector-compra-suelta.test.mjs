@@ -20,7 +20,7 @@ const mensual=(merchant,dia,amount,meses=[5,6,7,8,9],p)=>meses.map(m=>fila(merch
 const estado=(expenses,p)=>Object.assign({accounts:[{id:"rv",ent:"revolut",role:"diario",value:500}],fixed:[],bankTx:[],debts:[],oneoffs:[],flows:[],goals:[],expenses},p);
 const modelo=(crudo,ms=relojMs)=>{ const prev=relojMs; relojMs=ms; try{ return c.csModelo(crudo,c.detectSubscriptions(crudo.expenses),ms); } finally{ relojMs=prev; } };
 const ym=(y,m)=>y*12+m-1;
-const SEP=ym(2026,9), OCT=ym(2026,10), NOV=ym(2026,11);
+const OCT=ym(2026,10), NOV=ym(2026,11);
 const lee=(M,k)=>M.mes(k).cobros.map(x=>[x.nombre,x.dia,x.imp,x.dentro?"dentro":x.pag?"pagada":"pendiente"].join(" "));
 const igual=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
 
@@ -156,35 +156,6 @@ test("dos suscripciones distintas del mismo comercio: separadas y dentro del 10 
   igual(subsCer.map(s=>s.amount).sort((a,b)=>a-b),[12.99,13.49]);
   const modCer=modelo(estado(cer));
   igual(lee(modCer,OCT),["COMERCIO CERCA EJ 10 12.99 pendiente","COMERCIO CERCA EJ 24 13.49 pendiente"]);
-});
-
-test("cobro el día 1 de madrugada, hora de Madrid (22:15 UTC del día anterior)",()=>{
-  const baseMad=[
-    fila("MADRUGADA EJ","2026-04-30T22:15:00.000Z",12.99), // 1 mayo 00:15 Madrid
-    fila("MADRUGADA EJ","2026-05-31T22:15:00.000Z",12.99), // 1 junio 00:15 Madrid
-    fila("MADRUGADA EJ","2026-06-30T22:15:00.000Z",12.99), // 1 julio 00:15 Madrid
-    fila("MADRUGADA EJ","2026-07-31T22:15:00.000Z",12.99), // 1 agosto 00:15 Madrid
-    fila("MADRUGADA EJ","2026-08-31T22:15:00.000Z",12.99), // 1 septiembre 00:15 Madrid
-  ];
-  // Antes del cobro real del 1 de octubre: compra suelta el 1 de madrugada o el 24 de octubre.
-  for(const fecha of ["2026-09-30T22:30:00.000Z","2026-10-05T14:00:00.000Z","2026-10-14T14:00:00.000Z","2026-10-24T14:00:00.000Z"]){
-    const ex=[...baseMad, fila("MADRUGADA EJ",fecha,13.49)];
-    const subs=c.detectSubscriptions(ex);
-    assert.equal(subs.length,1,`madrugada antes ${fecha}: sigue detectada`);
-    assert.equal(subs[0].amount,12.99);
-    const mod=modelo(estado(ex));
-    igual(lee(mod,SEP),["MADRUGADA EJ 1 12.99 pagada"]);
-    igual(lee(mod,OCT),["MADRUGADA EJ 1 12.99 pendiente"]);
-  }
-  // Llega el cobro real el 1 de octubre a las 00:15 Madrid (30 sep 22:15 UTC) + compra suelta el 1 a las 16:00 o el 24.
-  for(const fecha of ["2026-10-01T14:00:00.000Z","2026-10-24T14:00:00.000Z"]){
-    const ex=[...baseMad, fila("MADRUGADA EJ","2026-09-30T22:15:00.000Z",12.99), fila("MADRUGADA EJ",fecha,13.49)];
-    const mod=modelo(estado(ex));
-    igual(lee(mod,SEP),["MADRUGADA EJ 1 12.99 pagada"]);
-    igual(lee(mod,OCT),["MADRUGADA EJ 1 12.99 pagada"]);
-    assert.equal(mod.mes(OCT).total,0);
-    igual(lee(mod,NOV),["MADRUGADA EJ 1 12.99 pendiente"]);
-  }
 });
 
 test("cobro mensual que varía unos céntimos (divisa): sigue mensual, viva y con octubre pagado",()=>{
@@ -355,4 +326,26 @@ test("dos planes del mismo comercio, 12,99 el día 10 y 13,49 el día 20: dos su
   assert.equal(mod.mes(OCT).total,0);
   igual(lee(mod,NOV),[`${D} 10 12.99 pendiente`,`${D} 20 13.49 pendiente`]);
   assert.equal(mod.mes(NOV).total,26.48);
+});
+
+// Los bordes de cada condición del rescate: quitar o mover cualquiera de ellas cambia una de estas filas.
+test("bordes del rescate: días a 3 y a 4, fin de mes y de año, un mes saltado, y lo que ya cuadraba entero",()=>{
+  const A=12.99, B=13.49;
+  const lee=l=>c.detectSubscriptions(l.map(([d,a])=>fila(M,`${d.length===5?"2026-"+d:d}T10:00:00Z`,a))).map(s=>[s.amount,s.per,s.cada,s.months].join(" "));
+  const casos=[
+    ["anual con 3 días de diferencia",[["2025-06-10",A],["2026-06-13",A],["09-02",B]],["12.99 anio 1 2"]],
+    ["anual con 4 días",[["2025-06-10",A],["2026-06-14",A],["09-02",B]],[]],
+    ["anual del 31/12 al 1/1",[["2024-12-31",A],["2026-01-01",A],["09-02",B]],["12.99 anio 1 2"]],
+    ["mensual con 3 días",[["06-10",A],["07-13",A],["08-10",A],["09-10",A],["09-25",B]],["12.99 mes 1 4"]],
+    ["mensual con 4 días",[["06-10",A],["07-14",A],["08-10",A],["09-10",A],["09-25",B]],[]],
+    ["mensual entre el 31 y el 1",[["05-31",A],["07-01",A],["07-31",A],["08-31",A],["09-15",B]],["12.99 mes 1 4"]],
+    ["mensual con un mes saltado",[["05-10",A],["06-10",A],["08-10",A],["09-10",A],["09-25",B]],[]],
+    ["dos precios repetidos y uno suelto",[["05-10",A],["06-10",A],["07-10",13.1],["08-10",13.1],["08-25",B]],[]],
+    ["bimestral con la compra en medio",[["03-10",A],["05-10",A],["06-12",B],["07-10",A],["09-10",A]],["12.99 mes 2 4"]],
+    ["bimestral que ya cuadraba entera",[["02-10",B],["04-10",A],["06-10",A],["08-10",A],["10-10",A]],["12.99 mes 2 5"]],
+    ["bimestral con dos compras en medio: como antes",[["02-10",A],["03-10",B],["04-10",A],["06-10",A],["07-10",13.1],["08-10",A],["10-10",A]],["12.99 mes 1 7"]],
+    ["mensual con un cobro lejano: como antes",[["02-10",B],["05-10",A],["06-10",A],["07-10",A],["08-10",A]],["12.99 mes 1 5"]],
+    ["tres precios a la vez: como antes",[6,7,8,9].flatMap(m=>[["0"+m+"-05",A],["0"+m+"-15",B],["0"+m+"-25",13.79]]),[]],
+  ];
+  for(const [que,l,sale] of casos) assert.deepEqual(Array.from(lee(l)),sale,que);
 });

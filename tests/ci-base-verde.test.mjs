@@ -65,7 +65,7 @@ try {
   fs.writeFileSync(path.join(tmp, "VERSION"), "1.0.0\n");
   for (const f of [...PAQUETE_FIJO.e2e, "e2e/pantalla.spec.mjs"]) fs.writeFileSync(path.join(tmp, f), "//\n");
   fs.writeFileSync(path.join(tmp, "scripts/run-tests.mjs"), "console.log(JSON.stringify({ steps: " + JSON.stringify(PAQUETE_FIJO.node) + " }));\n");
-  for (const f of ["relevant-tests.mjs", "beta-rapida.mjs", "unit-shards.mjs", "e2e-shards.mjs", "pesos-e2e.mjs", "e2e-pesos.json", "unit-pesos.json"]) fs.copyFileSync(path.join(root, "scripts", f), path.join(tmp, "scripts", f));
+  for (const f of ["relevant-tests.mjs", "beta-rapida.mjs", "unit-shards.mjs", "e2e-shards.mjs"]) fs.copyFileSync(path.join(root, "scripts", f), path.join(tmp, "scripts", f));
   fs.writeFileSync(path.join(tmp, ".gitignore"), "relevant-plan.json\n");
 
   // V (verde) → A (pantalla, rojo en e2e) → B (solo documentación). L es una rama suelta.
