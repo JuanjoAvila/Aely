@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, gastosEstado, gastosSeccion } from "./fixtures.mjs";
+import { dedo, GESTOS } from "./helpers/dedo.mjs";
 
 /* EL CALENDARIO DE SUSCRIPCIONES (Gastos › Suscripciones, 23/12/2026). Lo que cambia dinero: qué suma el mes, qué va
    dentro de un recibo sin sumar, y que cada respuesta de las fichas guarde lo que dice y se pueda deshacer. Cada prueba
@@ -161,6 +162,68 @@ test("con el dedo se pasa la hoja y no se cambia de pestaña; un gesto corto la 
   await expect(lista(page).locator("h2")).toHaveText("Próximas");
   await expect(gastosCifra(page)).toHaveText("43,98 €");
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "gastos");
+});
+
+/* AL SOLTAR LA HOJA (28/12/2026). Seguía a ritmo fijo: de 22 a 8 px por fotograma de golpe, o del revés de uno al siguiente, y se
+   paraba en seco. Se mira lo que se pinta (`p`, en meses) en px de dedo, con el reloj de mentira de `helpers/dedo.mjs`. */
+async function sonda(page) {
+  await page.route("**/calendario-subs.js*", async (r) => {
+    let js = await (await r.fetch()).text();
+    for (const [de, a] of [["motor.pinta(avance(x0),pos.seg,pos.seg+1)", "(window.__p=pos.seg+avance(x0),motor.pinta(avance(x0),pos.seg,pos.seg+1))"], ["pos.k=k; pos.seg=null;", "window.__p=k; pos.k=k; pos.seg=null;"]]) {
+      expect(js.split(de).length, "la prueba no encuentra: " + de).toBe(2); js = js.replace(de, a);
+    }
+    await r.fulfill({ contentType: "text/javascript; charset=utf-8", body: js });
+  });
+}
+async function suelta(page, gesto, toca = null) {
+  const c = await cal(page).boundingBox(), sentido = Math.sign(gesto.pasos[0]);
+  await page.waitForTimeout(700);
+  await page.evaluate(([k, toca]) => {
+    const px = document.querySelector('[data-testid="sub-cal"] canvas').getBoundingClientRect().width * 0.92; let n = 0;
+    window.__p = k; window.__asoma = 0;
+    // La hoja enrollada, ya detrás del taco: lo que sobresale por los lados, en px (20 cuando se quedaba asomando).
+    const manda = WebGLRenderingContext.prototype.bufferSubData, W = px / 0.92;
+    WebGLRenderingContext.prototype.bufferSubData = function (a, b, v) {
+      const f = window.__p - Math.floor(window.__p);
+      if (f > 0.975) for (let i = 0; i < 57 * 12; i += 6) { const x = W / 2 + (v[i] - W / 2) / (1 - v[i + 2] / 1500); window.__asoma = Math.max(window.__asoma, -x, x - W); window.__detras = 1; }
+      return manda.apply(this, arguments);
+    };
+    window.__hoja = () => { if (toca && n++ === toca.en) { window.__alTocar = window.__p; document.querySelector(`[data-testid="sub-cal"] [data-d="${toca.dia}"]`).click(); } return (k - window.__p) * px; };
+  }, [SET, toca]);
+  const r = await dedo(page, { mira: '[data-testid="sub-cal"]', eje: "sonda", sonda: "__hoja", dedoEje: "x", puntero: true, sinHuella: true,
+    x0: c.x + c.width * (sentido < 0 ? 0.88 : 0.12), y0: c.y + c.height * 0.6, ...gesto });
+  const paso = r.x.slice(1).map((v, i) => (v - r.x[i]) * sentido), k0 = r.sueltas[0], tras = paso.slice(k0); while (tras.length && Math.abs(tras.at(-1)) < 0.005) tras.pop();
+  const lee = `dedo a ${paso[k0 - 1].toFixed(1)} y al soltar ${tras.map((v) => v.toFixed(1)).join(" ")}`;
+  const cambio = Math.max(...tras.map((v, i) => Math.abs(v - (i ? tras[i - 1] : paso[k0 - 1])))) / Math.max(...paso.map(Math.abs));
+  return { x: r.x, k0, tras, lee, cambio };
+}
+const alReves = (g) => ({ pasos: g.pasos.map((v) => -v), resto: -g.resto });
+test.describe("al soltar la hoja", () => {
+  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5 });
+  for (const [n, g] of [["al mes siguiente", alReves(GESTOS["rápido"])], ["al mes anterior", GESTOS["rápido"]]]) test(`${n}: sigue a la velocidad del dedo y frena hasta posarse (de 22 a 8 px de golpe)`, async ({ page }) => {
+    await sonda(page); const errores = await abre(page); await listo(page);
+    const r = await suelta(page, g);
+    expect(Math.abs(r.x.at(-1)), "pasa un mes: " + r.lee).toBeGreaterThan(300);
+    expect(r.cambio, r.lee).toBeLessThan(0.2);
+    expect(Math.min(...r.tras), "no vuelve atrás: " + r.lee).toBeGreaterThan(-0.01);
+    expect(r.tras.at(-1), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
+    expect(await page.evaluate(() => [window.__detras, Math.round(window.__asoma)]), "detrás del taco no asoma por los lados").toEqual([1, 0]);
+    expect(errores).toEqual([]);
+  });
+  test("si vuelve a su sitio, da la vuelta poco a poco y no se para en seco (7 px por fotograma del revés, de golpe)", async ({ page }) => {
+    await sonda(page); await abre(page); await listo(page);
+    const r = await suelta(page, alReves(GESTOS.lento));
+    expect(Math.abs(r.x.at(-1)), "vuelve: " + r.lee).toBeLessThan(0.01);
+    expect(r.cambio, r.lee).toBeLessThan(0.45);
+    expect(Math.abs(r.tras.at(-1)), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
+  });
+  test("mientras vuelve a su sitio, tocar un día lo enseña y no se pierde al posarse", async ({ page }) => {
+    await sonda(page); await abre(page); await listo(page);
+    const g = alReves(GESTOS.lento), r = await suelta(page, g, { dia: 14, en: g.pasos.length + 22 });
+    expect(await page.evaluate(() => window.__alTocar), "se toca con la hoja en el aire: " + r.lee).toBeGreaterThan(SET);
+    await expect(lista(page).locator("h2")).toHaveText("Lunes 14 de septiembre");
+    await expect(nombres(page)).toHaveText(["Netflix"]);
+  });
 });
 
 /* LA VIBRACIÓN (26/12/2026, «en la zona de subscripciones no está la vibración»). El motor es un doble que apunta cada llamada:
@@ -765,9 +828,10 @@ for (const [textSize, width] of [["small", 320], ["small", 360], ["small", 412],
       await expect(h2).not.toHaveText(titulo);
       await cal(page).locator('[data-f="1"]').click();
       await expect(h2).toHaveText(titulo);
-      const visto = await pisados(page);
+      // Las hojas se pintan en reposo: con la máquina cargada, la segunda llega un poco después (1 de 18, también antes del 28/12).
+      const visto = { malos: [], iconos: 0, hojas: 0 };
+      await expect.poll(async () => { const v = await pisados(page); visto.malos.push(...v.malos); visto.hojas += v.hojas; return visto.iconos += v.iconos; }).toBeGreaterThanOrEqual(12);
       expect(visto.hojas).toBeGreaterThanOrEqual(2);
-      expect(visto.iconos).toBeGreaterThanOrEqual(12);
       const largos = nombres(page).filter({ hasText: /Crunchyroll|ChatGPT|PlayStation/ });
       await expect(largos).toHaveCount(3);
       expect.soft(visto.malos).toEqual([]);
