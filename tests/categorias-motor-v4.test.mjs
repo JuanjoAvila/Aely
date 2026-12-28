@@ -143,5 +143,57 @@ t("paridad app/servidor en los nombres de esta tanda", () => {
   }
 });
 
+// QUINTA VUELTA (claude-aely-categorias-v5-envoltura-20261228023949): la envoltura de categoryOfBankTx.
+t("v5 1. gasolinera a secas: lo enseñado por variante (gasolina u otra) se respeta con MCC que no es de combustible", () => {
+  const casos = [
+    ["Repsol S.A.", "gasolina", "REPSOL"], ["Repsol 1234", "gasolina", "REPSOL"], ["Shell 22", "gasolina", "SHELL"],
+    ["Repsol S.A.", "otros", "REPSOL"], ["Shell 22", "otros", "SHELL"], ["Repsol 1234", "bares", "REPSOL"],
+  ];
+  for (const [ens, cat, n] of casos) for (const mcc of ["5411", "5812", "5999"]) {
+    ensena([[ens, cat]]);
+    const esperado = cat === "otros" ? (mcc === "5411" ? "super" : mcc === "5812" ? "bares" : "otros") : cat;
+    assert.equal(con.categoryOfBankTx({ merchant: n, mcc, card: true }), esperado, ens + "=" + cat + " → " + n + " MCC " + mcc);
+  }
+  // MCC de taxi: lo enseñado como gasolina por variante también manda, como en la base.
+  ensena([["Repsol S.A.", "gasolina"]]);
+  assert.equal(con.categoryOfBankTx({ merchant: "REPSOL", mcc: "4121", card: true }), "gasolina", "variante gasolina + MCC 4121");
+  ensena([]);
+});
+
+t("v5 1b. concepto: lo enseñado como gasolina por variante o clave exacta manda sobre el MCC de taxi", () => {
+  for (const ens of ["Shell 22", "SHELL"]) {
+    ensena([[ens, "gasolina"]]);
+    assert.equal(con.categoryOfBankTx({ merchant: "REPSOL", concept: "SHELL", mcc: "4121", card: true }), "gasolina", ens + "=gasolina, concepto SHELL");
+  }
+  // «otros» enseñado por variante en el concepto no vuelve desde el concepto, como en la base.
+  ensena([["Shell 22", "otros"]]);
+  assert.equal(con.categoryOfBankTx({ merchant: "REPSOL", concept: "SHELL", mcc: "4121", card: true }), "taxi", "variante otros en el concepto");
+  ensena([["SHELL", "otros"]]);
+  assert.equal(con.categoryOfBankTx({ merchant: "REPSOL", concept: "SHELL", mcc: "4121", card: true }), "otros", "exacto otros en el concepto");
+  ensena([]);
+});
+
+t("v5 2. «BP» a secas con MCC que no es de combustible ni de taxi: lo que dice el MCC, como la base; sin MCC, gasolina", () => {
+  ensena([]);
+  const esperado = { "5411": "super", "5462": "pan", "5812": "bares", "5813": "bares", "5814": "bares", "5999": "otros", "1234": "otros" };
+  for (const [mcc, cat] of Object.entries(esperado)) {
+    assert.equal(con.categoryOfBankTx({ merchant: "BP", mcc, card: true }), cat, "BP MCC " + mcc);
+  }
+  assert.equal(con.categoryOfBankTx({ merchant: "BP", card: true }), "gasolina", "BP sin MCC");
+  assert.equal(con.categoryOfBankTx({ merchant: "BP" }), "gasolina", "BP alta");
+  assert.equal(con.categoryOfBankTx({ merchant: "BP", mcc: "5541", card: true }), "gasolina", "BP MCC 5541");
+  assert.equal(con.categoryOfBankTx({ merchant: "BP", mcc: "4121", card: true }), "taxi", "BP MCC 4121");
+  // Lo enseñado para BP (clave exacta; «BP» no aprende por variante) sigue mandando.
+  ensena([["BP", "otros"]]);
+  assert.equal(con.categoryOfBankTx({ merchant: "BP", mcc: "5411", card: true }), "otros", "BP enseñado otros");
+  ensena([["BP", "gasolina"]]);
+  assert.equal(con.categoryOfBankTx({ merchant: "BP", mcc: "5812", card: true }), "gasolina", "BP enseñado gasolina");
+  ensena([]);
+  // Repsol, Cepsa, Shell y Galp a secas, sin enseñar, siguen en transporte con esos MCC.
+  for (const n of ["Repsol", "CEPSA", "Shell", "GALP"]) for (const mcc of ["5411", "5812", "5999"]) {
+    assert.equal(con.categoryOfBankTx({ merchant: n, mcc, card: true }), "transporte", n + " MCC " + mcc);
+  }
+});
+
 console.log(`categorias-motor-v4: ${ok} ok, ${failed} fallos`);
 if (failed) process.exit(1);

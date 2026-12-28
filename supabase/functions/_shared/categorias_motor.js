@@ -369,22 +369,57 @@ globalThis.SUB_PAREJA={podologia:"salud/medico",parafarmacia:"salud/farmacia",ba
 (function (g) {
   var orig = g.categoryOfBankTx;
   if (typeof orig !== "function" || orig.fuvyEnvuelta) return;
+  /* Lo enseñado para un texto: clave exacta y, si no, lo aprendido por variante, con la misma base
+     que comercioBase / aprendidoPorBase (00-core.js). Se replica aquí, sin depender de src/: el
+     servidor no define esas funciones. Devuelve la categoría enseñada («otros» y las neutras
+     incluidas) o null si no hay nada o dos variantes chocan. */
+  var GEN_E = {}, SOC_E = { sa: 1, sl: 1, slu: 1, sau: 1, sll: 1, slp: 1, scp: 1, sccl: 1, cb: 1, ltd: 1, inc: 1, gmbh: 1, bv: 1, srl: 1 };
+  ("compra compras pago pagos tarjeta tarj transferencia transf trf bizum recibo cargo abono ingreso traspaso nomina movimiento gasto operacion adeudo domiciliacion devolucion comision de del en la el con por para enviado recibido amzn amazon mktp marketplace paypal sumup izettle zettle taxi bar cafe cafeteria restaurante restaurant tienda botiga parking aparcamiento farmacia fcia gasolinera supermercado estanco kiosko quiosco panaderia peluqueria hotel cuota prestamo factura pedido").split(" ").forEach(function (w) { GEN_E[w] = 1; });
+  function claveE(m) { return typeof catKey === "function" ? catKey(m) : String(m || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); }
+  function baseE(m) {
+    var w = claveE(m).replace(/[^a-z0-9]+/g, " ").split(" ").filter(function (x) { return x.length > 1 && !/\d/.test(x) && !SOC_E[x]; });
+    return w.some(function (x) { return x.length >= 3 && !GEN_E[x]; }) ? w.join(" ") : "";
+  }
+  function ensenadoE(merchant) {
+    if (typeof USER_OVERRIDES === "undefined" || !USER_OVERRIDES || typeof USER_OVERRIDES !== "object") return null;
+    var ov = USER_OVERRIDES, ex = ov[claveE(merchant)];
+    if (typeof ex === "string" && ex) return ex;
+    var b = baseE(merchant);
+    if (!b) return null;
+    var hallado = null;
+    for (var kk in ov) {
+      if (!Object.prototype.hasOwnProperty.call(ov, kk) || baseE(kk) !== b) continue;
+      var v = ov[kk];
+      if (typeof v !== "string" || !v) continue;
+      if (hallado && hallado !== v) return null;
+      hallado = hallado || v;
+    }
+    return hallado;
+  }
   var envuelta = function (tx) {
     var cat = orig(tx);
     try {
       var m = (tx && tx.merchant) || "";
       var k = typeof catKey === "function" ? catKey(m) : String(m).toLowerCase().trim();
-      var ov = typeof USER_OVERRIDES !== "undefined" && USER_OVERRIDES[k];
+      var ov = ensenadoE(m);
       if (cat === "gasolina" && tx && tx.card && tx.mcc && /^(repsol|cepsa|shell|bp|galp)$/.test(k) && !ov) {
         var mcc = String(tx.mcc), mov = /^(5541|5542|4121)$/.test(mcc), nota = String(tx.concept || "");
         // Antes, con MCC de combustible o taxi, un concepto con finalidad reconocida mandaba.
         if (mov && nota && typeof categoryOfNewMerchant === "function" && !/transfer|bizum|recibo|alquiler|n[oó]mina|devoluci|refund/i.test(nota)) {
           var cn = categoryOfNewMerchant(nota), nk = typeof catKey === "function" ? catKey(nota) : nota.toLowerCase();
-          var nov = typeof USER_OVERRIDES !== "undefined" && USER_OVERRIDES[nk];
-          if (nov === "otros") return "otros";
+          var nov = ensenadoE(nota);
+          var novExacto = typeof USER_OVERRIDES !== "undefined" && USER_OVERRIDES[nk];
+          // «otros» enseñado solo vuelve si es la clave exacta, como en la base: por variante, la base
+          // no lo devuelve desde el concepto.
+          if (novExacto === "otros") return "otros";
+          // Lo enseñado como gasolina, exacto o por variante, manda sobre el MCC de taxi.
+          if (nov === "gasolina" && cn === "gasolina") return cn;
           if (cn !== "otros" && !(cn === "transporte" && /^(repsol|cepsa|shell|bp|galp)$/.test(nk) && !nov) && cn !== "gasolina") return cn;
         }
         if (mcc === "4121") return "taxi";
+        // «BP» a secas: en la base el nombre no daba transporte, y con otro MCC mandaba el MCC
+        // (5411 super, 5462 pan, 5812-5814 bares) o quedaba en «otros».
+        if (!mov && k === "bp") return mcc === "5411" ? "super" : mcc === "5462" ? "pan" : /^(5812|5813|5814)$/.test(mcc) ? "bares" : "otros";
         if (!mov) return "transporte";
       }
     } catch (e) {}
