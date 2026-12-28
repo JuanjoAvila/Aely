@@ -1358,7 +1358,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t, cierra){
   });
   let porClave=nodo.get(_sinDato); if(!porClave){ porClave=new Map(); nodo.set(_sinDato,porClave); }
   // El casado mira cuántas cuentas de recibos tiene el banco: va en la clave, como la lectura.
-  const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
+  const fijas=cuentasFijas(s,ent);
   const clave=[ent,y,m,t,r,fijas].join("|");
   if(porClave.has(clave)) return porClave.get(clave)-antes;
   const rd=l.getDate();
