@@ -2183,6 +2183,10 @@ deshacer sin perder lo cambiado entre medias; `--mutante=<n>` tiene que ponerse 
 chat y mira lo GUARDADO: nada antes del botón, una sola meta, con otra cartera delante no se crea ni se deshace nada, y «A la
 despensa» deja el estado, el límite y la despensa iguales antes y después.
 
+Las ardillas de la despensa: `tests/despensa-ardillas.test.mjs` (cuál sale según lo gastado, al céntimo; una vez por periodo, también con
+dos móviles; que la marca no toque el dinero; `--mutante=<n>` tiene que ponerse roja) y `e2e/despensa-ardillas.spec.mjs`, que abre Inicio y
+mira lo que llega a pintarse, que un toque la salte, que deslizar con el dedo la corte y que en el banco de pruebas no toque la cartera real.
+
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta

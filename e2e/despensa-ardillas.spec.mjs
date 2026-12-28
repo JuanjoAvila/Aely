@@ -53,6 +53,13 @@ const visto = (page) => page.evaluate(() => { const { ultima, ...v } = window.__
 // ¿Está pintada? Cuenta píxeles con algo en su lienzo.
 const pintada = (page) => page.evaluate(() => { const c = document.querySelector("[data-despensa=figura] canvas"); if (!c) return 0;
   const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i]) n++; return n; });
+// Un dedo que empieza a llevarse Inicio y no suelta: sin clic, que ya la saltaría por su cuenta.
+async function arrastra(page) {
+  const cdp = await page.context().newCDPSession(page), dedo = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y: 200 }] : [] });
+  await dedo("touchStart", 320);
+  for (let x = 308; x >= 200; x -= 12) { await dedo("touchMove", x); await page.waitForTimeout(16); }
+  return () => dedo("touchEnd");
+}
 
 test("Te pasas con la despensa vacía: se la guarda, una sola vez en el periodo y sin tocar los gastos", async ({ page }) => {
   const v = await abre(page, cartera(...VACIA));
@@ -108,12 +115,14 @@ test("Un toque la salta y no abre el presupuesto", async ({ page }) => {
   expect(v.fallos).toEqual([]);
 });
 
-test("Cambiar de pestaña a mitad la corta limpia", async ({ page }) => {
+test("Deslizar o cambiar de pestaña a mitad la corta limpia", async ({ page }) => {
   const v = await abre(page, cartera(...VACIA));
   await expect(guarda(page)).toBeVisible({ timeout: 10_000 });
-  await page.locator('.botnav-tab[data-tour="gastos"]').evaluate((b) => b.click());
-  await expect(guarda(page)).toHaveCount(0, { timeout: 700 });
+  const suelta = await arrastra(page);
+  await expect(guarda(page)).toHaveCount(0, { timeout: 300 });
   expect(await recogido(page)).toBe(true);
+  await suelta();
+  await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "gastos");
   expect(v.fallos).toEqual([]);
 });
 
@@ -138,8 +147,9 @@ test("Deslizar a mitad de la triste la corta y el dinero queda puesto", async ({
   await expect.poll(() => page.evaluate(() => !!(window.mcDespensa && mcDespensa.lista("triste"))), { timeout: 10_000 }).toBe(true);
   await usar(page).tap();
   await expect.poll(() => pintada(page)).toBeGreaterThan(500);
-  await page.locator('.botnav-tab[data-tour="gastos"]').evaluate((b) => b.click());
-  await expect.poll(() => recogido(page), { timeout: 900 }).toBe(true);
+  const suelta = await arrastra(page);
+  await expect.poll(() => recogido(page), { timeout: 300 }).toBe(true);
+  await suelta();
   await expect.poll(() => page.evaluate(() => (mcLoadRaw(mcStateKey()).reservaLog || []).filter(esDespensa).map((x) => x.amount))).toEqual([-30]);
 });
 

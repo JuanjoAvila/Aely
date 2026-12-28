@@ -953,6 +953,23 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### La despensa y sus tres ardillas: `public/despensa.js`, fuera del bundle (28/12/2026)
+
+Tres ficheros de `src/lazy/`: `despensa-oferta.js` (las cuentas y la franja), `despensa.js` (el toque y la que celebra) y
+`despensa-gestos.js` (las otras dos). Se piden solo con el límite agotado (`DespensaPuerta`, 03). Cuál sale:
+
+- **Celebra**: al tocar «Usarlos» si lo guardado llega a tapar lo pasado, también si lo deja justo a cero.
+- **Triste**: al tocar «Usarlos» si no llega. El dinero se guarda igual y antes que la animación.
+- **Se guarda la bellota**: al pasarse del límite, aunque sea un céntimo, con la despensa vacía. Una vez por periodo; justo en el límite, no.
+
+La marca de «ya vista» es `settings.despEsc`, el inicio del periodo y nada más: `fusionarEstado3` junta los ajustes clave a clave, así que
+dos móviles no se pisan, y no toca `expenses`. Se pone al empezar la escena; si no se ha podido enseñar, no se pone. La triste también la pone.
+
+Las posturas van en `public/despensa-esconde.bin` y `despensa-triste.bin`, una cada 1/60 s: cabecera JSON y las webp seguidas. `mcDespensa.espera`
+las pide con Inicio a la vista y parado, nunca en el arranque ni en mitad de un gesto; el SW las precachea para que valgan sin conexión. Si
+faltan, la triste se queda en un fundido y la otra no sale. Con «reducir movimiento» no se piden. Deslizar, cambiar de pestaña o mandar la
+app al fondo corta la escena en ese fotograma.
+
 ### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
 
 La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cifras.js` (las cuentas, puras), `chat-ardilla.js`
