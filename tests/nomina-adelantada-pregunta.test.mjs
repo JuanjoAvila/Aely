@@ -78,7 +78,8 @@ caso("con el sí, Plan y «¿Te llega?» la dan por llegada el 22",()=>{
 });
 caso("sin cuenta de gasto diario el mes se cierra igual y la cifra queda fija",()=>{
   const s=estado([NOM()]); s.accounts.length=1;
-  assert.equal(dias(s,...FIN),"1500/2900/2900"); el("2026-12-25"); assert.equal(dias(dice(s,"si"),...FIN,"2027-01-20"),"1500/1500/1500/1500");
+  // Sin contestar, el cierre ya reconoce la que llegó antes y vuelve a lo del banco (28/12/2026): se quedaba en 2.900 hasta leer.
+  assert.equal(dias(s,...FIN),"1500/2900/1500"); el("2026-12-25"); assert.equal(dias(dice(s,"no"),...FIN),"1500/2900/2900"); el("2026-12-25"); assert.equal(dias(dice(s,"si"),...FIN,"2027-01-20"),"1500/1500/1500/1500");
   // Y la de enero, sin contestar nada de ella, entra en su día.
   el("2026-12-25"); assert.equal(dias(dice(s,"si"),"2026-12-31","2027-01-31"),"1500/2900");
 });
@@ -227,7 +228,7 @@ caso("enlazado a mano lo que no puede ser la nómina: la cifra de siempre",()=>{
   for(const [n,s,id] of [["un anticipo de 150",estado([fila("a","2026-12-22",150,"ANTICIPO ACME")]),"a"],["media nómina",estado([NOM({amount:-700})])],
     ["un 11 % menos",estado([NOM({amount:-1246})])],["en otro banco",estado([NOM({ent:"revolut"})])],["apuntada a mano",estado([NOM({source:"manual"})])],
     ["dos cuentas de recibos",estado([NOM()],{accounts:[cuenta(1500),cuenta(0,null,{id:"s2",bankIban:"S2"})]})]]){
-    const l=enlaza(s,"2026-12-25",id); assert.ok(l.flows[0].llegadas,n); assert.equal(dias(l,...FIN),"1500/2900/2900",n);
+    const l=enlaza(s,"2026-12-25",id); assert.ok(l.flows[0].llegadas,n); assert.equal(dias(l,...FIN),/dos cuentas/.test(n)?"1500/2900/1500":"1500/2900/2900",n);   // sin cuenta diaria, el cierre sí la reconoce
     if(/otro banco|a mano/.test(n)) assert.equal(dias(Object.assign({},l,{expenses:[]}),...FIN),"1500/2900/2900",n+", y borrada");
   }
   const tr=enlaza(estado([NOM()]),"2026-12-25"); tr.expenses=[NOM({category:"traspaso"})]; assert.equal(dias(tr,...FIN),"1500/2900/2900","luego dice que es un traspaso");

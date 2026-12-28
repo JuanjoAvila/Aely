@@ -276,7 +276,11 @@ function flowFilaCasa(s,f,x,y,m){
    cuál de las dos sea la nómina, el calendario la suma una vez de más. Si él ya dijo cuál era (`flowAdelantado`), esa ya no se suma. Por eso se reparten: cada movimiento, a una sola entrada,
    también las de este mes, empezando por la que más se le parece y sin dejar ninguna fuera si hay otro reparto. Con su nombre
    vale aunque venga subida o junto con la extra; un anticipo, no.
-   La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba. */
+   La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba.
+   SIN CUENTA DIARIA, LLEGUE CUANDO LLEGUE EN EL MES (28/12/2026): ahí el mes no se cerraba nunca y la nómina de Navidad cobrada el 24
+   cuadraba sola; al cerrarlo, con los 7 días de margen se sumaba otra vez (6.025 → 7.675). Lo que trae su nombre y llega después de su
+   día de este mes es la del que viene, si la de este ya tiene la suya o le queda más lejos. La extra que no lo diga se toma por ella:
+   el saldo se queda corto hasta leer el banco, como antes de cerrar. Con cuenta diaria eso sería un fallo nuevo: sigue en 7 días. */
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const sig=flowMesDespues(y,m), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
   const filas=flowFilasDelMes(s,flowYm(y,m)).filter(function(x){
@@ -287,7 +291,11 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
   // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
   const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
-  const duenas=filas.map(suya);
+  const duenas=filas.map(suya), sinDiaria=!s.accounts.some(function(q){ return q.spendFrom; });
+  const lejos=function(f,x){
+    if(!sinDiaria||!nombre(f,x)||ADELANTO_NO_RE.test(recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")))) return false;
+    const g=adelantoDe(s,nominaFila(x)); return !(g&&g.r==="no");
+  };
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
   const nombre=function(f,x){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; };
@@ -298,8 +306,9 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||i&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
         const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
-        if(dist< -FLOW_ADELANTO||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
-        const casa=flowFilaCasa(s,f,x,o[0],o[1]), n=nombre(f,x), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x):0; })));
+        const este=i?flowDay(f,y,m):null, ya=este!=null&&flowOccursIn(f,m,y)&&recDay(x.date)<=este, le=!ya&&lejos(f,x);
+        if(dist< -FLOW_ADELANTO&&!le||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!le&&!flowEsSuMes(f,x,o[0],o[1])) return;
+        const casa=flowFilaCasa(s,f,x,o[0],o[1])||le&&recAmtClose(want,amt), n=nombre(f,x), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x):0; })));
         if(duenas[j]||!(n===1&&otra>1)&&(casa||n>otra&&amt>=want*0.75)) pares.push({f:f,k:k,fija:!!duenas[j]||n>1,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});
       });
     });

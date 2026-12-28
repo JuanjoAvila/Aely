@@ -332,9 +332,17 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
       assert.equal(ve(abre({ ...sinFilas, expenses: s.expenses }, "2027-01-06")), cifra, quien + ", al llegarle");
     }
   }
+  // La de Navidad, más de una semana antes, con y sin la de diciembre cobrada en su día: 1.500 de más del 1 de enero a la primera lectura.
+  for (const role of ["fijos", "ambos"]) for (const [dia, previsto] of [["24", 1], ["18", 1], ["19", 2], ["23", 5]]) for (const dos of [false, true]) {
+    const filas = [nom(dia)], cifra = dos ? 4700 : 3200;
+    if (dos) filas.push(fila("d", "0" + previsto, 1500, "NOMINA ACME SL"));
+    let e = lee(monta(role, false, [prevista("f", "Nomina", 1500, previsto)], [compra, ...filas]), "2026-12-31", cifra);
+    for (const d of ["2026-12-31", "2027-01-01", "2027-01-06", "2027-01-12"]) { e = abre(e, d); assert.equal(ve(e), cifra, role + ", la del " + previsto + " cobrada el " + dia + (dos ? " y la de diciembre" : "") + ", el " + d); }
+  }
   // Lo que no es ella se sigue sumando en su día: un anticipo, y la que aún no estaba al leer.
   const otra = (filas, leido, cifra) => ve(abre(lee(monta("fijos", false, [prevista("f", "Nomina", 1500, 1)], filas), "2026-12-" + leido, cifra), "2027-01-01"));
   assert.equal(otra([fila("a", "30", 400, "ANTICIPO NOMINA ACME SL")], "31", 2400), 3900, "un anticipo no es la nómina");
+  assert.equal(otra([fila("a", "22", 1500, "ALQUILER PISO")], "31", 3500), 5000, "ni un ingreso igual, sin su nombre, de hace más de una semana");
   assert.equal(otra([nom("31")], "28", 2000), 3500, "leído antes de que llegara: el saldo no la trae");
   // Con dos nóminas casi iguales manda el nombre entero: la extra de Acme no es la de Roble, que aún no ha llegado; y la que Acme cobró
   // el 2 es la suya, no un «Sueldo», que llegó el 27 y no se suma otra vez el día 1.
