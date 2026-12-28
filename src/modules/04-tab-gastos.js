@@ -457,6 +457,30 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const expensesDef=lapidasDef.expenses;
   // `state` con la porción diferida: lo que se pinta de la lista sale siempre de UNA foto.
   const stateDef=Object.assign({},state,lapidasDef);
+  /* Al borrar un gasto (y al deshacerlo) lo de debajo se desliza hasta su sitio: subía 67 px de golpe (barrido del 28/12/2026).
+     Fuera de `delExpense` y `undoLastDelete`: las pruebas los ejecutan sin pantalla. Foto de lo que se ve antes de tocar la lista; al repintarse, cada día y cada fila salen de donde estaban. */
+  const fotoRef=useRef(null);
+  const sitios=function(){
+    const m=new Map(), l=document.querySelector(".gx-root .gx-list .v4-gastos-list-body"); if(!l) return m;
+    Array.prototype.forEach.call(l.children,function(dia){
+      const r=dia.getBoundingClientRect(); if(r.bottom<-200||r.top>innerHeight+200) return;
+      m.set(dia,r.top); Array.prototype.forEach.call(dia.children,function(f){ m.set(f,f.getBoundingClientRect().top); });
+    });
+    return m;
+  };
+  const tomaFoto=function(){ if(!mcReduced()) fotoRef.current={y:sitios(),t:Date.now()}; };
+  useLayoutEffect(function(){
+    const a=fotoRef.current; if(!a) return;
+    if(Date.now()-a.t>600){ fotoRef.current=null; return; }
+    const baja=function(el,padre){ return a.y.has(el)?a.y.get(el)-ya.get(el)-(padre||0):0; }, ya=sitios();
+    ya.forEach(function(y,el){
+      const dia=el.parentNode, d=baja(el,ya.has(dia)?baja(dia):0); if(Math.abs(d)<1||!el.animate) return;
+      fotoRef.current=null;
+      // El día recorta lo que se sale de él (`content-visibility`): sin esto, su última fila llegaba cortada.
+      if(ya.has(dia)) dia.style.contentVisibility="visible";
+      el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"}).onfinish=function(){ dia.style.contentVisibility=""; };
+    });
+  });
   const keyOfE=keyOfExpense;
   const delExpense=function(e){
     if(undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -498,34 +522,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       undoDeleteRef.current=null; undoTimerRef.current=null; setUndoDelete(null);
     },5000);
   };
-  /* Al borrar un gasto (y al deshacerlo) lo de debajo se desliza hasta su sitio: subía 67 px de golpe (barrido del 28/12/2026).
-     Foto de lo que se ve antes de tocar la lista; al repintarse, cada día y cada fila salen de donde estaban. */
-  const fotoRef=useRef(null);
-  const sitios=function(){
-    const m=new Map(), l=document.querySelector(".gx-root .gx-list .v4-gastos-list-body"); if(!l) return m;
-    Array.prototype.forEach.call(l.children,function(dia){
-      const r=dia.getBoundingClientRect(); if(r.bottom<-200||r.top>innerHeight+200) return;
-      m.set(dia,r.top); Array.prototype.forEach.call(dia.children,function(f){ m.set(f,f.getBoundingClientRect().top); });
-    });
-    return m;
-  };
-  const tomaFoto=function(){ if(!mcReduced()) fotoRef.current={y:sitios(),t:Date.now()}; };
-  useLayoutEffect(function(){
-    const a=fotoRef.current; if(!a) return;
-    if(Date.now()-a.t>600){ fotoRef.current=null; return; }
-    const baja=function(el,padre){ return a.y.has(el)?a.y.get(el)-ya.get(el)-(padre||0):0; }, ya=sitios();
-    ya.forEach(function(y,el){
-      const dia=el.parentNode, d=baja(el,ya.has(dia)?baja(dia):0); if(Math.abs(d)<1||!el.animate) return;
-      fotoRef.current=null;
-      // El día recorta lo que se sale de él (`content-visibility`): sin esto, su última fila llegaba cortada.
-      if(ya.has(dia)) dia.style.contentVisibility="visible";
-      el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"}).onfinish=function(){ dia.style.contentVisibility=""; };
-    });
-  });
   const undoLastDelete=function(){
     const pending=undoDeleteRef.current;
     if(!pending) return;
-    tomaFoto();
     if(undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current=null; undoDeleteRef.current=null; setUndoDelete(null);
     set(function(s){
@@ -2454,7 +2453,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         React.createElement("span",null,undoNomina.msg),
         React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e,undoNomina.ad); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
-      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
+      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo",onClickCapture:tomaFoto},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
         React.createElement("button",{type:"button",onClick:undoLastDelete},t("f_undo"))),document.body)
   );
