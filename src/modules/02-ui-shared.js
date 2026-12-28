@@ -3426,11 +3426,13 @@ function useLaLlevaElDedo(ref,hay){
   const suya=useRef(false);
   useEffect(function(){
     const el=ref.current; if(!el) return;
-    let dedo=false, movida=false, fin=0;
+    let dedo=false, movida=false, fin=0, x=0, y=0;
     const rueda=function(){ if(dedo||!suya.current) return; clearTimeout(fin); fin=setTimeout(function(){ suya.current=false; },120); };
-    const pone=function(){ clearTimeout(fin); dedo=suya.current=true; movida=false; };
-    const mueve=function(){ movida=true; };
-    const quita=function(e){ if(e.touches.length) return; dedo=false; if(movida) rueda(); else suya.current=false; };
+    const pone=function(e){ const t=e.changedTouches[0]; x=t.clientX; y=t.clientY; clearTimeout(fin); dedo=suya.current=true; movida=false; };
+    // Un toque que tiembla no es un arrastre: iPhone avisa desde el primer píxel.
+    const mueve=function(e){ const t=e.changedTouches[0]; if(Math.hypot(t.clientX-x,t.clientY-y)>10) movida=true; };
+    // Solo cuentan los dedos de aquí: con otro puesto fuera, la marca no se quitaba nunca.
+    const quita=function(e){ if([].some.call(e.touches,function(t){ return el.contains(t.target); })) return; dedo=false; if(movida) rueda(); else suya.current=false; };
     const oye={touchstart:pone,touchmove:mueve,touchend:quita,touchcancel:quita,scroll:rueda};
     Object.keys(oye).forEach(function(k){ el.addEventListener(k,oye[k],{passive:true}); });
     return function(){ clearTimeout(fin); suya.current=false; Object.keys(oye).forEach(function(k){ el.removeEventListener(k,oye[k]); }); };

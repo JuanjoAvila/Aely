@@ -68,6 +68,36 @@ test("la tira de Meses no se centra sola con el dedo puesto, y después sí", as
   await expect.poll(descentrado).toBeLessThanOrEqual(3);
 });
 
+/* Con dos dedos, el que está fuera no cuenta: si el de la tira se levanta antes, la marca se quedaba puesta y la tira no volvía
+   a centrarse. Y un toque que tiembla (iPhone manda touchmove desde el primer píxel) sigue siendo un toque. */
+test("la tira de Meses vuelve a la app con otro dedo fuera, y con un toque que tiembla", async ({ page }) => {
+  await abre(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').tap();
+  const host = page.locator('.page[data-pag="gastos"]'), tira = host.locator(".gx-meses"), mes = host.locator(".gx-mes.on");
+  const descentrado = () => tira.evaluate((t) => { const r = t.getBoundingClientRect(), m = t.querySelector(".gx-mes.on").getBoundingClientRect(); return Math.round(Math.abs(m.left + m.width / 2 - r.left - r.width / 2)); });
+  await expect(page.locator('.page-live[data-pag="gastos"]')).toBeVisible();
+  await page.waitForTimeout(900);
+  await host.evaluate((h) => { h.scrollTop = 600; });
+  await expect(host.locator(".gx-head.compact")).toBeVisible();
+  // A mano: Chromium se guarda los touchmove pequeños y CDP no reparte bien dos dedos entre dos sitios.
+  const dedos = (ym, modo) => host.evaluate((h, [ym, modo]) => {
+    const m = h.querySelector(`.gx-mes[data-ym="${ym}"]`), r = m.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const t = (id, target, dx) => new Touch({ identifier: id, target, clientX: x + (dx || 0), clientY: y });
+    const da = (tipo, el, touches, uno) => el.dispatchEvent(new TouchEvent(tipo, { bubbles: true, cancelable: true, touches, targetTouches: touches.filter((q) => q.target === el), changedTouches: [uno] }));
+    const a = t(1, m), fuera = t(2, h);
+    da("touchstart", m, [a], a);
+    if (modo === "dos") { da("touchstart", h, [a, fuera], fuera); da("touchend", m, [fuera], a); da("touchend", h, [], fuera); }
+    else { const b = t(1, m, 4); da("touchmove", m, [b], b); da("touchend", m, [], b); }
+    m.click();
+  }, [ym, modo]);
+  for (const [ym, modo] of [["2026-05", "dos"], ["2026-07", "tiembla"], ["2026-04", "tiembla"]]) {
+    await dedos(ym, modo);
+    await expect(mes).toHaveAttribute("data-ym", ym);
+    await expect.poll(descentrado, { message: modo + " " + ym, timeout: 3000 }).toBeLessThanOrEqual(3);
+    await page.waitForTimeout(900);
+  }
+});
+
 test("tocar una subcategoría cortada desliza la fila, no la salta", async ({ page }) => {
   await abre(page);
   await page.locator(".botnav-fab").tap();

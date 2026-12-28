@@ -749,3 +749,21 @@ test("Inversiones v4: el alta crece y se pliega, sin saltos", async ({ page }) =
   }
   await expect(page.locator("[data-inv-manual-add]")).toHaveCount(0);
 });
+
+// El @media iba antes que la regla y ella lo pisaba: con «reducir movimiento» en el sistema el alta crecía igual.
+test("Inversiones v4: con «reducir movimiento» del sistema el alta sale de una vez", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedLoggedInDashboard(page, { investments: [{ id: "a", ent: "trade_republic", name: "Fondo A", value: 300, cost: 250, cur: "EUR" }] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await openInvestments(page);
+  const altos = await page.locator('[data-inv-add-origin="global"]').evaluate((b) => new Promise((fin) => {
+    const s = new Set(), t0 = performance.now(); b.click();
+    const f = () => { const a = document.querySelector("[data-inv-manual-add]"), p = a && a.closest(".v4-ficha-fold");
+      if (p) s.add(Math.round(p.getBoundingClientRect().height)); if (performance.now() - t0 < 700) requestAnimationFrame(f); else fin([...s]); };
+    requestAnimationFrame(f);
+  }));
+  expect(altos.at(-1)).toBeGreaterThan(200);
+  expect(altos.length, altos.join(" ")).toBeLessThanOrEqual(2);
+});

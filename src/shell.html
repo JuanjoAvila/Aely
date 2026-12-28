@@ -2509,7 +2509,7 @@
      17/11). */
   .v4-banco-sin{flex:0 0 auto;box-sizing:border-box;border-radius:30%;border:1.5px dashed var(--muted-2);
     display:grid;place-items:center;color:var(--muted);font-size:15px;font-weight:700;line-height:1;}
-  @media (prefers-reduced-motion:reduce){ .v4-bankpick,.v4-ficha-fold{transition:none;}
+  @media (prefers-reduced-motion:reduce){ .v4-bankpick{transition:none;}
     .v4-ficha-body[data-kb] .v4-ficha-kbfold,.v4-ficha-body .v4-ficha-kbfold,.v4-ficha-body[data-testid] .v4-ficha-amount,
     .v4-ficha-body[data-testid][data-kb] > .v4-ficha-kbfold.teclas,.v4-ficha-body[data-testid] > .v4-ficha-kbfold.teclas,
     .v4-ficha-body[data-testid][data-kb] .v4-ficha-kbfold.abajo{transition:none;} }
@@ -2595,6 +2595,7 @@
   @media (prefers-reduced-motion:reduce){ .v4-ficha-teclado,.v4-ficha-teclado .v4-keys{transition:none;} }
   .v4-ficha-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--ease),opacity .2s ease;}
   .v4-ficha-fold.open{grid-template-rows:1fr;opacity:1;}
+  @media (prefers-reduced-motion:reduce){ .v4-ficha-fold{transition:none;} } /* detrás de la regla: delante, ella lo pisa */
   /* `clip` y no solo `hidden`: con un campo dentro que toma el foco, el navegador desplazaba la caja aún cerrada para enseñarlo
      y el campo entraba torcido y volvía (la Nota de un gasto, 13 px; barrido del 26/12/2026). */
   .v4-ficha-fold-in{min-height:0;overflow:hidden;overflow:clip;padding:0 2px;margin:0 -2px;}
