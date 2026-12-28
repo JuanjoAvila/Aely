@@ -137,7 +137,7 @@ const corrige=(s,id,importe,dia)=>{ const orig=s.expenses.find(e=>e.id===id), or
 const alta=(tabla,e,ms)=>{ const f=Object.assign(fila(e,ms||T),{source:c.expenseSourceForCloud(e)});
   if(!tabla.some(r=>r.id===f.id||Date.parse(r.fecha)===Date.parse(f.fecha)&&r.importe===f.importe&&r.comercio===f.comercio)) tabla.push(f); };
 const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.fila.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
-const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti","lecturaVale","gastosNuevosDeLectura"];
+const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti","lecturaVale","gastosNuevosDeLectura","diaMadrid"];
 // `subeVersion`: null es sin red. Devuelve el estado como queda en el móvil.
 function lee(s,tabla,subeVersion){
   s=Object.assign({_historyOwner:"u1"},s); const ses={user:{id:"u1"}}, rows=JSON.parse(JSON.stringify(tabla)), altas=[];
