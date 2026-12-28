@@ -312,19 +312,16 @@ function flowAprendido(s,f,x,y,m){
    La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba.
    ANTE LA DUDA NO SE SUMA Y SE PREGUNTA (28/12/2026): lo que trae su nombre hasta 12 días antes es ella, sea cual sea el importe (la
    de Navidad, cobrada el 24 en dos veces, se sumaba otra vez: 6.025 → 7.675), y con el nombre aprendido, hasta 15. `duda`: de otro
-   importe o de hace más de una semana, y nadie ha dicho que lo sea; lo pregunta `adelantoPreguntas`, y con su «no» se vuelve a sumar.
+   importe o de hace más de una semana, y nadie ha dicho que lo sea; o a 13 días o más, que ya cabe una segunda paga. Lo pregunta `adelantoPreguntas`, y con su «no» se vuelve a sumar.
    La extra que no lo diga se toma por ella: el saldo se queda corto hasta que conteste o se lea el banco.
    Sin cuenta diaria se mira también el mes anterior: la del 5 que llegó el 31 la cierra enero, no diciembre. */
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const sig=flowMesDespues(y,m), meses=(s.accounts.some(function(q){ return q.spendFrom; })?[]:[flowMesAntes(y,m)]).concat([[y,m]]), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?dayKey(l):"";
-  const filas=flowFilasDe(s,meses).filter(function(x){
-    const d=String(x.date).slice(0,10);
-    return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del)&&(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);
-  });
+  const filas=flowFilasDe(s,meses).filter(function(x){ return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); });
   if(!filas.length) return [];
   const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
-  // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
-  const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
+  // Lo que él enlazó a mano, o dijo que era, ya tiene dueña: solo cuenta para esa entrada y ese mes.
+  const suya=function(x){ const g=adelantoDe(s,nominaFila(x)); let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return g&&g.r==="si"?g.v.f+"|"+g.v.m:k; };
   const duenas=filas.map(suya);
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
@@ -338,9 +335,9 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       filas.forEach(function(x,j){
         const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
         if(dist< -ADELANTO_DIAS||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS||!mia&&flowNoEs(f,x)) return;
-        const ap=flowAprendido(s,f,x,o[0],o[1]), n=nombre(f,x,o), cerca=recAmtClose(want,amt), casa=ap||flowFilaCasa(s,f,x,o[0],o[1]);
-        if(mia||casa||n&&dist>=-12) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
-          duda:!mia&&!ap&&(dist< -FLOW_ADELANTO||!cerca),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
+        const ap=flowAprendido(s,f,x,o[0],o[1]), n=nombre(f,x,o), cerca=recAmtClose(want,amt), suyo=flowFilaCasa(s,f,x,o[0],o[1]), casa=ap||suyo;
+        if(mia||suyo||(ap||n&&dist>=-12)&&adelantoVale(s,x)) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+          duda:!mia&&(dist< -12||!ap&&(dist< -FLOW_ADELANTO||!cerca)),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
       });
     });
   });
@@ -351,7 +348,8 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
     de.set(p.x,p); return true;
   }); };
   new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
-  de.forEach(function(p){ if(p.dos) out.push({f:p.f,sig:p.sig,x:p.x,duda:p.duda}); });
+  // La que llegó tras la lectura se reparte igual, para que otra de antes no pase por ella, pero no está en el saldo: se suma.
+  de.forEach(function(p){ const d=String(p.x.date).slice(0,10); if(p.dos&&(accDaily(a)&&expenseCountsCash(p.x,s)||d<leido||d===leido&&!a.balanceStale)) out.push({f:p.f,sig:p.sig,x:p.x,duda:p.duda}); });
   return out;
 }
 /* Lo mismo, dicho por el móvil que lee: va en la marca del ancla (`selloAncla`, 07) y sube con ella. El estado llega antes que los
@@ -7141,6 +7139,13 @@ function flowAdelantado(s,f,y,m){
   const d=flowAdelantoDicho(s,f,y,m), x=d==null&&flowAdelantoSolo(s,f,y,m);
   return x?recDay(x.date):d;
 }
+// Un ingreso del banco, asentado, que no es de otra cosa ni lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
+function adelantoVale(s,x){
+  if(x.category!=="ingreso"||!esFilaDeBanco(x)||!nominaAsentada(x)||!nominaLibre(x)) return false;
+  const reg=nominaRegistro(s), id=String(x.id), titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
+  return !reg.fuera.has(id)&&!traspasosPropiosDe(s).has(id)
+    &&(reg.suyas.has(id)||nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length<2);
+}
 /* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, hasta 15 días antes (del
    18 al 31 van 13). En la última semana, hasta un 25 % de diferencia (sin nombre que aprender, «Sueldo» cobrado de Roble se sumaba
    dos veces y nadie preguntaba). Antes, diciendo «nómina» o con su nombre, un 10 % (la de diciembre lleva la regularización); sin
@@ -7149,7 +7154,7 @@ function flowAdelantado(s,f,y,m){
 function adelantoPreguntas(s,nowMs){
   const now=new Date(nowMs!=null?nowMs:Date.now()), y=now.getFullYear(), m=now.getMonth()+1, hoy=now.getDate(), out=[];
   if(!Array.isArray(s&&s.expenses)) return out;
-  const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName), del=expenseDeletedSet(s);
+  const del=expenseDeletedSet(s);
   let ps=null;
   (s.flows||[]).forEach(function(f){
     if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)) return;
@@ -7162,15 +7167,11 @@ function adelantoPreguntas(s,nowMs){
     if(cuentasFijas(s,flowBancoEntra(f))!==1) return;   // con dos no se sabe en cuál entró
     flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
       const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
-      if(!(antes>0&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)) return;
-      if(!nominaAsentada(x)||!nominaLibre(x)||!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+      if(!(antes>0&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||!adelantoVale(s,x)) return;
+      if(!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
       const txt=textoFila(x), suyo=flowSuNombre(f,x), pronto=antes<=FLOW_ADELANTO;
       if(ADELANTO_NO_RE.test(txt)) return;
       if(pronto||suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*(pronto?0.25:0.1):!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
-      // Lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
-      const reg=nominaRegistro(s), id=String(x.id);
-      if(reg.fuera.has(id)||traspasosPropiosDe(s).has(id)) return;
-      if(!reg.suyas.has(id)&&nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length>1) return;
       // Otra entrada que la reconoce sola, la parte de alguien de «Te deben», o la de verdad, que ya ha llegado.
       if((s.flows||[]).some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m,true)); })) return;
       ps=ps||teDebenPersonasMes(s,y,m,hoy);
