@@ -437,7 +437,7 @@ function Despensa({state, set, agotado, hoy}){
 /* LA DESPENSA: las dos ardillas que no celebran (28/12/2026). La TRISTE, al tocar «Usarlos» cuando lo guardado no llega a tapar lo
    que te has pasado; la que SE GUARDA LA BELLOTA, una vez por periodo, al pasarte con la despensa vacía. Tiempos y fórmulas, los de
    los dos vídeos aprobados el 23/12/2026: no se tocan a ojo. Ella son posturas ya dibujadas, una cada 1/60 s, en un fichero por
-   escena (public/despensa-<escena>.bin) que solo se baja cuando esa escena puede salir. */
+   escena (public/despensa-<escena>.bin) que solo se baja cuando esa escena puede salir, y una vez: ni el service worker ni bundle.zip lo llevan. */
 (function(){
   var u=mcDespensa.util, S=u.S, M=u.M, lim=u.lim, suave=u.suave, sale=u.sale, entre=u.entre, mez=u.mez;
   var css=document.createElement("style");
@@ -466,10 +466,46 @@ function Despensa({state, set, agotado, hoy}){
     for(j in P.fotos) if(!quiero[j]){ if(P.fotos[j].b) P.fotos[j].b.close(); delete P.fotos[j]; }
     for(j in quiero) dibuja(P,+j);
   }
-  // Baja la escena y deja dibujado el principio. Si falla, se puede volver a pedir.
+  /* ---- De dónde salen. Con cada versión se volvían a bajar los 1,4 MB, aunque nadie se pasara del límite: van en una caché aparte que se
+     llama como su contenido y no como la versión (sw.js la respeta), así que solo se bajan otra vez si cambia el dibujo. La huella
+     viaja en este fichero: lo que no case (una página en su lugar, otra versión del dibujo, algo cortado) no se usa ni se guarda. */
+  var SELLOS={"triste":"cf6e806102dbbee0e0630fab30be27245e7641c679f20759683df410667dbb4f","esconde":"f0c24310157d0a982f2a62b1ec14e73a3b7446e050a14f8a6dd56c95034b3690"}, CAJA="aely-dibujo-", ESPERA=60000; // los pone build-app
+  function entero(n,buf){
+    return crypto.subtle.digest("SHA-256",buf).then(function(h){
+      var s=Array.prototype.map.call(new Uint8Array(h),function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+      if(s!==SELLOS[n]) throw new Error(n+" no es el dibujo de esta version");
+      return buf;
+    });
+  }
+  function pide(url){
+    var c=new AbortController(), r=setTimeout(function(){ c.abort(); },ESPERA); // colgada a medias, no se podría volver a pedir
+    return fetch(url,{signal:c.signal}).then(function(r){ if(!r.ok) throw new Error(url+" "+r.status); return r.arrayBuffer(); }).finally(function(){ clearTimeout(r); });
+  }
+  /* En la app instalada el paquete no los trae. La estable los pide a Pages, que deja leerlos desde otra web y está en la CSP. Los de
+     una beta aún no están allí: van sueltos en su release, que no lo deja, y por eso se bajan por el lado nativo. */
+  function red(n){
+    var f="despensa-"+n+".bin", v="?v="+SELLOS[n].slice(0,8), h=_mcNative&&mcChannel()==="beta"&&mcNativeHttp(), pages=function(){ return pide(_mcOtaBASE+f+v).then(function(b){ return entero(n,b); }); };
+    if(!_mcNative) return pide(f+v).then(function(b){ return entero(n,b); });
+    if(!h) return pages();
+    return h.request({url:_mcBetaBASE+f+v,method:"GET",responseType:"arraybuffer",connectTimeout:15000,readTimeout:ESPERA}).then(function(r){
+      if(r.status!==200) throw new Error(n+" "+r.status); return entero(n,b64ToBuf(r.data));
+    }).catch(pages);
+  }
+  function trae(n){
+    var caja=CAJA+n+"-"+SELLOS[n].slice(0,16), clave=_mcOtaBASE+"despensa-"+n+".bin"; // https también donde la app no lo es: si no, no deja guardar
+    // Sin caché (ventana privada, sin sitio) se enseña igual: solo se vuelve a bajar.
+    return Promise.resolve().then(function(){ return caches.match(clave,{cacheName:caja}); }).then(function(r){ return r.arrayBuffer(); }).then(function(b){ return entero(n,b); }).catch(function(){
+      return red(n).then(function(b){
+        Promise.resolve().then(function(){ return caches.open(caja); }).then(function(c){ return c.put(clave,new Response(b.slice(0))); }).then(function(){ return caches.keys(); })
+          .then(function(ks){ return Promise.all(ks.map(function(k){ return k!==caja&&k.indexOf(CAJA+n+"-")===0&&caches.delete(k); })); }).catch(function(){});
+        return b;
+      });
+    });
+  }
+  // Trae la escena y deja dibujado el principio. Si falla, se puede volver a pedir.
   function prepara(n){
     if(typeof createImageBitmap!=="function") return Promise.reject(new Error("sin createImageBitmap"));
-    var va=paquetes[n]||(paquetes[n]=fetch("despensa-"+n+".bin").then(function(r){ if(!r.ok) throw new Error(n+" "+r.status); return r.arrayBuffer(); }).then(function(buf){
+    var va=paquetes[n]||(paquetes[n]=trae(n).then(function(buf){
       var largo=new DataView(buf).getUint32(0,true), P=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,largo)));
       P.buf=buf; P.base=4+largo; P.fotos={}; P.puesta={}; return P;
     }));
@@ -596,12 +632,17 @@ function Despensa({state, set, agotado, hoy}){
     });
     return {corta:corta};
   };
-  /* Espera a que Inicio se vea de verdad, sin la carga, una hoja o el tutorial encima y ya parado, y entonces baja la escena `n`: ni el
-     arranque ni el gesto de cambiar de pestaña cargan con ella. Con ella lista, y si se sigue viendo, `empieza`. Devuelve cómo dejarlo. */
+  /* Espera a que Inicio se vea de verdad, sin la carga, una hoja o el tutorial encima y ya parado, y entonces trae la escena `n`: ni el
+     arranque ni el gesto de cambiar de pestaña cargan con ella. Con ella lista, y si se sigue viendo, `empieza`. Con el PIN o la huella Inicio
+     no está; y a un aviso («Presupuesto del mes agotado») le deja acabar, que sale por el mismo motivo y se pisaban.
+     Si no llega o tarda más de `TARDE`, se deja para la próxima vez que se vea Inicio: saltar cuando ya se está a otra cosa sería peor.
+     Lo que se quedó bajando se guarda igual. Devuelve cómo dejarlo. */
+  var TARDE=8000, AVISOS=".toast,.mode-change-warning,.v4-undo-toast", esperan={};
   mcDespensa.espera=function(sec,n,empieza){
-    var card=sec.querySelector(".desp"), reloj=0, viva=true, antes=null, va=false, listo=u.quieta(), fallos=0;
+    var card=sec.querySelector(".desp"), reloj=0, viva=true, antes=null, desde=0, delante=false, duerme=false, listo=u.quieta(), fallos=0;
+    esperan[n]=(esperan[n]||0)+1;
     function seVe(){
-      if(document.hidden||document.getElementById("mc-load")) return null;
+      if(document.hidden||document.getElementById("mc-load")||empieza&&document.querySelector(AVISOS)) return null;
       var r=card.getBoundingClientRect(), x=r.left+r.width/2, en=function(y,q){ var e=document.elementFromPoint(x,y); return !!e&&q.contains(e); };
       // Para empezar tiene que caber también lo que se abre debajo.
       return en(r.top+8,card)&&en(r.bottom-8,card)&&(!empieza||en(r.bottom+ALTO-8,sec.parentNode))?Math.round(r.left)+","+Math.round(r.top):null;
@@ -609,12 +650,21 @@ function Despensa({state, set, agotado, hoy}){
     function mira(){
       var d=seVe(), quieto=d&&d===antes; antes=d;
       if(quieto&&listo){ if(empieza) empieza(); return para(); }
-      if(quieto&&!va){ va=true; prepara(n).then(function(){ listo=true; },function(){ va=++fallos>2; }); } // sin red: dos intentos más
+      if(quieto&&!desde&&!duerme){
+        desde=performance.now();
+        prepara(n).then(function(){
+          if(viva&&!duerme) listo=true; else if(viva||!esperan[n]) suelta(n);
+          desde=0;
+        },function(){ desde=0; if(++fallos>2) duerme=true; }); // sin red: dos intentos más
+      }
+      if(!listo&&(duerme||desde&&performance.now()-desde>TARDE)){ duerme=true; return; }
       reloj=setTimeout(mira,350);
     }
-    var ojo=new IntersectionObserver(function(x){ clearTimeout(reloj); if(viva&&x[x.length-1].isIntersecting) mira(); });
-    function para(){ clearTimeout(reloj); ojo.disconnect(); viva=false; }
-    ojo.observe(card);
+    // Otra vez delante, tras irse de Inicio o de la app: se vuelve a intentar.
+    function otra(){ clearTimeout(reloj); duerme=false; fallos=0; antes=null; if(desde) desde=performance.now(); if(viva&&delante&&!document.hidden) mira(); }
+    var ojo=new IntersectionObserver(function(x){ var d=x[x.length-1].isIntersecting; if(d!==delante){ delante=d; otra(); } });
+    function para(){ clearTimeout(reloj); ojo.disconnect(); document.removeEventListener("visibilitychange",otra); if(viva) esperan[n]--; viva=false; }
+    ojo.observe(card); document.addEventListener("visibilitychange",otra);
     return function(){ var a=viva; para(); if(a||!empieza) suelta(n); };
   };
   mcDespensa.prepara=prepara; mcDespensa.lista=lista; mcDespensa.suelta=suelta;

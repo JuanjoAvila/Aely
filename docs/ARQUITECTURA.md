@@ -966,9 +966,22 @@ La marca de «ya vista» es `settings.despEsc`, el inicio del periodo y nada má
 dos móviles no se pisan, y no toca `expenses`. Se pone al empezar la escena; si no se ha podido enseñar, no se pone. La triste también la pone.
 
 Las posturas van en `public/despensa-esconde.bin` y `despensa-triste.bin`, una cada 1/60 s: cabecera JSON y las webp seguidas. `mcDespensa.espera`
-las pide con Inicio a la vista y parado, nunca en el arranque ni en mitad de un gesto; el SW las precachea para que valgan sin conexión. Si
-faltan, la triste se queda en un fundido y la otra no sale. Con «reducir movimiento» no se piden. Deslizar, cambiar de pestaña o mandar la
-app al fondo corta la escena en ese fotograma.
+las pide con Inicio a la vista y parado, nunca en el arranque ni en mitad de un gesto, ni con el candado puesto; la de la bellota espera
+además a que se vaya cualquier aviso («Presupuesto del mes agotado»). Con «reducir movimiento» no se piden. Deslizar, cambiar de pestaña o
+mandar la app al fondo corta la escena en ese fotograma.
+
+**Las baja solo quien las va a ver, y una vez.** Son 1,4 MB: ni `sw.js` las precachea, ni van en `bundle.zip`, ni en `www/` (la APK). Se guardan
+en una caché aparte, `aely-dibujo-<escena>-<huella>`, que el SW no borra al cambiar de versión. `build-app` mete el SHA-256 de cada una en
+`public/despensa.js`, que sí va en el paquete firmado: lo que no case no se usa ni se guarda. De dónde salen:
+
+| Dónde | De dónde |
+|---|---|
+| Web | de su propia carpeta |
+| App, canal estable (e iOS) | de Pages, con `fetch`: deja leerlas desde otro origen y está en el `connect-src` |
+| App Android, canal beta | sueltas en la release `beta`, por `CapacitorHttp`, que GitHub no deja leerlas con `fetch`; si no están, de Pages |
+
+Sin red, tres intentos y se queda quieta. Si en 8 s no ha llegado, no sale: lo bajado se guarda y vale para la próxima vez que se vea Inicio.
+En ninguno de los dos casos se da por vista. La triste, sin sus posturas, se queda en un fundido, con el dinero igual.
 
 ### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
 

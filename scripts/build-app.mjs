@@ -163,8 +163,11 @@ console.log(`  · public/informe.js (${(informe.length / 1024).toFixed(0)} KB, a
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
 console.log(`  · public/ardilla.js (${(ardilla.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* La despensa: la oferta con su franja, la animación de «Usarlos» y las otras dos ardillas (sus posturas, en public/despensa-*.bin). Se pide solo con el límite agotado (DespensaPuerta, 03-tab-dash). */
-const despensa = ["despensa-oferta.js", "despensa.js", "despensa-gestos.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+/* La despensa: la oferta con su franja, la animación de «Usarlos» y las otras dos ardillas (sus posturas, en public/despensa-*.bin). Se pide solo con el límite agotado (DespensaPuerta, 03-tab-dash).
+   Lleva la huella de cada fichero de posturas: con ella se guardan y se comprueban, que no viajan en el paquete firmado. */
+const sellos = Object.fromEntries(["triste", "esconde"].map((n) => [n, crypto.createHash("sha256").update(fs.readFileSync(path.join(root, "public", `despensa-${n}.bin`))).digest("hex")]));
+const despensa = ["despensa-oferta.js", "despensa.js", "despensa-gestos.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("").replace("/*SELLOS*/{}", () => JSON.stringify(sellos));
+if (!despensa.includes(sellos.triste)) { console.error("despensa-gestos.js sin su marca /*SELLOS*/"); process.exit(1); }
 fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 

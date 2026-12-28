@@ -341,6 +341,7 @@ const steps = [
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
   ["despensa", ["node", "tests/despensa.test.mjs"]],
   ["despensa-ardillas", ["node", "tests/despensa-ardillas.test.mjs"]],
+  ["despensa-dibujos", ["node", "--test", "tests/despensa-dibujos.test.mjs"]],
   ["chat-ardilla", ["node", "tests/chat-ardilla.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
   ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],

@@ -2186,6 +2186,9 @@ despensa» deja el estado, el límite y la despensa iguales antes y después.
 Las ardillas de la despensa: `tests/despensa-ardillas.test.mjs` (cuál sale según lo gastado, al céntimo; una vez por periodo, también con
 dos móviles; que la marca no toque el dinero; `--mutante=<n>` tiene que ponerse roja) y `e2e/despensa-ardillas.spec.mjs`, que abre Inicio y
 mira lo que llega a pintarse, que un toque la salte, que deslizar con el dedo la corte y que en el banco de pruebas no toque la cartera real.
+También que sin red o con ella muy lenta no salga ni se dé por vista, que espere a que se vaya el aviso del presupuesto y a que se abra el
+candado, y que al entrar una versión nueva los dibujos no se bajen. `tests/despensa-dibujos.test.mjs` ejecuta `sw.js`, `build-www` y el trozo
+que los trae: de dónde en cada canal, una sola vez, y nada en `bundle.zip` (con el `zip` de verdad en la CI). Si cambias un `.bin`, `npm run build`.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la

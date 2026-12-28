@@ -155,7 +155,8 @@ jobs:
           fi
           echo "publicar=si" >> "$GITHUB_OUTPUT"
 
-          (cd public && zip -qr ../bundle.zip .)
+          # Sin las posturas de la despensa (1,4 MB): van sueltas en la release y las baja quien las necesita, una vez.
+          (cd public && zip -qr ../bundle.zip . -x '*despensa-*.bin')
           # `checksum` (SEG-01): SHA-256 del zip; el plugin lo recalcula y tira el bundle si no casa.
           # `signature`: el mismo SHA-256 firmado, solo si existe el secreto (ver deploy.yml).
           node scripts/ota-manifiesto.mjs --zip bundle.zip --out version.json --version "$BETA" --src "$HUELLA" --url "https://github.com/$GITHUB_REPOSITORY/releases/download/beta/bundle.zip" --channel beta
@@ -198,13 +199,13 @@ jobs:
           # reales y subir sin clobber evita depender de esa foto obsoleta.
           RELEASE_ID=$(gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/tags/beta" --jq .id)
           gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
-            --jq '.[] | select(.name=="bundle.zip" or .name=="version.json" or .name=="apk.json") | .id' \
+            --jq '.[] | select(.name=="bundle.zip" or .name=="version.json" or .name=="apk.json" or (.name|test("^despensa-.*[.]bin$"))) | .id' \
             | while read -r ASSET_ID; do
                 [ -z "$ASSET_ID" ] || gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"
               done
-          gh release upload beta bundle.zip version.json apk.json || {
+          gh release upload beta bundle.zip version.json apk.json public/despensa-*.bin || {
             sleep 5
-            gh release upload beta bundle.zip version.json apk.json
+            gh release upload beta bundle.zip version.json apk.json public/despensa-*.bin
           }
           gh release edit beta --title "Beta ${{ steps.pack.outputs.beta }}"
 
