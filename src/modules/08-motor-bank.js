@@ -291,7 +291,8 @@ function flowAprendido(s,f,x,y,m){
     const es=function(g,p){ return flowFilaEncaja(g,p)&&(flowImporteCasiExacto(g,Number(g.amount),-Number(p.amount))||(flowLlegadaFila(g,o[0],o[1])||{}).expenseId===p.id); };
     const k=[flowMesAntes(o[0],o[1]),o,flowMesDespues(o[0],o[1])].reduce(function(l,q){ return l.concat(flowFilasDelMes(s,flowYm(q[0],q[1]))); },[]).filter(function(p){
       return -Number(p.amount)>=min&&rel(p)>=-ADELANTO_DIAS&&rel(p)<=FLOW_ADELANTO&&flowFilaEncaja(f,p)&&flowFilaLibre(p,del)&&!flowFilaVetada(s,f,p); });
-    const suyos=k.filter(function(p){ return rel(p)>=-4&&es(f,p); });   // «en su día»: lo que adelanta un puente. Un inquilino del 23 no es la nómina del 30
+    const lejos=function(g,p){ const a=Math.abs(recDay(p.date)-g.day); return Math.min(a,31-a); };
+    const suyos=k.filter(function(p){ return rel(p)>=-4&&es(f,p)&&!s.flows.some(function(g){ return g&&lejos(g,p)<lejos(f,p)&&es(g,p); }); });   // «en su día»: lo que adelanta un puente. Un inquilino del 23 no es la nómina del 30
     if(suyos.length) return suyos.some(function(p){ return flowQuien(p)===n; })&&k.every(function(p){
       const mia=flowQuien(p)===n;
       return !mia&&!es(f,p)||s.flows.some(function(g){ return g&&(mia||g!==f)&&(es(g,p)||mia&&flowFilaEncaja(g,p)&&recAmtClose(Number(g.amount),-Number(p.amount))); });
@@ -328,14 +329,14 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
     if(flowNoEs(s,x)) return false;
     if(flowAprendido(s,f,x,o[0],o[1])) return true;
     return sinDiaria&&dist>=-12&&!!nombre(f,x,o)&&!s.flows.some(function(q){
-      const p=q&&q!==f&&flowOccursIn(q,m,y)?flowDay(q,y,m):null, de=function(z){ return nombre(q,z,o)&&recAmtClose(Number(q.amount),-Number(z.amount))?Math.abs(recDay(z.date)-p):99; };
+      const p=q&&q!==f&&flowOccursIn(q,m,y)?flowDay(q,y,m):null, de=function(z){ return nombre(q,z,o)>=nombre(f,x,o)&&recAmtClose(Number(q.amount),-Number(z.amount))?Math.abs(recDay(z.date)-p):99; };
       return p!=null&&de(x)< -dist&&!filas.some(function(z){ return de(z)<de(x); });
     });
   };
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
   // El aprendido (1,5) queda en medio; si lo comparten dos entradas, a cada una la que más se acerca a su importe.
-  const nombre=function(f,x,o){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:flowAprendido(s,f,x,o[0],o[1])?1.5:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; };
+  const nombre=function(f,x,o){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name), r=n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:flowAprendido(s,f,x,o[0],o[1])?1.5:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; return r&&flowImporteCasiExacto(f,Number(f.amount),-Number(x.amount))?2:r; };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
     [[y,m],sig].forEach(function(o,i){
