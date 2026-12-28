@@ -209,7 +209,7 @@ console.log("ingresos-como-recibos: 14 casos OK");
 // Mutantes: cada uno rompe una regla de dinero o de enlace del motor.
 const MUTANTES=[
   ["una nómina acepta un traspaso propio",'&&x.category!=="traspaso";',';'],
-  ["sin mirar si otra entrada lo reclama",'flowFilaCasa(s,o,x,y,m);\n  })?null:x;','flowFilaCasa(s,o,x,y,m);\n  })?x:x;'],
+  ["sin mirar si otra entrada lo reclama",'flowFilaCasa(s,o,x,y,m,ap);\n  })?null:x;','flowFilaCasa(s,o,x,y,m,ap);\n  })?x:x;'],
   ["enlazar un adelanto no ancla",'Object.assign(n,{paidYm:ym,paidDay:d,','Object.assign({},{paidYm:ym,paidDay:d,'],
   ["enlazar ancla también lo que llega tarde",'bank===entra&&planned!=null&&d<planned','bank===entra&&planned!=null'],
   ["el veto no aparta el movimiento",'||flowFilaVetada(s,f,x)) return false;',') return false;'],

@@ -3888,7 +3888,7 @@ function reconcileTR(s){
   const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1), true)});
   });
   // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
   s.accounts.forEach(function(a){
@@ -3941,6 +3941,8 @@ function reconcileTR(s){
     const key=mk(ay,am);
     let efectivo=0;
     if(acc){
+      // Antes de tocar su `value`: con él movido, la marca de la lectura ya no vale y la nómina con «sí» se restaba dos veces (28/12/2026).
+      const carga=accRole(acc)==="ambos"&&cargaNeto(acc), neto=carga?monthNetForAccount(s, acc.ent, ay, am+1, null)+devueltoEn(acc, key):0, ad=carga?adelantado(acc):0;
       const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
       const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
       efectivo=cierre.porBanco["efectivo"]||0;
@@ -3959,7 +3961,7 @@ function reconcileTR(s){
       // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
       // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
       // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+      if(carga) acc.value = +(acc.value + neto).toFixed(2);
       // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
       // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
       // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
@@ -4003,7 +4005,7 @@ function reconcileTR(s){
       if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
       // La cuota del mes que viene que este cierre acaba de restar como gasto (`cuotasAdelantadasAlCerrar`, 07).
       // Tras el interés: el banco ya la había cobrado.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - adelantado(acc)).toFixed(2);
+      if(carga) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - ad).toFixed(2);
       // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
       if(acc.roundupManual!=null) delete acc.roundupManual;
       if(acc.savebackManual!=null) delete acc.savebackManual;

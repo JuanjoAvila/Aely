@@ -100,7 +100,7 @@ const MALOS={
   "alquiler nuevo, al céntimo":[[fila("a","2026-12-23",1400,"PISO LUIS GIL")],"a>f31"],
   "alquiler de otro importe":[[fila("a","2026-12-23",1380,"PISO LUIS GIL")],""],
   "Bizum":[[fila("a0","2026-11-30",1400,"BIZUM MARTA LOPEZ"),fila("a","2026-12-18",1400,"BIZUM MARTA LOPEZ")],""],
-  "la nómina de otra empresa":[[fila("a0","2026-11-30",1400,"NOMINA GLOBEX SA"),fila("a","2026-12-22",1400,"NOMINA GLOBEX SA")],"a>f31"],
+  "la nómina de otra empresa":[[NOM({id:"n0",date:"2026-11-30T12:00:00Z"}),fila("a0","2026-11-30",1400,"NOMINA GLOBEX SA"),fila("a","2026-12-22",1400,"NOMINA GLOBEX SA")],"a>f31"],
   "la de la pareja, sin previsión y de otra cifra":[[fila("a","2026-12-18",1700,"NOMINA INITECH")],""],
   "traspaso propio":[[fila("a","2026-12-22",1400,"TRANSFERENCIA NOMINA JUAN PRUEBA")],""],
   "anticipo":[[fila("a","2026-12-22",1400,"ANTICIPO SALARIO PEDRO SOTO")],""],
@@ -114,6 +114,10 @@ const MALOS={
   "la copia de otra fila":[[NOM({autoGemelo:"z"})],""],
   "más de 15 días antes":[[NOM({date:"2026-12-15T12:00:00Z"})],""]
 };
+caso("si el mes pasado solo pagó ella, y en su día, es la nómina: ni se pregunta (28/12/2026)",()=>{
+  const s=estado([fila("a0","2026-11-30",1400,"GLOBEX SA"),fila("a","2026-12-22",1400,"GLOBEX SA")]);
+  assert.equal(pregunta(s),""); assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25");
+});
 caso("lo que no es la nómina",()=>{
   for(const [n,[filas,p]] of Object.entries(MALOS)){
     el("2026-12-25"); const s=estado(filas); assert.equal(pregunta(s),p,n); assert.equal(dias(s,...FIN),"1500/2900/2900",n);
