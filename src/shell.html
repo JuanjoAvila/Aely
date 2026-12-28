@@ -4738,6 +4738,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       }
     }); });
   }
+  var pinta=false; // React aún pinta lo que cayó en un hueco justo antes de cerrar el paso
   var t=setInterval(function(){
     var r=document.getElementById("root");
     // `>0` porque el splash ya NO vive dentro de #root: en cuanto React monta, hay algo.
@@ -4750,7 +4751,14 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       if((hueco<45||hueco>90)&&esperas++<10) return;
       // Y una vuelta más con el paso ya cerrado: lo que cayó en un hueco justo antes (Gastos y sus suscripciones) React lo
       // pinta un instante después, y era con ella en el aire. Desde aquí lo nuevo espera a que se pose.
-      if(!window.__mcVuelo){ window.__mcVuelo=1; return; }
+      // En un móvil lento tarda más que una vuelta (hasta 0,4 s): se espera a que el hilo se quede libre, con tope (28/12).
+      if(!window.__mcVuelo){
+        window.__mcVuelo=1;
+        // El reloj va aparte: si el navegador no llamara nunca, la app se quedaría en la carga para siempre.
+        if(window.requestIdleCallback){ pinta=true; var libre=function(){ pinta=false; }; setTimeout(libre,1500); requestIdleCallback(libre,{timeout:1500}); }
+        return;
+      }
+      if(pinta) return;
       // Si venció la espera, Inicio debe pintar lo local al levantar ESTA cortina. Antes
       // empezaba otro tope de 2 s y reaparecían las barras grises con red débil (29/9).
       if(window.__mcBootReady!==true) window.__mcSplashTimedOut=true;
