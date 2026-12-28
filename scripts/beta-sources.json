@@ -283239,12 +283239,12 @@
         "data": "SET_ICO"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
-        "function": "BrokerImport"
+        "file": "src/lazy/importar-broker.js",
+        "function": "BrokerImportHoja"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
-        "function": "BrokerFilePreview"
+        "file": "src/lazy/importar-broker.js",
+        "function": "BrokerFilePreviewHoja"
       },
       {
         "file": "src/modules/05-dialogs-inv.js",
@@ -290525,8 +290525,8 @@
         "function": "brkSyncCandidates"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
-        "function": "BrokerFilePreview"
+        "file": "src/lazy/importar-broker.js",
+        "function": "BrokerFilePreviewHoja"
       },
       {
         "file": "src/modules/05-dialogs-inv.js",
@@ -291604,8 +291604,8 @@
         "function": "MyInvestorSync"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
-        "function": "BrokerImport"
+        "file": "src/lazy/importar-broker.js",
+        "function": "BrokerImportHoja"
       },
       {
         "file": "src/shell.html",

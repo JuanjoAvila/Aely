@@ -954,7 +954,10 @@ hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`Ca
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
 (`detectSubscriptions`) sigue en 01. Desde el 26/12/2026, el cajón de Ajustes (`SettingsHoja` → `src/lazy/ajustes.js` →
 `public/ajustes.js`): la puerta es `SettingsPanel` (10), que lo pide al premontarse en reposo y guarda los avisos que
-lleguen antes que él (abrir el histórico o el panel de beta). `trozosCalienta` los deja leídos en reposo,
+lleguen antes que él (abrir el histórico o el panel de beta). Desde el 28/12/2026, importar el fichero de Revolut y la vista
+previa de los brókers por conexión (`BrokerImportHoja` y `BrokerFilePreviewHoja` → `src/lazy/importar-broker.js` →
+`public/importar-broker.js`): las puertas son `BrokerImport` y `BrokerFilePreview` (05), «Mis bancos» lo pide en reposo al
+abrirse, y leer, casar y aplicar sigue en 05. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y

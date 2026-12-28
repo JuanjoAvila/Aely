@@ -368,6 +368,9 @@ const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|            beta && (function(){",{file:"src/lazy/ajustes.js",from:"            beta && (function(){",to:"            (function(){\n              // La bandera CRUDA:"}],
   ["src/modules/10-app-components.js|    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",{file:"src/lazy/ajustes.js",from:"    natPlugin() && grp(\"widget\",\"💳\",t(\"st_widget_bank\"),",to:"    natPlugin() && grp(\"updates\",\"⬇️\","}],
   ["src/modules/10-app-components.js|[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",{file:"src/lazy/ajustes.js",from:"[[\"small\",\"ts_small\"],[\"normal\",\"ts_normal\"],[\"big\",\"ts_big\"],[\"huge\",\"ts_huge\"]].map(function(ts){",to:"          }))",includeTo:true}],
+  // Importar el fichero de un bróker (28/12/2026): las dos pantallas enteras.
+  ["src/modules/05-dialogs-inv.js|BrokerImport",{file:"src/lazy/importar-broker.js",function:"BrokerImportHoja"}],
+  ["src/modules/05-dialogs-inv.js|BrokerFilePreview",{file:"src/lazy/importar-broker.js",function:"BrokerFilePreviewHoja"}],
   // La compra en otra moneda (27/12/2026): el extracto se aplana con el estado delante, por el cambio conocido. Es la misma línea.
   ["src/modules/11-app-main.js|        const txs=flattenBankTx(links, prev.bankTx);",{file:"src/modules/11-app-main.js",from:"        const txs=flattenBankTx(links, prev.bankTx, prev);",to:"        // ORDEN anti-doble-conteo"}],
 ]);

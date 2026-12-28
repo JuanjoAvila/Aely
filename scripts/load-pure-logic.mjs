@@ -30,6 +30,8 @@ export function extractPureLogicSource(html) {
   if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
   // El cajón de Ajustes (26/12/2026) va aparte, y dentro abre el histórico del banco: se añade antes de mirar si está su puerta.
   if (src.includes('useTrozo("ajustes.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "ajustes.js"), "utf8");
+  // Y las dos pantallas de importar el fichero de un bróker (28/12/2026).
+  if (src.includes('useTrozo("importar-broker.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "importar-broker.js"), "utf8");
   // recorte-312: lo mismo con el histórico del banco, que se llevó las cuentas que solo usa su pantalla.
   if (src.includes('src:"import-banco.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-banco.js"), "utf8");
   return src;

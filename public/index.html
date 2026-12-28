@@ -12979,7 +12979,7 @@ function reconcileTR(s){
   const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1), true)});
   });
   // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
   s.accounts.forEach(function(a){
@@ -13032,6 +13032,8 @@ function reconcileTR(s){
     const key=mk(ay,am);
     let efectivo=0;
     if(acc){
+      // Antes de tocar su `value`: con él movido, la marca de la lectura ya no vale y la nómina con «sí» se restaba dos veces (28/12/2026).
+      const carga=accRole(acc)==="ambos"&&cargaNeto(acc), neto=carga?monthNetForAccount(s, acc.ent, ay, am+1, null)+devueltoEn(acc, key):0, ad=carga?adelantado(acc):0;
       const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
       const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
       efectivo=cierre.porBanco["efectivo"]||0;
@@ -13050,7 +13052,7 @@ function reconcileTR(s){
       // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
       // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
       // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+      if(carga) acc.value = +(acc.value + neto).toFixed(2);
       // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
       // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
       // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
@@ -13094,7 +13096,7 @@ function reconcileTR(s){
       if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
       // La cuota del mes que viene que este cierre acaba de restar como gasto (`cuotasAdelantadasAlCerrar`, 07).
       // Tras el interés: el banco ya la había cobrado.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - adelantado(acc)).toFixed(2);
+      if(carga) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - ad).toFixed(2);
       // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
       if(acc.roundupManual!=null) delete acc.roundupManual;
       if(acc.savebackManual!=null) delete acc.savebackManual;
@@ -16999,9 +17001,7 @@ function brokerGroupsInOrder(s, groups){
    v3.100.0. Aquí se elige el día con la misma pinta que el resto de sheets. Fecha LOCAL, no
    UTC: `toISOString().slice(0,10)` a las 23h en España ya es el día siguiente. */
 function isoLocal(d){
-  d=d||new Date();
-  const y=d.getFullYear(), m=d.getMonth()+1, day=d.getDate();
-  return y+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
+  return dayKey(d||new Date());
 }
 function fmtIsoCorto(iso){
   if(!iso) return "—";
@@ -19565,8 +19565,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     if(!sigue(state)) return;
     set(function(s){
       if(!sigue(s)) return s;
-      const n=new Date();
-      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,n.getFullYear()*12+n.getMonth()+1,n.getTime()):nominaDice(s,q.e,v,n.getTime()));
+      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,q.m,Date.now()):nominaDice(s,q.e,v,Date.now()));
     });
     setUndoNomina({e:q.e,msg:msg,ad:!!q.f});
   };
@@ -23966,236 +23965,24 @@ function brkApiAuto(s, ent, parsed){
 var BROKER_FILE_CARDS={
   revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" }
 };
-/* Importación por fichero, dentro de la ficha de Revolut en «Mis bancos».
-   Previsualización obligatoria + mapeo por posición antes de aplicar: el usuario cuadra contra
-   la app de su bróker y decide. Re-ancla participaciones y coste a las posiciones mapeadas (o
-   crea nuevas). No pisa un ISIN real con el ticker. */
-function BrokerImport({state, set, fetchPrices}){
-  const ent="revolut";
-  const card=BROKER_FILE_CARDS[ent];
-  const [text,setText]=useState("");
-  const [parsed,setParsed]=useState(null);
-  const [map,setMap]=useState({});
-  const [mcost,setMcost]=useState({});      // coste € que TÚ tecleas para un metal (Revolut no lo trae)
-  const [err,setErr]=useState(null);        // null | "bad" | "pnl" | "aux" | "other:<bróker>"
-  /* La pata en EUROS de las conversiones a metal vive en el extracto de la cuenta NORMAL de
-     Revolut, que no trae ni una posición. Se RECUERDA entre análisis para que los ficheros se
-     puedan soltar de uno en uno y en cualquier orden.
-     Feedback 2026-07-25: el usuario subió justo ese fichero —el que le hacía falta para que el
-     oro dijera cuánto gana— y le saltó «No he podido leer el CSV», cuando se había leído
-     perfectamente: los 1.000 € de sus seis conversiones a XAU estaban ahí. El error era del
-     importador, que solo daba por «entendido» un fichero si sacaba POSICIONES. */
-  const fiatRef=useRef({});
-  const [doneN,setDoneN]=useState(null);
-  const [steps,setSteps]=useState(false);
-  // Coste efectivo de una posición: el del CSV si viniera, y para los metales el que teclees tú
-  // (así el «sube/baja» sale — sin coste no hay % contra el que comparar, feedback 2026-07-17).
-  const costOf=function(po){
-    if(po.metal){ const raw=mcost[po.ticker]; const n=importeLeido(raw); if(n>0) return n; }
-    return po.cost;
-  };
-  // Cada fichero es O acciones O materias primas (formatos que no se parecen en nada, ver
-  // revoParseCommodities). Se admiten VARIOS a la vez y se fusionan: la cartera de Revolut
-  // vive repartida en dos extractos y pedir dos pasadas era pedir que se le olvide una.
-  const analyzeAll=function(txts){
-    setErr(null); setDoneN(null);
-    // La memoria entre tandas (fiatRef) es lo que deja soltar el extracto en € hoy y el de metales
-    // mañana, o Transacciones antes que Cartera: ver brokerAnalyze.
-    const r=brokerAnalyze(ent, txts, fiatRef.current);
-    // Un fichero que SOLO aporta datos de ayuda está perfectamente entendido: lo que falta es el
-    // otro. Decirlo así, en vez de «formato raro», es la diferencia entre saber qué subir y
-    // probar ficheros a ciegas.
-    if(r.err){ setErr(r.err); setParsed(null); return; }
-    const acc=r.acc;
-    const m={};
-    acc.positions.forEach(function(po){
-      // el metal primero por su vía (más específica que el matcher por palabras del nombre)
-      const sug=(po.metal?revoMetalSuggest(po.ticker,state.investments):null)
-        || brokerSuggest({ticker:po.ticker,name:po.name}, brkSyncCandidates(state.investments, "revolut"));
-      // Sin sugerencia clara el defecto es NO TOCAR (antes era «crear nueva» y el import
-      // sembraba posiciones extra de valores ya vendidos — feedback 2026-07-13). Solo con
-      // la cartera vacía compensa crear todo de serie.
-      m[po.key]=sug||((state.investments||[]).length?"":"__new");
-    });
-    setParsed(acc); setMap(m);
-  };
-  const analyze=function(txt){ analyzeAll([txt!=null?txt:text]); };
-  const onFile=function(e){
-    const files=Array.prototype.slice.call((e.target&&e.target.files)||[]); if(!files.length) return;
-    Promise.all(files.map(function(f){ return new Promise(function(res){
-      const r=new FileReader(); r.onload=function(){ res(String(r.result||"")); }; r.onerror=function(){ res(""); }; r.readAsText(f);
-    }); })).then(function(txts){
-      // con un solo fichero se rellena el textarea (permite reintentar «Analizar»); con varios
-      // no: pegados uno detrás de otro serían un churro que ningún parser reconoce.
-      setText(txts.length===1?txts[0]:"");
-      analyzeAll(txts);
-    });
-  };
-  const mappedN=parsed?parsed.positions.filter(function(p){ return map[p.key]; }).length:0;
-  const apply=function(){
-    const pos=parsed.positions;
-    set(function(s){
-      let inv=(s.investments||[]).map(function(i){
-        const po=pos.find(function(p){ return map[p.ticker]===i.id; });
-        if(!po) return i;
-        const pcost=costOf(po);
-        const patch={ shares:po.shares };
-        if(pcost!=null) patch.cost=pcost;        // metales: si tecleaste el coste, entra; si no, se respeta el que hubiera
-        if(!i.isin) patch.ticker=po.ticker;      // nunca pisar un ISIN real con un ticker
-        // el valor se re-escala al nuevo nº de participaciones con el último precio conocido
-        // (value/shares viejos). Antes el valor se quedaba tal cual y el % contra el coste
-        // nuevo salía disparatado: un Broadcom con más acciones que ayer aparecía a −39%
-        // cuando Revolut decía −6% (feedback 2026-07-13, «rotísimo»).
-        const pps=(i.shares>0 && i.value>0)?(i.value/i.shares):null;
-        // sin precio por participación (p.ej. el oro, que se llevaba a mano y sin «shares»)
-        // el valor de partida es el coste; si tampoco hay coste, se deja el que ya tenía.
-        // En los dos casos dura un suspiro: fetchPrices() al final lo pone en vivo.
-        patch.value=+((pps!=null?pps*po.shares:(pcost!=null?pcost:(i.value||0)))).toFixed(2);
-        return Object.assign({},i,patch);
-      });
-      const created=pos.filter(function(p){ return map[p.ticker]==="__new"; }).map(function(po){
-        // sin precio en vivo (Revolut no da ISIN para el feed) → value arranca = coste; el usuario lo afina a mano.
-        // Metal: si tecleaste el coste entra (así el % sube/baja sale); si no, cost null (sin % falso)
-        // y value lo pone el precio en vivo (XAU→oro spot).
-        const pcost=costOf(po);
-        return { id:uid(), ent:"revolut", name:po.name, ticker:po.ticker, shares:po.shares,
-                 value:pcost!=null?pcost:0, cost:pcost!=null?pcost:null, cur:po.cur||"EUR" };
-      });
-      if(created.length) inv=inv.concat(created);
-      return Object.assign({},s,{investments:inv});
-    });
-    setDoneN(mappedN); setParsed(null); setText("");
-    // y nada más re-anclar, precios en vivo en silencio: el valor pasa de «último conocido» a real
-    if(fetchPrices) setTimeout(function(){ fetchPrices(true); },50);
-  };
-  // Vive dentro de la ficha de su bróker en Mis bancos (D1, 19/11): sin tarjeta ni monograma propio.
-  const cardProps={className:"bk-flow","data-broker-file":ent};
-  // El fichero de otro bróker no se manda a «su tarjeta», que ya no existe: se dice que ese entra
-  // con su cuenta desde Mis bancos.
-  const errTxt=!err?null:(err==="aux"?t("bi_err_fiat"):(err==="pnl"?t("bi_err_pnl")
-    :(err.indexOf("other:")===0?tf("bf_err_other",{x:entOf(err.slice(6)).label}):t("bi_err"))));
-  return React.createElement("div",cardProps,
-    React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("bi_hint")),
-    React.createElement("button",{className:"chip",style:{marginBottom:10},onClick:function(){ setSteps(!steps); }}, (steps?"▾ ":"▸ ")+t(card.btn)),
-    steps && React.createElement("ol",{className:"bf-in",style:{margin:"0 0 12px",paddingLeft:18,fontSize:12.5,color:"var(--muted)",lineHeight:1.6}},
-      (t(card.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i,style:{marginBottom:4}}, st); })
-    ),
-    !parsed && doneN==null && React.createElement(React.Fragment,null,
-      React.createElement("label",{className:"btn btn-ghost btn-block",style:{cursor:"pointer",marginBottom:8}}, t(card.file),
-        React.createElement("input",{type:"file",accept:card.accept,multiple:true,style:{display:"none"},onChange:onFile})),
-      React.createElement("textarea",{className:"af-in",style:{width:"100%",minHeight:70,fontFamily:"monospace",fontSize:11,boxSizing:"border-box"},placeholder:t("bi_paste_ph"),value:text,onChange:function(e){ setText(e.target.value); }}),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},disabled:!text.trim(),onClick:function(){ analyze(); }}, t("bi_analyze"))
-    ),
-    // «aux» no es un fallo: el fichero se leyó bien y sus datos están guardados. Va en caja
-    // neutra (no de alarma) para no dar por roto lo que ha funcionado.
-    err && React.createElement("div",{className:err==="aux"?"hint":"alarmbox",style:{marginTop:10}}, errTxt),
-    parsed && React.createElement("div",{className:"bf-in"},
-      React.createElement("div",{className:"hint",style:{marginTop:6}}, tf(parsed.positions.length===1?"bi_summary_one":"bi_summary",{n:parsed.positions.length, from:parsed.from||"—", to:parsed.to||"—"})),
-      parsed.skipped>0 && React.createElement("div",{className:"hint",style:{marginTop:0}}, tf("bi_skipped",{n:parsed.skipped})),
-      mappedN<parsed.positions.length && React.createElement("div",{className:"hint",style:{marginTop:4}}, t("bi_unmatched_hint")),
-      parsed.positions.map(function(po){
-        // desglose de la reconstrucción («N compras · M ventas · splits») para poder auditar
-        // por qué salen estas participaciones cuando no cuadran con la app de Revolut
-        const ops=[ po.buys>0?tf("bi_buys",{n:po.buys}):null, po.sells>0?tf("bi_sells",{n:po.sells}):null, po.splits>0?tf("bi_splits",{n:po.splits}):null ].filter(Boolean).join(" · ");
-        return React.createElement("div",{key:po.ticker,className:"row",style:{alignItems:"flex-start",flexDirection:"column",gap:6}},
-          React.createElement("div",{style:{display:"flex",justifyContent:"space-between",width:"100%",gap:10}},
-            React.createElement("div",{style:{minWidth:0}},
-              React.createElement("div",{className:"rname"},(po.metal?po.name:po.ticker)+(po.cur&&po.cur!=="EUR"?(" · "+po.cur):"")),
-              React.createElement("div",{className:"rsub"}, po.shares+" "+t(po.metal?"bi_oz":"bi_shares")+(ops?(" · "+ops):""))),
-            // el coste de un metal no viene en el extracto: si lo tecleaste abajo lo mostramos, si no «—»
-            React.createElement("div",{className:"rval num"}, (function(){ const c=costOf(po); return c!=null?eur(c):"—"; })())),
-          React.createElement("select",{className:"af-in",value:map[po.ticker]||"",onChange:function(e){ const v=e.target.value; setMap(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }},
-            React.createElement("option",{value:""},t("bi_notouch")),
-            React.createElement("option",{value:"__new"},t("tr_createnew")),
-            (state.investments||[]).map(function(i){ return React.createElement("option",{key:i.id,value:i.id}, i.name+(i.cur==="USD"?" ($)":"")); })
-          ),
-          // Metal: campo OPCIONAL para teclear lo que te costó en €. Revolut no lo trae en el CSV,
-          // así que sin esto el oro/plata nunca puede pintar «sube/baja». Lo dejamos a mano y claro
-          // (feedback 2026-07-17). Solo se pide si vas a tocar la posición (mapeada o nueva).
-          po.metal && map[po.ticker] && React.createElement("input",{className:"af-in num",inputMode:"decimal",
-            placeholder:t("bi_metal_cost_ph"), value:mcost[po.ticker]||"",
-            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }}),
-          po.metal && map[po.ticker] && importeMalEscrito(mcost[po.ticker]) && React.createElement("div",{className:"hint",role:"alert"},t("g_invalid"))
-        );
-      }),
-      // Si el coste ha salido solo (extracto en € cruzado) hay que DECIRLO: si no, el usuario ve
-      // un número que no ha tecleado y no sabe de dónde sale ni si puede fiarse.
-      parsed.positions.some(function(p){ return p.metal; }) && React.createElement("div",{className:"hint",style:{marginTop:4}},
-        t(parsed.positions.some(function(p){ return p.metal && p.cost!=null; })?"bi_metal_auto":"bi_metal_hint")),
-      (parsed.dividends>0) && React.createElement("div",{className:"hint",style:{marginTop:2}}, tf("bi_cash_info",{int:eur(0), div:eur(parsed.dividends)})),
-      React.createElement("div",{className:"hint",style:{marginTop:2}}, t("bi_usd_hint")),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:mappedN===0,onClick:apply}, tf(mappedN===1?"bi_apply_one":"bi_apply",{n:mappedN})),
-      React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:8},onClick:function(){ setParsed(null); }}, t("fj_cancel")),
-      React.createElement("div",{className:"hint"},t("bi_apply_hint"))
-    ),
-    doneN!=null && React.createElement("div",{className:"hint",style:{color:"var(--mint)",fontWeight:700,marginTop:8}}, tf(doneN===1?"bi_done_one":"bi_done",{n:doneN}))
-  );
+/* Importar el fichero de Revolut y la vista previa de la conexión de un bróker: las PUERTAS. Las dos pantallas viven en
+   src/lazy/importar-broker.js → public/importar-broker.js (28/12/2026), fuera del index. «Mis bancos» lo pide en reposo al
+   abrirse, así que al llegar a ellas ya está. Van dentro de una ficha o una tarjeta, no en hoja propia: si el trozo no llega,
+   lo dicen ahí y dejan reintentar, como Ajustes, sin tocar lo leído. En la vista previa la tarjeta no se pliega y su «Cancelar»
+   va en el trozo: sin él, el aviso trae «Cerrar». */
+function PuertaBroker({comp, p}){
+  const [e,va,otra]=useTrozo("importar-broker.js",comp,true);
+  if(e==="ok") return React.createElement(window[comp],p);
+  if(!e) return null;
+  const i=e==="medias"?0:e==="tarda"?6:4;
+  return React.createElement("div",{className:"empty",role:"status","data-testid":"broker-falta"},
+    React.createElement("div",{className:"ttl"},mediasTxt(i)),
+    i<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(i+1)),
+    i<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2)),
+    i<6 && p.cancel && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginLeft:8},onClick:p.cancel},mediasTxt(3)));
 }
-/* Vista previa de DEGIRO / IBKR. Por fila: qué trae el fichero (participaciones, valor en su
-   moneda) y el coste, o «—» con el porqué. Nada se aplica sin elegir a qué posición va. */
-function BrokerFilePreview({parsed, ent, state, map, setMap, goneList, gone, setGone, mappedN, goneN, natAmt, apply, cancel, api}){
-  // `api`: la misma vista para la conexión automática; solo cambian las frases que hablan de «fichero».
-  const brokerName=entOf(ent).short||entOf(ent).label;
-  const setOne=function(k,v){ setMap(function(m){ const n=Object.assign({},m); n[k]=v; return n; }); };
-  const taken={}; Object.keys(map).forEach(function(k){ const v=map[k]; if(v && v!=="__new") taken[v]=1; });
-  const sinPareja=parsed.positions.filter(function(p){ return !map[p.key]; });
-  const warn=parsed.warnings||[];
-  const sm={fontSize:12,color:"var(--muted)",lineHeight:1.4};
-  const nPos=parsed.positions.length, nAp=mappedN+goneN;
-  return React.createElement("div",{className:"bf-in"},
-    // Una cartera de DEGIRO no trae fecha: sin ella, «· — → —» no dice nada y se quita.
-    React.createElement("div",{className:"hint",style:{marginTop:6}}, (nPos===1?t("v4_inv_position"):tf("iv_positions",{n:nPos}))+(parsed.to?" · "+new Date(parsed.to+"T12:00:00").toLocaleDateString(loc(),{day:"2-digit",month:"short",year:"numeric"}):"")),
-    sinPareja.length>0 && React.createElement("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",margin:"4px 0 6px"}},
-      React.createElement("span",{className:"hint",style:{margin:0,flex:"1 1 160px"}}, t("bf_unmatched")),
-      React.createElement("button",{type:"button",className:"chip","data-act":"bf-create-all",style:{minHeight:44},onClick:function(){
-        setMap(function(m){ const n=Object.assign({},m); sinPareja.forEach(function(p){ n[p.key]="__new"; }); return n; }); }},
-        sinPareja.length===1?t("bf_create_one"):tf("bf_create_all",{n:sinPareja.length}))),
-    parsed.positions.map(function(po){
-      // En la vía por conexión un coste que no llega no se pinta como «—» suelto: ya lo dice su línea.
-      const cost=po.costEur!=null?eur(po.costEur):(po.cost!=null?natAmt(po.cost,po.cur):(api?null:"—"));
-      /* Cripto (Kraken): la cantidad va en su unidad («0,25 BTC»), no en «participaciones», que son de
-         fondos; y el símbolo no se repite en una tercera línea si ya es el nombre (filtro de diseño 19/11). */
-      const cripto=api && !po.isin && po.sym && po.sym===po.name;
-      const qty=po.shares.toLocaleString(loc(),{maximumFractionDigits:8})+" "+(cripto?po.sym:t("bi_shares"));
-      return React.createElement("div",{key:po.key,className:"row","data-bf-row":po.key,style:{alignItems:"flex-start",flexDirection:"column",gap:6}},
-        React.createElement("div",{style:{display:"flex",justifyContent:"space-between",width:"100%",gap:10}},
-          React.createElement("div",{style:{minWidth:0}},
-            React.createElement("div",{className:"rname",style:{overflowWrap:"anywhere"}}, po.name+(po.cur!=="EUR"?" · "+po.cur:"")),
-            React.createElement("div",{className:"rsub"}, qty+" · "+natAmt(po.valueHint,po.cur)),
-            (po.isin||po.sym) && !cripto && React.createElement("div",{className:"rsub",style:{opacity:.8}}, po.isin||po.sym)),
-          cost && React.createElement("div",{className:"rval num",style:{flex:"0 0 auto"}}, cost)),
-        // Sin coste, o con coste sin anclar en €: se dice por qué en una línea.
-        po.costWhy && React.createElement("div",{style:sm}, t("bf_cost_"+po.costWhy)),
-        React.createElement("select",{className:"af-in bf-sel",value:map[po.key]||"",onChange:function(e){ setOne(po.key,e.target.value); }},
-          React.createElement("option",{value:""},t("bi_notouch")),
-          React.createElement("option",{value:"__new"},t("tr_createnew")),
-          /* Una posición, una fila (revisión de dinero 19/11, R3): con dos filas a la misma solo se
-             aplicaba la primera y la otra no sumaba nunca. La ya elegida en otra fila sale apagada. */
-          (state.investments||[]).filter(function(i){ return brkTargetOk(i, ent); }).map(function(i){ return React.createElement("option",{key:i.id,value:i.id,disabled:!!taken[i.id]&&map[po.key]!==i.id}, i.ent===ent?i.name:i.name+" · "+(entOf(i.ent).short||entOf(i.ent).label)); })));
-    }),
-    goneList.length>0 && React.createElement("div",{style:{marginTop:10}},
-      React.createElement("div",{className:"bk-sec",style:{marginBottom:4}}, api?tf("bx_gone_title",{x:brokerName}):t("bf_gone_title")),
-      goneList.map(function(i){
-        // El selector debajo y a todo el ancho, como en las filas de arriba: al lado, con letra
-        // Enorme, el nombre bajaba a tres líneas.
-        return React.createElement("div",{key:i.id,className:"row","data-bf-gone":i.id,style:{alignItems:"flex-start",flexDirection:"column",gap:6}},
-          React.createElement("div",{className:"rname",style:{overflowWrap:"anywhere"}}, i.name),
-          React.createElement("select",{className:"af-in bf-sel",value:gone[i.id]===""?"":"mark",
-            onChange:function(e){ const v=e.target.value==="mark"?"mark":""; setGone(function(g){ const n=Object.assign({},g); n[i.id]=v; return n; }); }},
-            React.createElement("option",{value:"mark"},t("bf_gone_mark")),
-            React.createElement("option",{value:""},t("bi_notouch"))));
-      })),
-    warn.map(function(w,j){ return React.createElement("div",{key:j,className:"hint",style:{marginTop:4}}, tf("bf_w_"+w.k,{x:w.name||"",n:w.n||0})); }),
-    (parsed.cash||[]).length>0 && React.createElement("div",{className:"hint",style:{marginTop:4}},
-      tf(api?"bx_cash":"bf_cash",{x:parsed.cash.map(function(c){ return natAmt(c.amt,c.cur); }).join(" · ")})),
-    React.createElement("div",{className:"hint",style:{marginTop:4}}, api?tf("bx_value",{x:brokerName}):t("bf_value_file")),
-    React.createElement("div",{className:"bf-foot"},
-      React.createElement("button",{className:"btn btn-ghost",style:{flex:"0 0 auto",minHeight:44},onClick:cancel}, t("fj_cancel")),
-      /* Por conexión, «nada que aplicar» también es una respuesta: una cuenta vacía o todo en «no
-         tocar» se confirma con «Listo» y queda decidido; si no, la primera lectura no acababa nunca. */
-      React.createElement("button",{className:"btn btn-primary","data-act":"bf-apply",style:{flex:1,minHeight:44},disabled:nAp===0&&!api,onClick:apply}, nAp===0&&api?t("bx_review_done"):tf(nAp===1?"bi_apply_one":"bi_apply",{n:nAp})))
-  );
-}
+function BrokerImport(p){ return React.createElement(PuertaBroker,{comp:"BrokerImportHoja",p:p}); }
+function BrokerFilePreview(p){ return React.createElement(PuertaBroker,{comp:"BrokerFilePreviewHoja",p:p}); }
 
 /* ============================================================
    SINCRONIZACIÓN MYINVESTOR (beta) — API no oficial.
@@ -27433,15 +27220,16 @@ function cuotasAdelantadasAlCerrar(s, ent, y, m, r){
    hoy): `conSaldoMostrado` pide el saldo de antes y el de después, y el de antes ya lo calculó `totals`
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
-function cobrosLeidosDelMes(s, ent, y, m, t){
+function cobrosLeidosDelMes(s, ent, y, m, t, cierra){
   const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
-  // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
+  // La nómina que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
+  // Al cerrar (`cierra`), solo la que dijo él: la otra la descuenta `entradasAdelantadasAlCerrar`.
   const antes=(s.flows||[]).reduce(function(n,f){
-    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
+    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&(cierra?flowAdelantoDicho:flowAdelantado)(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
   },0)-cuotas, r=lecturaDeSusRecibos(s, ent);
   if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
-  if(l.getFullYear()*12+l.getMonth()+1!==ym) return cuotas;
+  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0-antes;
   let nodo=_devueltoMemo;
   [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
     const o=k&&typeof k==="object"?k:_sinDato;
@@ -27449,7 +27237,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   });
   let porClave=nodo.get(_sinDato); if(!porClave){ porClave=new Map(); nodo.set(_sinDato,porClave); }
   // El casado mira cuántas cuentas de recibos tiene el banco: va en la clave, como la lectura.
-  const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
+  const fijas=cuentasFijas(s,ent);
   const clave=[ent,y,m,t,r,fijas].join("|");
   if(porClave.has(clave)) return porClave.get(clave)-antes;
   const rd=l.getDate();
@@ -27741,14 +27529,14 @@ function flowEarlyBankMatches(s,f,y,m,today){
   const bank=f.to||"sabadell", ym=y+"-"+String(m).padStart(2,"0"), amount=Number(f.amount);
   // El extracto va por entidad, no por cuenta. Con dos cuentas de recibos del mismo banco no se
   // sabe en cuál entró la nómina, y adelantarla movería el neto de la que lo carga sin pruebas.
-  if((s.accounts||[]).filter(function(a){ return a.ent===bank && accFixed(a); }).length>1) return [];
+  if(cuentasFijas(s,bank)>1) return [];
   return (s.bankTx||[]).filter(function(tx){
     if(!tx||tx.ent!==bank||!(Number(tx.amount)<0)||String(tx.date||"").slice(0,7)!==ym) return false;
     if(String(tx.status||"").toUpperCase()!=="BOOK") return false;
     const day=recDay(tx.date);
     if(day==null||day>today||day>=planned||planned-day>7) return false;
     // «No es este» desde Plan también lo aparta del extracto: si no, la volvía a dar por llegada.
-    if(reciboVetado(s,flowVetoId(f),fixedPaymentIdentity(tx.ent,tx))) return false;
+    if(reciboVetado(s,flowVetoId(f),fixedPaymentIdentity(tx.ent,tx))||flowNoDicho(s,f,tx,tx.ent)) return false;
     const actual=-Number(tx.amount);
     return recNameMatch(f.name,tx.merchant) ? recAmtClose(amount,actual) : Math.abs(amount-actual)<=0.01;
   });
@@ -27848,6 +27636,10 @@ function flowLlegadaGuardada(f,y,m){ const l=f&&f.llegadas&&f.llegadas[y*12+m]; 
 function flowLlegadaFila(f,y,m){ const l=flowLlegadaGuardada(f,y,m); return l&&l.expenseId!=null?l:null; }
 function flowLlegadaAMano(f,y,m){ const l=flowLlegadaGuardada(f,y,m), d=l&&l.expenseId==null?Number(l.mano):NaN; return d>=1&&d<=31?d:null; }
 // Banco donde ENTRA el dinero (nómina: `to`; traspaso: el tuyo que lo recibe) y donde SALE (traspaso).
+// Todo lo que dice un movimiento, para buscar palabras.
+function textoFila(x){ return recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")); }
+// Cuántas cuentas de recibos hay en ese banco: con dos no se sabe en cuál entró.
+function cuentasFijas(s,ent){ return (s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length; }
 function flowBancoEntra(f){ return f.kind==="income"?(f.to||"sabadell"):f.kind==="transfer"?(f.to||null):null; }
 function flowBancoSale(f){ return f.kind==="transfer"?(f.from||"sabadell"):null; }
 function flowLlegadasCon(ll,ym,v){
@@ -27946,23 +27738,52 @@ function flowFilasElegibles(s,f,y,m,today){
     if(d!=null&&d<=today&&!usadas.has(x.id)&&flowFilaLibre(x,deleted)&&flowFilaEncajaO(f,x)) out.push(x);
   });
   const planned=flowDay(f,y,m);
-  if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDelMes(s,flowYm(antes[0],antes[1])).forEach(function(x){
+  if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDe(s,[antes]).forEach(function(x){
     const rel=flowDiaRel(x,y,m);
     if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas.has(x.id)&&flowFilaLibre(x,deleted)&&flowFilaEncajaO(f,x)) out.push(x);
   });
   return out;
 }
-function flowFilaVetada(s,f,x){
-  return reciboVetado(s,flowVetoId(f),reciboNoIdentidad(x),x.id)||reciboVetado(s,flowVetoId(f),fixedPaymentIdentity(expenseBankOf(x),x));
+// El «no» que contestó en Gastos vale también para lo que se casa solo, con fila o con extracto (28/12/2026).
+function flowNoDicho(s,f,x,ent){
+  return adelantoDichos(s).some(function(d){ const a=d.v.a; return d.v.r==="no"&&d.v.f===String(f.id)&&a[0]===ent&&a[1]===String(x.date).slice(0,10)&&a[2]===Number(x.amount)&&adelantoDe(s,d.v.e).r==="no"; });
 }
+function flowFilaVetada(s,f,x){
+  return flowNoDicho(s,f,x,expenseBankOf(x))||reciboVetado(s,flowVetoId(f),reciboNoIdentidad(x),x.id)||reciboVetado(s,flowVetoId(f),fixedPaymentIdentity(expenseBankOf(x),x));
+}
+function flowSuNombre(f,x){ return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant); }
 /* El casado solo, estricto como el del extracto (`flowEarlyBankMatches`): con el nombre, importe
    parecido (`recAmtClose`); sin él, al céntimo. Desde 7 días antes de su día, aunque caigan en el mes
-   anterior. */
-function flowFilaCasa(s,f,x,y,m){
+   anterior. Con `ap` vale además el nombre aprendido, desde el 75 % y hasta 12 días antes, como en el cierre: quien elige
+   UNA fila lo pide solo si no hay ninguna de las de siempre. */
+function flowFilaCasa(s,f,x,y,m,ap){
   const planned=flowDay(f,y,m), d=flowDiaRel(x,y,m), amt=Math.abs(Number(x.amount)), want=Number(f.amount);
-  if(!(want>0)||d==null||planned!=null&&d<planned-FLOW_ADELANTO||flowFilaVetada(s,f,x)) return false;
-  return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant)
-    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt);
+  if(!(want>0)||d==null||flowFilaVetada(s,f,x)) return false;
+  return !(planned!=null&&d<planned-FLOW_ADELANTO)&&(flowSuNombre(f,x)
+    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt))||ap&&flowAprendido(s,f,x,y,m);
+}
+/* EL NOMBRE QUE LE PONE EL BANCO SE APRENDE SOLO (28/12/2026). «Sueldo», 2.000 el 31, llega el 30 con 2.160 de «ROBLE INDUSTRIAL»: ni
+   el nombre ni el importe casan, y el 31 se sumaba otra vez. Pero el mes pasado Roble pagó 2.000 en su día: es él. Se calcula de
+   los movimientos y no se guarda nada. Manda el último mes en que alguien pagó justo esa entrada (o él la enlazó), y no vale si ese
+   mes la pagaron dos nombres: no se sabría cuál es. */
+function flowFilasDe(s,meses){ return meses.reduce(function(l,q){ return l.concat(flowFilasDelMes(s,flowYm(q[0],q[1]))); },[]); }
+function flowQuien(x){ return recNorm(x.obName||x.merchant); }
+function flowNoEs(f,x){ return ADELANTO_NO_RE.test(textoFila(x))&&!ADELANTO_NO_RE.test(recNorm(f.name)); }
+function flowAprendido(s,f,x,y,m){
+  const n=flowQuien(x), min=Number(f.amount)*0.75, amt=-Number(x.amount), del=expenseDeletedSet(s);
+  if(f.kind!=="income"||flowDiaRel(x,y,m)<flowDay(f,y,m)-12||amt<min||amt>min*3||!nominaPalabras(n).length||flowNoEs(f,x)
+    ||!recAmtClose(Number(f.amount),amt)&&s.flows.some(function(g){ return g&&g!==f&&recAmtClose(Number(g.amount),amt)&&flowFilaEncaja(g,x); })) return false;
+  const lejos=function(g,p){ const a=Math.abs(recDay(p.date)-g.day); return Math.min(a,31-a); };
+  for(let i=0,o=[y,m];i<12;i++){
+    o=flowMesAntes(o[0],o[1]);
+    if(!flowOccursIn(f,o[1],o[0])) continue;
+    const es=function(g,p){ return flowFilaEncaja(g,p)&&(flowImporteCasiExacto(g,Number(g.amount),-Number(p.amount))||(flowLlegadaFila(g,o[0],o[1])||{}).expenseId===p.id); };
+    const suyos=flowFilasDe(s,[flowMesAntes(o[0],o[1]),o,flowMesDespues(o[0],o[1])]).filter(function(p){
+      const d=flowDiaRel(p,o[0],o[1])-flowDay(f,o[0],o[1]);   // «en su día»: lo que adelanta un puente. Un inquilino del 23 no es la nómina del 30
+      return d>=-4&&d<=FLOW_ADELANTO&&es(f,p)&&flowFilaLibre(p,del)&&!flowFilaVetada(s,f,p)&&!s.flows.some(function(g){ return g&&lejos(g,p)<lejos(f,p)&&es(g,p); }); });
+    if(suyos.length) return suyos.every(function(p){ return flowQuien(p)===n; });
+  }
+  return false;
 }
 /* LA NÓMINA DEL DÍA 1 QUE LLEGÓ EL 30 O EL 31 (27/12/2026). El saldo leído ese día ya la traía, y desde el día 1 el calendario
    la sumaba otra vez: 5.000 con 3.500 en el banco hasta volver a leer. Es lo de la cuota (`cuotasAdelantadasAlCerrar`, 07) con lo
@@ -27973,56 +27794,48 @@ function flowFilaCasa(s,f,x,y,m){
    también las de este mes, empezando por la que más se le parece y sin dejar ninguna fuera si hay otro reparto. Con su nombre
    vale aunque venga subida o junto con la extra; un anticipo, no.
    La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba.
-   SIN CUENTA DIARIA, HASTA 12 DÍAS ANTES (28/12/2026): ahí el mes no se cerraba nunca y la nómina de Navidad cobrada el 24
-   cuadraba sola; al cerrarlo, con ese margen se sumaba otra vez (6.025 → 7.675). A 13 días ya cabe una segunda paga. Lo que trae su nombre es la del que viene si le queda
-   más cerca que la de su propio mes (`flowEsSuMes`) y no es la que otra entrada parecida cobró en su día: «Nómina» el 28 se quedaba con
-   la de «Nómina pareja» del 30 y julio salía sin ella. La extra que no lo diga se toma por ella: el saldo se queda corto hasta leer
-   el banco, como antes de cerrar. Con cuenta diaria eso sería un fallo nuevo: sigue en 7 días. */
+   ANTE LA DUDA NO SE SUMA Y SE PREGUNTA (28/12/2026): lo que trae su nombre hasta 12 días antes es ella, sea cual sea el importe (la
+   de Navidad, cobrada el 24 en dos veces, se sumaba otra vez: 6.025 → 7.675), también con el nombre aprendido: a 13 días o más ya cabe una segunda paga (un abono igual el 15 y la nómina
+   el 28). `duda`: de otro importe o de hace más de una semana, sin nombre aprendido ni nadie que haya dicho que lo sea. Lo pregunta `adelantoPreguntas`, y con su «no» se vuelve a sumar.
+   La extra que no lo diga se toma por ella: el saldo se queda corto hasta que conteste o se lea el banco.
+   Sin cuenta diaria se mira también el mes anterior: la del 5 que llegó el 31 la cierra enero, no diciembre. */
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
-  const sig=flowMesDespues(y,m), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
-  const filas=flowFilasDelMes(s,flowYm(y,m)).filter(function(x){
-    const d=String(x.date).slice(0,10);
-    return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del)&&(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);
-  });
+  const sig=flowMesDespues(y,m), meses=(s.accounts.some(function(q){ return q.spendFrom; })?[]:[flowMesAntes(y,m)]).concat([[y,m]]), del=expenseDeletedSet(s), l=new Date(r||0), leido=dayKey(l);
+  const filas=flowFilasDe(s,meses).filter(function(x){ return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); });
   if(!filas.length) return [];
-  const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
-  // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
-  const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
-  const duenas=filas.map(suya), sinDiaria=!s.accounts.some(function(q){ return q.spendFrom; });
-  const lejos=function(f,x,dist){
-    if(!sinDiaria||!nombre(f,x)||ADELANTO_NO_RE.test(recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")))) return false;
-    if(s.flows.some(function(q){
-      const p=q&&q!==f&&flowOccursIn(q,m,y)?flowDay(q,y,m):null, de=function(z){ return nombre(q,z)&&recAmtClose(Number(q.amount),-Number(z.amount))?Math.abs(recDay(z.date)-p):99; };
-      return p!=null&&de(x)< -dist&&!filas.some(function(z){ return de(z)<de(x); });
-    })) return false;
-    const g=adelantoDe(s,nominaFila(x)); return !(g&&g.r==="no");
-  };
+  const pares=[], de=new Map(), dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
+  // Lo que él enlazó a mano, o dijo que era, ya tiene dueña: solo cuenta para esa entrada y ese mes.
+  // Lo que dijo que no era una, solo vale para la que la reconoce sin dudas: si no, pasaba por la de al lado sin preguntar.
+  const dicho=filas.map(function(x){ return adelantoDe(s,nominaFila(x))||{}; });
+  const duenas=filas.map(function(x,j){ const g=dicho[j]; let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return g.r==="si"?g.v.f+"|"+g.v.m:k; });
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
-  const nombre=function(f,x){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; };
+  // La que lleva entero el nombre de otra entrada no es de esta, salvo al céntimo: la extra de Acme pasaba por la nómina de Roble.
+  // El aprendido (1,5) queda en medio; si lo comparten dos entradas, a cada una la que más se acerca a su importe.
+  const entero=function(f,x){ const n=recNorm(f.name).split(" ").filter(function(w){ return !NOMINA_RE.test(w); }); return n.length&&[x.obName,x.merchant].some(function(q){ const p=recNorm(q).split(" "); return n.every(function(w){ return p.indexOf(w)>=0; }); }); };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
-    [[y,m],sig].forEach(function(o,i){
+    meses.concat([sig]).forEach(function(o){
       const planned=flowDay(f,o[0],o[1]), k=f.id+"|"+(o[0]*12+o[1]);
-      if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||i&&flowConfirmedDay(f,o[0],o[1])!=null) return;
+      if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||o===sig&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
-        const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
-        const este=i?flowDay(f,y,m):null, ya=este!=null&&flowOccursIn(f,m,y)&&recDay(x.date)<=este, pronto=dist< -FLOW_ADELANTO, le=pronto&&dist>=-12&&!ya&&lejos(f,x,dist);
-        if(pronto&&!le||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
-        const casa=flowFilaCasa(s,f,x,o[0],o[1])||le&&recAmtClose(want,amt), n=nombre(f,x), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x):0; })));
-        if(duenas[j]||!(n===1&&otra>1)&&(casa||n>otra&&amt>=want*0.75)) pares.push({f:f,k:k,fija:!!duenas[j]||n>1,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});
+        const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
+        if(dist<(mia?-ADELANTO_DIAS:-12)||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS||!mia&&flowNoEs(f,x)) return;
+        const ap=flowAprendido(s,f,x,o[0],o[1]), q=flowSuNombre(f,x), cerca=recAmtClose(want,amt), suyo=flowFilaCasa(s,f,x,o[0],o[1]), casa=ap||suyo, n=entero(f,x)||(casa||q)&&flowImporteCasiExacto(f,want,amt)?2:ap?1.5:q?1:0;
+        if(mia||(Math.abs(amt-want)<.01||ap||entero(f,x)||!s.flows.some(function(g){ return g&&entero(g,x); }))&&(suyo||(ap||n&&dicho[j].r!=="no")&&adelantoVale(s,x))) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+          duda:!mia&&!ap&&(dist< -FLOW_ADELANTO||!cerca),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
       });
     });
   });
   const pon=function(k,visto){ return pares.some(function(p){
     if(p.k!==k||visto.has(p.x)) return false;
     visto.add(p.x);
-    const q=de.get(p.x); if(q&&(q.fija&&!p.fija||!pon(q.k,visto))) return false;
+    const q=de.get(p.x); if(q&&(q.fija&&!p.fija||p.ap||!pon(q.k,visto))) return false;
     de.set(p.x,p); return true;
   }); };
   new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
-  de.forEach(function(p){ if(p.dos) out.push({f:p.f,sig:p.sig,x:p.x}); });
-  return out;
+  // La que llegó tras la lectura se reparte igual, para que otra de antes no pase por ella, pero no está en el saldo: se suma.
+  return Array.from(de.values()).filter(function(p){ const d=String(p.x.date).slice(0,10); return p.dos&&(accDaily(a)&&expenseCountsCash(p.x,s)||d<leido||d===leido&&!a.balanceStale); });
 }
 /* Lo mismo, dicho por el móvil que lee: va en la marca del ancla (`selloAncla`, 07) y sube con ella. El estado llega antes que los
    movimientos, así que el móvil recién instalado que cierra el mes no tiene con qué saberlo y sumaba la nómina otra vez.
@@ -28055,27 +27868,28 @@ function flowImporteCasiExacto(f,want,amt){
    entrada se quedaba el ingreso que «Te deben» ya daba a esa persona por su nombre abreviado
    (re-revisión de la 231). `ps`: las personas del mes (`teDebenPersonasMes`). */
 function flowNombraPersona(s,x,salvo,ps){
-  const txt=" "+recNorm([x.merchant,x.obName,x.concept,x.note].join(" "))+" ";
+  const txt=" "+textoFila(x)+" ";
   // Como en `teDebenRecibido`: dos palabras del titular que no son de la persona = es dinero tuyo.
   const titular=recNorm(s.settings&&s.settings.profile&&s.settings.profile.fullName).split(" ").filter(function(w){ return w.length>=3&&!DEBEN_PALABRAS_NO[w]; });
   return (ps||personasDe(s)).some(function(p){ // Con las personas del mes («Lo descuento» ya fuera) también cuenta quien paga por una deuda que no se descuenta.
     const w=(!!ps||p.via!=="debt")&&p.id!==salvo&&debenNombre(p.n); return !!w&&debenNombra(s,p,x,ps)
     &&titular.filter(function(k){ return w.indexOf(k)<0&&txt.indexOf(" "+k+" ")>=0; }).length<2; });
 }
-function flowFilaAuto(s,f,y,m,today){
+function flowFilaAuto(s,f,y,m,today,ap){
   const ps=teDebenPersonasMes(s,y,m,today), gem=flowGemelaDe(s,f,y,m,today,ps), ym=flowYm(y,m);
   /* La gemela de alguien de «Te deben» solo se queda movimientos de SU mes: «Te deben» cuenta cada pago
      en el mes del movimiento, y el adelanto del 30 cogido por la entrada del día 2 lo daba por pagado en
      octubre Y en noviembre (re-revisión del 12/11/2026, P1-3). */
   // De otro banco solo si es el pago de SU persona (la nombra): un importe redondo cualquiera no lo es (231).
-  const pool=flowFilasElegibles(s,f,y,m,today).filter(function(x){ return flowFilaCasa(s,f,x,y,m)&&flowEsSuMes(f,x,y,m)&&!flowNombraPersona(s,x,gem&&gem.id,ps)&&(!gem||String(x.date).slice(0,7)===ym)
+  const pool=flowFilasElegibles(s,f,y,m,today).filter(function(x){ return flowFilaCasa(s,f,x,y,m,ap)&&flowEsSuMes(f,x,y,m)&&!flowNombraPersona(s,x,gem&&gem.id,ps)&&(!gem||String(x.date).slice(0,7)===ym)
     &&(flowFilaEncaja(f,x)||!!gem&&debenNombra(s,gem,x,ps)); });
   const llega=pool.filter(function(x){ return Number(x.amount)<0; });
   const c=f.kind==="transfer"&&llega.length?llega:pool;
+  if(!c.length&&!ap) return flowFilaAuto(s,f,y,m,today,true);
   if(c.length!==1) return null;
   const x=c[0];
   return (s.flows||[]).some(function(o){
-    return o&&o!==f&&o.id!==f.id&&Number(o.amount)>0&&flowOccursIn(o,m,y)&&!flowLlegadaGuardada(o,y,m)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m);
+    return o&&o!==f&&o.id!==f.id&&Number(o.amount)>0&&flowOccursIn(o,m,y)&&!flowLlegadaGuardada(o,y,m)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m,ap);
   })?null:x;
 }
 /* El movimiento que él enlazó, si aún vale: si se borró, cambió de banco o es de otro mes, el enlace
@@ -28113,7 +27927,7 @@ function flowEstadoMes(s,f,y,m,today){
      medias, que el casado de la entrada no acepta por importe), es el mismo hecho: se enseña ese. */
   const gem=flowGemelaDe(s,f,y,m,today), pago=gem&&flowPagoGemela(s,f,y,m,today,gem);
   if(pago) return fila(pago,true);
-  const x=flowFilaAuto(s,f,y,m,today);
+  const x=flowFilaAuto(s,f,y,m,today)||flowAdelantoSolo(s,f,y,m);
   if(x) return fila(x,true);
   // El abono del extracto sin fila en Gastos (aún no importada): llega igual, como hoy.
   const cd=flowConfirmedDay(f,y,m), tx=cd==null?flowEarlyBankTx(s,f,y,m,today):null;
@@ -28140,7 +27954,7 @@ function flowEnlazar(s,flowId,expenseId,y,m,today,ahora){
   // Solo del mismo mes: el ancla guarda un día de ESTE mes (el adelanto del día 30 se ve, no ancla).
   if(String(x.date).slice(0,7)===flowYm(y,m)&&entra&&esFilaDeBanco(x)&&Number(x.amount)<0&&bank===entra&&planned!=null&&d<planned&&planned-d<=7
     &&recAmtClose(Number(f.amount),Math.abs(Number(x.amount)))
-    &&(s.accounts||[]).filter(function(a){ return a.ent===entra&&accFixed(a); }).length<=1)
+    &&cuentasFijas(s,entra)<=1)
     Object.assign(n,{paidYm:ym,paidDay:d,paidBank:f.to||"sabadell",paidAmount:Number(f.amount)});
   const vid=flowVetoId(f), claves=reciboNoDe(s,vid,reciboNoIdentidad(x),x.id);
   const llano=vid+"|"+fixedPaymentIdentity(bank,x);
@@ -28681,7 +28495,7 @@ function fixedPaymentProof(s,e,y,m,today){
     if((s.bankTx||[]).some(function(tx){
       return fixedPaymentIdentity(tx.ent,tx)===p.identity&&(tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK");
     })) return null;
-    if((s.accounts||[]).filter(function(a){ return a.ent===p.bank&&accFixed(a); }).length!==1||
+    if(cuentasFijas(s,p.bank)!==1||
       !fixedPaymentAutoOwner(owners,owner,y,m,p.bank,p.merchant,p.amount,null,true,p.identity,{id:String(p.key||"").slice(p.bank.length+1),date:p.date,concept:p.concept,note:p.note})) return null;
     // La prueba que se ganó por importe se revalida igual: dos cargos que encajan no son de nadie,
     // y antes del día del recibo no lo paga (no adelanta `paidYm` ni el saldo previsto).
@@ -28770,7 +28584,7 @@ function fixedPaymentBookDate(s,p){
         if(q&&q.kind==="book"&&q.bank===accOf(f)&&occursIn(f,M,Number(String(q.chargeDate).slice(0,4)))&&fixedPaymentModelMatches(q,f,M)&&
           q.identity===fixedPaymentIdentity(q.bank,q)&&q.amount>0&&recNameMatch(name,q.merchant)&&recAmtClose(fixedBancoIn(f,M,Number(String(q.chargeDate).slice(0,4))),q.amount)&&
           !reciboVetado(s,f.id,q.identity)&&fixedPaymentFeedClear(s,q.identity)&&
-          (s.accounts||[]).filter(function(a){ return a.ent===q.bank&&accFixed(a); }).length===1&&
+          cuentasFijas(s,q.bank)===1&&
           (s.bankTx||[]).filter(function(tx){ return tx.ent===q.bank&&q.key===tx.ent+"|"+tx.id; }).length<=1) add(q);
       });
     });
@@ -29927,7 +29741,7 @@ function debenAprenderAlias(s,pid,x,on,ahora){
   if(!pid||!a) return s;
   const k=DEBEN_ALIAS+"|"+pid+"|"+a, ya=(s.reciboNo||[]).indexOf(k)>=0;
   if(on){
-    const txt=" "+recNorm([x.merchant,x.obName,x.concept,x.note].join(" "))+" ";
+    const txt=" "+textoFila(x)+" ";
     const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{};
     if(!debenAliasValido(s,a)||!TRASPASO_PALABRA.test(txt)&&!/ bizum /.test(txt)) return s;
     if(reglas[catRuleKey(x)]||s.catOverrides&&s.catOverrides[catKey(x.merchant)]) return s;
@@ -29940,7 +29754,7 @@ function debenAprenderAlias(s,pid,x,on,ahora){
 function debenNombra(s,p,x,todas){
   const w=debenNombre(p.n);
   if(!w) return false;
-  const txt=" "+recNorm([x.merchant,x.obName,x.concept,x.note].join(" "))+" ";
+  const txt=" "+textoFila(x)+" ";
   if(w.every(function(k){ return txt.indexOf(" "+k+" ")>=0; })) return true;
   const pag=debenPagador(x);
   const por=function(o,v){ return debenAliasDe(s,o.id).indexOf(pag)>=0||debenPorPrincipio(o,v,x,txt); };
@@ -29966,14 +29780,14 @@ function teDebenRecibido(s,y,m,personas,today){
     const a=p&&flowLlegadaAMano(f,y,m)==null?flowFilaAuto(s,f,y,m,today):null;
     // Lo que coge sola, con el mismo filtro del titular que el camino normal: dos palabras de tu nombre
     // que no son de la persona = dinero tuyo (re-revisión de la 231). Lo que él enlaza a mano, lo dijo él.
-    const wa=a&&debenNombre(p.n), ta=a&&" "+recNorm([a.merchant,a.obName,a.concept,a.note].join(" "))+" ";
+    const wa=a&&debenNombre(p.n), ta=a&&" "+textoFila(a)+" ";
     const suyo=a&&debenTitularEn(titular,wa,ta);
     if(a&&!suyo&&debenNombra(s,p,a,personas)&&delMes(a)&&!forz[String(a.id)]) forz[String(a.id)]={pid:p.id,mano:false,row:a};
   });
   Object.keys(forz).forEach(function(id){
     const z=forz[id], e=z.row, ms=_pdMs(String(e.date||"").trim());
     if(!isFinite(ms)||!(Number(e.amount)<0)||expenseIsTombstoned(e,deleted)) return;
-    const d=new Date(ms), txt=" "+recNorm([e.merchant,e.obName,e.concept,e.note].join(" "))+" ";
+    const d=new Date(ms), txt=" "+textoFila(e)+" ";
     (cand[z.pid]=cand[z.pid]||[]).push({id:id,c:Math.round(-Number(e.amount)*100),ms:ms,dia:d.getDate(),d:debenDia(ms),banco:esFilaDeBanco(e),ent:expenseBankOf(e),src:String(e.source||"").split(":")[0],via:/ bizum /.test(txt)?"bizum":"transfer",mano:z.mano});
   });
   (s.expenses||[]).forEach(function(e){
@@ -29983,7 +29797,7 @@ function teDebenRecibido(s,y,m,personas,today){
     if(!isFinite(ms)) return;
     const d=new Date(ms);
     if(d.getFullYear()!==y||d.getMonth()+1!==m||expenseIsTombstoned(e,deleted)) return;
-    const txt=" "+recNorm([e.merchant,e.obName,e.concept,e.note].join(" "))+" ";
+    const txt=" "+textoFila(e)+" ";
     if(DEBEN_NO_ES_PAGO.test(txt)||DEBEN_PROPIO.test(txt)) return;
     const quien=nombres.filter(function(x){ return debenNombra(s,x.p,e,personas); });
     if(quien.length!==1) return;
@@ -30004,7 +29818,7 @@ function teDebenRecibido(s,y,m,personas,today){
        a otro, no la pata de un traspaso tuyo: tapaba el Bizum del mismo importe de una persona (DIN-06). */
     if(!e||!(Number(e.amount)>0)||e.reciboId||e.debtId||e.goalId) return;
     const c=Math.round(Number(e.amount)*100);
-    if(!salidas[c]||e.category!=="traspaso"&&!/ (transferencia|transferencias|transfer|traspaso|traspasos|transf) /.test(" "+recNorm([e.merchant,e.obName,e.concept,e.note].join(" "))+" ")) return;
+    if(!salidas[c]||e.category!=="traspaso"&&!/ (transferencia|transferencias|transfer|traspaso|traspasos|transf) /.test(" "+textoFila(e)+" ")) return;
     const ms=_pdMs(String(e.date||"").trim());
     if(isFinite(ms)&&!expenseIsTombstoned(e,deleted)) salidas[c].push({d:debenDia(ms),ent:expenseBankOf(e)});
   });
@@ -34617,7 +34431,7 @@ function nominaPalabras(x){ return recNorm(x).split(" ").filter(function(k){ ret
    puede descartar, y se pregunta; salvo que el propio título sea «NOMINA EMPRESA» o una sociedad. */
 function nominaLlegada(s,e){
   const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
-  if(!NOMINA_RE.test(recNorm([e.merchant,e.obName,e.concept,e.note].join(" ")))) return false;
+  if(!NOMINA_RE.test(textoFila(e))) return false;
   return [e.merchant,e.obName].every(function(x){
     const w=nominaPalabras(x), comunes=w.filter(function(k){ return titular.indexOf(k)>=0; }).length;
     return !w.length||(titular.length>1?comunes>1&&(comunes===w.length||comunes===titular.length)
@@ -34660,7 +34474,7 @@ function nominaPreguntas(s,nowMs){
     return entran.filter(function(n){
       const dias=d-diaCivilDe(n);
       return n!==e&&n.amount<=-200&&dias>=-TRASPASO_VENTANA_DIAS&&dias<=NOMINA_ANTES_DIAS&&repOtraCuenta(n,e)===true&&!pares.has(String(n.id))&&!expenseIsTombstoned(n,del);
-    }).map(function(n){ return {n:n,dice:NOMINA_RE.test(recNorm([n.merchant,n.obName,n.concept,n.note].join(" ")))||reg.suyas.has(String(n.id))?0:1,ajena:nominaLlegada(s,n)?1:0,d:Math.abs(d-diaCivilDe(n))}; })
+    }).map(function(n){ return {n:n,dice:NOMINA_RE.test(textoFila(n))||reg.suyas.has(String(n.id))?0:1,ajena:nominaLlegada(s,n)?1:0,d:Math.abs(d-diaCivilDe(n))}; })
       .sort(function(a,b){ return a.ajena-b.ajena||a.dice-b.dice||a.d-b.d||(String(a.n.id)<String(b.n.id)?-1:1); }).map(function(x){ return x.n; });
   };
   const junta=function(a,b){ return a.concat(b.filter(function(x){ return a.indexOf(x)<0; })); };
@@ -34723,11 +34537,12 @@ function nominaDeshace(s,e,ahora){
    día la sumaba otra vez hasta volver a leer. Hasta 7 días se reconoce sola (`flowEarlyBankMatches`); más allá, adivinarla
    confundía un alquiler, un Bizum o el sueldo de otra empresa y quitaba dinero que sí iba a entrar. Se pregunta.
    La respuesta viaja como las de arriba (misma fila, `p` = las que ya conocía) con otro prefijo, que una versión anterior
-   conserva sin leerlo. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
+   conserva sin leerlo. La de la última semana, con «7» detrás (28/12/2026): la 4.26.394 lee la otra, ahí ya la descontaba sola y
+   con un «sí» quitaba 2.000 dos veces en el otro móvil. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
    inmediato, dos móviles dan lo mismo, y si cambia el día, el importe o el banco de la previsión se recalcula solo. */
-const ADELANTO_DICHO=TRASPASO_NO+"|adelanto|", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
+const ADELANTO_DICHO=TRASPASO_NO+"|adelanto", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
 // Ni un anticipo, ni la extra, ni lo que manda una persona es la nómina del mes, aunque el importe se parezca.
-const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion)\b/;
+const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion|diet[ae]s)\b/;
 function adelantoDichos(s){
   const no=s&&s.reciboNo;
   if(!no||!no.length) return [];
@@ -34736,7 +34551,7 @@ function adelantoDichos(s){
   const citados=new Set(); l=[];
   no.forEach(function(k){
     if(String(k).indexOf(ADELANTO_DICHO)!==0) return;
-    try{ const v=JSON.parse(k.slice(ADELANTO_DICHO.length)); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),v:v}); }catch(_){}
+    try{ const v=JSON.parse(k.slice(k.indexOf("{"))); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),c:k[ADELANTO_DICHO.length]==="7",v:v}); }catch(_){}
   });
   l=l.filter(function(d){ return !citados.has(d.h); });
   adelantoCache.set(no,l);
@@ -34779,63 +34594,85 @@ function adelantoFila(s,v){
   const del=expenseDeletedSet(s);
   return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
 }
-/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
-   importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
+/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila de su banco y de
+   este mes; el importe no cuenta (28/12/2026): si dice que es esa, no va a llegar otra. Que el banco la relea con otro id, o que la borre, no quita
    que ya esté en el saldo; que la borre él, sí (`adelantoBorrada`). Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
 function adelantoAMano(s,f,y,m){
-  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), want=Number(f.amount), ym=flowYm(y,m);
-  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym||!(Math.abs(l.amount-want)<=want*0.1)) return null;
-  if((s.accounts||[]).filter(function(a){ return a.ent===ent&&accFixed(a); }).length>1) return null;
+  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), ym=flowYm(y,m);
+  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym) return null;
+  if(cuentasFijas(s,ent)>1) return null;
   if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
   const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
-  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
+  return (x?flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
 }
 /* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
    nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
-function flowAdelantado(s,f,y,m){
+function flowAdelantoDicho(s,f,y,m){
   const v=adelantoSi(s,f,y,m), f0=v?v.a[1]:adelantoAMano(s,f,y,m);
   if(!f0||flowConfirmedDay(f,y,m)!=null||!flowOccursIn(f,m,y)) return null;
   const d=recDay(f0), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), r=l.getDate();
-  return l.getFullYear()*12+l.getMonth()+1===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;
+  return dayKey(l).slice(0,7)===flowYm(y,m)&&d<=r&&r<flowDay(f,y,m)?d:null;
 }
-/* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, de 8 a 15 días antes (del
-   18 al 31 van 13). Diciendo «nómina» o con su nombre, hasta un 10 % de diferencia (la de diciembre lleva la regularización); sin
+/* Y la que trae su nombre, escrito o aprendido, no hace falta decirla (28/12/2026): es la que el cierre va a descontar el día 1
+   (`entradasAdelantadasAlCerrar`), y su día, el 31, enseñaba una nómina de más. La misma regla y la misma lectura. `sig`: la del mes que viene. */
+function flowAdelantoPares(s,f,y,m){
+  const ent=f&&f.kind==="income"&&flowBancoEntra(f), a=ent&&cuentaDelNetoDeBanco(s.accounts,ent);
+  if(!a||flowConfirmedDay(f,y,m)!=null||cuentasFijas(s,ent)>1) return [];
+  return entradasAdelantadasAlCerrar(s,a,y,m,lecturaDeSuSaldo(s,ent)||saldoLeidoDelBanco(s,ent,a)).filter(function(q){ return q.f===f; });
+}
+function flowAdelantoSolo(s,f,y,m){ return (flowAdelantoPares(s,f,y,m).find(function(q){ return !q.sig; })||{}).x; }
+function flowAdelantado(s,f,y,m){
+  const d=flowAdelantoDicho(s,f,y,m), x=d==null&&flowAdelantoSolo(s,f,y,m);
+  return x?recDay(x.date):d;
+}
+// Un ingreso del banco, asentado, que no es de otra cosa ni lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
+function adelantoVale(s,x){
+  if(x.category!=="ingreso"||!esFilaDeBanco(x)||!nominaAsentada(x)||!nominaLibre(x)) return false;
+  const reg=nominaRegistro(s), id=String(x.id), titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
+  return !reg.fuera.has(id)&&!traspasosPropiosDe(s).has(id)
+    &&(reg.suyas.has(id)||nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length<2);
+}
+/* Se pregunta por lo que PODRÍA ser: en el banco de la previsión, sin cobrar aún y leído antes de su día, hasta 15 días antes (del
+   18 al 31 van 13). En la última semana, hasta un 25 % de diferencia (sin nombre que aprender, «Sueldo» cobrado de Roble se sumaba
+   dos veces y nadie preguntaba). Antes, diciendo «nómina» o con su nombre, un 10 % (la de diciembre lleva la regularización); sin
    nada de eso, casi al céntimo y que no sea quien ya pagaba por esas fechas el mes pasado (un inquilino). Se va sola al cobrarse la
    previsión, al llegar otra que casa con ella o al leer el banco ya en su día: entonces la cifra es buena sin preguntar. */
 function adelantoPreguntas(s,nowMs){
   const now=new Date(nowMs!=null?nowMs:Date.now()), y=now.getFullYear(), m=now.getMonth()+1, hoy=now.getDate(), out=[];
   if(!Array.isArray(s&&s.expenses)) return out;
-  const texto=function(x){ return recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")); };
-  const casa=function(f,x){ return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant); };
-  const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName), del=expenseDeletedSet(s);
+  const del=expenseDeletedSet(s);
   let ps=null;
   (s.flows||[]).forEach(function(f){
-    if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)||!flowOccursIn(f,m,y)) return;
+    if(!f||f.kind!=="income"||f.once||f.hogar||!(Number(f.amount)>=200)) return;
+    const pares=flowAdelantoPares(s,f,y,m);
+    // La que ya no se suma porque trae su nombre, pero de otro importe o de hace más de una semana: que lo diga él.
+    pares.forEach(function(p){ if(p.duda) pon(f,p.x,p.sig?flowMesDespues(y,m):[y,m],[0,0,0]); });
+    if(!flowOccursIn(f,m,y)||pares.some(function(p){ return !p.sig; })) return;
     const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=Number(f.amount);
-    if(pl==null||l.getFullYear()!==y||l.getMonth()+1!==m||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;
-    if(s.accounts.filter(function(a){ return a.ent===flowBancoEntra(f)&&accFixed(a); }).length!==1) return;   // con dos no se sabe en cuál entró
-    flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
+    if(pl==null||dayKey(l).slice(0,7)!==flowYm(y,m)||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;
+    if(cuentasFijas(s,flowBancoEntra(f))!==1) return;   // con dos no se sabe en cuál entró
+    flowFilasDe(s,[[y,m]]).forEach(function(x){
       const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
-      if(!(antes>FLOW_ADELANTO&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||x.category!=="ingreso"||!esFilaDeBanco(x)) return;
-      if(!nominaAsentada(x)||!nominaLibre(x)||!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
-      const g=adelantoDe(s,nominaFila(x)), txt=texto(x), suyo=casa(f,x);
-      if(g&&(g.r==="si"||g.r==="no")||ADELANTO_NO_RE.test(txt)) return;
-      if(suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*0.1:!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
-      // Lo que se manda él mismo: un traspaso, salvo que haya dicho que es otra nómina.
-      const reg=nominaRegistro(s), id=String(x.id);
-      if(reg.fuera.has(id)||traspasosPropiosDe(s).has(id)) return;
-      if(!reg.suyas.has(id)&&nominaPalabras([x.merchant,x.obName].join(" ")).filter(function(k,i,w){ return titular.indexOf(k)>=0&&w.indexOf(k)===i; }).length>1) return;
+      if(!(antes>0&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||!adelantoVale(s,x)) return;
+      if(!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+      const txt=textoFila(x), suyo=flowSuNombre(f,x), pronto=antes<=FLOW_ADELANTO;
+      if(ADELANTO_NO_RE.test(txt)) return;
+      if(pronto||suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*(pronto?0.25:0.1):!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
       // Otra entrada que la reconoce sola, la parte de alguien de «Te deben», o la de verdad, que ya ha llegado.
-      if((s.flows||[]).some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m)); })) return;
+      if(s.flows.some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m,true)); })) return;
       ps=ps||teDebenPersonasMes(s,y,m,hoy);
       if(flowGemelaDe(s,f,y,m,hoy,ps)||flowNombraPersona(s,x,null,ps)) return;
-      if(flowFilasElegibles(s,f,y,m,hoy).some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m); })) return;
-      out.push({tipo:"adelanto",e:x,f:f,dia:pl,ns:[],ss:[],g:g,conflicto:!!g&&g.r==="conflicto",ord:[suyo?0:1,Math.abs(amt-want),antes]});
+      if(flowFilasElegibles(s,f,y,m,hoy).some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m,true); })) return;
+      pon(f,x,[y,m],[suyo?0:1,Math.abs(amt-want),antes]);
     });
   });
+  function pon(f,x,o,ord){
+    const g=adelantoDe(s,nominaFila(x));
+    if(!g||g.r!=="si"&&g.r!=="no") out.push({tipo:"adelanto",e:x,f:f,dia:flowDay(f,o[0],o[1]),m:o[0]*12+o[1],ns:[],ss:[],g:g,conflicto:!!g&&g.r==="conflicto",ord:ord});
+  }
   function otroMes(x){
-    const a=flowMesAntes(y,m), quien=recNorm(x.obName||x.merchant), d=recDay(x.date);
-    return flowFilasDelMes(s,flowYm(a[0],a[1])).some(function(o){ return Number(o.amount)<0&&recNorm(o.obName||o.merchant)===quien&&Math.abs(recDay(o.date)-d)<=3; });
+    const quien=flowQuien(x), d=recDay(x.date);
+    return flowFilasDe(s,[flowMesAntes(y,m)]).some(function(o){ return Number(o.amount)<0&&flowQuien(o)===quien&&Math.abs(recDay(o.date)-d)<=3; });
   }
   return out.sort(function(a,b){ return a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||a.ord[2]-b.ord[2]||(String(a.e.id)<String(b.e.id)?-1:1); });
 }
@@ -34843,8 +34680,10 @@ function adelantoPreguntas(s,nowMs){
    adelanto del que hablar; al revés se le preguntaría por el día de algo que quizá no es ni nómina. */
 function gastosPreguntas(s,nowMs){ const l=nominaPreguntas(s,nowMs); return l.length?l:adelantoPreguntas(s,nowMs); }
 function adelantoDice(s,e,r,f,ym,ahora){
-  const q=nominaFila(e), g=adelantoDe(s,q);
-  return reciboNoPon(s,[ADELANTO_DICHO+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
+  const q=nominaFila(e), g=adelantoDe(s,q), m=(ym-1)%12+1, y=(ym-m)/12, o=s.flows.find(function(o){ return o.id===f; });
+  // La que corrige otra lleva la marca de aquella: con la nueva, el móvil sin actualizar se quedaba con la primera.
+  const cerca=g?g.cab.every(function(d){ return d.c; }):o&&flowDay(o,y,m)-flowDiaRel(e,y,m)<=FLOW_ADELANTO;
+  return reciboNoPon(s,[ADELANTO_DICHO+(cerca?"7|":"|")+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
 }
 function adelantoDeshace(s,e,ahora){ const g=adelantoDe(s,nominaFila(e)); return g?adelantoDice(s,e,"nada",g.v.f,g.v.m,ahora):null; }
 // Para la ficha: lo que contestó de esta fila y el día de esa previsión. `viva`: aún se puede cambiar (un mes cerrado no se mueve).
@@ -34853,7 +34692,7 @@ function adelantoDicha(s,x,nowMs){
   if(!f) return null;
   const m=(g.v.m-1)%12+1, y=(g.v.m-m)/12, d=new Date(nowMs!=null?nowMs:Date.now());
   // Si dijo que no y luego la enlazó a mano, manda el enlace: la ficha no puede seguir diciendo que no.
-  return (g.r==="si"?!adelantoSi(s,f,y,m):(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1===g.v.m};
+  return (g.r==="si"?!adelantoSi(s,f,y,m):(flowLlegadaFila(f,y,m)||{}).expenseId===x.id)?null:{r:g.r,dia:flowDay(f,y,m),viva:d.getFullYear()*12+d.getMonth()+1<=g.v.m};
 }
 // → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
 function nominaDicha(s,x){
@@ -34940,7 +34779,7 @@ function convivenciaImporteEn(c,y,m){
   c.historial.forEach(function(h){ const k=convYmNum(h.desde); if(k<=ym&&(!best||k>=convYmNum(best.desde))) best=h; });
   return best?Number(best.importe):c.importe;
 }
-function convDiaKey(v){ const d=parseDate(v); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function convDiaKey(v){ return dayKey(parseDate(v)); }
 /* ¿Este ingreso es la aportación del hogar? → el mes al que corresponde ("AAAA-MM"), o null.
    Casa por el texto configurado (concepto/ordenante, normalizado) o, sin texto, por el nombre de
    la persona; sin ninguno de los dos, solo una transferencia/Bizum. Siempre dentro de ±tol del
@@ -34960,7 +34799,7 @@ function aporteHogarPrueba(s, c, tx){
   const dia=convDiaKey(tx.date);
   if(dia<c.desde||(c.hasta&&dia>c.hasta)) return null;
   const d=parseDate(tx.date), y=d.getFullYear(), m=d.getMonth()+1;
-  const nombre=recNorm([tx.merchant,tx.obName,tx.concept,tx.note].join(" "));
+  const nombre=textoFila(tx);
   if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(nombre)) return null;
   const claves=[c.texto||c.persona].concat(c.aprendidos).map(recNorm).filter(Boolean);
   // Palabra completa: «Ana» no casa dentro de «Mariana» ni de «Banana» (fallo 01/12/2026).
@@ -35244,7 +35083,7 @@ function salidasTraspasoPropio(s){
     if(e.reciboId||e.debtId||e.goalId||e.metaPend||e.ownTransferRejected||e.catStale||e.catAckAt!=null) return false;
     if((e.cur||e.currency)&&String(e.cur||e.currency).toUpperCase()!=="EUR") return false;
     const b=expenseBankOf(e), r=flowDiaRel(e,Y,M);
-    return !!b&&b!=="efectivo"&&r!=null&&r>=1-FLOW_ADELANTO&&TRASPASO_PALABRA.test(" "+recNorm([e.merchant,e.obName,e.concept,e.note].join(" "))+" ");
+    return !!b&&b!=="efectivo"&&r!=null&&r>=1-FLOW_ADELANTO&&TRASPASO_PALABRA.test(" "+textoFila(e)+" ");
   });
   if(!cand.length) return [];
   const porCent=new Map();
@@ -40255,6 +40094,8 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
 function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
+  // El importador de Revolut y la vista previa de los brókers van aparte: leídos en reposo, sus puertas abren sin espera.
+  useEffect(function(){ trozosCalienta([["importar-broker.js","BrokerImportHoja"]]); },[]);
   const [vis,setVis]=useState(false);
   const [links,setLinks]=useState(null);          // null = cargando
   const [aspsps,setAspsps]=useState(null);        // null = sin cargar
@@ -41232,7 +41073,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="18ee1c80c48ad9122dc8bd9915ee712cdef84bccbed1504eaa895fb6b604eca4";
+var _rnSha="9c60fa679e8ff41be7cb94afabcd92026723879a905ba1e7aa5a811e1afe2abf";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48170,8 +48011,7 @@ const SYNC_SIN_NUBE={motivo:"sync-sin-nube"};
 // La cifra es la de «¿Te llega?», incluidas las cuotas sin día de planCoverState.
 function receiptEveProducer(state,totals,now){
   now=now||new Date();
-  const dateKey=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
-  const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
+  const calculatedOn=dayKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
   const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
@@ -48180,11 +48020,11 @@ function receiptEveProducer(state,totals,now){
   return function(charge,bank){
     const due=new Date(totals.curYear,totals.curMonth-1,charge.day,12);
     const validDay=typeof charge.day==="number"&&Number.isInteger(charge.day)&&due.getFullYear()===totals.curYear&&due.getMonth()+1===totals.curMonth&&due.getDate()===charge.day;
-    const dueOn=validDay?dateKey(due):"";
+    const dueOn=validDay?dayKey(due):"";
     const name=String(charge.name||"?").replace(/[\r\n\u2028\u2029]+/g," ");
     const vals={name:name,x:eur(charge.amount)};
     const eve={v:1,title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",vals),coverage:"unknown",calculatedOn:calculatedOn,dueOn:dueOn};
-    if(!current||dueOn!==dateKey(tomorrow)||typeof bank!=="string"||!bank) return eve;
+    if(!current||dueOn!==dayKey(tomorrow)||typeof bank!=="string"||!bank) return eve;
     if(!Object.prototype.hasOwnProperty.call(byBank,bank)){
       const bal=totals.bankBal&&Object.prototype.hasOwnProperty.call(totals.bankBal,bank)?totals.bankBal[bank]:null;
       let bankOB=false, future=false;
