@@ -487,8 +487,7 @@ test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se 
   await page.locator(".v4-budget").click();
   await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
   await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveAttribute("aria-pressed","false");
-  // Se escribe al arrancar la página nueva: escrito antes de recargar, el guardado que la app tuviera pendiente (400 ms) lo pisaba al salir (28/12/2026).
-  await page.addInitScript(function(){
+  await page.evaluate(function(){
     const key=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3", s=JSON.parse(localStorage.getItem(key));
     localStorage.setItem(key,JSON.stringify(Object.assign(s,{fixed:[],debts:[],budget:0})));
   });

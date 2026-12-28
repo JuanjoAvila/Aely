@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {createLogicSandbox,extractPureLogicSource,sinMotor} from '../../scripts/load-pure-logic.mjs';
+import {createLogicSandbox,extractPureLogicSource} from '../../scripts/load-pure-logic.mjs';
 export const plain=x=>JSON.parse(JSON.stringify(x)),now=Date.parse('2026-10-20T12:00:00Z'),owner='synthetic-owner';
 export const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 export const cents=rows=>rows.reduce((n,e)=>n+Math.round(Number(e.amount??e.importe)*100),0);
@@ -49,7 +49,7 @@ export function environment(html,remote,{deleteFails=false}={}){
  }};
  const RealDate=Date;
  const c=createLogicSandbox({localStorage:storage,Date:class extends RealDate{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}}});
- c.window.localStorage=storage;c.window.supabase={createClient:()=>sb};vm.createContext(c);vm.runInContext(extractPureLogicSource(html),c);sinMotor(c);
+ c.window.localStorage=storage;c.window.supabase={createClient:()=>sb};vm.createContext(c);vm.runInContext(extractPureLogicSource(html),c);
  env.c=c;const cloud=vm.runInContext('cloud',c);env.cloud=cloud;
  vm.runInContext('USER_OVERRIDES={};USER_CAT_RULES={};',c);
  env.stateRef={current:state(Array.from(c.expensesFromRows(env.remote,owner)))};
@@ -69,7 +69,7 @@ export function environment(html,remote,{deleteFails=false}={}){
  const factory=vm.runInContext('(function(api){const stateRef=api.stateRef,sessionRef={current:{user:{id:"'+owner+'"}}},set=api.set;const wR={current:false},wS={current:0},wP={current:null},wC={current:[]},wRead={current:null},wOwner={current:null};const retryObAbsorbedCloud=function(){return Promise.resolve();};'+full+'return syncCloudExpenses;})',c);
  env.pull=factory(env);
  const counter=section(html,'      // "nuevo" =','      set(function(prev){');
- env.count=vm.runInContext('(function(stateRef,incoming){const preparada=null,delSet={};'+counter+'return count;})',c);
+ env.count=vm.runInContext('(function(stateRef,incoming){var delSet={};'+counter+'return count;})',c);
  const timer=(fn,ms)=>{env.timers.push({fn,ms});return env.timers.length;};
  const del=vm.runInContext('(function(state,set,cloud,setTimeout){const keyOfE=keyOfExpense,undoTimerRef={current:null},undoDeleteRef={current:null},clearTimeout=function(){},setUndoDelete=function(){};'+section(html,'  const delExpense=function(e){','  /* Posible repetido OB')+'return {del:delExpense,undo:undoLastDelete};})',c);
  env.controls=()=>del(env.stateRef.current,env.set,cloud,timer);

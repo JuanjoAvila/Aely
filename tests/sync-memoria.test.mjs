@@ -315,65 +315,6 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     }
     assert.equal(ejecutar().status, 0);
   });
-  // PR210: una hora, una duración o un recuento pegados a la etiqueta se tachaban a medias
-  // («Saldo: <importe> horas») o abortaban la exportación. Esperados literales, no del filtro.
-  caso("horas, duraciones y recuentos pegados a la etiqueta se conservan", function() {
-    fs.rmSync(path.join(origen, "z-synthetic.md"), { force: true });
-    const datos = ["18:37", "08:19:23", "4 horas", "4 h", "90 minutos", "23 pruebas", "23/23 pruebas", "7/9 tests", "12 comprobaciones", "v4.26.123", "PR 321", "SHA abcdef0123456789", "2048 bytes"];
-    const tecnico = "# synthetic\n" + datos.flatMap(function(dato) {
-      return ["Saldo: " + dato + ".", "Gastos " + dato + ".", "Cuota: `" + dato + "`.", "La cuota se revisó con " + dato + ".", "Movimientos:\n" + dato + "."];
-    }).join("\n\n") + "\n\nSaldo: 18:37, 4 h y 23/23 pruebas.\n\nSaldo: \uE000 18:37 \uE000\uE000 y 4 h.\n";
-    guardar("e-synthetic.md", tecnico);
-    r = ejecutar();
-    assert.equal(r.status, 0, r.stderr);
-    const salida = fs.readFileSync(path.join(destino, "e-synthetic.md"), "utf8");
-    assert.equal(salida.slice(salida.indexOf("# synthetic")), tecnico, "conserva literal cada dato y en su sitio");
-    assert.equal(ejecutar("--check").status, 0);
-    fs.unlinkSync(path.join(origen, "e-synthetic.md"));
-    fs.rmSync(path.join(destino, "e-synthetic.md"), { force: true });
-  });
-  caso("un dato técnico al lado no deja salir el dinero", function() {
-    for (const dato of ["18:37", "4 h", "23/23 pruebas"]) {
-      for (const [texto, cifra] of [
-        ["Saldo: " + dato + " y 843,29.", "843"], ["Saldo: " + dato + " 843.", "843"], ["Saldo: 843,29 " + dato + ".", "843"],
-        ["Saldo: " + dato + "-843.", "843"], ["Saldo: 843 → " + dato + ".", "843"], ["Saldo: " + dato + "; quedan 843,29 €.", "843"],
-        ["Saldo:\n" + dato + "\n843,29.", "843"], ["Saldo: " + dato + ".\n\nCuota en\n\n843,29.", "843"],
-        // La etiqueta sigue debiendo su cifra aunque en medio haya una hora o un recuento.
-        ["Saldo " + dato + "\n\n843,29.", "843"], ["Saldo: " + dato + ".\n\n843,29.", "843"], ["Saldo\n\n" + dato + "\n\n843,29.", "843"],
-        ["Saldo\n\n" + dato + " y 843,29.", "843"], ["Saldo**" + dato + " y 843,29.", "843"], ["Saldo**" + dato + "\n\n843,29.", "843"],
-      ]) {
-        guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
-        r = ejecutar();
-        const fichero = path.join(destino, "z-synthetic.md");
-        assert.ok(r.status === 1 || !fs.readFileSync(fichero, "utf8").includes(cifra), "no exportar: " + texto);
-        fs.rmSync(fichero, { force: true });
-      }
-    }
-    // Lo que solo se parece a una hora o a un recuento sigue ABORTANDO o saliendo tachado.
-    for (const texto of [
-      "Saldo: 24:37.", "Saldo: 18:79.", "Saldo: 18:37:99.", "Saldo: 18:37,50.", "Saldo: 18:37/843.", "Saldo: -18:37.",
-      "Saldo: 843/29.", "La cuota (843/90 minutos).", "La cuota (843/7 pruebas).", "La cuota pasó a 843 pr.", "+34 612 345 678", "Llama al +34 612-34-56-78.",
-    ]) {
-      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
-      const previo = snapshot();
-      for (const args of [[], ["--check"]]) {
-        r = ejecutar(...args);
-        assert.equal(r.status, 1, "debe abortar: " + texto);
-        assert.match(r.stderr, /en z-synthetic\.md sigue/, texto);
-        assert.deepEqual(snapshot(), previo, "no escribe ni borra: " + texto);
-      }
-    }
-    for (const texto of ["Saldo: 18:37 €.", "Saldo: EUR 18:37.", "Saldo: 23 pruebas EUR."]) {
-      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
-      r = ejecutar();
-      const fichero = path.join(destino, "z-synthetic.md");
-      const fuera = fs.existsSync(fichero) ? fs.readFileSync(fichero, "utf8") : "";
-      assert.ok(r.status === 1 || !/\d/.test(fuera.slice(fuera.indexOf("# synthetic"))), "con moneda al lado no se conserva: " + texto);
-      fs.rmSync(fichero, { force: true });
-    }
-    fs.unlinkSync(path.join(origen, "z-synthetic.md"));
-    assert.equal(ejecutar().status, 0);
-  });
   caso("matriz Markdown conserva referencias técnicas y payload", function() {
     const nuevosTecnicos = [
       "Saldo quedó en\n\n310 KB.",

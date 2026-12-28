@@ -34,7 +34,6 @@ function anda(x, { rol, entran, banco, pasos }, modo) {
     fixed: [], debts: [], oneoffs: [], expenses: [], deleted: [], investments: [], assets: [], obAccounts: [], bankTx: [], gemelos: [],
     settings: { expenseBanks: ["sabadell", "revolut"], profile: { fullName: "Carlos Prueba Ejemplo" } }, _netoUnaCuenta: true, trAnchor: desde, cierreSinDiaria: desde, trasAbonoDesde: 20261101,
   };
-  anda.dichas = [];
   const hay = () => +banco.filter((m) => at(m[0], 6) <= ahora).reduce((n, m) => n + m[1], 3000).toFixed(2);
   const abre = (d) => { const q = d.split("-").map(Number); s = copia(x.reconcileEarlyIncomeAnchors(x.reconcileTR(copia(s)), q[0], q[1], q[2])); };
   const pon = (parche) => { s = copia({ ...s, ...parche }); };
@@ -51,7 +50,7 @@ function anda(x, { rol, entran, banco, pasos }, modo) {
     for (let k = 0; modo !== "nada" && (modo !== "al final" || i === pasos.length - 1) && k < 9; k++) {
       const q = x.adelantoPreguntas(s, ahora)[0]; if (!q) break;
       const de = banco[Number(q.e.id.slice(1))], r = modo === "sí" || modo !== "no" && q.f.id === "f" + de[3] && ymDe(q.m) === de[4] ? "si" : "no", e = s.expenses.find((o) => o.id === q.e.id);
-      pon(x.adelantoDice(s, e, r, q.f.id, q.m, ahora + k)); resp.push(e.id); anda.dichas.push(q.e.id + ">" + q.f.id + "@" + ymDe(q.m).slice(5) + " " + r);
+      pon(x.adelantoDice(s, e, r, q.f.id, q.m, ahora + k)); resp.push(e.id);
     }
     return ve() + x.adelantoPreguntas(s, ahora).map((q) => "?" + q.e.id + ">" + q.f.id + "@" + ymDe(q.m).slice(5)).join("");
   });
@@ -199,6 +198,16 @@ const CASOS = [
       "0 0 0 0 deshecho 0",
       "0 0?n1>f1@01?n0>f0@01 2400?n1>f1@01?n0>f0@01 0",
       "0 0 2400 0 deshecho 0",
+      "0 0 0 0 deshecho 0"]],
+  // Quitar la segunda pregunta porque ya había dicho «no» a ese pagador dejaba 1.500 € de más sin avisar (29/12/2026).
+  ["dos «no» verdaderos y la nómina de la pareja se adelanta: tiene que volver a preguntar",
+    { rol: "ambos", entran: [["Nomina pareja", 1500, 2], ["Nomina Globex", 1500, 28]],
+    banco: [["2027-04-02", 1500, "TRANSFERENCIA NOMINA GLOBEX", 0, "2027-04"], ["2027-04-26", 1500, "TRANSFERENCIA NOMINA GLOBEX", 1, "2027-04"], ["2027-07-21", 1500, "TRANSFERENCIA NOMINA GLOBEX", 0, "2027-08"], ["2027-07-27", 1500, "TRANSFERENCIA NOMINA GLOBEX", 1, "2027-07"]],
+    pasos: ["r2027-04-01", "r2027-04-28", "r2027-07-21", "o2027-08-04"] },
+    ["0 0?n1>f0@05 0?n2>f1@07 0?n2>f1@07",
+      "0 0 0 0 deshecho 0",
+      "0 0?n1>f0@05 0?n2>f1@07 0 deshecho 0",
+      "0 0 0 1500 deshecho 0",
       "0 0 0 0 deshecho 0"]]
 ];
 const x = carga(MODULOS), sinPregunta = (t) => t.replace(/\?\S*/g, "").split(" "), fallos = [];
@@ -207,29 +216,6 @@ for (const [que, casa, sale] of CASOS) {
   // Deshacer lo que acaba de contestar deja la cifra de quien nunca contestó.
   const [nada, , alFinal] = sale.map(sinPregunta);
   if (alFinal.includes("deshecho")) assert.equal(alFinal.at(-1), nada.at(-1), que + ": deshacer no lo deja como estaba");
-}
-
-/* Y NO CANSA: dicho que lo de Globex no es la de Roble, el mes siguiente no se vuelve a preguntar. Pero solo calla si no puede ser ella: cada
-   casa trae el freno que, quitado, la deja mal. [qué pasa, la casa, lo que pregunta y lo que enseña diciendo la verdad, el freno] */
-const REPITE = [
-  ["lo de Globex no es la de Roble", { rol: "aparte", entran: [["Nomina Roble", 1500, 2], ["Nomina Globex", 1200, 25]],
-    banco: [["2027-04-25", 1416, "NOMINA GLOBEX SA", 1, "2027-04"], ["2027-04-26", 1500, "NOMINA ROBLE SL", 0, "2027-05"], ["2027-05-25", 1200, "NOMINA GLOBEX SA", 1, "2027-05"], ["2027-05-31", 1500, "NOMINA ROBLE SL", 0, "2027-06"]],
-    pasos: ["r2027-04-01", "r2027-04-25", "r2027-04-26", "r2027-05-27", "r2027-05-31", "o2027-06-02"] }, "n0>f0@05 no, n1>f0@05 si | 0 0 0 0 0 0 deshecho 0", ["&&!yaNo(c,x)&&(", "&&("]],
-  ["una entrada sin pagador en el nombre puede ser de cualquiera", { rol: "ambos", entran: [["Nomina", 1500, 1], ["Nomina Roble", 1500, 30]],
-    banco: [["2027-06-19", 1500, "NOMINA ROBLE SL", 0, "2027-07"], ["2027-06-30", 1500, "NOMINA ROBLE SL", 1, "2027-06"], ["2027-07-30", 1395, "NOMINA ROBLE SL", 1, "2027-07"], ["2027-08-01", 1500, "NOMINA ROBLE SL", 0, "2027-08"]],
-    pasos: ["r2027-06-01", "r2027-06-30", "o2027-07-01", "o2027-07-31"] }, "n1>f0@07 no, n0>f0@07 si | 0 0 0 105 deshecho 1605", ["nominaPalabras(c.f.name).length>0&&", ""]],
-  ["si la pagó el mes pasado, puede ser ella", { rol: "ambos", entran: [["Nomina Luis", 1276, 29], ["Nomina Globex", 1200, 24]],
-    banco: [["2027-03-24", 1200, "NOMINA GLOBEX SA", 1, "2027-03"], ["2027-03-28", 1276, "NOMINA GLOBEX SA", 0, "2027-03"], ["2027-04-22", 1296, "NOMINA GLOBEX SA", 1, "2027-04"], ["2027-04-27", 1378, "NOMINA GLOBEX SA", 0, "2027-04"], ["2027-05-21", 1467, "NOMINA GLOBEX SA", 0, "2027-05"], ["2027-05-23", 1200, "NOMINA GLOBEX SA", 1, "2027-05"]],
-    pasos: ["r2027-03-01", "r2027-03-28", "o2027-04-01", "o2027-04-29", "r2027-05-23", "o2027-05-29", "r2027-05-31"] }, "n5>f0@05 no, n4>f0@05 si | 0 0 0 -198 0 0 0 deshecho 0", ["return !c.paga&&", "return "]],
-  ["si nadie más cobra de ese pagador, puede ser ella", { rol: "ambos", entran: [["Nomina Roble", 1500, 1]],
-    banco: [["2027-04-27", 1480, "ACME SL", 9, ""], ["2027-05-01", 1500, "NOMINA ROBLE SL", 0, "2027-05"], ["2027-05-27", 1560, "ACME SL", 0, "2027-06"]],
-    pasos: ["r2027-04-01", "r2027-04-28", "r2027-05-01", "r2027-05-28", "o2027-06-01"] }, "n0>f0@05 no, n2>f0@06 si | 0 0 0 0 0 deshecho 1500", ["&&suyas.some(es)&&", "&&"]]
-];
-const preguntadas = (y, casa) => { const da = anda(y, casa, "verdad"); return anda.dichas.join(", ") + " | " + da; };
-for (const [que, casa, sale, [de, a]] of REPITE) {
-  const f = "08-motor-bank.js"; assert.equal(MODULOS[f].split(de).length, 2, "sin ancla: " + de);
-  assert.equal(preguntadas(x, casa), sale, que);
-  assert.notEqual(preguntadas(carga({ ...MODULOS, [f]: MODULOS[f].replace(de, () => a) }), casa), sale, "mutante vivo: " + de);
 }
 
 /* EL CASO QUE LO DESTAPÓ: la de Roble, del día 1, llega el 28 con otro importe, casi el de la pareja. O la cifra del 1 es la del banco, o la

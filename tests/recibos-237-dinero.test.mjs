@@ -57,7 +57,7 @@ test("1 · cargo de Iberdrola sin «recibo», al céntimo y el mismo día: la lu
   assert.ok(pack.paidBills.some(x=>x.id==="fixed_luz"),"en «Ya pagados»");
   assert.ok(!pack.pendingBills.some(x=>x.id==="fixed_luz"),"no en Pendiente");
   const v=c.planRecibosVista(pack,c.paymentEvidenceUI(estado(),Y,M,HOY),HOY,c.planRecibosAvisos(estado(),pack,c.paymentEvidenceUI(estado(),Y,M,HOY),Y,M,HOY),{});
-  assert.ok(!v.review.some(x=>x.id==="fixed_luz"),"ni «No ha llegado» en «Por revisar»");
+  assert.ok(!v.review.some(x=>x.id==="fixed_luz"),"ni «No ha llegado» en «Para revisar»");
 });
 
 test("1 · «¿Te llega?» ya no cuenta la luz dos veces (el mínimo ya no sale 54,26 € más bajo)",()=>{
@@ -75,7 +75,7 @@ test("1 · ventana del día: hasta cuatro días, y no más; ni el mes de al lado
   assert.equal(pagado(estado({bankTx:[cargo({date:"2026-10-08"})]})).paid,false,"el del mes pasado");
 });
 
-test("1 · sin el nombre se exige el céntimo: 54,71 no la paga, se pregunta en «Por revisar»",()=>{
+test("1 · sin el nombre se exige el céntimo: 54,71 no la paga, se pregunta en «Para revisar»",()=>{
   const s=estado({bankTx:[cargo({amount:54.71})],expenses:[filaAlquiler,{id:"g-luz",extId:"t-luz",ent:"sabadell",date:"2026-11-08T12:00:00.000Z",amount:54.71,merchant:"IBERDROLA CLIENTES SAU",obName:"IBERDROLA CLIENTES SAU",source:"ob",status:"BOOK",category:"luz"}]});
   assert.equal(pagado(s).paid,false);
   assert.equal(c.fixedPaymentCobroDistinto(s,luz,Y,M,HOY).id,"g-luz","se pregunta, no «No ha llegado»");

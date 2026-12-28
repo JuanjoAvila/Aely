@@ -1,7 +1,3 @@
-// Motor nuevo de categorías: misma fuente que la app (categorias_motor.js + categorias_catalogo.js).
-// Lo cargan las Edge que clasifican (ingest, categorize) con un import estático, para que el despliegue
-// lo incluya. Las pruebas de Node leen este fichero como data: URL y no pueden importar rutas relativas:
-// allí, sin motor cargado, categorizar se queda con las reglas de siempre.
 // Lógica pura de ingest (tests + edge function). Mantener alineado con KW en public/index.html.
 
 // Mantener alineado con KW en src/modules/00-core.js (cliente). Orden importa
@@ -261,28 +257,9 @@ export function categorizar(comercio: string): string {
       if (/\b(parking|aparcamiento|aparcament)\b/.test(c)) continue;
     }
     if (cat === "viajes" && /\btelecom\b/.test(c)) continue;
-    return categoriaMotorAlta(comercio, cat);
+    return mobilityCategoryOfNewMerchant(comercio, cat);
   }
-  return categoriaMotorAlta(comercio, "otros");
-}
-// Espejo de `categoryOfNewMerchant` (segunda tanda): la respuesta segura del motor va antes que las
-// listas viejas; si no la hay, lo de siempre, y el motor solo completa «otros».
-function categoriaMotorAlta(comercio: string, cat: string): string {
-  const M = (globalThis as unknown as { FuvyCategoriasMotor?: { listo(): boolean; clasificar(n: string): { categoria: string; segura?: boolean; manda?: boolean } } }).FuvyCategoriasMotor;
-  if (M && M.listo()) {
-    const r = M.clasificar(comercio);
-    if (r && r.manda) return "otros";
-    if (r && r.segura && r.categoria && !["bizum", "traspaso", "inversion", "ingreso", "deudas"].includes(r.categoria)) return mobilityCategoryOfNewMerchant(comercio, r.categoria);
-  }
-  const alta = mobilityCategoryOfNewMerchant(comercio, cat);
-  return alta === "otros" ? categoriaMotorNuevo(comercio) : alta;
-}
-// Espejo de `categoriaMotorNuevo` en `00-core.js`: solo completa «otros».
-function categoriaMotorNuevo(comercio: string): string {
-  const M = (globalThis as unknown as { FuvyCategoriasMotor?: { listo(): boolean; clasificar(n: string): { categoria: string } } }).FuvyCategoriasMotor;
-  if (!M || !M.listo()) return "otros";
-  const c = M.clasificar(comercio).categoria;
-  return c && c !== "bizum" && c !== "traspaso" && c !== "inversion" && c !== "ingreso" && c !== "deudas" ? c : "otros";
+  return mobilityCategoryOfNewMerchant(comercio, "otros");
 }
 
 export type Tipo = "gasto" | "gasto_nocard" | "ingreso" | "inversion" | "ignorado";
@@ -638,6 +615,3 @@ function limpiarConcepto(s: string): string {
   if (/^(bizum|transferencia|tarjeta|movimiento)$/i.test(out)) return "";
   return out.slice(0, 160);
 }
-
-// El motor afina su respuesta segura con el mismo afinado de altas del servidor (tercera tanda).
-(globalThis as unknown as { FuvyAfinaAlta?: unknown }).FuvyAfinaAlta = mobilityCategoryOfNewMerchant;

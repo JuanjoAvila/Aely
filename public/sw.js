@@ -5,22 +5,17 @@
 // Lo demás (iconos, notas, avisos) es stale-while-revalidate: se sirve lo guardado y se refresca por detrás.
 const VERSION = "4.26.110-2026-10-09-2b8d5e3d";
 const CACHE = "micartera-" + VERSION;
-/* Las posturas de dos ardillas (1,4 MB) las baja y las guarda quien las enseña (despensa-gestos.js), una vez, en su propia caché: aquí ni se
-   precachean, ni se contestan, ni se borran al cambiar de versión (28/12/2026). */
-const DIBUJOS = "aely-dibujo-";
-const DIBUJO = /^\.\/despensa-\w+\.bin$/;
 const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./release-notes.json", "./avisos-resueltos.json",
   "./i18n/es.json", "./i18n/en.json", "./i18n/ca.json",
-  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./copias.js", "./metas-nube.js", "./paneles.js", "./panel-beta.js", "./viaje.js", "./bizum-concepto.js", "./compartido.js", "./ayuda.js", "./proyeccion.js", "./brokers.js", "./recibo-pasos.js", "./banco-pasos.js", "./informe.js", "./tutoriales.js", "./ajustes.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-guarda.webp", "./ardilla-cola.webp", "./ardilla-cuerpo-oscura.webp", "./ardilla-cola-oscura.webp", "./ardilla-navidad.webp", "./ardilla-halloween.webp", "./ardilla-invierno.webp", "./ardilla-verano.webp", "./ardilla-primavera.webp", "./ardilla-otono.webp", "./ardilla-pascua.webp", "./ardilla-mundial.webp", "./ardilla.js", "./despensa.js", "./calendario-subs.js", "./categorias-motor.js", "./chat.js", "./chat-bajas.js", "./marcas.js",
+  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./copias.js", "./paneles.js", "./tour.js", "./panel-beta.js", "./viaje.js", "./compartido.js", "./ajustes.js", "./importar-broker.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-cola.webp", "./ardilla-cuerpo-oscura.webp", "./ardilla-cola-oscura.webp", "./ardilla-navidad.webp", "./ardilla-halloween.webp", "./ardilla-invierno.webp", "./ardilla-verano.webp", "./ardilla-primavera.webp", "./ardilla-otono.webp", "./ardilla-pascua.webp", "./ardilla-mundial.webp", "./ardilla.js", "./despensa.js", "./calendario-subs.js",
   "./logos/sabadell.png", "./logos/revolut.png", "./logos/trade_republic.png",
   "./logos/myinvestor.png", "./logos/caixabank.png", "./logos/efectivo.svg",
   "./logos/inv/nvidia.svg", "./logos/inv/amd.svg", "./logos/inv/meta.svg",
   "./logos/inv/alphabet.svg", "./logos/inv/broadcom.svg",
   "./logos/inv/tsmc.svg", "./logos/inv/micron.svg",
   "./logos/inv/oro.svg", "./logos/inv/etf-mundo.svg", "./logos/inv/fondo-indice.svg",
-  "./ardilla-mira.webp", "./ardilla-pelo.webp", "./ardilla-piensa.webp", "./bellota.webp",
   "./vendor/supabase.min.js",
   "./fonts/manrope-latin.woff2", "./fonts/manrope-latin-ext.woff2",
   "./fonts/fraunces-latin.woff2", "./fonts/fraunces-latin-ext.woff2",
@@ -109,7 +104,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith(DIBUJOS)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -138,7 +133,6 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;  // API/nube: siempre red
   const bare = "./" + (url.pathname.startsWith(RAIZ) ? url.pathname.slice(RAIZ.length) : url.pathname.slice(1));
-  if (DIBUJO.test(bare)) return;
   if (IMPRESCINDIBLE.test(bare)) { e.respondWith(delPaquete(e.request, bare)); return; }
   /* ignoreSearch (15/9, rechazo 4.24.0): el panel de beta pide release-notes.json; si la URL
      lleva ?v=/cache-bust (o el WebView normaliza distinto), match exacto fallaba offline.
