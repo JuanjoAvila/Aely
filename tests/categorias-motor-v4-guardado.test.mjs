@@ -13,7 +13,7 @@ import { createLogicSandbox } from "../scripts/load-pure-logic.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BASE = "2e56c7034f6fa70113b828c82fbcae4f5e70a32f";
-const leer = (p) => fs.readFileSync(path.join(root, p), "utf8");
+const leer = (p) => fs.readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n");   // en Windows, git saca CRLF
 const enBase = (p) => execFileSync("git", ["show", BASE + ":" + p], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 function app(leerF, motor) {
   const orden = JSON.parse(leerF("src/build-order.json"));
