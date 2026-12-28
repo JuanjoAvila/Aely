@@ -12,9 +12,9 @@ assert.ok(inicio >= 0);
 const fuente = main.slice(inicio, main.indexOf("\n}", inicio) + 2);
 const nada = () => {};
 
-function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false, atrasado = false } = {}) {
+function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false, atrasado = false, corto = false } = {}) {
   const eventos = {}, dibujos = [], paradas = [];
-  let ahora = 0, vigila, destinoPendiente = null, renovaciones = 0;
+  let ahora = 0, vigila, vence, destinoPendiente = null, renovaciones = 0;
   const el = {
     children: Array.from({length: 4}, () => ({style: {}, scrollTop: 0, setAttribute: nada, removeAttribute: nada})),
     style: { set display(v) { if (v === "block") renovaciones++; } }, classList: { add: nada, remove: nada }, scrollLeft: 360, scrollTop: 140,
@@ -35,7 +35,7 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     performance: { now: () => ahora },
     ResizeObserver: class { observe() {} disconnect() {} },
     getComputedStyle: () => ({width: "360px"}),
-    setTimeout(f) { vigila = f; return 1; }, clearTimeout: nada, cancelAnimationFrame: nada,
+    setTimeout(f, ms) { vigila = f; vence = ahora + ms; return 1; }, clearTimeout: nada, cancelAnimationFrame: nada,
     requestAnimationFrame: f => dibujos.push(f),
     mcAnchoGesto: w => w, mcReduced: () => false, mcEsAncho: () => false
   });
@@ -44,16 +44,18 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
   const dedo = (type, x, ms, y = 210) => {
     const p = {clientX: x, clientY: y};
     ahora = Math.max(ahora, ms);
-    eventos[type]({type, timeStamp: ms, touches: type === "touchend" ? [] : [p], changedTouches: [p]});
+    eventos[type]({type, timeStamp: ms, touches: type === "touchend" ? [] : [p], changedTouches: [p],
+      target: {closest: () => null}});
   };
   const avanza = x => { el.scrollLeft = x; eventos.scroll(); };
   if (barra) control.ir(2, true);
   else {
     dedo("touchstart", 312, 0);
-    avanza(452);
-    dedo("touchmove", 205, 84);
-    if (detenido) {
-      ahora = 108;
+    avanza(corto ? 408 : 452);
+    dedo("touchmove", corto ? 253 : 205, 84);
+    // Ejecutar el temporizador si le ha dado tiempo a vencer antes de levantar.
+    if (detenido && vence <= 90 + freno) {
+      ahora = vence;
       vigila();
       assert.equal(el.style.scrollSnapType, "none");
     }
@@ -79,11 +81,16 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     dedo("touchend", reanuda ? 190 : agrupado ? 193 : 205, 90 + freno);
   }
   if (recuperacion) {
-    // No hubo otro scroll desde que se levantó el dedo. La tarea de rescate
-    // se ejecuta justo antes de la siguiente pulsación.
+    // Vence el plazo sin que haya llegado otro desplazamiento al hilo de JS.
+    // La última posición del compositor puede llegar antes del siguiente dibujo.
     ahora = 187;
     vigila();
-    assert.equal(destinoPendiente, 720);
+    const avanzaAntes = recuperacion === "posición en cola";
+    const desmonta = recuperacion === "se desmonta";
+    if (avanzaAntes) avanza(543);
+    if (desmonta) control.cerrar();
+    for (const f of dibujos.splice(0)) f(ahora);
+    assert.equal(destinoPendiente, avanzaAntes || desmonta ? null : 720);
     if (recuperacion === "en curso") avanza(477);
   } else avanza(510);
   const comienzo = 90 + freno + pausa;
@@ -104,6 +111,11 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
   dibuja(primerCuadro);
   return {el, paradas, avanza, dibuja, cerrar: control.cerrar,
     renovaciones: () => renovaciones,
+    pasaSinScroll(sentido) {
+      dedo("touchstart", 183, 166);
+      dedo("touchmove", 183 - 113 * sentido, 231);
+      dedo("touchend", 183 - 113 * sentido, 237);
+    },
     invierte: () => dedo("touchmove", 359, comienzo + 11),
     acabaX: () => dedo("touchend", 359, comienzo + 82),
     fin: () => eventos.scrollend(),
@@ -175,6 +187,43 @@ test("si la recuperación ya se está moviendo, al tocar no se reimpone una lect
   c.dibuja(17.67);
   assert.deepEqual(c.paradas, []);
   assert.equal(c.el.scrollLeft, 477);
+});
+
+test("al llegar otra posición antes del dibujo no se ordena recuperar una página que sigue avanzando", t => {
+  const c = carril(t, {recuperacion: "posición en cola", pausa: 98});
+  c.sigue();
+  c.dibuja(17.67);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.scrollLeft, 543);
+  assert.deepEqual(c.paradas, []);
+});
+
+test("desmontar después de vencer el plazo de recuperación cancela la última comprobación", t => {
+  const c = carril(t, {recuperacion: "se desmonta", retoca: false, pausa: 101});
+  c.dibuja(17.67);
+  assert.equal(c.pendiente(), null);
+});
+
+test("al llegar el segundo final antes de la primera posición se mantiene el anclaje de salida", t => {
+  for (const sentido of [-1, 1]) {
+    const c = carril(t, {retoca: false, pausa: 0});
+    c.avanza(720); // Se alcanzó Plan, aunque falta su scrollend.
+    c.pasaSinScroll(sentido);
+    const origen = c.el.children[2].style;
+    assert.equal(origen.scrollSnapAlign, "");
+    c.avanza(720);
+    assert.equal(origen.scrollSnapAlign, "");
+    c.fin(); // El fin anterior no debe ordenar un viaje desde la X antigua.
+    assert.equal(c.pendiente(), null);
+    c.avanza(720 + 22 * sentido);
+    assert.equal(origen.scrollSnapAlign, "none");
+    const meta = 2 + sentido;
+    assert.equal(c.el.children[meta].style.scrollSnapAlign, "");
+    c.avanza(360 * meta);
+    c.fin();
+    assert.equal(c.el.scrollLeft, 360 * meta);
+    assert.equal(c.el.style.overflowX, "");
+  }
 });
 
 test("la última muestra agrupada con el final no oculta una pausa del dedo", t => {
@@ -305,6 +354,29 @@ test("una muestra anterior a la pausa entregada al soltar no vuelve a armar el a
   c.dibuja(17.67);
   assert.deepEqual(c.paradas, [[510, 140]]);
   assert.equal(c.renovaciones(), 0);
+});
+
+test("un final de hasta 60 ms conserva el impulso nativo sin ordenar otro viaje", t => {
+  for (const final of [32, 44, 60]) {
+    const c = carril(t, {freno: final - 6, detenido: true, retoca: false, pausa: 0});
+    c.dibuja(17.67);
+    assert.equal(c.pendiente(), null);
+    assert.notEqual(c.el.style.scrollSnapType, "none");
+  }
+});
+
+test("si se frenó por velocidad, el movimiento que se quedó en cola tampoco rearma el anclaje", t => {
+  const c = carril(t, {corto: true, freno: 112, detenido: true, agrupado: true, atrasado: true, pausa: 5});
+  assert.equal(c.pendiente(), null);
+  c.dibuja(17.67);
+  assert.deepEqual(c.paradas, [[510, 140]]);
+});
+
+test("dos avances nuevos después de una pasada corta sí recuperan el anclaje", t => {
+  const c = carril(t, {corto: true, freno: 112, detenido: true, reanuda: true, retoca: false, pausa: 0});
+  c.dibuja(17.67);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.style.scrollSnapType, "");
 });
 
 test("si la orden de parada no tuvo efecto después de frenar, se corta el avance bajo el dedo", t => {

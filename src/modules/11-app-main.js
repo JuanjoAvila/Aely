@@ -96,7 +96,7 @@ function BizumConceptoPuerta(p){
 function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
   let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
   let tocando=false, moviendo=false, caduca=0, freno=false;
-  const EJE=9, VELOCIDAD=.45, TURNO_CORTO=12;
+  const EJE=9, VELOCIDAD=.45, TURNO_CORTO=12, PAUSA_DEDO=72;
   let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, reanudadoEn=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
   let viajeBarra=0;
@@ -180,6 +180,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const fin=function(){
     if(viajeBarra||tocando||!moviendo) return;
+    // Puede ser el fin anterior, aún sin la primera posición del gesto nuevo.
+    if(diferida>=0&&en(base)){ vigila(); return; }
     // Una orden de recuperación de la pasada anterior puede acabar después
     // de la nueva. Su scrollend informa de la posición, no de la intención.
     // Si acabó en otra parada, completar la última pasada ya confirmada.
@@ -190,11 +192,19 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   // Hay WebViews que pierden el final de una inercia interrumpida. Mientras lleguen
   // posiciones no intervenir. Si se quedó a medias, reanudar con el motor nativo.
+  const programaRevision=function(ms){
+    // Con el hilo ocupado puede vencer el plazo antes de recibir el scroll
+    // que ya se ve. Comprobar la posición después de los eventos del cuadro.
+    const id=setTimeout(function(){
+      requestAnimationFrame(function(){ if(espera===id) revisa(); });
+    },ms);
+    espera=id;
+  };
   const revisa=function(){
     espera=0;
     if(tocando||!moviendo) return;
     const falta=96-(performance.now()-ultima);
-    if(falta>1){ espera=setTimeout(revisa,falta); return; }
+    if(falta>1){ programaRevision(falta); return; }
     const i=destino<0?cerca():destino;
     if(en(i)){ termina(i); return; }
     const segundo=reanudadoEn>0;
@@ -203,7 +213,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const vigila=function(){
     ultima=performance.now();
-    if(!espera&&!tocando) espera=setTimeout(revisa,96);
+    if(!espera&&!tocando) programaRevision(96);
   };
   const preve=function(i){
     diferida=-1;
@@ -256,7 +266,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // Tras tocar la barra todavía puede llegar un final del fling anterior.
     if(!moviendo&&!tocando&&orden){ el.scrollLeft=actual*ancho; return; }
     arranca();
-    if(!tocando&&!orden&&diferida>=0){
+    if(!tocando&&!orden&&diferida>=0&&!en(base)){
       destino=diferida; diferida=-1;
       if(mcReduced()){ coloca(destino,true); return; }
       if(destino===base){ rectifica(base); return; }
@@ -343,6 +353,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     });
     prepara(base);
   };
+  // La última muestra puede seguir en cola en los dos tipos de parada.
+  // Recordar cuándo se pausó el anclaje, también si se pasó por velocidad.
+  const pausaAnclaje=function(){
+    if(!tocando||vertical||sujeto) return false;
+    pausaLarga=performance.now();
+    el.style.scrollSnapType="none";
+    return true;
+  };
   const mueve=function(e){
     if(!tocando) return;
     // Cerca de 45 grados Chromium permite los dos ejes a la vez. Un arrastre
@@ -390,18 +408,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       if(j===base||Math.abs(dx)>umbral){
         // La primera muestra tras la pausa puede venir con touchend. Esperar
         // a ver otro avance antes de reactivar el anclaje del navegador.
-        if(!interrumpido&&(freno||pausaLarga&&!pausaFinal)) el.style.scrollSnapType="";
+        if(!interrumpido&&pausaLarga&&!pausaFinal) el.style.scrollSnapType="";
         freno=false; preve(j);
-        // Tras pasar por distancia, si el dedo se detiene antes de levantar,
-        // pausar el snap mientras sigue apoyado. Al llegar touchend Chromium
-        // ya puede estar iniciando un segundo anclaje difícil de interrumpir.
-        // Si vuelve a mover el dedo se reponen los anclajes arriba.
-        if(j!==base) caduca=setTimeout(function(){
-          if(tocando&&!vertical&&!sujeto){
-            pausaLarga=performance.now();
-            el.style.scrollSnapType="none";
-          }
-        },2*TURNO_CORTO);
+        // En las inversiones medidas el indicador queda quieto hasta 44 ms.
+        // Dar margen a una muestra agrupada. Con 24 ms se cortaba el impulso
+        // y el ajuste desde una X atrasada hacía retroceder la imagen.
+        if(j!==base) caduca=setTimeout(pausaAnclaje,PAUSA_DEDO);
       }else if(!freno){
         // La pasada solo cuenta por velocidad. Si el dedo se detiene, dar
         // un cuadro de margen al último movimiento agrupado por Chromium.
@@ -410,11 +422,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         preve(j);
         const falta=Math.abs(dx)/VELOCIDAD-(e.timeStamp-t0);
         caduca=setTimeout(function(){
-          if(tocando&&!vertical&&!sujeto){
-            freno=true;
-            el.style.scrollSnapType="none";
-            preve(base);
-          }
+          if(pausaAnclaje()){ freno=true; preve(base); }
         },falta+16);
       }
     }
@@ -480,7 +488,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     }
     // Al retomar en marcha el segundo gesto puede acabar antes de la primera
     // parada. También cubre un último avance que solo llegó en touchend.
-    if(destino>=0&&prevista!==destino&&(sinClick||cerca()!==destino)) anclas(destino,true);
+    if(destino>=0&&prevista!==destino&&(sinClick||cerca()!==destino)){
+      // Si del viaje anterior solo falta scrollend, aún figuramos en marcha.
+      // Como en preve(), no quitar el anclaje bajo la página antes de salir.
+      if(tardia&&en(base)) diferida=destino;
+      else anclas(destino,true);
+    }
     if(mcReduced()) coloca(destino<0?cerca():destino,true);
     else {
       if(destino>=0) marca(destino);
@@ -544,7 +557,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   el.addEventListener("click",click,true);
   return {ir:ir,cerrar:function(){
     sujeto=orden=false;
-    cortaBarra(); clearTimeout(espera); clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
+    cortaBarra(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);
     el.removeEventListener("click",click,true);
