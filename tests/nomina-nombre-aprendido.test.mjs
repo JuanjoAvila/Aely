@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 /**
- * LA NÓMINA QUE LLEGA ANTES, CON OTRO NOMBRE Y OTRO IMPORTE, NO SE SUMA DOS VECES (28/12/2026).
+ * LA NÓMINA QUE LLEGA ANTES, CON OTRO NOMBRE Y OTRO IMPORTE, SE PREGUNTA (28/12/2026).
  * «Sueldo», 2.000 el 31, llegó el 30 con 2.160 de «ROBLE INDUSTRIAL»: ni el nombre ni el importe casaban y del 31 a la siguiente
- * lectura sobraban 2.000. El nombre se aprende de los meses anteriores; si no hay de dónde y queda duda, no se suma y se pregunta.
- * La verdad es un banco inventado: el saldo inicial más sus movimientos. Cada cifra es la distancia a él, sin volver a leer.
+ * lectura sobraban 2.000. Darla por ella adivinando fallaba en otras casas, y callando: mientras no conteste, cada cifra es la de la
+ * 4.26.394 y la pregunta está a la vista; solo su respuesta la cambia.
+ * La verdad es un banco inventado: el saldo inicial más sus movimientos. Cada cifra es la distancia a él, sin volver a leer. Las que no
+ * son 0 son las de la 4.26.394, sacadas de su código.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 let ahora = 0;
 const conReloj = (c) => { c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } }; return c; };
-let x = conReloj(loadPureLogicFromFile());
+const raiz = new URL("../", import.meta.url), lee = (f) => fs.readFileSync(new URL(f, raiz), "utf8").replaceAll("\r\n", "\n");
+const fuente = JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f)).join("\n");
+const carga = (codigo) => conReloj(loadPureLogic(lee("src/shell.html").replace("<!--MC_APP_SCRIPT-->", () => codigo)));
+let x = carga(fuente);
 
 const copia = (o) => JSON.parse(JSON.stringify(o)), dos = (n) => String(n).padStart(2, "0");
 const at = (d, h) => Date.parse(d + "T" + dos(h) + ":00:00");
@@ -61,6 +66,9 @@ function casa({ rol, flows, tx, desde, extracto = true }) {
     preguntas: () => x.adelantoPreguntas(s, ahora),
     reconocida(id, ym) { const [y, m] = ym.split("-").map(Number); return !!x.flowFilaAuto(s, s.flows.find((f) => f.id === id), y, m, new Date(ahora).getDate()); },
     dice(id, r, f, ym) { const [y, m] = ym.split("-").map(Number); s = copia({ ...s, ...x.adelantoDice(s, s.expenses.find((e) => e.id === id), r, f, y * 12 + m, ahora) }); return yo; },
+    // Contesta la verdad a todo lo que pregunte: `suyas`, de qué entrada y mes es cada movimiento.
+    contesta(suyas) { for (let k = 0; k < 9; k++) { const p = yo.preguntas()[0]; if (!p) return yo; const de = suyas[p.e.id] || [], ym = Math.floor((p.m - 1) / 12) + "-" + dos((p.m - 1) % 12 + 1); yo.dice(p.e.id, de[0] === p.f.id && de[1] === ym ? "si" : "no", p.f.id, ym); } throw new Error("no deja de preguntar"); },
+    quien: () => yo.preguntas().map((p) => p.e.id + ">" + p.f.id).join(),
     // Lo que viaja de un móvil a otro al contestar: las marcas, unidas como las une la nube.
     marcas: () => copia({ reciboNo: s.reciboNo || [], reciboNoAt: s.reciboNoAt || {} }),
     recibe(o) { s = copia({ ...s, ...x.reciboNoUnion(s, o) }); return yo; },
@@ -84,31 +92,27 @@ function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE IN
   return { c: c.lee(dia), dias: [enMes(ym, 31), mesMas(ym, 1) + "-01", mesMas(ym, 1) + "-02"] };
 }
 
-// Hasta 7 días antes, ni una pregunta. De 8 a 12 y de otro importe puede ser otro abono de la misma empresa: se descuenta igual, pero se pregunta.
-bloque("lo que llega antes con el nombre de otros meses es ella, venga lo que venga, y solo se pregunta de 8 a 12 días y con otro importe", () => {
+bloque("lo que llega antes con el nombre de otros meses se pregunta, y mientras no conteste la cifra es la de siempre", () => {
   for (const rol of Object.keys(ROLES)) for (const ym of ["2026-12", "2026-11", "2027-02"]) for (const eur of [2000, 2160, 2360])
-    for (const antes of [1, 7, 8, 9, 12]) for (const extracto of [true, false]) {
-      const { c, dias } = sueldo({ rol, ym, antes, eur, extracto }), q = [rol, ym, eur, antes + " días antes", extracto ? "" : "sin extracto"].join(" ");
-      igual(c.preguntas().length, antes > 7 && eur !== 2000 ? 1 : 0, q + ", preguntas");
-      igual(c.lejos(dias), [0, 0, 0], q);
+    for (const antes of [1, 7, 8, 9, 12, 13, 15]) for (const extracto of [true, false]) {
+      const nueva = () => sueldo({ rol, ym, antes, eur, extracto }), { c, dias } = nueva(), q = [rol, ym, eur, antes + " días antes", extracto ? "" : "sin extracto"].join(" ");
+      // Al céntimo y en la última semana la reconoce el extracto. Sin él, el cierre: el 31 aún se suma, y por eso se pregunta.
+      const sola = eur === 2000 && antes <= 7, pregunta = !sola || !extracto;
+      igual(c.preguntas().length, pregunta ? 1 : 0, q + ", preguntas");
+      igual(c.lejos(dias), sola ? [extracto ? 0 : 2000, 0, 0] : [2000, 2000, 2000], q);
+      igual(c.preguntas().length, pregunta ? 1 : 0, q + ", cambiado el mes sigue igual");
+      if (!pregunta) continue;
+      igual(nueva().c.dice("n", "si", "f", ym).lejos(dias), [0, 0, 0], q + ", contesta sí");
+      // Contestado tarde, con el mes ya cerrado, da lo mismo.
+      igual(c.dice("n", "si", "f", ym).lejos(dias.slice(2)), [0], q + ", contesta sí el mes siguiente");
     }
 });
 
-// A 13 días o más ya cabe una segunda paga: ni con el nombre aprendido se quita la que falta. Un abono igual el 15 y la nómina el 28
-// daban 5.100 donde el banco tendría 6.600. Si el importe casa se pregunta, y el «sí» manda.
-bloque("a 13 días o más no se da por ella, tampoco con el nombre aprendido", () => {
-  for (const rol of Object.keys(ROLES)) for (const antes of [13, 14, 15]) for (const eur of [2000, 2160]) {
-    const { c, dias } = sueldo({ rol, ym: "2026-12", antes, eur }), q = [rol, eur, antes + " días antes"].join(" ");
-    igual(c.preguntas().length, eur === 2000 ? 1 : 0, q + ", preguntas");
-    // Tampoco Plan la toma sola por la de este mes, y hasta 12 días antes sí.
-    igual(c.reconocida("f", "2026-12"), false, q + ", en Plan");
-    igual(sueldo({ rol, ym: "2026-12", antes: antes - 3, eur }).c.reconocida("f", "2026-12"), true, q + ", en Plan tres días más cerca");
-    igual(c.lejos(dias), [2000, 2000, 2000], q);
-    igual(sueldo({ rol, ym: "2026-12", antes, eur }).c.dice("n", "si", "f", "2026-12").lejos(dias), [0, 0, 0], q + ", contesta sí");
-  }
+// A 13 días o más cabe una segunda paga: un abono igual el 15 y la nómina el 28.
+bloque("un abono igual el 15 no se da por la nómina del 28", () => {
   for (const rol of Object.keys(ROLES)) for (const nombre of ["Nomina", "Sueldo"]) {
     const c = casa({ rol, desde: "2026-11", flows: [entrada("f", nombre, 1500, 28)], tx: [mov("a", "2026-11-28", 1500, "NOMINA ACME SL"), mov("b", "2026-12-15", 1500, "NOMINA ACME SL"), mov("n", "2026-12-28", 1500, "NOMINA ACME SL")] });
-    igual(c.lee("2026-11-02").lee("2026-12-02").lee("2026-12-16").lejos(["2026-12-28", "2027-01-01"]), [0, 0], rol + " " + nombre + ", abono igual el 15 y nómina el 28");
+    igual(c.lee("2026-11-02").lee("2026-12-02").lee("2026-12-16").lejos(["2026-12-28", "2027-01-01"]), [0, 0], rol + " " + nombre);
   }
 });
 
@@ -116,10 +120,9 @@ bloque("a 13 días o más no se da por ella, tampoco con el nombre aprendido", (
    leer además el «sí» le quitaba 2.000 dos veces. Esas respuestas van con otra marca. Aquí el móvil viejo es esta app leyendo solo la
    de entonces, que es lo que cambia; la de 8 días o más la sigue leyendo, y con ella acierta. */
 {
-  const raiz = new URL("../", import.meta.url), lee = (f) => fs.readFileSync(new URL(f, raiz), "utf8").replaceAll("\r\n", "\n");
-  const ancla = 'const ADELANTO_DICHO=TRASPASO_NO+"|adelanto",', fuente = JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f)).join("\n");
+  const ancla = 'const ADELANTO_DICHO=TRASPASO_NO+"|adelanto",';
   assert.equal(fuente.split(ancla).length, 2, "ancla de la marca");
-  const nuevo = x, viejo = conReloj(loadPureLogic(lee("src/shell.html").replace("<!--MC_APP_SCRIPT-->", () => fuente.replace(ancla, () => ancla.replace('adelanto"', 'adelanto|"')))));
+  const nuevo = x, viejo = carga(fuente.replace(ancla, () => ancla.replace('adelanto"', 'adelanto|"')));
   const casos = [["sin historia", { meses: 0, eur: 2160 }], ["de menos", { meses: 1, eur: 1400, nombre: "Nomina Roble", m: "NOMINA ROBLE SL" }], ["del mes que viene", { meses: 1, eur: 1400, previsto: 1, nombre: "Nomina Roble", m: "NOMINA ROBLE SL" }]];
   bloque("un «sí» o un «no» hasta 7 días antes no cambia nada en el móvil sin actualizar", () => {
     let contestadas = 0;
@@ -173,18 +176,24 @@ bloque("sin meses de donde aprenderlo se pregunta, y manda lo que conteste", () 
   }
 });
 
-// La del día 1 que ya entró en diciembre: con su nombre y de otro importe no se suma otra; se enseña lo del banco y se pregunta.
-bloque("ante la duda no se suma y se pregunta: la de enero cobrada en diciembre de menos", () => {
+// La del día 1 que ya entró en diciembre, de menos: si el cierre no se la da sola, se suma y se pregunta.
+bloque("la de enero cobrada en diciembre de menos", () => {
   for (const rol of ["fijos", "fijos y diario aparte"]) for (const eur of [1200, 1237.49, 1237.5]) for (const antes of [1, 3, 7, 8, 12]) {
     const nueva = (m) => casa({ rol, flows: [entrada("f", "Nomina Roble", 1650, 1)], desde: "2026-12",
       tx: [mov("d", "2026-12-01", 1650, "NOMINA ROBLE SL"), mov("n", suma("2027-01-01", -antes), eur, m)] }).lee("2026-12-02").lee("2026-12-31");
     const dias = ["2026-12-31", "2027-01-01", "2027-01-05", "2027-01-12"], c = nueva("NOMINA ROBLE SL"), q = [rol, eur, antes + " días antes"].join(" ");
-    if (eur !== 1237.5) igual(c.preguntas().length, 1, q + ", pregunta");
-    igual(c.lejos(dias), [0, 0, 0, 0], q);
-    const no = nueva("NOMINA ROBLE SL"); no.dice("n", "no", "f", "2027-01");
-    igual(no.lejos(dias), [0, 1650, 1650, 1650], q + ", contesta no");
-    for (const texto of ["ANTICIPO NOMINA ROBLE SL", "PAGA EXTRA NOMINA ROBLE SL", "DIETAS ROBLE SL"])
-      igual(nueva(texto).lejos(dias), [0, 1650, 1650, 1650], q + " " + texto);
+    // En la última semana, o sin cuenta de diario, el cierre se la da sola: tres cuartos de 1.650 son 1.237,50.
+    const sola = eur === 1237.5 && (antes <= 7 || rol === "fijos");
+    igual(c.preguntas().length, sola ? 0 : 1, q + ", preguntas");
+    igual(c.lejos(dias), sola ? [0, 0, 0, 0] : [0, 1650, 1650, 1650], q);
+    igual(c.preguntas().length, sola ? 0 : 1, q + ", el 12 sigue igual");
+    if (!sola) for (const r of ["si", "no"]) igual(nueva("NOMINA ROBLE SL").dice("n", r, "f", "2027-01").lejos(dias), r === "si" ? [0, 0, 0, 0] : [0, 1650, 1650, 1650], q + ", contesta " + r);
+    // Lo que no es la nómina, aunque sea de la misma empresa, ni se da por ella ni se pregunta.
+    for (const texto of ["ANTICIPO NOMINA ROBLE SL", "PAGA EXTRA NOMINA ROBLE SL"]) if (antes > 7 || eur < 1237.5) {
+      const o = nueva(texto);
+      igual(o.preguntas().length, 0, q + " " + texto + ", preguntas");
+      igual(o.lejos(dias), [0, 1650, 1650, 1650], q + " " + texto);
+    }
   }
 });
 
@@ -193,20 +202,24 @@ bloque("dos nóminas: cada una, la suya", () => {
   const flows = [entrada("r", "Nomina Roble", 1500, 31), entrada("a", "Nomina Acme Dos", 1480, 2)];
   const pasado = [mov("r0", "2026-11-30", 1500, "NOMINA ROBLE SL"), mov("a0", "2026-12-02", 1480, "NOMINA ACME DOS SL")];
   // La de enero de Acme entra el 22, antes que la de Roble: el 31 falta la de Roble y el 2 no falta nada más.
-  const una = casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("a1", "2026-12-22", 1480, "NOMINA ACME DOS SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
-  igual(una.lejos(dias), [1500, 1500, 1500, 1500], "la de Acme el 22");
+  const una = () => casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("a1", "2026-12-22", 1480, "NOMINA ACME DOS SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
+  igual(una().quien(), "a1>a", "la de Acme el 22, pregunta");
+  igual(una().lejos(dias), [1500, 1500, 2980, 2980], "la de Acme el 22");
+  igual(una().contesta({ a1: ["a", "2027-01"] }).lejos(dias), [1500, 1500, 1500, 1500], "la de Acme el 22, contesta");
   // Y al revés: la de Roble entra el 22, y solo falta la de Acme desde el 2.
-  const otra = casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("r1", "2026-12-22", 1500, "NOMINA ROBLE SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
-  igual(otra.lejos(dias), [0, 0, 1480, 1480], "la de Roble el 22");
-  // Dos entradas del mismo pagador, cobradas las dos el 30: ninguna se suma otra vez.
-  for (const rol of Object.keys(ROLES)) {
+  const otra = () => casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("r1", "2026-12-22", 1500, "NOMINA ROBLE SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
+  igual(otra().quien(), "r1>r", "la de Roble el 22, pregunta");
+  igual(otra().lejos(dias), [1500, 0, 1480, 1480], "la de Roble el 22");
+  igual(otra().contesta({ r1: ["r", "2026-12"] }).lejos(dias), [0, 0, 1480, 1480], "la de Roble el 22, contesta");
+  // Dos entradas del mismo pagador, cobradas el 30 las dos o solo la primera: se pregunta de una en una.
+  for (const rol of Object.keys(ROLES)) for (const llegan of [2, 1]) {
     const h = ["2026-10-31", "2026-11-30"].flatMap((d, i) => [mov("p" + i, d, 2000, "ROBLE INDUSTRIAL SL"), mov("q" + i, d, 900, "ROBLE INDUSTRIAL SL")]);
-    const par = casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
-      tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL"), mov("m", "2026-12-30", 940, "ROBLE INDUSTRIAL SL")] }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
-    igual(par.lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [0, 0, 0], rol + ", dos del mismo pagador");
-    const sola = casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
-      tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL")] }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
-    igual(sola.lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [900, 900, 900], rol + ", la segunda aún no ha llegado");
+    const par = () => casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
+      tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL"), mov("m", "2026-12-30", 940, "ROBLE INDUSTRIAL SL")].slice(0, 4 + llegan) }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
+    const d3 = ["2026-12-31", "2027-01-01", "2027-01-02"], falta = llegan === 2 ? 0 : 900, q = rol + ", llegan " + llegan + " del mismo pagador";
+    igual(par().preguntas().length, llegan, q + ", preguntas");
+    igual(par().lejos(d3), [2900, 2900, 2900], q);
+    igual(par().contesta({ n: ["f", "2026-12"], m: ["g", "2026-12"] }).lejos(d3), [falta, falta, falta], q + ", contesta");
   }
 });
 
@@ -251,8 +264,13 @@ bloque("dos sueldos en el banco: el que llega no paga la previsión del otro", (
   igual(dos(rol, [["Nomina pareja", 1500, 1], ["Sueldo", 1500, 28]], [["2026-12-01", 1500, G], ["2026-12-25", 1500, G], ["2026-12-28", 1500, "SUELDO ACME SL"]], ["2026-12-01", "2026-12-26"], "2026-12").lejos(["2026-12-29"]), [0], "la de la pareja del 1 llega el 25 y la del 28, en su día");
   igual(dos(rol, [["Nomina Roble", 2000, 5], ["Sueldo pareja", 2000, 10]], [["2027-01-10", 2000, A], ["2027-01-29", 2000, A], ["2027-02-08", 2000, R]], ["2027-01-01", "2027-01-31"], "2027-01").lejos(["2027-02-08"]), [0], "la otra no cobró en enero: la que llega el 29 no es la suya de febrero");
   igual(dos("fijos", [["Nomina", 1500, 31], ["Nomina", 1480, 1]], [["2027-04-04", 1480, G], ["2027-04-18", 1480, G], ["2027-04-25", 1500, A]], ["2027-04-01", "2027-04-11", "2027-04-24"], "2027-04").lejos(["2027-05-02", "2027-05-13"]), [-20, -20], "la que ya cobró en abril no se queda también la del 18: se sumaban 1.500 de más");
-  // Donde solo encaja una entrada, lo de siempre: la que llega el 30 con más no se suma otra vez, y los 500 del día 1 sí.
-  for (const r of Object.keys(ROLES)) igual(dos(r, [["Nomina", 3000, 31], ["Pension", 500, 1]], [["2026-12-30", 3240, R], ["2027-01-01", 500, "PENSION SEG SOCIAL"]], ["2026-12-01", "2026-12-30"], "2026-12").lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [0, 0, 0], r + ", nómina de 3.000 y otra de 500");
+  // Donde solo encaja una entrada: la que llega el 30 con más se suma el 31 hasta que conteste, y los 500 del día 1, siempre.
+  for (const r of Object.keys(ROLES)) {
+    const casa500 = () => dos(r, [["Nomina", 3000, 31], ["Pension", 500, 1]], [["2026-12-30", 3240, R], ["2027-01-01", 500, "PENSION SEG SOCIAL"]], ["2026-12-01", "2026-12-30"], "2026-12"), d3 = ["2026-12-31", "2027-01-01", "2027-01-02"], q = r + ", nómina de 3.000 y otra de 500";
+    igual(casa500().quien(), "n0>f0", q + ", pregunta");
+    igual(casa500().lejos(d3), [3000, 0, 0], q);
+    igual(casa500().contesta({ n0: ["f0", "2026-12"] }).lejos(d3), [0, 0, 0], q + ", contesta");
+  }
 });
 
 // Un abono de la misma empresa diez días antes, casi igual, no se distingue de la nómina hasta que llega ella: se pregunta.
@@ -265,10 +283,13 @@ bloque("un abono de su empresa diez días antes de la nómina no se la quita sin
   }
 });
 
-// Prevista el 5 y cobrada el 31: la lectura del 4 de enero ya la lleva, y al cerrar enero se sumaba otra (7.500 en vez de 6.000).
-bloque("la del 5 que entró el 31 del mes anterior la mira también el cierre de enero", () => {
-  const c = casa({ rol: "fijos", desde: "2026-12", flows: [entrada("f", "Nomina", 1500, 5)], tx: [mov("d", "2026-12-05", 1500, "NOMINA ACME SL"), mov("n", "2026-12-31", 1500, "NOMINA ACME SL")] });
-  igual(c.lee("2026-12-01", 7).lee("2027-01-04").lejos(["2027-01-05", "2027-01-31", "2027-02-01", "2027-02-20"]), [0, 0, 0, 1500], "del 5 de enero al 20 de febrero");
+// Prevista el 5 y cobrada el 31: la lectura del 4 de enero ya la lleva, y el calendario suma otra (7.500 en vez de 6.000) mientras no lo diga.
+bloque("la del 5 que entró el 31 del mes anterior", () => {
+  const c = () => casa({ rol: "fijos", desde: "2026-12", flows: [entrada("f", "Nomina", 1500, 5)], tx: [mov("d", "2026-12-05", 1500, "NOMINA ACME SL"), mov("n", "2026-12-31", 1500, "NOMINA ACME SL")] }).lee("2026-12-01", 7).lee("2027-01-04");
+  const dias = ["2027-01-05", "2027-01-31", "2027-02-01", "2027-02-20"];
+  igual(c().quien(), "n>f", "se pregunta");
+  igual(c().lejos(dias), [1500, 1500, 1500, 3000], "del 5 de enero al 20 de febrero");
+  igual(c().contesta({ n: ["f", "2027-01"] }).lejos(dias), [0, 0, 0, 1500], "del 5 de enero al 20 de febrero, contesta");
 });
 
 if (fallos) { console.error("\nnomina-nombre-aprendido: " + fallos + " de " + n + " no cuadran con el banco"); process.exit(1); }

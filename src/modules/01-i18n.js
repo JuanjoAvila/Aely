@@ -3888,7 +3888,7 @@ function reconcileTR(s){
   const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1), true)});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
   });
   // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
   s.accounts.forEach(function(a){

@@ -32,10 +32,10 @@ async function arranca(page, url = "/") {
 
 // Espera a que el SW esté activo Y controlando la página (lo que dispara el fallo en WebKit).
 async function esperaSwControla(page) {
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     const r = await navigator.serviceWorker.getRegistration();
     return !!(r && r.active && r.active.state === "activated" && navigator.serviceWorker.controller);
-  }, null, { timeout: 20_000 });
+  }), { timeout: 20_000 }).toBe(true);
 }
 
 test.describe("SW · aviso de versión", () => {

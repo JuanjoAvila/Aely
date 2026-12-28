@@ -1341,12 +1341,11 @@ function cuotasAdelantadasAlCerrar(s, ent, y, m, r){
    hoy): `conSaldoMostrado` pide el saldo de antes y el de después, y el de antes ya lo calculó `totals`
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
-function cobrosLeidosDelMes(s, ent, y, m, t, cierra){
+function cobrosLeidosDelMes(s, ent, y, m, t){
   const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
-  // La nómina que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
-  // Al cerrar (`cierra`), solo la que dijo él: la otra la descuenta `entradasAdelantadasAlCerrar`.
+  // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
-    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&(cierra?flowAdelantoDicho:flowAdelantado)(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
+    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
   },0)-cuotas, r=lecturaDeSusRecibos(s, ent);
   if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
