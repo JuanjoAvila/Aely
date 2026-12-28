@@ -31,6 +31,10 @@ const cases=[
   // devolución de compra resta una sola vez.
   ['ingreso-grande',-300,'ingreso','macrodroid'],
   ['devolucion',-5.45,'super','macrodroid'],
+  // Lo gastado (22/12/2026): baja con la categoría o con el comercio; «Otros» a secas, no.
+  ['devolucion-otros',-5.45,'otros','macrodroid'],
+  ['reembolso',-5.45,'otros','macrodroid'],
+  ['devolucion-grande',-300,'super','macrodroid'],
   ['inversion',5.45,'inversion','macrodroid'],
   ['traspaso',-300,'traspaso','macrodroid'],
   ['deudas',5.45,'deudas','ob:trade_republic~deuda.synthetic'],
@@ -54,7 +58,7 @@ for(const window of ['actual','futuro','anterior']){
   const label=[cycle?'ciclo':'mes',budgetCase,bank,anchorCase,name,window].join('/');
   try{
     const fecha=window==='actual'?'2026-10-10T10:00:00Z':window==='futuro'?'2026-10-11T10:00:00Z':'2026-09-20T10:00:00Z';
-    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':'Compra sintetica '+name};
+    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':name==='devolucion-otros'?'Tienda sintetica':'Compra sintetica '+name};
     const rows=[{id:'salary',fecha:anchorCase==='mes-anterior'?'2026-09-27T10:00:00Z':'2026-10-05T10:00:00Z',importe:-1000,cat:'ingreso',source:'ob:sabadell',comercio:'NOMINA SINTETICA ANTERIOR'},
       {id:'buy',fecha:'2026-10-06T10:00:00Z',importe:30,cat:'super',source:'macrodroid',comercio:'Compra anterior'},
       {id:'return',fecha:'2026-10-09T10:00:00Z',importe:-20,cat:'bizum',source:'ob:sabadell',comercio:'Abono sintetico'},payment];
@@ -85,10 +89,24 @@ for(const window of ['actual','futuro','anterior']){
     assert.equal(w.against,cents(stats.against));assert.equal(w.budget,stats.budget==null?0:stats.budget);
     assert.equal(w.budgetLeft,stats.remaining==null?-1:cents(Math.max(0,stats.remaining)));
     assert.equal(w.shownDelta,cents(stats.against-before.against));
-    assert.equal(w.againstDelta,cents(stats.against-before.against));checked++;
+    assert.equal(w.againstDelta,cents(stats.against-before.against));
+    // Lo gastado y lo que entra, iguales a los de Gastos, Inicio y Plan.
+    assert.equal(w.gastado,stats.gastado);assert.equal(w.gastadoDelta,cents(stats.gastado-before.gastado));
+    assert.equal(w.entrado,stats.otrosIngresos);assert.equal(w.entradoDelta,cents(stats.otrosIngresos-before.otrosIngresos));checked++;
   }catch(err){failed++;console.error('FAIL '+label+': '+err.message);}
 }
 }finally{cli.Date=RealDate;}
+/* UNA SOLA REGLA DE DEVOLUCIÓN (22/12/2026). El catálogo y la expresión viven en la app y en el servidor:
+   una categoría nueva en un solo lado bajaría lo gastado en Inicio y no en el widget. */
+{
+  const src=f=>fs.readFileSync(new URL('../src/modules/'+f,import.meta.url),'utf8');
+  const catalogo=src('00-core.js').match(/const CATEGORIES *= *\[([\s\S]*?)\r?\n\];/)[1];
+  const ids=[...catalogo.matchAll(/^\s*\{ *id:"([a-z_]+)"/gm)].map(m=>m[1]);
+  assert.ok(ids.length>40,'no se ha leído el catálogo de la app');
+  const deApp=ids.concat('ingreso','inversion','traspaso','deudas','hogar_aporte').filter(id=>cli.esDevolucionDeCompra({amount:-1,category:id}));
+  assert.deepEqual([...serverBudget.CATS_DE_GASTO].sort(),deApp.sort(),'las categorías de una devolución son las mismas en la app y en el servidor');
+  assert.equal(serverBudget.DEVOLUCION_COMERCIO_RE.source,src('08-motor-bank.js').match(/const DEVOLUCION_CONCEPTO_RE=\/(.*)\/;/)[1]);
+}
 /* SU MES DE HOY POR EL SERVIDOR (decisión del dueño, 26/10/2026). Mes natural: 1.922,19 € de gasto,
    485,72 € recibidos, límite 1.500 € → el widget dice lo que Inicio, 63,53 € por debajo. El 30/10
    entra la nómina con la app cerrada: si el comercio dice «nómina», ingest la aparta y la cifra no
@@ -280,6 +298,101 @@ if(!pauseOnly){
   }
   checked+=count;
   console.log('widget-pausa: '+count+' recorridos app→totals→updateWidget/ingest; '+mutants.length+' mutantes detectados');
+  /* LO GASTADO Y LO QUE ENTRA, POR EL MISMO RECORRIDO (22/12/2026). Compra 100, devolución 20, Bizum recibido 30 y límite
+     800: gastado 80, han entrado 30 y quedan 750, en el mes y en Mi ciclo. La devolución que solo dice la nota la reconoce
+     la app y no ingest: la lista que él lee sale aquí de `widgetPeriodOf`, nunca escrita a mano. Importes sintéticos. */
+  if(!pauseOnly){
+    const dia='2026-12-10',ahora=Date.parse(dia+'T12:00:00Z'),NOTA='Devolución del pedido';
+    const fila=(id,fecha,importe,cat,comercio,nota)=>({id,fecha:fecha+'T10:00:00Z',importe,cat,comercio,nota,source:'macrodroid'});
+    const nomina=fila('nom','2026-11-30',-1500,'ingreso','NOMINA EMPRESA SINTETICA'),compra=n=>fila('pago','2026-12-02',n,'super','Compra sintetica');
+    const devuelta=nota=>fila('devuelta','2026-12-05',-25,'otros','Tienda sintetica',nota),bizum=(id,n)=>fila(id,'2026-12-06',n,'bizum','Bizum sintetico '+id);
+    const regla=[nomina,compra(100),fila('devuelta','2026-12-05',-20,'super','Compra sintetica'),bizum('b1',-30)];
+    // Con de todo y sin ordenar por fecha: dos devoluciones, un ingreso grande que no es la nómina y la aportación del hogar.
+    const completa=[nomina,devuelta(NOTA),compra(900),fila('tienda','2026-12-03',-10,'super','Compra sintetica'),
+      fila('grande','2026-12-04',-500,'ingreso','Transferencia recibida'),fila('casa','2026-12-06',-50,'otros','Aportacion sintetica')];
+    // Lo que 26031360e mandaba al puente con `completa`: las APK de hoy tienen que seguir recibiendo esto, letra por letra.
+    const antes={
+      mes:String.raw`{"periodStart":1796079600000,"coveredEvents":"||","deletedKeys":"||","spent":365,"budget":800,"contract":2,"periodKind":"mes","magnitude":"gasto","lang":"es","scope":"[2,1796079600000,\"mes\",\"gasto\",[[],[\"2026-12-04|-500|Transferencia recibida\"],[\"2026-12-06|-50|Aportacion sintetica\"]],800,[\"trade_republic\"],\"trade_republic\"]","cash":1685,"cashEnt":"trade_republic","cashLabel":"Trade Republic","budgetLeft":435,"safeLiq":1685,"afford":435}`,
+      ciclo:String.raw`{"periodStart":1795993200000,"coveredEvents":"||","deletedKeys":"||","spent":865,"budget":800,"contract":2,"periodKind":"ciclo","magnitude":"neto","lang":"es","scope":"[2,1795993200000,\"ciclo\",\"neto\",[\"2026-11-30|-1500|NOMINA EMPRESA SINTETICA\",[\"2026-12-06|-50|Aportacion sintetica\"],[\"2026-12-04|-500|Transferencia recibida\"]],800,[\"trade_republic\"],\"trade_republic\"]","cash":1685,"cashEnt":"trade_republic","cashLabel":"Trade Republic","budgetLeft":0,"safeLiq":1685,"afford":0}`,
+      sinContrato:String.raw`{"periodStart":1796079600000,"coveredEvents":"||","deletedKeys":"||","spent":865,"budget":800,"cash":1685,"cashEnt":"trade_republic","cashLabel":"Trade Republic","budgetLeft":0,"safeLiq":1685,"afford":0}`};
+    const cartera=(c,filas,ciclo)=>({budget:800,settings:{budgetCycle:ciclo,expenseBanks:['trade_republic'],widgetBank:'trade_republic'},
+      accounts:[{id:'tr',ent:'trade_republic',role:'diario',spendFrom:true,value:2000}],fixed:[],bankTx:[],debts:[],oneoffs:[],flows:[],deleted:[],
+      investments:[],assets:[],aportaciones:[],obAccounts:[],reservaLog:[],
+      expenses:c.mergeExpenses([],filas.map(c.expenseFromRow)).list.map(e=>e.id==='casa'?{...e,category:'hogar_aporte'}:e)});
+    // Los efectos corren como en React, solo si cambia alguna dependencia: así se nota la que falte.
+    function movil(r,wV2=62){
+      const previas=[],lectura={current:null},m={envios:[],escrituras:0};
+      m.pinta=(state,totals)=>{
+        let i=0,nube=state;
+        r.send(state,totals||r.totals(state,dia),wV2,(fn,deps)=>{const k=i++,p=previas[k];previas[k]=deps;if(!p||deps.some((d,j)=>!Object.is(d,p[j])))fn();},
+          ()=>({updateWidget:data=>{m.envios.push(data);return Promise.resolve();}}),{enabled:()=>false},null,{current:false},{current:[]},lectura,
+          'es',dia,()=>{},fn=>{nube=fn(state);m.escrituras++;},{addEventListener(){},removeEventListener(){}});
+        return nube;
+      };
+      return m;
+    }
+    const ver=w=>[w.gastado,w.entrado,w.budgetLeft,w.spent];
+    const responde=(nube,filas)=>server.widgetSnapshot(nube,filas,ahora,{id:'pago',event:'synthetic',key:'synthetic-key'});
+    const cifras=r=>{
+      const c=r.c;let n=0;
+      c.Date=class extends Date{constructor(...args){super(...(args.length?args:[ahora]));}static now(){return ahora;}};
+      for(const ciclo of [false,true]){
+        const modo=ciclo?'ciclo':'mes',es=(real,esperado,que)=>{assert.deepEqual(real,esperado,que+' ('+modo+')');n++;};
+        const uno=movil(r),nube=uno.pinta(cartera(c,completa,ciclo)),{gastado,entrado,...resto}=uno.envios[0];
+        es(JSON.stringify(resto),antes[modo],'congelado: spent, el alcance y lo demás salen como en 26031360e');
+        for(const [nombre,filas,esperado] of [['regla',regla,[80,30,750,50]],['nota',[nomina,compra(200),devuelta(NOTA)],[175,0,625,175]]]){
+          const m=movil(r),s=m.pinta(cartera(c,filas,ciclo)),w=responde(s,filas);
+          es(ver(m.envios[0]),esperado,nombre+': lo que la app manda al widget');
+          es(w&&ver(w),esperado,nombre+': lo que ingest responde con la app cerrada');
+          if(nombre==='nota'){
+            const {devoluciones,...sinLista}=s.widgetPeriod;
+            es(ver(responde({...s,widgetPeriod:sinLista},filas)),[200,25,625,175],'nota: sin la lista, ingest no la reconoce');
+          }
+        }
+        // Otro móvil suyo con los mismos gastos en otro orden: si reescribiera la ventana, los dos se la pisarían sin fin.
+        const otro=movil(r);otro.pinta({...nube,expenses:nube.expenses.slice().reverse()});
+        es(otro.escrituras,0,'otro orden: la misma lista no se vuelve a escribir en la nube');
+        // Escribe la nota después: el alcance no cambia, así que solo la lista puede llevarlo al servidor. Y una vez.
+        const m=movil(r),sin=m.pinta(cartera(c,[nomina,compra(200),devuelta()],ciclo));m.pinta(sin);
+        es(m.escrituras,1,'nota nueva: la primera ventana se escribe una vez');
+        const con=m.pinta({...sin,expenses:sin.expenses.map(e=>e.id==='devuelta'?{...e,note:NOTA}:e)});m.pinta(con);
+        es([m.escrituras,con.widgetPeriod.scope===sin.widgetPeriod.scope,...ver(m.envios.at(-1))],[2,true,175,0,625,175],'nota nueva: llega a la nube con el mismo alcance');
+        // Otro Bizum con el límite ya cubierto: solo se mueve lo que ha entrado, y el widget se entera.
+        const lleno=cartera(c,[nomina,compra(100),bizum('b1',-150)],ciclo),t=r.totals(lleno,dia),b=movil(r);b.pinta(lleno,t);
+        b.pinta({...lleno,expenses:cartera(c,[nomina,compra(100),bizum('b1',-150),bizum('b2',-40)],ciclo).expenses},t);
+        es(b.envios.map(ver),[[100,150,800,0],[100,190,800,0]],'otro ingreso: se reenvía aunque no cambie nada más');
+        const real=c.dashboardBudgetStats,sinCifra=movil(r);
+        c.dashboardBudgetStats=s=>({...real(s),gastado:NaN,otrosIngresos:undefined});
+        try{sinCifra.pinta(cartera(c,regla,ciclo));}finally{c.dashboardBudgetStats=real;}
+        es(Object.keys(sinCifra.envios[0]).filter(k=>k==='gastado'||k==='entrado'),[],'solo números: lo que no se sabe no viaja');
+      }
+      const vieja=movil(r,false);vieja.pinta(cartera(c,completa,false));
+      assert.equal(JSON.stringify(vieja.envios[0]),antes.sinContrato,'sin contrato: la APK antigua recibe lo de siempre');
+      return n+1;
+    };
+    const reglas=[
+      {name:'la app no dice cuáles son',rompe:'nota: lo que ingest',file:'08-motor-bank.js',from:'devol-=v; devs.push(keyOfExpense(e));',to:'devol-=v;'},
+      {name:'la ventana no lleva la lista',rompe:'nota: lo que ingest',file:'08-motor-bank.js',from:'w.devoluciones=stats.devoluciones.slice();',to:';'},
+      {name:'la lista entra en el alcance',rompe:'congelado',file:'08-motor-bank.js',from:'const tras=(stats.traspasos||[]).slice().sort();',to:'const tras=(stats.traspasos||[]).concat(stats.devoluciones||[]).sort();'},
+      {name:'la lista sin ordenar',rompe:'otro orden',file:'08-motor-bank.js',from:'devoluciones:devs.sort()',to:'devoluciones:devs'},
+      {name:'no se compara la lista guardada',rompe:'nota nueva: llega',file:'11-app-main.js',from:',w.devoluciones||[]])===wListas',to:',budW.devoluciones])===wListas'},
+      {name:'la lista fuera de las dependencias',rompe:'nota nueva: llega',file:'11-app-main.js',from:'wScope,wListas,state.widgetPeriod]',to:'wScope,state.widgetPeriod]'},
+      {name:'spent pasa a ser lo gastado',rompe:'congelado',file:'11-app-main.js',from:'(wV2||budW.cycle?budW.against:budW.shown)',to:'(wV2||budW.cycle?budW.gastado:budW.shown)'},
+      {name:'gastado lleva lo comparado con el límite',rompe:'regla: lo que la app',file:'11-app-main.js',from:'data.gastado=budW.gastado;',to:'data.gastado=budW.against;'},
+      {name:'entrado cuenta también la devolución',rompe:'regla: lo que la app',file:'11-app-main.js',from:'data.entrado=budW.otrosIngresos;',to:'data.entrado=budW.income;'},
+      {name:'entrado fuera de las dependencias',rompe:'otro ingreso',file:'11-app-main.js',from:'budW.gastado,budW.otrosIngresos,budW.cycle',to:'budW.gastado,budW.cycle'},
+      {name:'viaja aunque no sea un número',rompe:'solo números',file:'11-app-main.js',from:'if(isFinite(budW.gastado)) data',to:'data'},
+      {name:'la APK sin contrato recibe campos nuevos',rompe:'sin contrato',file:'11-app-main.js',from:'if(wV2){ data.contract=2;',to:'if(isFinite(budW.otrosIngresos)) data.entrado=budW.otrosIngresos; if(wV2){ data.contract=2;'},
+    ];
+    const bien=cifras(route());
+    for(const mutant of reglas){
+      const mutated=route(mutant);
+      assert.throws(()=>cifras(mutated),err=>err instanceof assert.AssertionError&&err.message.startsWith(mutant.rompe),mutant.name+' debe romper su regla');
+      console.log('widget-gastado mutante detectado: '+mutant.name);
+    }
+    checked+=bien;
+    console.log('widget-gastado: '+bien+' comprobaciones app→updateWidget/ingest; '+reglas.length+' mutantes detectados');
+  }
 }
 console.log('widget-inicio-paridad: '+checked+' casos correctos; '+failed+' fallos');
 if(failed)process.exitCode=1;

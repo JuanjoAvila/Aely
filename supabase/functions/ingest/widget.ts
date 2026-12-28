@@ -1,6 +1,6 @@
 import {
   bancoDeSource, bancosDeGastoDiario, claveComoLaApp, comercioDeNomina, esAportacionAMeta, esCargoDeRecibo,
-  esPosibleRepetido, filasComoLaApp, inicioDeMesMs, isoDe, statsDelMes, type FilaGasto,
+  esDevolucionDeCompra, esPosibleRepetido, filasComoLaApp, inicioDeMesMs, isoDe, statsDelMes, type FilaGasto,
 } from "../_shared/presupuesto.ts";
 
 const neutral = (f: FilaGasto) => ["inversion", "traspaso", "deudas"].includes(String(f.cat))
@@ -86,6 +86,8 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
   const traspasos = new Set<string>(Array.isArray(data.widgetPeriod?.traspasos) ? data.widgetPeriod.traspasos.filter((k: unknown) => typeof k === "string") : []);
   // Y en Mi ciclo, qué ingresos grandes no devuelven margen (espejo de `grandes` en `monthBudgetStats`).
   const grandes = new Set<string>(cycle && Array.isArray(w.grandes) ? w.grandes.filter((k: unknown) => typeof k === "string") : []);
+  // Las devoluciones que la app reconoce por la nota o el concepto, que aquí no se ven.
+  const devoluciones = new Set<string>(Array.isArray(w.devoluciones) ? w.devoluciones.filter((k: unknown) => typeof k === "string") : []);
   const visible = filasComoLaApp(rows, data.deleted, data.obAbsorbedPending, owner, data.obAbsorbedConfirmed).filter(f => {
     const ms = Date.parse(String(f.fecha)); return ms >= start && ms < end;
   }).map(f => traspasos.has(claveComoLaApp(f)) ? { ...f, cat: "traspaso" } : f);
@@ -137,11 +139,17 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
     // una categoría explícita ajena a Deudas sigue contando, igual que expenseCountsBudget.
     // La matriz diferencial 10/10 protege esta diferencia sin alterar month legacy.
     const result = statsDelMes([], scopedData, start);
-    let spent = 0, income = 0, nomina = 0;
+    let spent = 0, income = 0, nomina = 0, devol = 0;
     for (const f of eligible) {
       if (fueraDelPresupuesto(f, cycle)) continue;
       const amount = Number(f.importe);
-      if (amount < 0 && (cycle || daily(f))) { income -= amount; if (esNomina.get(f) || grandes.has(claveComoLaApp(f))) nomina -= amount; }
+      if (amount < 0 && (cycle || daily(f))) {
+        const clave = claveComoLaApp(f), grande = grandes.has(clave);
+        income -= amount;
+        if (esNomina.get(f) || grande) nomina -= amount;
+        // La app aparta las grandes antes de mirar si algo es una devolución: aquí, en el mismo orden.
+        if (!grande && (devoluciones.has(clave) || esDevolucionDeCompra(f))) devol -= amount;
+      }
       else if (amount > 0 && daily(f)) spent += amount;
     }
     result.spent = +spent.toFixed(2); result.income = +income.toFixed(2);
@@ -151,7 +159,10 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
     result.against = cycle ? Math.max(0, +(spent - (income - nomina)).toFixed(2))
       : conListas ? Math.max(0, +(spent - (income - nomina)).toFixed(2)) : result.spent;
     result.shown = cycle ? +Math.abs(income - spent).toFixed(2) : result.spent;
-    return result;
+    // Lo gastado es la cifra de Gastos, Inicio y Plan (`gastadoDeSumas`): la compra menos lo devuelto.
+    // Lo demás que entra va aparte; con ello el widget puede decir «gastado 80» y «te quedan 750».
+    return { ...result, gastado: +Math.max(0, spent - devol).toFixed(2),
+      entrado: +Math.max(0, income - nomina - devol).toFixed(2) };
   }
   const after = stats(visible), before = stats(visible.filter(f => String(f.id) !== payment.id));
   const accounts = data.accounts || [], chosen = data.settings?.widgetBank;
@@ -176,6 +187,9 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
     eventKey: payment.event, expenseKey: payment.key, spent: shown, budget: after.budget,
     against: after.against, budgetLeft: budgetKnown ? +Math.max(0, after.budget - after.against).toFixed(2) : -1,
     shownDelta: +(shown - oldShown).toFixed(2), againstDelta: +(after.against - before.against).toFixed(2),
+    // Campos añadidos el 22/12/2026. Las APK anteriores no los leen: `spent` sigue siendo lo comparado con el límite.
+    gastado: after.gastado, gastadoDelta: +(after.gastado - before.gastado).toFixed(2),
+    entrado: after.entrado, entradoDelta: +(after.entrado - before.entrado).toFixed(2),
     counts: amount && !fueraDelPresupuesto(amount, cycle) && ((cycle && Number(amount.importe) < 0) || daily(amount)) ? 1 : 0,
     // El Saveback no sale del efectivo: lo pone TR y va directo al fondo (igual que `ingest`).
     cashCounts: amount && amount.cat === "inversion" && amount.comercio === "Saveback" ? 0 : 1 };

@@ -9,7 +9,7 @@
  * de "2026-12-03T…" = 2026 ms); se deja documentado abajo para que nadie la añada sin arreglarlo.
  */
 import assert from "node:assert/strict";
-import { fakeDb, makeHandler, post } from "./helpers/ingest-handler-fixture.mjs";
+import { fakeDb, handlerJs, logic, makeHandler, post } from "./helpers/ingest-handler-fixture.mjs";
 
 async function t(name, fn) {
   try { await fn(); console.log(`  ✓ ${name}`); }
@@ -123,6 +123,24 @@ await t("sin token → 403; token desconocido → 403", async () => {
     assert.equal(res.status, 403);
     assert.equal(env.rows.filter((x) => x.importe !== undefined).length, 0);
   }
+});
+
+await t("solo entra una clave registrada, haya lo que haya en los secretos del servidor", async () => {
+  const intento = async (code, clave) => {
+    const env = env0();
+    const res = await makeHandler(env.db, logic, code, { INGEST_TOKEN: "clave-inventada", INGEST_USER_ID: "user" })(new Request("https://app.invalid/ingest", {
+      method: "POST", headers: { "content-type": "application/json", "x-ingest-token": clave },
+      body: JSON.stringify(atajo("MERCADONA", "12,50 €", "ios-secreto")),
+    }));
+    return { status: res.status, filas: filasGasto(env).length };
+  };
+  assert.deepEqual(await intento(handlerJs, "clave-inventada"), { status: 403, filas: 0 });
+  assert.deepEqual(await intento(handlerJs, "token"), { status: 200, filas: 1 });
+  // Mutante: un handler que también mirase los secretos dejaría pasar la clave, y esto lo vería.
+  const mutante = handlerJs.replace("let userId = tok?.user_id || null;",
+    'let userId = tok?.user_id || (token === Deno.env.get("INGEST_TOKEN") ? Deno.env.get("INGEST_USER_ID") : null);');
+  assert.notEqual(mutante, handlerJs, "el mutante no ha cambiado nada");
+  assert.deepEqual(await intento(mutante, "clave-inventada"), { status: 200, filas: 1 });
 });
 
 console.log("ingest-atajos-ios: OK");

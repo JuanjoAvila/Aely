@@ -3306,17 +3306,18 @@ function App(){
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
-  const wNoAnclas=wV2?JSON.stringify(budW.noAnclas||[]):"";
+  // Las devoluciones tampoco: escribir «devolución» en una nota cambia lo gastado y no el alcance.
+  const wListas=JSON.stringify([budW.noAnclas,budW.devoluciones]);
   // Se prepara el alcance compartido para la entrega propia de ingest; el activo sigue legacy.
   useEffect(function(){
     if(!wV2) return;
     // La nómina que abre el ciclo no cuenta en su neto; su identidad debe viajar con la ventana.
     // En el mes natural viajan las nóminas y los ingresos grandes que no lo son (ver `widgetScopeOf`).
     const w=state.widgetPeriod;
-    if(w && w.v===2 && w.scope===wScope && JSON.stringify(w.noAnclas||[])===wNoAnclas) return;
+    if(w && w.v===2 && w.scope===wScope && JSON.stringify([w.noAnclas||[],w.devoluciones||[]])===wListas) return;
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
-  },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
+  },[wV2,wScope,wListas,state.widgetPeriod]);
   const widgetCash=trAccW ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
   // El límite combina presupuesto global y liquidez del banco elegido. Se mandan las piezas
   // por separado para que el nativo las actualice con la app cerrada (FIN-05).
@@ -3357,7 +3358,11 @@ function App(){
       spent:Math.round(((wV2||budW.cycle?budW.against:budW.shown)||0)*100)/100,
       budget:budW.budget!=null?budW.budget:(state.budget||0)
     };
-    if(wV2){ data.contract=2; data.periodKind=budW.cycle?"ciclo":"mes"; data.magnitude=budW.cycle?"neto":"gasto"; data.lang=CURLANG; data.scope=wScope; }
+    if(wV2){ data.contract=2; data.periodKind=budW.cycle?"ciclo":"mes"; data.magnitude=budW.cycle?"neto":"gasto"; data.lang=CURLANG; data.scope=wScope;
+      // La cifra de «gastado» de Gastos, Inicio y Plan, y lo que ha entrado, aparte (22/12/2026); ya vienen a dos
+      // decimales. `spent` sigue siendo lo comparado con el límite: es lo que leen las APK de hoy.
+      if(isFinite(budW.gastado)) data.gastado=budW.gastado;
+      if(isFinite(budW.otrosIngresos)) data.entrado=budW.otrosIngresos; }
     if(wRead.current){ data.readGeneration=wRead.current.readGeneration; data.nativeCut=wRead.current.nativeCut; }
     if(widgetCash!=null){ data.cash=widgetCash; data.cashEnt=trAccW.ent; data.cashLabel=entOf(trAccW.ent).label; }
     if(widgetBudgetLeft!=null) data.budgetLeft=widgetBudgetLeft;
@@ -3393,7 +3398,7 @@ function App(){
     };
   // Otra lectura con filas idénticas también recupera el legado: no depender sólo de
   // cifras o del reloj, que puede coincidir con el último lastSync.
-  },[budW.shown,budW.against,budW.cycle,budW.periodStart,budW.budget,wV2,wScope,CURLANG,state.budget,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.lastSync,lecturaNube,widgetCash,trAccW&&trAccW.ent,widgetBudgetLeft,widgetSafeLiq,calendarDay,uid,wRead.current]);
+  },[budW.shown,budW.against,budW.gastado,budW.otrosIngresos,budW.cycle,budW.periodStart,budW.budget,wV2,wScope,CURLANG,state.budget,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.lastSync,lecturaNube,widgetCash,trAccW&&trAccW.ent,widgetBudgetLeft,widgetSafeLiq,calendarDay,uid,wRead.current]);
   // Tour de bienvenida: 1ª vez tras el onboarding (tourSeen=false), con la app ya pintada
   useEffect(function(){
     // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos

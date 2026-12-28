@@ -59,10 +59,10 @@ Esto crea la carpeta `android/` (el proyecto nativo). Puedes commitearla luego s
 
 ## 3. Añadir el lector de notificaciones (código nativo)
 
-### 3.1 Crea el servicio Kotlin
+### 3.1 El servicio
 
-Crea el archivo:
-`android/app/src/main/java/com/micartera/app/TrExpenseListener.kt`
+El lector ya está en el repo, en Java:
+`android/app/src/main/java/com/micartera/app/TrExpenseListener.java`. Su esqueleto, en Kotlin:
 
 ```kotlin
 package com.micartera.app
@@ -75,15 +75,17 @@ import java.net.URL
 
 class TrExpenseListener : NotificationListenerService() {
 
-    // La misma URL + token que usaba MacroDroid.
-    private val INGEST_URL =
-        "https://sfyfjagbnhbplrljpbvh.supabase.co/functions/v1/ingest?token=<INGEST_TOKEN>"
+    // La URL, con la clave de esta persona, la guarda la app al activar «Apuntar mis compras solas» (`setIngestUrl`).
+    private fun ingestUrl(): String =
+        getSharedPreferences("micartera_ingest", MODE_PRIVATE).getString("url", "") ?: ""
 
     // Paquete de Trade Republic (verifícalo: Ajustes de Android → Apps → Trade Republic → info).
     private val TR_PACKAGE = "de.traderepublic.app"
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != TR_PACKAGE) return
+        val url = ingestUrl()
+        if (url.isEmpty()) return   // sin activarlo en la app no se manda nada
 
         val extras = sbn.notification.extras
         val title = extras.getCharSequence("android.title")?.toString() ?: ""
@@ -101,7 +103,8 @@ class TrExpenseListener : NotificationListenerService() {
                     .put("fecha", System.currentTimeMillis().toString())
                     .toString()
 
-                val conn = URL(INGEST_URL).openConnection() as HttpURLConnection
+                // El lector del repo saca la clave de la URL y la manda en la cabecera `x-ingest-token` (`splitIngest`).
+                val conn = URL(url).openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.connectTimeout = 15000
@@ -308,14 +311,15 @@ participaciones, valor y coste. No necesita nada más.
 
 ---
 
-## Pendiente para multi-usuario (cuando lo abras a más gente)
+## Varias personas: cada una apunta en su cuenta
 
-Ahora `ingest` mete todos los gastos en **tu** usuario (`INGEST_USER_ID` fijo) y el token va hardcodeado
-en el Kotlin. Para que cada persona reciba SUS gastos:
-- La app nativa debería mandar el **JWT del usuario logueado** (sesión de Supabase) en la cabecera.
-- `ingest` pasaría a `verify_jwt = true` y derivaría el `user_id` del token, en vez de usar `INGEST_USER_ID`.
+Cada persona activa **Ajustes → Notificaciones → Apuntar mis compras solas** con su cuenta. La app crea
+su clave en `ingest_tokens` y le pasa la URL al lector (`setIngestUrl`), que la manda en la cabecera
+`x-ingest-token`. `ingest` mira de quién es la clave y apunta el gasto en su cuenta o, si es miembro de
+una cartera compartida, en la del titular.
 
-Lo montamos cuando llegue ese momento; para ti solo (single user) lo de ahora vale.
+`ingest` va con `verify_jwt = false` porque el lector trabaja con la app cerrada y no tiene sesión.
+Cómo se cambia la clave: [SETUP-INGEST-TOKEN.md](SETUP-INGEST-TOKEN.md).
 
 ### Banco del widget (4.26.50)
 

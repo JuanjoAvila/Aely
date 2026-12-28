@@ -118,10 +118,10 @@ test("Tus recibos: chip relleno, el banco filtra avisos y personas, cuota en una
   expect(await fam.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
 });
 
-// El ojo ya no está en Plan (24/11): se alterna en Inicio y Plan respeta el ajuste guardado.
+// El ojo ya no está en Plan (24/11): se alterna tocando el total de Inicio y Plan respeta el ajuste guardado.
 const alternaOjo = async (page) => {
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  await page.locator('.page-live .v4-inicio-head [data-testid="ojo-importes"]').click();
+  await page.locator('.page-live .v4-inicio .v4-hero-amt').click();
   await page.locator('.botnav-tab[data-tour="plan"]').click();
 };
 

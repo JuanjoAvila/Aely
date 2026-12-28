@@ -19,6 +19,7 @@ const CASOS = [
   ["Centro de Estetica Laura", "belleza"], ["Sephora Diagonal", "belleza"], ["Douglas Perfumerias", "belleza"],
   ["Primor", "belleza"], ["Nails Studio Gracia", "belleza"], ["Manicura Marta", "belleza"], ["Depilacion laser Lasing", "belleza"],
   ["Peluqueria Pepe", "pelu"], ["Barberia El Clan", "pelu"], ["Salon de belleza y peluqueria Ana", "pelu"],
+  ["Nails Bar Sol", "belleza"], ["Brow Bar Gracia", "belleza"], ["Bar La Belleza", "bares"], ["Snack Bar Marina", "bares"],
   ["Pizzeria Napoli", "bares"], ["Carniceria Lopez", "super"], ["Pescaderia Marina", "super"], ["Media Markt Badalona", "compras"],
   ["Kiwoko", "mascotas"], ["Clinica veterinaria Sants", "mascotas"],
 ];

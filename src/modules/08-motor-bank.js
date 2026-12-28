@@ -1639,12 +1639,18 @@ function fixedEstadoMes(s,e,y,m,today){
   var aMano=fixedPaymentEvidence(status)?null:fixedMarcadoAMano(e,y,m);
   return aMano!=null?Object.assign({},status,{paid:true,day:aMano,overdue:false,paidBank:null,paidAmount:null,aMano:true}):status;
 }
+/* El mes del día que se pinta: el del movimiento que lo puso, no el de la pantalla. El agua cobrada el
+   30/11 paga el recibo de diciembre y salía «30 dic» (22/12/2026). `de` es el cargo (`date`), el estado
+   (`mes`) o la fila (`dayMes`); un día previsto o marcado a mano no trae ninguno y vale `m`. */
+function mesDelDia(de,m){ return de&&(Number(String(de.date||"").slice(5,7))||de.mes||de.dayMes)||m; }
 /* El cargo del banco no es lo previsto: «Ya pagados» y el reparto del Plan cuentan lo que salió (vive aquí, en
    la lógica pura, para que el reparto lea la MISMA regla que la lista; bug 1 del 21/12/2026: 540,20 frente a 480,75). */
 function planChargeChanged(x){ return !!(x.paid&&x.paidAmount>0&&Math.abs(x.paidAmount-x.plannedBankAmount)>=0.005); }
 function planChargesMonth(s,m,y,today){
   s=s||{};
   var r=[], debenMes=null;
+  // Lo que llegó o se cobró el mes anterior se pinta con SU mes («30 oct») y se ordena antes que el día 1.
+  var conMes=function(x,mes){ if(mes!==m){ x.dayMes=mes; x.ord=x.day-new Date(y,mes,0).getDate(); } return x; };
   (s.fixed||[]).forEach(function(e){
     var a=occAmountIn(e,m,y);
     if(!(a>0)||!occursIn(e,m,y)) return;
@@ -1653,10 +1659,10 @@ function planChargesMonth(s,m,y,today){
     var rep=repartoDelMes(s,e,y,m,today), deben=rep?rep.filter(function(x){ return !repartoDescuentaDe(s,x,e); }):[];
     // Quien ya pagó, a mano o con un ingreso suyo: lo mismo que dice la hoja «Te deben».
     if(deben.length&&!debenMes) debenMes=teDebenMes(s,y,m,today);
-    r.push({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
+    r.push(conMes({id:"fixed_"+e.id,name:e.name,amount:a,day:status.day,bank:accOf(e),paid:status.paid,pagadoConId:status.expense?status.expense.id:null,aMano:aMano!=null,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:e.bankAmount>0?Number(e.bankAmount):a,overdue:status.overdue,
       // Lo que cobra el banco (entero en un compartido): con eso se mira si llega (SPEC §6).
       bankAmt:fixedCargoBanco(e,m,y),
-      teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null});
+      teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null},mesDelDia(status.expense,m)));
   });
   (s.debts||[]).forEach(function(d){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
@@ -1696,8 +1702,7 @@ function planChargesMonth(s,m,y,today){
     var st=flowEstadoMes(s,f,y,m,today);
     var x={id:"flow_"+f.id,name:f.name||t(f.kind==="income"?"fj_income":"fj_transfer"),day:st.day,paid:st.llego,overdue:!!st.overdue,
       aMano:!!st.aMano,sinMov:!!st.sinMov,paidBank:st.bank||null,paidAmount:st.amount>0?st.amount:null,expenseId:st.expense?st.expense.id:null,kind:f.kind};
-    // El adelanto del mes anterior se pinta con SU mes («30 oct») y se ordena antes que el día 1.
-    if(st.mes!=null&&st.mes!==m){ x.dayMes=st.mes; x.ord=st.day-new Date(y,st.mes,0).getDate(); }
+    conMes(x,mesDelDia(st,m));
     if(f.kind==="income") r.push(Object.assign(x,{amount:-a,bank:f.to||"sabadell"}));
     else r.push(Object.assign(x,{amount:a,bank:f.from||"sabadell",to:f.to||null}));
   });
@@ -3518,8 +3523,6 @@ function gemeloDatos(e){
   }
   gemeloDatosCache.set(e,d); return d;
 }
-// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
-function gemeloGrupo(e){ const d=gemeloDatos(e); return d.grupo+"|"+d.dia; }
 function gemeloCompatible(a,b,ventana){ const x=gemeloDatos(a),y=gemeloDatos(b); return !!x.grupo&&x.grupo===y.grupo&&Math.abs(x.dia-y.dia)<=ventana; }
 function gemeloMismosCampos(a,b){
   return a===b||!!(a&&b&&a.id===b.id&&a.date===b.date&&a.amount===b.amount&&a.ent===b.ent&&a.source===b.source&&a.extId===b.extId&&a.obName===b.obName&&a.obOrd===b.obOrd&&a.merchant===b.merchant&&a.reciboId===b.reciboId&&a.debtId===b.debtId&&a.pending===b.pending&&a.possibleDup===b.possibleDup&&a.possibleDupOf===b.possibleDupOf&&a.autoGemelo===b.autoGemelo&&a.gemeloNuevo===b.gemeloNuevo&&a.gemeloSeparado===b.gemeloSeparado);
@@ -5779,7 +5782,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // ya la aparta `budgetRowSigned`: es la que lo abre. `nominas`/`noNominas` son las claves de los
   // ingresos grandes que se decidieron aquí, para que ingest no tenga que adivinarlos (widget).
   const flows=period.cycle?null:nominaFlowsOf(state);
-  const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[];
+  const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[], devs=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
@@ -5818,7 +5821,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     if(v>0) spent+=v;
     else if(v<0){
       income-=v;
-      if(esDevolucionDeCompra(e)) devol-=v;
+      if(esDevolucionDeCompra(e)){ devol-=v; devs.push(keyOfExpense(e)); }
       // El mismo umbral que el cobro de Mi ciclo (≥200 €, sin posibles duplicados): una nómina
       // anticipada al 28 cae en SU mes de banco y allí se aparta; dos en un mes, las dos.
       if(flows && v<=-200 && e.category!=="bizum" && !e.possibleDup){
@@ -5839,7 +5842,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // La cifra de «gastado» es la misma en todas las vistas (`gastadoDeSumas`); el Balance sigue en su neto.
   if(mode!=="net") out.shown=g.gastado;
   return Object.assign(out,g,
-    {devol:+devol.toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
+    {devol:+devol.toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas,devoluciones:devs.sort()});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -5877,6 +5880,9 @@ function widgetPeriodOf(stats,anchor,scope){
   if(stats.cycle&&stats.grandes&&stats.grandes.length) w.grandes=stats.grandes.slice();
   // Fuera del alcance a propósito: un ingest anterior la ignora y responde igual que hoy.
   if(stats.cycle&&stats.noAnclas&&stats.noAnclas.length) w.noAnclas=stats.noAnclas.slice();
+  // Igual las devoluciones: ingest no ve la nota y tomaba por dinero que entra la que solo se reconoce por ella.
+  // Vienen ordenadas: dos móviles con los mismos gastos en otro orden se pisarían la ventana sin fin (22/12/2026).
+  if((stats.devoluciones||[]).length) w.devoluciones=stats.devoluciones.slice();
   return w;
 }
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto
@@ -7374,7 +7380,7 @@ function histCuotasDeDeuda(cands, state, saltar){
    «puede que ya lo tengas» tampoco saltaba y el cargo salía NUEVO y premarcado. Medido sobre tres
    meses de uso: 187 de 195 candidatos; entraban con lápida, invisibles en la lista pero restando
    del saldo de la cuenta diaria (2.244 €) y resubidos en cada pull. La clave es la que tendría la
-   fila que crearía `histBuildCommit`. Las lápidas antiguas sin referencia conservan su alcance;
+   fila que crea la importación. Las lápidas antiguas sin referencia conservan su alcance;
    un borrado con bankRef solo retira su referencia y reserva su ordinal. */
 function histCandLapidas(cands, state, deletedBooks){
   deletedBooks=deletedBooks||histDeletedBookRefs(state);
@@ -7492,38 +7498,6 @@ function histKeepAmbiguity(e,c){
     if(c.match&&c.match.id) e.possibleDupOf=c.match.id;
   }
   return e;
-}
-function histBuildCommit(cands, classifications, state, opts){
-  opts=opts||{};
-  const batchId=opts.batchId || ("hist-"+(typeof mcExpenseId==="function"?mcExpenseId():String(Date.now())));
-  const expAdds=[];
-  const investmentsBefore=(state&&state.investments)||null;
-  (cands||[]).forEach(function(x,i){
-    const c=classifications && classifications[i];
-    if(!x||!c||c.status!=="new") return;
-    if(c.defDest==="recibo") return;   // Fijos: tanda UI
-    const signed = x.kind==="in" ? -Math.abs(x.amount||0) : Math.abs(x.amount||0);
-    const merchant=x.merchant||(x.kind==="in"?"Ingreso":"Compra");
-    const e={
-      id:(typeof mcExpenseId==="function"?mcExpenseId():("h"+i)),
-      date:x.stamp||histDate(x.date),
-      merchant:merchant,
-      amount:signed,
-      category:c.category||"otros",
-      source:"ob-hist",
-      ent:x.ent,
-      importBatchId:batchId,
-      obName:merchant
-    };
-    if(x.id) e.extId=x.id;
-    if(x.obOrd>1) e.obOrd=x.obOrd;
-    if(x.obAcc) e.obAcc=x.obAcc;
-    if(x.obPending) e.obPending=true;
-    // Cuota de deuda (4.22.0), salvo que él la haya pasado a otra categoría en la vista previa.
-    if(c.debtId && e.category==="deudas") e.debtId=c.debtId;
-    expAdds.push(e);
-  });
-  return { expAdds:expAdds, fixAdds:[], batchId:batchId, investmentsSnapshot:investmentsBefore };
 }
 /* Tras el batch: qué filas se quedan en local. Sin ACK del servidor (y sin offline) se tiran —
    un uuid local que no volvió en RETURNING chocó con la terna o no se insertó (agujero A). */
@@ -8013,14 +7987,6 @@ function billsHeroTotal(state, totals, curMonth, curYear){
   const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
-// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
-function billsCountAll(state, curMonth, curYear){
-  const one=(state.oneoffs||[]).filter(function(o){ return oneoffOccurs(o,curYear,curMonth); }).length;
-  return (state.fixed||[]).length
-    +(state.debts||[]).filter(debtActive).length
-    +(state.flows||[]).filter(function(f){ return !flowOncePast(f,curYear,curMonth); }).length
-    +one;
-}
 function billsGroupRows(state, group, curMonth, curYear){
   if(group==="serv"){
     return (state.fixed||[]).slice().sort(function(a,b){ return fixedMonthlyOf(b)-fixedMonthlyOf(a); })
@@ -8071,10 +8037,6 @@ function recibosSolapes(state){
       nombres:recibos.map(function(e){ return e.name; }), mensual:c/100});
   });
   return out;
-}
-// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
-function billsGroupMonthly(state, group, curMonth, curYear){
-  return billsGroupRows(state,group,curMonth,curYear).reduce(function(a,r){ return a+(r.paused?0:Math.abs(Number(r.monthly)||0)); },0);
 }
 function fixedPaymentDerivedDay(s,status){
   const proof=status.proof;

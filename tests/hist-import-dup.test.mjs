@@ -14,8 +14,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
-const ctx = loadPureLogicFromFile();
+const ctx = conRetirado(loadPureLogicFromFile());
 const i18nSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "modules", "01-i18n.js"), "utf8");
 
 function t(name, fn) {

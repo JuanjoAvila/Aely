@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {cargarMotor,base,mov} from "./helpers/plan-reparto-fixture.mjs";
+import {conRetirado} from "./helpers/retirado-i312.mjs";
 
-const c=cargarMotor();
+const c=conRetirado(cargarMotor());
 const plano=v=>JSON.parse(JSON.stringify(v));
 const total=a=>a.reduce((n,x)=>n+Math.round(x.amount*100),0);
 const viejo=[{id:"a1",name:"Fondo",amount:200,ent:"myinvestor"},{id:"a2",name:"Plan",amount:50.5,ent:"trade_republic"}];

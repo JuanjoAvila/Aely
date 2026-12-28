@@ -451,9 +451,9 @@ test("Indicador107 vigila CSS, geometría y controladores sin reabrir dinero aje
     assert.ok(source(file).includes(from),"el mutante toca fuente real: "+from);
     assert.notEqual(betaRevision(id,f=>f===file?source(f).replace(from,to):source(f)).web,before,from);
   }
-  const ajeno='rr_name_ph:"Nombre (opcional';
+  const ajeno='rr_detect_t:"💰 Ingreso detectado';
   assert.ok(source("src/modules/01-i18n.js").includes(ajeno));
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_name_ph:"Otro (opcional'):source(f)).web,before,"un texto financiero ajeno no pertenece al indicador");
+  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_detect_t:"💰 Cobro detectado'):source(f)).web,before,"un texto financiero ajeno no pertenece al indicador");
 });
 test("Indicador107 conserva las33 unidades previas y declara el cambio real de contorno",()=>{
   const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","d89937ab33fc8997a56133edd027dc66eaef7d81:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache.get(f);};
@@ -17583,61 +17583,20 @@ test("Gastos84 vigila la ventana elegida y los lectores reales del dinero",()=>{
   }
 });
 
-// La revisión de dinero incluye lo que promete la confirmación: LANG es una excepción
-// transitiva, así que estos textos necesitan alcance propio (NO-GO de META87, 3/10/2026).
-for(const [lang,label] of [["es","Borrar regla"],["en","Delete rule"],["ca","Esborrar regla"]]){
-  for(const key of ["rr_delete","rr_delete_q","rr_delete_sub"]){
-    test("META87: texto "+key+" "+lang+" invalida su revisión",()=>{
-      const file="src/modules/01-i18n.js",text=read(file),start=text.indexOf('  rr_delete:"'+label+'"');
-      assert.ok(start>=0,"el mutante debe localizar el texto real "+lang);
-      const end=text.indexOf("\n",start),line=text.slice(start,end);
-      const changed=line.replace(new RegExp('('+key+':"[^"\\n]*)(")'),"$1 · mutante$2");
-      assert.notEqual(changed,line,"el mutante debe cambiar el texto "+key);
-      const before=betaRevision("inc-0310-01-meta-regla",read);
-      assert.notEqual(betaRevision("inc-0310-01-meta-regla",f=>f===file?text.slice(0,start)+changed+text.slice(end):read(f)).web,before.web);
-    });
-  }
-}
-test("META87: tres rangos de diálogo no incluyen textos de creación",()=>{
-  const scope=JSON.parse(read("scripts/beta-sources.json"))["inc-0310-01-meta-regla"];
-  const ranges=scope.web.filter(x=>x.from&&x.from.includes("INC-0310-01"));
-  assert.equal(ranges.length,3);
-  for(const range of ranges){
-    const text=read(range.file),block=scopeText(range,read),end=text.indexOf(range.to,text.indexOf(range.from));
-    assert.ok(block.includes("rr_delete_sub:"));
-    assert.ok(!block.includes("rr_name_ph:"));
-    const start=text.indexOf("  rr_name_ph:",end),stop=text.indexOf("\n",start),line=text.slice(start,stop);
-    const changed=line.replace(/(rr_name_ph:"[^"\n]*)(")/,"$1 · ajeno$2");
-    assert.notEqual(changed,line);
-    assert.equal(betaRevision("inc-0310-01-meta-regla",f=>f===range.file?text.slice(0,start)+changed+text.slice(stop):read(f)).web,betaRevision("inc-0310-01-meta-regla",read).web);
-  }
-});
-if(process.argv.includes("--meta-dialog-only")) process.exit(failed?1:0);
-
-// El alta de reglas (INC-0410): si vuelve a leerse mal el importe, se pierde un aviso o el
-// editor deja de contar el estado del reparto, la revisión de la tanda tiene que moverse.
+// El reparto por reglas (INC-0410): si vuelve a leerse mal el importe, se pierde el aviso del ingreso o cambia el estado del
+// reparto, la revisión de la tanda tiene que moverse. El editor de reglas salió del index el 22/12/2026, y con él sus mutantes.
 test("META91 vigila el lector de importes, los avisos, el estado y los céntimos",()=>{
   const id="inc-0310-01-meta-regla",source=f=>nl(read(f)),before=betaRevision(id,source).web;
   for(const [file,from,to] of [
     ["src/modules/08-motor-bank.js",'if(m[2] ? m[2].charAt(0)===mil : (seps.length===1 && mil===dec)) return null;','if(false) return null;'],
     ["src/modules/08-motor-bank.js",'if(reservaAlreadyApplied(state,income)) return { estado:"repartido", income:income };',''],
     ["src/modules/08-motor-bank.js",'if(!plan.plan.length) return { estado:"sinPlan", income:income };',''],
-    ["src/modules/09-tab-debts-goals.js",'if(v==null || !(v>0)){ setErr("amount"); return; }','if(v==null) return;'],
-    ["src/modules/09-tab-debts-goals.js",'if(form.kind==="pct" && v>100){ setErr("pct"); return; }',''],
     ["src/modules/09-tab-debts-goals.js",'return Math.round((n||0)*100)%100===0 ? eur0(n) : eur(n);','return eur0(n);'],
-    ["src/modules/09-tab-debts-goals.js",'if(st.estado==="repartido") return tf("rr_st_applied",{d:d});','if(st.estado==="repartido") return "";'],
     ["src/modules/09-tab-debts-goals.js",'if(st.estado!=="pendiente") return null;','if(st.estado==="sinReglas") return null;'],
     ["src/modules/08-motor-bank.js",'if(cents>BigInt(Number.MAX_SAFE_INTEGER)) return null;',''],
     ["src/modules/08-motor-bank.js",'return Math.round(n*100)===Number(cents)?n:null;','return n;'],
     ["src/modules/08-motor-bank.js",'if(!rule || !reservaMetaActiva(state,rule.goalId)) return state;',''],
     ["src/modules/08-motor-bank.js",'return g && g.id===goalId && !g.done;','return g && g.id===goalId;'],
-    ["src/modules/09-tab-debts-goals.js",'if(!reservaMetaActiva(state,form.goalId)){ setErr("goal"); return; }',''],
-    ["src/modules/09-tab-debts-goals.js",'if(!reservaMetaActiva(state,sent.goalId)){ setSent(null); setForm(sent.form); setErr("goal"); setAdding(true); }',''],
-    ["src/modules/09-tab-debts-goals.js",'setErr(""); setSent({id:r.id,goalId:r.goalId,form:form});','setErr(""); setForm(blank); setAdding(false);'],
-    ["src/modules/09-tab-debts-goals.js",'if(sent&&sent.id===id) setSent(null); ',''],
-    ["src/modules/09-tab-debts-goals.js",'if(!goals.length && !rules.length && !adding) return null;','if(!goals.length && !rules.length) return null;'],
-    ["src/modules/09-tab-debts-goals.js",'(goals.length>0 || adding) && (adding','goals.length>0 && (adding'],
-    ["src/modules/09-tab-debts-goals.js",'if(!sent.seen){ setSent(Object.assign({},sent,{seen:true}));','if(!sent.seen){ setSent(null);'],
     ["src/modules/00-core.js",'const eur  = (n)=> DISP.oculto ? "•••• "+DISP.sym : NF.format((n||0)*DISP.k)+" "+DISP.sym;','const eur  = (n)=> DISP.oculto ? "•••• "+DISP.sym : NF.format(0)+" "+DISP.sym;'],
     // Transporte mensual en App (revisión del coordinador, 4/10): aportar con el pull fallido,
     // saltarse el pull al volver, no repasar al volver o no asentar tras el pull del arranque.
@@ -17659,28 +17618,15 @@ test("META91 vigila el lector de importes, los avisos, el estado y los céntimos
     ["src/modules/11-app-main.js",'if(!reservaMensualPendiente(stateRef.current)) return;',''],
     ["src/modules/08-motor-bank.js",'function reservaMensualClave(nowMs){ return madridYmdParts(nowMs!=null?nowMs:Date.now()).ym; }','function reservaMensualClave(nowMs){ return "x"; }'],
     ["src/modules/08-motor-bank.js",'    if(hechos[id]) return;\n',''],
-    ["src/modules/09-tab-debts-goals.js",'goalId:form.goalId,mensual:true};','goalId:form.goalId};'],
-    // La ronda F (4.26.248) renombra la tarjeta a «Ahorro mensual»: el mutante sigue el título vigente.
-    ["src/modules/01-i18n.js",'rr_title:"Ahorro mensual"','rr_title:"Reservar dinero de tu nómina"'],
     ["src/modules/01-i18n.js",'rr_detect_t:"💰 Ingrés detectat: {x}"','rr_detect_t:"💰 Nòmina detectada: {x}"'],
-    ["src/modules/01-i18n.js",'h_reserva:"Each rule takes its amount','h_reserva:"Each paycheck takes its amount'],
-    ["src/modules/01-i18n.js",'rr_err_goal:"Elige una meta que siga activa."','rr_err_goal:"Elige una meta."'],
-    ["src/modules/01-i18n.js",'rr_err_amount:"Escribe un importe','rr_err_amount:"Escribe algo'],
-    ["src/modules/01-i18n.js",'rr_st_applied:"The income from {d} has already been split.','rr_st_applied:"The income from {d} is pending.'],
-    ["src/modules/01-i18n.js",'rr_st_none:"Ara mateix no hi ha cap ingrés detectat','rr_st_none:"Hi ha un ingrés detectat'],
   ]){
     assert.ok(source(file).includes(from),"el mutante debe tocar la fuente real: "+from);
     assert.notEqual(betaRevision(id,f=>f===file?source(f).replace(from,to):source(f)).web,before,from);
   }
-  // Y un texto de creación ajeno al alcance no la mueve.
-  const ajeno='rr_name_ph:"Nombre (opcional';
+  // Y un texto de creación ajeno al alcance, pegado a su rango, no la mueve.
+  const ajeno='gl_first:"Crear mi primera meta';
   assert.ok(source("src/modules/01-i18n.js").includes(ajeno));
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_name_ph:"Otro (opcional'):source(f)).web,before);
-  // Tampoco el texto que vive pegado a la ayuda de la tarjeta, justo fuera de su rango.
-  const lineas=source("src/modules/01-i18n.js").split("\n"),i=lineas.findIndex(l=>l.includes("INC-0410 es: límite de la ayuda del reparto."));
-  assert.ok(i>0&&/^\s+[a-z_0-9]+:"/.test(lineas[i+1]),"no se encontró la clave siguiente a la ayuda");
-  const vecina=lineas[i+1].slice(0,lineas[i+1].indexOf('"')+1);
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(vecina,vecina+"· "):source(f)).web,before,vecina);
+  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'gl_first:"Crear otra meta'):source(f)).web,before);
 });
 // El guardado del estado (INC-0410): si vuelve a apuntarse dentro del updater, deja de colgar del
 // commit o cambia cuándo se reescribe el histórico, tienen que moverse TODAS las revisiones cuyo

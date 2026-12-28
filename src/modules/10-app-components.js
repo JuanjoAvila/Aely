@@ -2535,7 +2535,11 @@ function WhatsNew({onClose, showToast, set, state}){
   const [showOlder,setShowOlder]=useState(false);
   const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
-    React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
+    // «¡Entendido!» queda al final de una página larga y en iPad no hay botón de atrás. Su etiqueta
+    // no puede ser la de `wn_close`: habría dos botones con el mismo nombre.
+    React.createElement("div",{className:"wn-head"},
+      React.createElement("div",{className:"serif",style:{fontSize:25}}, "✨ "+t("wn_title")),
+      React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:onClose},"✕")),
     !notes.length && React.createElement(React.Fragment,null,
       React.createElement("div",{className:"hint"},t("notes_unavailable")),
       React.createElement(ReleaseNotesRetry,{onReady:function(arr){ setNotes(arr.slice()); if(arr.length)setOpenV(arr[0].v); }})),
@@ -2923,19 +2927,15 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
       )
     ),
-    /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, «Pregúntame» como el «?» redondo
-       de Inicio: suelto entre la tarjeta de cuenta y el buscador no pertenecía a nada (auditoría
-       237, P2-11). Las dos cosas sirven para lo mismo, encontrar algo, y van en la misma fila. */
+    /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, el ojo de los importes, que ocupa
+       el sitio del «?» (dueño, 22/12/2026): «Pregúntame» queda solo en Inicio. En una cuenta vacía no
+       hay nada que tapar y no sale, salvo que ya estuviera tapado: es la única vuelta atrás. */
     React.createElement("div",{className:"set-search"},
       React.createElement("label",{className:"set-search-box"},
         React.createElement("svg",{className:"set-search-ic",viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round","aria-hidden":"true"},
           React.createElement("circle",{cx:11,cy:11,r:6.5}),React.createElement("path",{d:"M16 16l4.5 4.5"})),
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
-      React.createElement("button",{type:"button",className:"aely-help-entry aely-help-entry-set","aria-label":t("help_title"),title:t("help_title"),onClick:function(){
-        try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, totals, {
-          onConsent:function(ok){ setS({helpAiOk:!!ok, helpAiAsked:true}); }
-        })})); }catch(e){}
-      }}, "?")),
+      (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les

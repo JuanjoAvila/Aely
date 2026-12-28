@@ -996,6 +996,8 @@ function categoriaNuevaDeAlta(c,cat){
   // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
   if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
   /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
+  // «Nails Bar» no es un bar: la palabra corta de Bares ganaba a la de uñas.
+  if(cat==="bares" && /\b(nails?|brows?|lash|manicura|pedicura|wax) bar\b/.test(c)) return "belleza";
   if((cat==="pelu"||cat==="compras"||cat==="regalos"||cat==="salud"||cat==="otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) &&
     /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
   /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
@@ -1238,137 +1240,6 @@ function vieneVigente(row, aps, desdeMs, hastaMs){
     if(v.id===row.id) return true;
     const o=(aps||[]).find(function(x){ return x&&x.id===v.id; });
     return v.queda==null?!o:!!o&&bolsaCts(o.amount)===bolsaCts(v.queda)&&(o.ent||"")===v.ent;
-  });
-}
-function bolsasAplica(aps, cambios, nuevas, nuevoId, desdeMs){
-  const desde=desdeMs!=null?desdeMs:inicioDeMesMs(Date.now()), hoy=netWorthDay();
-  const aCts=bolsaCts;
-  const quitadas={};
-  bolsasDeAhorro(aps).forEach(function(b){ if(b.kind==="propia"&&cambios&&cambios[b.key]===null) quitadas[b.filas[0].id]=1; });
-  // Antes de mover nada se descarta lo caducado y lo que apuntaba a una fila que este guardado borra.
-  const antes=(aps||[]).map(function(a){
-    if(!a||!a.viene) return a;
-    const vale=vieneVigente(a,aps,desde).filter(function(v){ return !quitadas[v.id]; });
-    if(vale.length===a.viene.length) return a;
-    const row=Object.assign({},a);
-    if(vale.length) row.viene=vale; else delete row.viene;
-    return row;
-  });
-  let next=antes.slice(), recibio=null;
-  const cur=bolsasDeAhorro(next);
-  // De una fila: lo que le llegó de otras (nunca más que su importe) y lo suyo.
-  const parte=function(a){
-    let propio=aCts(a.amount);
-    const ajeno=[];
-    (a.viene||[]).forEach(function(v){ const c=Math.min(propio,aCts(v.amount)); propio-=c; if(c) ajeno.push({id:v.id,ent:v.ent,c:c,d:v.d}); });
-    return {propio:propio,ajeno:ajeno};
-  };
-  const movidos=[], quedan=new Map();
-  Object.keys(cambios||{}).forEach(function(key){
-    const b=cur.find(function(x){ return x.key===key; });
-    if(!b||b.filas.length!==1||(cambios[key]===null&&b.kind!=="propia")) return;
-    const a=b.filas[0], p=parte(a);
-    let baja=aCts(a.amount)-aCts(cambios[key]);
-    // Primero sale lo que ya venía de otra (deshacer un reparto lo devuelve a su sitio) y luego lo propio.
-    while(baja>0&&p.ajeno.length){
-      const v=p.ajeno[p.ajeno.length-1], c=Math.min(baja,v.c);
-      movidos.push({id:v.id,ent:v.ent,c:c,d:v.d}); v.c-=c; baja-=c; if(!v.c) p.ajeno.pop();
-    }
-    if(baja>0) movidos.push({id:a.id,ent:a.ent||"",c:Math.min(baja,p.propio)});
-    quedan.set(a,p.ajeno);
-  });
-  const origenes=Array.from(new Set(movidos.map(function(m){ return m.ent; }).filter(Boolean)));
-  const de=origenes.length===1?origenes[0]:"";
-  const recibe=function(falta){
-    const llegan=[];
-    while(falta>0&&movidos.length){
-      const m=movidos[0], c=Math.min(falta,m.c);
-      llegan.push({id:m.id,ent:m.ent,c:c,d:m.d}); m.c-=c; falta-=c; if(!m.c) movidos.shift();
-    }
-    return llegan;
-  };
-  const bancoDeTodo=function(llegan,total){
-    const suma=llegan.reduce(function(n,v){ return n+v.c; },0);
-    return suma===total&&llegan.every(function(v){ return v.ent===llegan[0].ent; })&&llegan.length?llegan[0].ent:"";
-  };
-  const apunta=function(row,ajeno,llegan){
-    const lista=ajeno.map(function(v){ return {id:v.id,ent:v.ent,c:v.c,d:v.d}; });
-    if(llegan.length&&!recibio) recibio=row.id;
-    llegan.forEach(function(v){
-      if(v.id===row.id&&v.ent===(row.ent||"")) return;   // vuelve a su sitio: es suyo otra vez
-      const ya=lista.find(function(x){ return x.id===v.id&&x.ent===v.ent; });
-      if(ya) ya.c+=v.c; else lista.push({id:v.id,ent:v.ent,c:v.c,d:v.d});
-    });
-    delete row.viene;
-    if(lista.length) row.viene=lista.map(function(v){ return {id:v.id,ent:v.ent,amount:v.c/100,d:v.d||hoy}; });
-    return row;
-  };
-  const suyos={};
-  next.forEach(function(a){ if(a&&bolsaInvierte(a)&&bolsaEnBroker(a)) suyos[a.ent]=1; });
-  const broker=bolsaEnBroker({ent:de})?de:(Object.keys(suyos).length===1?Object.keys(suyos)[0]:"myinvestor");
-  Object.keys(cambios||{}).forEach(function(key){
-    const amount=+(Math.max(0,Number(cambios[key])||0)).toFixed(2);
-    const b=cur.find(function(x){ return x.key===key; });
-    if(!b||b.filas.length>1) return;
-    if(cambios[key]===null){ if(b.kind==="propia") next=next.filter(function(a){ return a!==b.filas[0]; }); return; }
-    if(b.filas.length===1){
-      const a=b.filas[0], antes=aCts(a.amount), llegan=recibe(aCts(amount)-antes);
-      const row=Object.assign({},a,{amount:amount});
-      const banco=!row.ent&&!antes?bancoDeTodo(llegan,aCts(amount)):"";
-      if(banco) row.ent=banco;
-      apunta(row,quedan.get(a)||parte(a).ajeno,llegan);
-      next=next.map(function(x){ return x===a?row:x; });
-      return;
-    }
-    if(!(amount>0)||b.kind==="propia") return;
-    const id=nuevoId(), llegan=recibe(aCts(amount)), banco=bancoDeTodo(llegan,aCts(amount));
-    // Emergencia con dinero nuevo nace sin banco; Inversión y Otros nacen en un bróker, como siempre.
-    const row={id:id,name:b.kind==="otros"?t("d_saving"):t("bolsa_"+b.kind),amount:amount,
-      ent:b.kind==="emergencia"?banco:(bolsaEnBroker({ent:banco})?banco:broker)};
-    if(b.kind!=="otros") row.bolsa=b.kind;
-    next.push(apunta(row,[],llegan));
-  });
-  (nuevas||[]).forEach(function(n){
-    const amount=+(Math.max(0,Number(n.amount)||0)).toFixed(2), name=String(n.name||"").trim();
-    if(!(amount>0)) return;
-    const id=nuevoId(), llegan=recibe(aCts(amount));
-    next.push(apunta({id:id,name:name||t("d_saving"),amount:amount,ent:bancoDeTodo(llegan,aCts(amount)),bolsa:"propia"},[],llegan));
-  });
-  if(recibio!=null) next=bolsasPrevio(antes,next,recibio,hoy);
-  // Cada apunte se sella con cómo quedan las dos filas.
-  return next.map(function(a){
-    if(!a||!a.viene) return a;
-    return Object.assign({},a,{viene:a.viene.map(function(v){
-      const o=next.find(function(x){ return x&&x.id===v.id; });
-      return {id:v.id,ent:v.ent,amount:v.amount,d:v.d,con:a.amount,queda:o?o.amount:null};
-    })});
-  });
-}
-/* Lo que valía cada fila hasta el día del reparto. Si cambia dos veces el mismo día manda lo primero; deshacerlo el
-   mismo día no deja rastro. La historia de una fila que desaparece se la queda la primera que recibe. */
-function bolsasPrevio(antes, next, recibio, hoy){
-  const era=function(a){ return {d:hoy,ent:(a&&a.ent)||"",amount:a?Number(a.amount)||0:0}; };
-  const igual=function(p,a){ return p.ent===(a.ent||"")&&bolsaCts(p.amount)===bolsaCts(a.amount); };
-  const heredado=[];
-  antes.forEach(function(a){
-    if(!a||next.some(function(x){ return x&&x.id===a.id; })) return;
-    (a.previo||[]).concat([era(a)]).forEach(function(p){
-      const de=p.de||a.id;
-      if(!heredado.some(function(x){ return x.de===de&&x.d===p.d; })) heredado.push(Object.assign({},p,{de:de}));
-    });
-  });
-  return next.map(function(row){
-    if(!row) return row;
-    const a=antes.find(function(x){ return x&&x.id===row.id; });
-    let previo=(row.previo||[]).slice();
-    if((!a||!igual(era(a),row))&&!previo.some(function(p){ return !p.de&&p.d===hoy; })) previo.push(era(a));
-    const propios=previo.filter(function(p){ return !p.de; });
-    if(propios.length===1&&propios[0].d===hoy&&igual(propios[0],row)) previo=previo.filter(function(p){ return p.de; });
-    if(row.id===recibio) previo=previo.concat(heredado);
-    if(!previo.length&&!row.previo) return row;
-    const out=Object.assign({},row);
-    if(previo.length) out.previo=previo; else delete out.previo;
-    return out;
   });
 }
 /* Las aportaciones tal como valían un día, para reconocer la salida de entonces. Sin repartos, la lista de siempre.

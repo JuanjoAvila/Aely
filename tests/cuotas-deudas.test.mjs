@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const srvSrc = fs.readFileSync(path.join(root, "supabase/functions/_shared/presupuesto.ts"), "utf8");
@@ -26,7 +27,7 @@ const srv = await import("data:text/javascript;base64," + Buffer.from(srvJs).toS
 // Al cruzar medianoche de Madrid, CI UTC sembraba otro mes que la app. Cuotas
 // debe medir la clasificación con el mismo reloj; month-window vigila la frontera.
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-09-15T12:00:00Z") });
-const cli = loadPureLogicFromFile();
+const cli = conRetirado(loadPureLogicFromFile());
 
 function t(name, fn) {
   try { fn(); console.log(`  ✓ ${name}`); }

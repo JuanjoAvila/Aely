@@ -49,7 +49,10 @@ for (const [fila, titulo] of [["Privacidad y datos", /Privacidad y datos/], ["En
 
 test("Pregúntame es una hoja: se cierra con una X a la derecha, con 44 px de área", async ({ page }) => {
   await abreAjustes(page);
-  await page.locator(".aely-help-entry").first().click();
+  // «Pregúntame» solo se abre desde Inicio (22/12/2026).
+  await page.goBack();
+  await expect(page.locator(".settings-push.open")).toHaveCount(0);
+  await page.locator(".page-live").getByRole("button", { name: "Pregúntame" }).click();
   const dialog = page.getByRole("dialog", { name: /Pregúntame/ });
   await expect(dialog).toBeVisible();
   const x = dialog.locator(".aely-help-x");

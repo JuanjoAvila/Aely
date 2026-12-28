@@ -689,7 +689,7 @@ El código (esquema, funciones, CI) ya está en el repo dentro de `supabase/`.
 
 ```
 [Notificación TR en Android]
-        │ MacroDroid
+        │ lector de la app
         ▼
 [Edge Function: ingest]  ──►  [Postgres: tabla expenses]
                                       ▲
@@ -849,7 +849,7 @@ alguien vuelve a poner el `*`.
 
 1. **Authentication → Providers → Email**: deja activado *Email*. Para magic link, activa *Enable email confirmations* (o magic link).
 2. **Authentication → Users → Add user** (o entra una vez desde la app con tu email).
-3. Copia el **User UID** (uuid) de tu usuario → lo necesitas como `INGEST_USER_ID`.
+3. Copia el **User UID** (uuid) de tu usuario → lo necesitas para marcarte como administrador (`profiles.is_admin`, en **0029**, más arriba).
 
 ## Paso 3b — Configurar las URLs de Auth (CRÍTICO para el magic link) 👤
 
@@ -866,13 +866,13 @@ En **Project Settings → Edge Functions → Secrets** (o con la CLI), añade:
 | Secreto | Valor |
 |---|---|
 | `FINNHUB_KEY` | tu key de finnhub.io |
-| `INGEST_TOKEN` | un token largo aleatorio que invente (lo usará MacroDroid) |
-| `INGEST_USER_ID` | el UUID de tu usuario del Paso 3 |
 | `OPENAI_API_KEY` | key de OpenAI; necesaria para categorías IA y para la ayuda avanzada |
 | `AELY_HELP_AI_ENABLED` | `true` solo después de aprobar privacidad, coste y despliegue de `help-assistant` |
 | `OPENAI_HELP_MODEL` | opcional; modelo de Pregúntame (por defecto `gpt-5.6-sol`) |
 
 > `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` ya las inyecta Supabase en las funciones; no las pongas a mano.
+>
+> `ingest` no necesita ningún secreto: cada persona entra con su propia clave, que crea la app ([SETUP-INGEST-TOKEN.md](SETUP-INGEST-TOKEN.md)).
 
 `help-assistant` permanece cerrado si falta la key o el flag exacto `true`. Desplegar el código no
 activa por sí solo ninguna llamada de pago. La app conserva la guía local/offline y muestra un aviso
@@ -905,20 +905,22 @@ Europe/Madrid), `readAt` (instante anterior al SELECT), `eventKey` (identidad pe
 `shownDelta`/`againstDelta` (contribución de esa fila), `expenseKey` (clave de lápida),
 `counts` (presupuesto) y `cashCounts`
 (efectivo de TR). Si el SELECT falla, `month` es `null`: una compra confirmada no autoriza
-fabricar un total cero. El 26/9 se desplegó expresamente solo `ingest` desde `beta` en
+fabricar un total cero. Desde el 22/12/2026 `widget` lleva además `gastado` y `entrado` (las cifras de Gastos,
+Inicio y Plan) con `gastadoDelta` y `entradoDelta`. `spent` sigue siendo lo comparado con el límite, así que las
+APK anteriores no cambian. La app puede mandar en `widgetPeriod.devoluciones` las claves de las devoluciones que
+solo ella reconoce por la nota o el concepto; no entran en el alcance. El 26/9 se desplegó expresamente solo `ingest` desde `beta` en
 `581c34e0` ([Action 36196554737](https://github.com/JuanjoAvila/Aely/actions/runs/36196554737));
 no se ejecutaron migraciones nuevas. Aún falta verificar por separado la revisión activa que
 responde y probar el circuito completo con la APK nueva en el móvil.
 
-## Paso 6 — Repuntar MacroDroid (cuando esté probado) 👤
+## Paso 6 — Activar el apunte de compras 👤
 
-Cambia la URL del POST de MacroDroid del Apps Script a:
+Cada persona, en su móvil y con su cuenta:
 
-```
-https://<PROJECT_REF>.supabase.co/functions/v1/ingest?token=<INGEST_TOKEN>
-```
+- **Android:** Ajustes → Notificaciones → **Apuntar mis compras solas**.
+- **iPhone:** Ajustes → Atajo de iPhone → **Copiar URL del Atajo**, y pegarla en el Atajo ([ATAJOS.md](ios/ATAJOS.md)).
 
-Mantén el Apps Script activo hasta confirmar que entran gastos por Supabase; luego se jubila.
+La app crea la clave de esa persona en `ingest_tokens`; en Supabase no hay que copiar nada. Más en [SETUP-INGEST-TOKEN.md](SETUP-INGEST-TOKEN.md).
 
 ---
 
@@ -933,7 +935,6 @@ Mantén el Apps Script activo hasta confirmar que entran gastos por Supabase; lu
 4. El botón **Sincronizar** trae los gastos de la tabla `expenses`; **Precios USD** usa la función `prices`.
 
 ### Pendiente (futuro)
-- Repuntar MacroDroid a la función `ingest` (Paso 6) y jubilar el Apps Script.
 - Pantalla de login más cuidada (ahora usa el prompt nativo del navegador) e importación de los gastos históricos del Google Sheet.
 
 FIN-06 (4.26.51): `_shared/wallet.ts` preparado con 30 ISO y paridad de céntimos/legacy USD con cliente. Sin cambio sigue devolviendo null; ingest no guarda euros inventados. El cambio del servidor está probado en repo pero NO desplegado al backend compartido: cualquier deploy de ingest requiere autorización específica. No hay migración de esquema ni de movimientos.

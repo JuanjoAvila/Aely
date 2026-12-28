@@ -21,9 +21,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { transformSync } from "esbuild";
 import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 import * as H from "./helpers/banco-sintetico.mjs";
 
-const ctx = loadPureLogicFromFile();
+const ctx = conRetirado(loadPureLogicFromFile());
 const srvJs = transformSync(H.read("supabase/functions/_shared/presupuesto.ts"), { loader: "ts", format: "esm" }).code;
 const SRV = await import("data:text/javascript;base64," + Buffer.from(srvJs).toString("base64"));
 

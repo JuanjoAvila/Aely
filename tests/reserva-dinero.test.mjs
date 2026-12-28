@@ -15,10 +15,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
 const sourceRef = process.argv[process.argv.indexOf("--source-ref") + 1];
 const baseline = process.argv.includes("--source-ref");
-const ctx = baseline ? loadPureLogic(execFileSync("git", ["show", sourceRef + ":public/index.html"], {encoding:"utf8",maxBuffer:10*1024*1024})) : loadPureLogicFromFile();
+const ctx = baseline ? loadPureLogic(execFileSync("git", ["show", sourceRef + ":public/index.html"], {encoding:"utf8",maxBuffer:10*1024*1024})) : conRetirado(loadPureLogicFromFile());
 
 function t(name, fn) {
   try {
@@ -268,6 +269,7 @@ ui.React.useState = (init) => {
   return [i ? i.valor : (typeof init === "function" ? init() : init), () => {}];
 };
 vm.runInNewContext(extractPureLogicSource(fsUI.readFileSync(new URL("../public/index.html", import.meta.url), "utf8")), ui, { filename: "public/index.html:pure-logic" });
+conRetirado(ui);
 
 const textoDe = (n, out = []) => {
   if (n == null || n === false || n === true) return out;
@@ -742,7 +744,13 @@ t("la tanda de edición actual conserva sus guardas sin congelar el historial fu
   // Ronda E2 (21/11): al quitar `syncPageTouchAction` el ancla de esta alta pasa a `ultimoScrollH` (misma unidad, otro `from`).
   const reanclaE2=e=>e.from==="  const syncPageTouchAction=function(pageEl, pageIdx){"&&e.to==="  const onPageScroll=function(e){"?{...e,from:"  const ultimoScrollH=useRef(0);"}:e;
   const deHoy=e=>reanclaE2(e.to==="  // clear del tope: solo API residual"?{...e,to:"  const endTopClearNow=function(doReveal){"}:e);
-  for(const entry of previous.web.filter(e=>e.function!=="freqLabel").map(deHoy))assert.ok(current.web.some(x=>JSON.stringify(x)===JSON.stringify(entry)||(entry.members&&x.file===entry.file&&x.data===entry.data&&x.members&&entry.members.every(m=>x.members.includes(m)))),"la alta anterior conserva "+JSON.stringify(entry));  // la 135 amplía los miembros de `cloud` (deleteExpense, logEvent): se conserva lo anterior y puede crecer
+  // El 22/12/2026 salió del index el editor de reglas, que ya no abría nadie: su función, la frase del estado y seis rangos de textos.
+  // Se exceptúan por su nombre, y solo mientras no estén en la fuente: si alguno vuelve, la alta vuelve a tener que vigilarlo.
+  const retirado=e=>["freqLabel","ReservaRules","reservaEstadoTexto"].includes(e.function)||/^  \/\/ INC-0(310-01|410) (es|en|ca): (el texto de confirmación|la ayuda de la tarjeta)/.test(e.from||"");
+  const retiradas=previous.web.filter(retirado);
+  assert.equal(retiradas.length,8);
+  for(const e of retiradas)assert.equal(read(e.file).includes(e.function?"function "+e.function+"(":e.from),false,"sigue en la fuente: "+(e.function||e.from));
+  for(const entry of previous.web.filter(e=>!retirado(e)).map(deHoy))assert.ok(current.web.some(x=>JSON.stringify(x)===JSON.stringify(entry)||(entry.members&&x.file===entry.file&&x.data===entry.data&&x.members&&entry.members.every(m=>x.members.includes(m)))),"la alta anterior conserva "+JSON.stringify(entry));  // la 135 amplía los miembros de `cloud` (deleteExpense, logEvent): se conserva lo anterior y puede crecer
   for(const key of Object.keys(previous).filter(k=>k!=="web"))assert.deepEqual(current[key],previous[key],"la alta conserva "+key);
 });
 

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosCifra } from "./fixtures.mjs";
 
 test.use({ timezoneId: "Europe/Madrid" });
 
@@ -345,6 +345,38 @@ for (const caso of [{ lang: "es" }, { lang: "en" }, { lang: "ca" }]) {
     await page.waitForFunction(() => !document.getElementById("mc-load"));
     await dismissNews(page);
     await expect(page.locator(".v4-budget .ph")).toContainText("500");
+  });
+}
+
+/* LO GASTADO Y LO QUE HA ENTRADO, EN EL WIDGET (22/12/2026). Compra 100, devolución 20, Bizum recibido 30 y límite 800:
+   gastado 80, han entrado 30 y quedan 750, igual en el mes y en Mi ciclo. La devolución solo la dice su nota, que ingest no
+   ve: su clave tiene que quedar en la ventana para que con la app cerrada salga lo mismo. `spent` sigue en lo comparado con
+   el límite (50), que es lo que leen las APK de hoy. Importes sintéticos. */
+for (const ciclo of [false, true]) {
+  test(`el widget recibe gastado 80, entrado 30 y quedan 750: ${ciclo ? "Mi ciclo" : "mes natural"}`, async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-10T12:00:00Z") });
+    const fila = (id, dia, amount, merchant, category, note) => ({ id, date: dia + "T10:00:00Z", amount, merchant, category, note, source: "macrodroid" });
+    await seedLoggedInDashboard(page, { __seedOnce: true, budget: 800, expenses: [
+      fila("nomina", "2026-11-30", -1500, "NOMINA EMPRESA SINTETICA", "ingreso"),
+      fila("compra", "2026-12-04", 100, "Compra sintética", "super"),
+      fila("devuelta", "2026-12-06", -20, "Tienda sintética", "otros", "Devolución del pedido"),
+      fila("bizum", "2026-12-08", -30, "Bizum sintético", "bizum")],
+      accounts: [{ id: "tr", ent: "trade_republic", role: "diario", spendFrom: true, value: 2000 }],
+      settings: { autoPrices: false, budgetCycle: ciclo, gTotalMode: "split", expenseBanks: ["trade_republic"] } });
+    await bridgeV2(page);
+    await page.goto("/");
+    await expect.poll(() => page.evaluate(() => window.__widgetSnapshot?.periodKind)).toBe(ciclo ? "ciclo" : "mes");
+    await expect.poll(() => page.evaluate(() => { const w = window.__widgetSnapshot;
+      return { gastado: w.gastado, entrado: w.entrado, quedan: w.budgetLeft, spent: w.spent }; })).toEqual({ gastado: 80, entrado: 30, quedan: 750, spent: 50 });
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3") || "{}").widgetPeriod?.devoluciones))
+      .toEqual(["2026-12-06|-20|Tienda sintética"]);
+    // Y es lo que se lee en la pantalla.
+    await page.waitForFunction(() => !document.getElementById("mc-load"));
+    await dismissNews(page);
+    await expect(page.locator(".v4-budget .v42-cycle-amount>.serif")).toHaveText(/^750(,00)?\s*€$/);
+    await page.locator('.botnav-tab[data-tour="gastos"]').click();
+    await expect(gastosCifra(page)).toHaveText("80,00 €");
+    await expect(gastosRoot(page)).toContainText(/Han entrado 30,00\s*€/);
   });
 }
 

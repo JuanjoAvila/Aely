@@ -111,7 +111,7 @@ function NetWorthInfoSheet({open, rows, onClose}){
       )
     ), document.body);
 }
-function NetWorthNow({tt, simple, series, splashGone, vacio}){
+function NetWorthNow({tt, simple, series, splashGone, vacio, set}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
   const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
@@ -181,22 +181,29 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth"))),
     React.createElement(PrimeraCuentaHero));
-  return React.createElement("div",{className:"v4-hero v42-net","data-tour":"hero","data-testid":"inicio-net-current",style:{"--v42-play":splashGone===false?"paused":"running"}},
+  const alterna=function(){ alternaImportes(set); };
+  // Tapados, la línea de debajo sigue ocupando su sitio sin verse y encima va el aviso: al tocar no
+  // salta nada, tampoco cuando esa línea son dos renglones («Todavía no hay gráfica…»).
+  const toca=DISP.oculto&&React.createElement("span",{className:"v42-net-toca",onClick:alterna},t("v42_net_tap"));
+  return React.createElement("div",{className:"v4-hero v42-net"+(toca?" tapado":""),"data-tour":"hero","data-testid":"inicio-net-current",style:{"--v42-play":splashGone===false?"paused":"running"}},
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth")),
       // Sin nada que explicar (usuario nuevo, un solo punto) la «i» no se enseña.
       infoRows.length>0&&React.createElement("button",{type:"button",className:"v42-net-info","aria-label":t("v42_net_info_title"),"aria-haspopup":"dialog",onClick:function(){ setInfo(true); }},"i")
     ),
     active&&React.createElement("span",{className:"v42-net-date","data-testid":"inicio-net-date"},dateLabels[touch]),
-    React.createElement("div",{className:"v4-hero-amt num","data-tour":"hero-amt"},
+    // Tocar el total tapa o enseña los importes (dueño, 22/12/2026). El nombre para el lector lleva la
+    // cifra de verdad, no la que va contando; con los importes tapados no la dice.
+    React.createElement("button",{type:"button",className:"v4-hero-amt num","data-tour":"hero-amt",onClick:alterna,
+      "aria-label":toca?t("pr6_ojo_ver"):(valid?eur(value)+". ":"")+t("pr6_ojo_ocultar")},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
-    !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown")),
-    valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing")),
+    !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown"), toca),
+    valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing"), toca),
     valid&&points.length>1&&React.createElement("div",{className:"v42-net-delta","data-testid":"inicio-net-delta","data-verdict":verdict,style:{color:verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--muted)"}},
       // El importe se enseña siempre; el margen solo apaga el color. «Hace N meses» son meses de
       // calendario de verdad (días entre las dos ventanas), no ciclos de nómina.
       compare?tf(compare.delta===0?"v42_net_cmp_same":compare.delta>0?"v42_net_cmp_up":"v42_net_cmp_down",{x:netWorthDeltaMoney(compare.delta),
-        when:compare.months<=1?t("v42_net_when_1"):compare.months>=12?t("v42_net_when_12"):tf("v42_net_when_n",{n:compare.months})}):t("v42_net_cmp_none")),
+        when:compare.months<=1?t("v42_net_when_1"):compare.months>=12?t("v42_net_when_12"):tf("v42_net_when_n",{n:compare.months})}):t("v42_net_cmp_none"), toca),
     valid&&chart&&React.createElement("div",{className:"v42-net-chart","data-noswipe":"1",onTouchStart:begin,onTouchMove:move,onTouchEnd:release,onTouchCancel:release},
       React.createElement("svg",{ref:svgRef,key:range.id,viewBox:"0 0 320 80",preserveAspectRatio:"none",role:"img","aria-label":t("v42_net_chart"),style:{color:color}},
         React.createElement("defs",null,React.createElement("linearGradient",{id:id,x1:"0",x2:"0",y1:"0",y2:"1"},
@@ -349,7 +356,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const nada=upcoming.length===0&&overdue.length===0;
   const novato=!(state.obAccounts||[]).length&&!(state.fixed||[]).length&&!(state.oneoffs||[]).length
     &&!(state.debts||[]).some(debtActive)&&!(state.flows||[]).some(function(f){ return f&&f.kind==="income"; });
-  // La cuenta recién estrenada: sin nada que sumar sobra el ojo, y sin gastos «Ver todo ›» no lleva a nada.
+  // La cuenta recién estrenada: sin nada que sumar no hay total que tocar, y sin gastos «Ver todo ›» no lleva a nada.
   const sinNada=mcSinNada(state), hayGastos=(state.expenses||[]).length>0;
   const sigM=tt.curMonth===12?1:tt.curMonth+1, sigY=tt.curMonth===12?tt.curYear+1:tt.curYear;
   const nextUp=useMemo(function(){
@@ -429,10 +436,6 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         React.createElement("div",{className:"v4-inicio-hi"}, greetName?tf("v4_hola",{n:greetName}):t("v4_hola_anon"))
       ),
       React.createElement("div",{className:"aely-help-head-actions"},
-        // El ojo también aquí: es donde más se enseña el móvil a otros (dueño, 18/11/2026; SPEC §8).
-        // Sin nada que ocultar no sale: en la cuenta recién estrenada era un botón que no hacía nada
-        // (auditoría de la app vacía, 08/12/2026).
-        !sinNada && React.createElement(OjoImportes,{state:state,set:set}),
         React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
           try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
             onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
@@ -475,7 +478,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       }}, t("mr_share"))
     ),
 
-    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada}),
+    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada, set:set}),
 
     // Sin presupuesto, Inicio escondia su tarjeta estrella y te quedabas sin la mitad de la app
     // sin saber por que (P3). En vez de esconderla, la misma tarjeta en vacio y con salida: abre

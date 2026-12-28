@@ -576,9 +576,11 @@ const sinVersion=apk(53); sinVersion.appInfo=async()=>{ throw new Error('sin Pac
 assert.equal(await negociado(sinVersion),true,'si la APK no dice su versión se manda el contrato completo, no se degrada a legacy');
 sinVersion.appInfo=async()=>undefined;
 assert.equal(await negociado(sinVersion),true,'una respuesta vacía de la APK tampoco degrada el contrato');
+// Desde el 22/12/2026 viajan además `gastado` y `entrado`: el nativo lee por nombre y no los mira. Lo demás, idéntico.
+const deSiempre=clave=>{ const {gastado,entrado,...resto}=opciones(clave); assert.ok(Number.isFinite(gastado)&&Number.isFinite(entrado),clave+': gastado y entrado son números'); return resto; };
 for(const h of [0,2,3]) for(const m of ['sin','marca'])
-  assert.deepEqual(opciones('nueva/52/'+h+'/'+m),opciones('w115/52/'+h+'/'+m),'APK 52: ni un campo cambia respecto a la web 115');
-for(const h of [0,2,3]) assert.deepEqual(opciones('nueva/52/'+h+'/sin'),opciones('w111/52/'+h+'/sin'),'APK52: payload igual a producción111, sin beginWidgetRead en ese nativo');
+  assert.deepEqual(deSiempre('nueva/52/'+h+'/'+m),opciones('w115/52/'+h+'/'+m),'APK 52: ni un campo cambia respecto a la web 115');
+for(const h of [0,2,3]) assert.deepEqual(deSiempre('nueva/52/'+h+'/sin'),opciones('w111/52/'+h+'/sin'),'APK52: payload igual a producción111, sin beginWidgetRead en ese nativo');
 const p53=opciones('nueva/53/2/marca'), p54=opciones('nueva/54/2/marca');
 assert.equal(p53.periodStart,ciclo+0.5,'APK 53 en ciclo: el inicio viaja con medio milisegundo para llegar como Double');
 assert.match(datos.fotos['nueva/53/2/marca'],new RegExp('"periodStart":'+ciclo+'\\.5[,}]'),'y así sale en el texto JSON del puente');
