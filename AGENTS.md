@@ -21,14 +21,14 @@ porque algo se rompió antes por saltárselas. Cada § conserva su número aunqu
 
 ## Lo que rompe datos, dinero o el historial (vale siempre, sin abrir ninguna hoja)
 
-- **Nada a `main` sin el OK del dueño.** Lo que se nota va antes a `beta` y lo prueba él (§6).
+- **Nada que se note va a `main` sin el OK del dueño**: antes a `beta`, y lo prueba él. Directo, solo documentación, pruebas y herramientas (§6).
 - **Prohibido `--no-verify`** y forzar un push rechazado: volvería a subir datos personales ya borrados (§6 quater).
 - **Nunca exportes `GIT_DIR`, `GIT_WORK_TREE` ni `GIT_INDEX_FILE`** en la shell que corre pruebas (§6 quater).
 - **Los gastos no vuelven a la clave principal** del guardado: `mcSaveRaw`/`mcLoadRaw` (§7 bis).
 - **Los bancos se leen solos con tope** (`bankAutoToca`): ningún disparador nuevo se lo salta (§7).
 - **Ningún cambio de pantalla se da por bueno sin abrirla**: `npm test` no ve lo que se pinta (§7).
 - **Un cambio no está terminado** hasta que su documento dice la verdad (§6 bis) y no quedan restos (§3 bis). Ramas y
-  worktrees de otros: **se pregunta antes de borrar**.
+  worktrees, también los tuyos: **se pregunta antes de borrar**.
 
 ## 1. Lo primero: qué es esto
 
