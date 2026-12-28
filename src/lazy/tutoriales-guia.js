@@ -12,7 +12,7 @@ function ttCapas(){
 function ttGuia(S,o){
   const {raiz,$,quieto,espera,entre,ancho,alto,donde,ahora,ella,vuelo}=S, LARGO=3000, DESLIZA="cubic-bezier(.32,.72,.18,1)";
   const caja=$(".f-g"), fg=[...caja.children], foco=$(".foco"), aro=$(".aro"), boc=$(".boc"), bocC=$(".boc-c"), bSig=$(".sig"), bAtr=$(".boc .atr"), bSal=$(".sal");
-  let H=null, G=0, T=null, iP=0, listo=false, tId=0;
+  let H=null, G=0, T=null, iP=0, listo=false, tId=0, pend=null;
   /* rectángulo de uno o varios elementos, con margen y sin salirse */
   const mide=(els,m=8,r=22)=>{ let x=1e4,y=1e4,X=-1e4,Y=-1e4; for(const e of [].concat(els)){ const[a0,b0]=donde(e),a=a0-e.clientLeft,b=b0-e.clientTop; x=Math.min(x,a);y=Math.min(y,b);X=Math.max(X,a+e.offsetWidth);Y=Math.max(Y,b+e.offsetHeight); }
     x=Math.max(5,x-m);y=Math.max(5,y-m);X=Math.min(ancho()-5,X+m);Y+=m;r=Math.min(r,(X-x)/2,(Y-y)/2);return{x,y,w:X-x,h:Y-y,r}; };
@@ -32,7 +32,7 @@ function ttGuia(S,o){
   const avanza=()=>queda()?pasa(iP+1):termina(T.suelto?{hoja:true}:{hecho:true});
   const anterior=()=>{ let i=iP-1;while(i>0&&T.pasos[i].solo)i--;return i; };
   const rellena=p=>{ $(".boc-t").innerHTML=p.t();const b=$(".boc-b"),bs=p.b?p.b():[];b.innerHTML="";b.className="boc-b"+(bs.length===2&&bs[0][0].length<17?" dos":"");b.style.flexDirection=bs.length&&!b.classList.contains("dos")?"column":"";
-    bs.forEach(([x,f],i)=>{ const e=document.createElement("button");e.className="btn "+(i?"gho":"pri");e.textContent=x;e.type="button";e.onclick=()=>{ if(listo)f(); };b.append(e); });
+    bs.forEach(([x,f],i)=>{ const e=document.createElement("button");e.className="btn "+(i?"gho":"pri");e.textContent=x;e.type="button";/* Se ve un pelo antes de que ella llegue: el toque de ese hueco se guarda, no se pierde (28/12/2026). */ e.onclick=()=>{ if(listo)f();else pend=f; };b.append(e); });
     const u=!!T.suelto;bSal.hidden=u;$(".boc-f").hidden=!!p.b;$(".boc .pt").innerHTML=u?"":Array.from({length:T.puntos},(_,k)=>`<i class="${k<p.n?"ya":k===p.n?"si":""}"></i>`).join("");bAtr.disabled=u||iP===0;bSig.textContent=queda()?t("tt_sig"):t("tt_listo");
     return boc.offsetHeight; };
   const asoma=L=>{ boc.style.transform=`translate(${L.bx}px,${L.by}px)`;boc.style.pointerEvents="";boc.classList.toggle("arriba",L.pico==="bajo");
@@ -61,7 +61,7 @@ function ttGuia(S,o){
   const persigue=(p,id)=>{ let antes="";const tic=()=>{ if(id!==G||!S.viva())return;setTimeout(tic,140);if(!listo)return;const e=[].concat(p.foco(),p.aro?p.aro():[]);if(!e.every(x=>x&&x.isConnected))return;
       const [F,A]=luces(p),h=[F.x,F.y,F.w,F.h,A.x,A.y,A.w,A.h].map(Math.round).join();if(antes&&h!==antes)T.mueve=1;else if(T.mueve){ T.mueve=0;lleva(F,260);T.aro=A;ponAro(A);apunta(A); }antes=h; };tic(); };
   /* de un paso a otro */
-  async function pasa(i){ const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;T.sena=null;ella.baja(120);await calla();if(!vale())return;
+  async function pasa(i){ pend=null;const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;T.sena=null;ella.baja(120);await calla();if(!vale())return;
     if(p.capa!==T.capa){ T.capa=p.capa;o.abre(p.capa); }
     if(p.pag!==T.pag){ T.pag=p.pag;o.ir(p.pag); }
     if(p.antes)p.antes();
@@ -71,7 +71,7 @@ function ttGuia(S,o){
     const L=coloca(p,F,A||{x:0,w:0},bh);lleva(F);T.aro=A;
     const ms=tiempo(L.ella),llega=ella.ve(L.ella,{ms,alto:22});if(L.pisa){ await espera(quieto?0:ms*.52);if(!vale())return;asoma(L);if(!await llega||!vale())return;if(!quieto)bocC.animate([{transform:"none"},{transform:"translateY(4px) scale(1.012,.985)",offset:.4},{transform:"none"}],{duration:260,easing:"ease-out"}); }
     else{ if(!await llega||!vale())return;asoma(L); }
-    ponAro(A);listo=true;if(A){ apunta(A);if(p.capa){ T.mueve=luces(p)[1].y!==A.y;persigue(p,id); } }if(p.tras)p.tras(vale);quietud(); }
+    ponAro(A);listo=true;if(A){ apunta(A);if(p.capa){ T.mueve=luces(p)[1].y!==A.y;persigue(p,id); } }if(p.tras)p.tras(vale);quietud();if(pend&&vale()){ const f=pend;pend=null;f(); } }
   /* mira y señala lo iluminado, por el lado que tenga más cerca */
   const apunta=A=>{ const[x,y,w]=ahora(ella.caja),cx=x+w/2,X=entre(cx-w*.9*ella.lado,A.x+14,A.x+A.w-14),Y=A.y+A.h/2;ella.mira(X,Y);ella.senala(X,Y); };
   /* si pasan 6 s sin tocar, un gesto hacia el botón: lo mira, lo señala y el botón contesta. Si hay que tocar algo iluminado, hacia eso */
@@ -98,7 +98,7 @@ function ttGuia(S,o){
   const marca=(e,m=4,r=20)=>{ T.sena=[e,m,r];const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
   const empieza=(id,juego,q={})=>{ clearTimeout(tId);T={id,puntos:juego.puntos,pasos:juego.pasos,suelto:q.suelto,capa:undefined,pag:undefined};raiz.classList.add("guia");return pasa(q.desde||0); };
   /* quita la guía sin dejar rastro */
-  const recoge=()=>{ G++;T=null;listo=false;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
+  const recoge=()=>{ G++;T=null;listo=false;pend=null;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
   const termina=(r={})=>{ const q=T;if(!q)return;recoge();o.acaba(q.id,r); };
   return { empieza, termina, avanza, late, marca, talla, fondo, id:()=>G, activo:()=>!!T, listo:()=>listo, ocupa:()=>{ if(!listo)return false;listo=false;clearTimeout(tId);return true; },
     fin(){ clearTimeout(tId);clearTimeout(tMan);T=null;G++;document.removeEventListener("keydown",alPulsar,true); } };

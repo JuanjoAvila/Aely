@@ -84,6 +84,17 @@ test("alta sin sesión: la hoja pide revisar el correo y no manda captcha", asyn
   await expect(page.locator('input[type="email"]')).toHaveValue("alta@example.invalid");
 });
 
+// El botón se ve un pelo antes de que la ardilla llegue: ese toque se perdía y el paseo se quedaba puesto (28/12/2026).
+test("paseo: «Ahora no» tocado nada más verse también cierra", async ({ page }) => {
+  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
+  await page.addInitScript(() => { const mira = () => { const b = document.querySelector(".tt.guia .boc.on .boc-b button:last-child"); if (b) { window.__tocado = true; b.click(); } else requestAnimationFrame(mira); }; mira(); });
+  await page.goto("/");
+  await espera(page);
+  await saltar(page).click();
+  await page.waitForFunction(() => window.__tocado, null, { timeout: 20_000 });
+  await expect(page.locator(".tt")).toHaveCount(0, { timeout: 5_000 });
+});
+
 test("dos Intro en la contraseña, una sola entrada", async ({ page, context }) => {
   const nube = await nubeFalsa(context);
   await puerta(page, "entrar");
