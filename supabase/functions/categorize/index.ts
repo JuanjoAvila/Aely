@@ -1,3 +1,6 @@
+// Carga el motor nuevo de categorías y su catálogo (misma fuente que la app), antes de clasificar.
+import "../_shared/categorias_catalogo.js";
+import "../_shared/categorias_motor.js";
 // ============================================================
 // Edge Function: categorize
 // Sugiere categoría de gasto VARIABLE a partir del comercio.

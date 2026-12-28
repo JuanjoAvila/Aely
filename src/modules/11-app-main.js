@@ -1296,6 +1296,8 @@ function App(){
          de avanzar por su cuenta. */
       return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1,auto:opts.auto===true}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
+      return Promise.race([globalThis.FuvyMotorP,new Promise(ok=>setTimeout(ok,1500))]).then(function(){ return par; });
+    }).then(function(par){
       if(!sigueDentro()) return;
       const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
       const links=obSoloMarca((res&&res.links)||[], solo);

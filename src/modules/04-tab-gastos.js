@@ -2635,7 +2635,7 @@ let _gxFilaCache={s:null, k:null, m:null};
    Se pliega con grid-rows (siempre montado, para animar); cerrado no se puede tabular. */
 const GX_SUB_ALFA=["","cc","99","70","52"];
 function GxCatSubs({id, color, subs, abierta, onFiltra}){
-  const partes=subsOf(id).filter(function(k){ return subs[k]>0; }).map(function(k){ return {k:k, v:subs[k]}; })
+  const partes=subsElegibles(id).filter(function(k){ return subs[k]>0; }).map(function(k){ return {k:k, v:subs[k]}; })
     .sort(function(a,b){ return b.v-a.v; });
   if(subs[""]>0) partes.push({k:"", v:subs[""]});
   const tot=partes.reduce(function(m,p){ return m+p.v; },0)||1;
