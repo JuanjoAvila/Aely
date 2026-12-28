@@ -108,7 +108,7 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     ahora = comienzo + ms + retraso;
     for (const f of dibujos.splice(0)) f(comienzo + ms);
   };
-  dibuja(primerCuadro);
+  if (primerCuadro != null) dibuja(primerCuadro);
   return {el, dedo, paradas, avanza, dibuja, cerrar: control.cerrar,
     renovaciones: () => renovaciones,
     pasaSinScroll(sentido, posicion) {
@@ -118,6 +118,8 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
       dedo("touchmove", 183 - 113 * sentido, 231);
       dedo("touchend", 183 - 113 * sentido, 237);
     },
+    // El reloj avanza durante una tarea, pero todavía no se pueden disparar temporizadores.
+    ocupadoHasta(ms) { ahora = comienzo + ms; },
     esperaHasta(ms) {
       ahora = comienzo + ms;
       if (vigila && vence <= ahora) {
@@ -776,4 +778,255 @@ test("después de dos pausas completas el gesto anterior ya no reserva tiempo pa
   c.suelta();
   assert.equal(c.el.scrollLeft, 720);
   assert.equal(c.el.scrollTop, 90);
+});
+
+test("la vigencia del cambio por velocidad se cuenta desde la muestra aunque JS la reciba tarde", t => {
+  const c = carril(t, {retoca: false, pausa: 210});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 300);
+  c.dedo("touchmove", 146, 324);
+  c.avanza(730);
+  // A los 83 ms se entregaron los 35 px de los 48 ms. La tarea del hilo
+  // principal ya consumió 35 ms de los que quedaban para decidir por velocidad.
+  c.ocupadoHasta(83);
+  c.dedo("touchmove", 129, 348);
+  c.avanza(746);
+  c.esperaHasta(92);
+  assert.notEqual(c.el.style.scrollSnapType, "none");
+  c.esperaHasta(95);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.dedo("touchmove", 122, 438);
+  c.dedo("touchend", 122, 439);
+  assert.equal(c.pendiente(), 720);
+  c.avanza(720);
+  c.fin();
+  assert.equal(c.renovaciones(), 1);
+});
+
+test("si se ejecutó el primer plazo antes de procesar el avance, la pausa sigue vigente", t => {
+  const c = carril(t, {retoca: false, pausa: 210});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 300);
+  c.dedo("touchmove", 146, 324);
+  c.avanza(730);
+  c.esperaHasta(83);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.dedo("touchmove", 129, 348);
+  c.avanza(746);
+  c.esperaHasta(92);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.dedo("touchmove", 122, 438);
+  c.dedo("touchend", 122, 439);
+  assert.equal(c.pendiente(), 720);
+  c.avanza(720);
+  c.fin();
+  assert.equal(c.renovaciones(), 1);
+});
+
+test("si el movimiento venció en la cola, levantar a tiempo todavía confirma la pasada", t => {
+  const c = carril(t, {retoca: false, pausa: 210});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 300);
+  c.avanza(730);
+  c.esperaHasta(103);
+  c.dedo("touchmove", 129, 348);
+  c.esperaHasta(105);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  // Incluso si venció el temporizador, el dedo ya se había levantado.
+  c.dedo("touchend", 129, 350);
+  assert.equal(c.pendiente(), 1080);
+  c.avanza(1080);
+  c.fin();
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("un primer turno parcial no bloquea la vuelta tras una suelta agrupada antigua", t => {
+  for (const [primerCuadro, segundo] of [[-7.3, 9.3], [2.7, 19.3], [12.7, 29.3]]) {
+    const c = carril(t, {freno: 38, agrupado: true, pausa: 304, primerCuadro});
+    c.avanza(683);
+    c.dibuja(segundo);
+    c.dibuja(segundo + 16.67);
+    assert.deepEqual(c.paradas, []);
+    assert.equal(c.el.style.overflowX, "");
+    c.invierte(46);
+    c.dibuja(segundo + 33.33);
+    c.avanza(632);
+    c.acabaX();
+    c.avanza(360);
+    c.fin();
+    assert.deepEqual(c.paradas, []);
+    assert.equal(c.renovaciones(), 0);
+    assert.equal(c.el.style.overflowX, "");
+  }
+});
+
+test("si el primer turno es parcial también se puede mantener el dedo quieto", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 304, primerCuadro: 2.7});
+  c.avanza(663);
+  c.dibuja(19.3);
+  c.dibuja(36);
+  c.dibuja(52.7);
+  assert.deepEqual(c.paradas, []);
+  c.dibuja(69.3);
+  assert.deepEqual(c.paradas, [[663, 140]]);
+  assert.equal(c.el.style.overflowX, "hidden");
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("al coger una inercia avanzada se puede frenar sin bloquear la primera entrada en X", t => {
+  const c = carril(t, {pausa: 304, primerCuadro: 9.5});
+  c.avanza(677);
+  c.dibuja(26.2);
+  assert.deepEqual(c.paradas, [[677, 140]]);
+  assert.equal(c.el.style.overflowX, "");
+  // El navegador reconoce la inversión antes de que termine la tarea de JS.
+  c.esperaHasta(88);
+  c.invierte(46);
+  c.avanza(610);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("la orden de una suelta antigua se para con la posición que trae el siguiente dibujo", t => {
+  // Se pidió ir a Plan, pero al volver a tocar la última X que conoce JS
+  // lleva más de 50 ms sin actualizarse. Aún no se puede imponer esa X.
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 92});
+  assert.deepEqual(c.paradas, []);
+  c.avanza(618);
+  c.dibuja(17.67);
+  assert.deepEqual(c.paradas, [[618, 140]]);
+  assert.equal(c.pendiente(), null);
+  c.invierte(46);
+  c.avanza(574);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("si el aviso de avance se queda en cola, se confirma la X antes de rehacer la caja", t => {
+  const c = carril(t, {pausa: 17, primerCuadro: 1});
+  c.avanza(562);
+  c.dibuja(7.9);
+  assert.deepEqual(c.paradas, [[562, 140]]);
+  c.esperaHasta(58.7);
+  c.avanza(578);
+  assert.equal(c.renovaciones(), 0);
+  c.esperaHasta(65);
+  c.avanza(696);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas.at(-1), [696, 140]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("un avance antiguo no corta la lista si el dedo ya está bajando", t => {
+  const c = carril(t, {pausa: 17, primerCuadro: 1});
+  c.avanza(562);
+  c.dibuja(7.9);
+  c.esperaHasta(58.7);
+  c.avanza(578);
+  c.baja(46);
+  c.el.scrollTop = 90;
+  c.avanza(696);
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+});
+
+test("al invertir un ajuste se espera la última X antes de volver a pedir el destino", t => {
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 92});
+  c.avanza(618);
+  c.dibuja(17.67);
+  assert.equal(c.pendiente(), null);
+  c.invierte(46);
+  c.avanza(544);
+  c.acabaX();
+  assert.equal(c.pendiente(), null);
+  c.dibuja(98);
+  c.avanza(496);
+  assert.equal(c.pendiente(), null);
+  c.dibuja(114);
+  assert.equal(c.pendiente(), 360);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("el ajuste de vuelta pendiente no mueve la página bajo un tercer dedo", t => {
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 92});
+  c.avanza(618);
+  c.dibuja(17.67);
+  c.invierte(46);
+  c.avanza(544);
+  c.acabaX();
+  c.dibuja(98);
+  c.avanza(496);
+  c.dedo("touchstart", 164, 398);
+  c.dibuja(114);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.scrollLeft, 496);
+  c.dedo("touchmove", 162, 421, 177);
+  c.el.scrollTop = 90;
+  c.dedo("touchend", 160, 489, 72);
+  assert.equal(c.el.scrollTop, 90);
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("el movimiento en cola corta un viaje antiguo sin arrastrar la X que ya pasó", t => {
+  const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 92, primerCuadro: null});
+  assert.deepEqual(c.paradas, []);
+  // El toque y el movimiento llegan juntos antes del primer aviso de dibujo.
+  c.esperaHasta(50);
+  c.invierte(9);
+  c.avanza(568);
+  c.dibuja(38, 13);
+  c.avanza(670);
+  c.dibuja(54.7);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.paradas.length, 1);
+  assert.equal(c.paradas[0][0], 670);
+  assert.equal(c.el.scrollTop, 140);
+  c.avanza(648);
+  c.acabaX();
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.style.overflowX, "hidden");
+  c.dibuja(99);
+  c.avanza(628);
+  c.dibuja(116);
+  assert.equal(c.pendiente(), 360);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.style.overflowX, "");
+  assert.equal(c.renovaciones(), 0);
+});
+
+test("cancelar una parada antigua no escribe en una lista que baja o ya se cerró", t => {
+  for (const cierra of [false, true]) {
+    const c = carril(t, {freno: 112, detenido: true, viajando: true, pausa: 92});
+    if (cierra) {
+      c.invierte(9);
+      c.cerrar();
+    } else {
+      c.baja(9);
+      c.el.scrollTop = 90;
+    }
+    const x = c.el.scrollLeft;
+    c.dibuja(17.67);
+    assert.deepEqual(c.paradas, []);
+    assert.equal(c.el.scrollLeft, x);
+    assert.equal(c.el.scrollTop, cierra ? 140 : 90);
+  }
 });
