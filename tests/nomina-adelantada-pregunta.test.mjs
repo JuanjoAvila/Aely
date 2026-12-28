@@ -422,8 +422,8 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"return g.r===\"si\"?g.v.f+\"|\"+g.v.m:k; });","return k; });"],
   [B,"d<leido||d===leido&&!a.balanceStale); });","true); });"],
   [B,">want*(pronto?0.25:0.1):",">want*(pronto?0.25:0.2):"],
-  [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;",":otroMes(x)) return;"],
-  [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;",":!flowImporteCasiExacto(f,want,amt)) return;"],
+  [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x))||",":otroMes(x))||"],
+  [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x))||",":!flowImporteCasiExacto(f,want,amt))||"],
   [B,"w.indexOf(k)===i; }).length<2);","w.indexOf(k)===i; }).length<9);"],
   [B,"return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m,true); })) return;","return false; })) return;"],
   [B,"return l.length?l:adelantoPreguntas(s,nowMs);","return l.concat(adelantoPreguntas(s,nowMs));"]

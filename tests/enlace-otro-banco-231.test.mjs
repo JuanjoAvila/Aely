@@ -151,7 +151,7 @@ assert.deepEqual(reales,[],"el motor de verdad pasa todos los casos");
 console.log("enlace-otro-banco-231: casos OK");
 
 const MUTANTES=[
-  ["solo el banco de la entrada",'flowFilaLibre(x,deleted)&&flowFilaEncajaO(f,x)) out.push(x);\n  });\n  const planned','flowFilaLibre(x,deleted)&&flowFilaEncaja(f,x)) out.push(x);\n  });\n  const planned'],
+  ["solo el banco de la entrada",'flowFilaEncajaO(f,x)&&flowFilaLibre(x,deleted)) out.push(x);\n  });\n  const planned','flowFilaEncaja(f,x)&&flowFilaLibre(x,deleted)) out.push(x);\n  });\n  const planned'],
   ["otro banco con cualquier importe",'&&Math.round(-a*100)===Math.round(Number(f.amount)*100);','&&true;'],
   ["la entrada coge sola de otro banco sin que nombre a su persona",'\n    &&(flowFilaEncaja(f,x)||!!gem&&debenNombra(s,gem,x,ps))',''],
   ["«abono» vuelve a ser devolución",'devuelta|reembolso','devuelta|abono|reembolso'],
