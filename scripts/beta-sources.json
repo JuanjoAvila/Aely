@@ -2577,19 +2577,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -2605,15 +2593,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -2625,15 +2605,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -5260,14 +5236,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -5284,19 +5252,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -5308,15 +5264,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -7773,14 +7725,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -7797,19 +7741,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -7821,15 +7753,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -11335,14 +11263,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -11359,23 +11279,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -11387,15 +11295,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -13852,14 +13756,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -13876,19 +13772,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -13900,15 +13784,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -16973,19 +16853,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -17001,15 +16869,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -17021,15 +16881,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -21421,19 +21277,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -21449,15 +21293,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -21469,15 +21305,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -23820,27 +23652,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -23852,15 +23668,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -23868,7 +23676,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -26310,14 +26118,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -26334,19 +26134,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -26358,15 +26146,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -27489,23 +27273,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -27514,10 +27282,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -27633,19 +27397,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -27690,6 +27446,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ]
   },
@@ -30287,10 +30047,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -30310,20 +30066,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -30335,19 +30083,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -33524,10 +33288,6 @@
         "function": "textoFila"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "dayKey"
       },
@@ -33556,10 +33316,6 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -33573,10 +33329,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
       },
       {
@@ -33586,10 +33338,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowEsSuMes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -33613,11 +33361,31 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -37993,10 +37761,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -38016,20 +37780,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -38041,19 +37797,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "edge": [
@@ -41544,10 +41316,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -41567,20 +41335,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -41592,19 +41352,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -44419,10 +44195,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -44442,20 +44214,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -44467,19 +44231,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -54375,14 +54155,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -54399,19 +54171,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -54423,15 +54183,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -56868,23 +56624,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -56896,19 +56636,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -59350,14 +59082,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -59374,19 +59098,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -59398,15 +59110,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -61774,19 +61482,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -61802,15 +61498,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -61822,15 +61510,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -64260,23 +63944,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -64288,19 +63956,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "edge": [
@@ -67482,23 +67142,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -67510,19 +67154,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "edge": [
@@ -73425,18 +73061,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -73453,19 +73077,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
+        "function": "adelantoMueve"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoLectura"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoReparto"
       }
     ],
     "edge": [
@@ -78263,27 +77887,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -78300,10 +77908,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasosPropiosDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -78371,10 +77975,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_PALABRAS_NO"
       },
       {
@@ -78396,10 +77996,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "traspasosPropiosCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -78428,6 +78024,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -81886,23 +81486,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -81914,19 +81498,15 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -83911,27 +83491,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -83943,15 +83507,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -83959,7 +83515,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -88138,23 +87694,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -88166,19 +87706,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "edge": [
@@ -93415,10 +92947,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -93438,20 +92966,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -93463,19 +92983,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -107688,23 +107224,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -107713,10 +107233,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -107764,10 +107280,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -107776,7 +107288,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -110715,10 +110231,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -110738,20 +110250,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -110763,19 +110267,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -116320,23 +115840,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -116345,10 +115849,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -116396,10 +115896,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -116408,7 +115904,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -120381,10 +119881,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -120393,19 +119889,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -120414,10 +119898,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -120533,19 +120013,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -120590,6 +120062,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -123635,10 +123111,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -123655,27 +123127,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
+        "function": "adelantoMueve"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
+        "function": "adelantoLectura"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -125910,10 +125374,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -125922,19 +125382,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -125943,10 +125391,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -126062,19 +125506,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -126119,6 +125555,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -130059,10 +129499,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -130071,19 +129507,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -130092,10 +129516,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -130211,19 +129631,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -130268,6 +129680,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -131376,23 +130792,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -131401,10 +130801,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -131564,19 +130960,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -131625,6 +131013,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -133478,6 +132870,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -137336,14 +136736,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -137360,19 +136752,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -137384,15 +136764,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -141422,19 +140798,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -141450,15 +140814,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -141470,15 +140826,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -144224,10 +143576,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -144247,20 +143595,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -144272,19 +143612,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -147924,6 +147280,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -150001,6 +149365,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -154645,10 +154017,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -154668,20 +154036,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -154693,19 +154053,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "edge": [
@@ -159758,18 +159134,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
       },
       {
@@ -159810,10 +159174,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -159823,10 +159183,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -159918,14 +159274,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_ADELANTO"
       },
       {
@@ -159983,6 +159331,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -162832,10 +162184,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -162855,20 +162203,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -162880,19 +162220,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -165899,23 +165255,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -165930,10 +165270,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -165943,11 +165279,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -168734,10 +168078,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -168757,20 +168097,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -168782,19 +168114,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -171562,10 +170910,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -171585,20 +170929,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -171610,19 +170946,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -174416,10 +173768,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -174439,20 +173787,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -174464,19 +173804,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -176737,23 +176093,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -176770,10 +176110,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasosPropiosDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -176841,10 +176177,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -176865,10 +176197,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "nominaPreguntasCache"
       },
       {
@@ -176886,6 +176214,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -179692,10 +179024,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -179715,20 +179043,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -179740,19 +179060,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -182410,23 +181746,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -182443,10 +181763,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasosPropiosDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -182506,10 +181822,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -182530,10 +181842,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "nominaPreguntasCache"
       },
       {
@@ -182551,6 +181859,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -185351,10 +184663,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -185374,20 +184682,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -185399,19 +184699,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -188300,10 +187616,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -188323,20 +187635,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -188348,19 +187652,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -189130,20 +188450,8 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "dayKey"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -189187,10 +188495,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -189200,10 +188504,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -189307,14 +188607,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_ADELANTO"
       },
       {
@@ -189372,6 +188664,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -190672,23 +189968,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -190697,10 +189977,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -190752,10 +190028,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -190764,7 +190036,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -193770,23 +193042,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -193801,10 +193057,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -193814,11 +193066,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -196800,23 +196060,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -196831,10 +196075,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -196844,11 +196084,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -199414,23 +198662,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -199439,10 +198671,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -199478,10 +198706,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -199490,7 +198714,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -201755,23 +200979,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -201780,10 +200988,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -201899,19 +201103,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -201956,6 +201152,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -204454,23 +203654,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -204479,10 +203663,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -204518,10 +203698,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -204530,7 +203706,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -209273,23 +208449,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -209298,10 +208458,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -209325,10 +208481,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -209337,7 +208489,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -214141,23 +213293,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -214166,10 +213302,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -214217,10 +213349,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -214229,7 +213357,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -216569,10 +215697,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -216581,19 +215705,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -216602,10 +215714,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -216721,19 +215829,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -216778,6 +215878,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -221719,23 +220823,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -221744,10 +220832,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -221851,19 +220935,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -221908,6 +220984,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -224589,23 +223669,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -224614,10 +223678,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -224641,10 +223701,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -224653,7 +223709,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -227125,23 +226181,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -227150,10 +226190,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -227269,19 +226305,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -227326,6 +226354,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -228306,23 +227338,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -228331,10 +227347,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -228474,19 +227486,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -228535,6 +227539,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "native": [
@@ -230821,23 +229829,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -230846,10 +229838,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -230965,19 +229953,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -231022,6 +230002,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -234983,10 +233967,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -234995,19 +233975,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -235016,10 +233984,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -235055,10 +234019,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -235067,7 +234027,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -237728,10 +236688,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -237751,20 +236707,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -237776,19 +236724,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -242252,23 +241216,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -242277,10 +241225,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -242316,10 +241260,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -242328,7 +241268,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -248393,10 +247333,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -248416,20 +247352,12 @@
         "function": "flowNoDicho"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -248441,19 +247369,35 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoAMano"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankTx"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowEarlyBankMatches"
       }
     ],
     "unidades": true
@@ -251118,23 +250062,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -251143,10 +250071,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -251182,10 +250106,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -251194,7 +250114,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -253672,23 +252592,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -253697,10 +252601,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -253816,19 +252716,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -253873,6 +252765,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -256350,10 +255246,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -256370,27 +255262,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowQuien"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -256498,19 +255374,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "ADELANTO_NO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -256555,6 +255423,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -259891,10 +258763,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -259911,18 +258779,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -259934,10 +258790,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -259947,11 +258799,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -263312,10 +262172,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -263332,18 +262188,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -263355,10 +262199,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -263368,11 +262208,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -266804,10 +265652,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -266824,18 +265668,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -266848,19 +265680,23 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -269982,10 +268818,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -269995,18 +268827,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -270021,10 +268841,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -270034,11 +268850,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -273481,10 +272305,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -273501,18 +272321,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -273524,10 +272332,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -273537,11 +272341,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -276097,6 +274909,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
       }
     ],
     "unidades": true
@@ -279269,10 +278085,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -279289,18 +278101,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -279313,19 +278113,23 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -281450,18 +280254,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "entradasAdelantadasAlCerrar"
       },
       {
@@ -281502,10 +280294,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -281515,10 +280303,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -281610,14 +280394,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_ADELANTO"
       },
       {
@@ -281675,6 +280451,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -284065,27 +282845,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -284102,10 +282866,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasosPropiosDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -284173,10 +282933,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_PALABRAS_NO"
       },
       {
@@ -284198,10 +282954,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "traspasosPropiosCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -284230,6 +282982,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -292177,10 +290933,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -292190,14 +290942,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowSuNombre"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -292213,15 +290957,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "adelantoVale"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -292233,15 +290969,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -299573,10 +298305,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
       },
       {
@@ -299593,18 +298321,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowFilasDe"
       },
       {
@@ -299616,10 +298332,6 @@
         "function": "flowQuien"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
-      },
-      {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
       },
@@ -299629,11 +298341,19 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
+        "function": "adelantoNegadas"
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoReparto"
       }
     ],
     "unidades": true
@@ -304767,10 +303487,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -304779,19 +303495,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -304800,10 +303504,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -304839,10 +303539,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -304851,7 +303547,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -307231,6 +305927,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuentasFijas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "adelantoLectura"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -309606,10 +308310,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -309626,27 +308326,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowQuien"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -309682,10 +308366,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -309694,7 +308374,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -312209,10 +310889,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowNoDicho"
       },
       {
@@ -312221,19 +310897,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -312242,10 +310906,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -312281,10 +310941,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -312293,7 +310949,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -314644,10 +313300,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -314664,27 +313316,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowQuien"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -314708,10 +313344,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -314720,7 +313352,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true
@@ -317418,10 +316050,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoSolo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "textoFila"
       },
       {
@@ -317438,27 +316066,11 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "flowAprendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoDicho"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowAdelantoPares"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "flowQuien"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "nominaPalabras"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowNoEs"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -317494,10 +316106,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "paresCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
       },
       {
@@ -317506,7 +316114,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "data": "AJENO_RE"
+        "function": "adelantoNegadas"
       }
     ],
     "unidades": true

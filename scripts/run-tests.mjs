@@ -245,6 +245,8 @@ const steps = [
   // La nómina que llega antes, con otro nombre y otro importe, no se suma dos veces (28/12).
   ["nomina-nombre-aprendido", ["node", "tests/nomina-nombre-aprendido.test.mjs"]],
   ["nomina-memoria", ["node", "tests/nomina-memoria.test.mjs"]],
+  // Mientras no conteste, la cifra no se mueve y la pregunta sigue viva, también al cambiar de mes (28/12).
+  ["nomina-pregunta-viva", ["node", "tests/nomina-pregunta-viva.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],

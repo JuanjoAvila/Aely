@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * LO RECORDADO DE LA NÓMINA QUE LLEGÓ ANTES NO SE QUEDA VIEJO (28/12/2026).
- * `flowAdelantoPares` (08) se pide por cada entrada en cada pintado y con 800 movimientos tardaba 46 ms: ahora se calcula una vez y se
- * recuerda. Si a lo que mira le falta algo, la pantalla enseña una nómina de más o de menos. Cada caso pide primero lo de antes
+ * La pregunta, lo contestado y el saldo salen de listas que la app calcula una vez y recuerda (los movimientos por mes, los traspasos
+ * propios, lo dicho). Si a lo que miran les falta algo, la pantalla enseña una nómina de más o de menos. Cada caso pide primero lo de antes
  * (y lo deja recordado), cambia UNA cosa como la cambia la app y exige dos cosas: que el resultado sea otro (si no, el caso no
  * vigila nada) y que sea el de un estado recién clonado, que no tiene nada recordado. Todo inventado.
  */
@@ -25,19 +25,17 @@ const casa = (mas) => ({
   fixed: [], debts: [], oneoffs: [], deleted: [], investments: [], assets: [], obAccounts: [], bankTx: [], gemelos: [], reciboNo: [],
   settings: { expenseBanks: ["revolut"], profile: { fullName: "Carlos Prueba Ejemplo" } }, _netoUnaCuenta: true, trAnchor: "2026-12", trasAbonoDesde: 20261101, ...mas,
 });
-// Lo que se ve de cada entrada: qué movimiento la paga, si se duda, el día en que llegó, lo que se pregunta y el saldo.
+// Lo que se ve de cada entrada: el día en que llegó, lo que se pregunta y el saldo.
 function ve(s, y = 2026, m = 12) {
   const i = x.insumosSaldoGasto(s);
-  return JSON.stringify([s.flows.map((f) => [f.id, x.flowAdelantoPares(s, f, y, m).map((p) => [p.x.id, p.sig, p.duda]), x.flowAdelantado(s, f, y, m)]),
+  return JSON.stringify([s.flows.map((f) => [f.id, x.flowAdelantado(s, f, y, m)]),
     x.adelantoPreguntas(s, ahora).map((q) => [q.e.id, q.f.id, q.m]), s.accounts.map((a) => x.saldoCuentaMostrada(a, i))]);
 }
-const pares = (s, y = 2026, m = 12) => JSON.stringify(s.flows.map((f) => x.flowAdelantoPares(s, f, y, m).map((p) => [p.x.id, p.sig, p.duda])));
 let n = 0;
-/* `solo`: el cambio no mueve nada más que esa parte; entonces se mira lo recordado y no el resto de la pantalla. */
-function caso(que, s, cambia, solo) {
+function caso(que, s, cambia) {
   ahora = at("2026-12-31", 9);
-  const mira = solo ? pares : ve, antes = mira(s); assert.equal(mira(s), antes, que + ": dos veces seguidas, lo mismo");
-  const t = cambia(s) || s, da = mira(t), limpio = mira(copia(t));
+  const antes = ve(s); assert.equal(ve(s), antes, que + ": dos veces seguidas, lo mismo");
+  const t = cambia(s) || s, da = ve(t), limpio = ve(copia(t));
   assert.notEqual(limpio, antes, que + ": el caso no cambia nada y no vigila nada");
   assert.equal(da, limpio, que + ": enseña lo recordado de antes");
   n++;
@@ -63,45 +61,38 @@ caso("leer el banco", casa({ accounts: [cuenta("sabadell", { balanceAt: iso("202
 }
 
 // ---- Una a una, cada cosa que mira el cálculo ----
+const siDicho = (mas) => { ahora = at("2026-12-31", 9); const s = casa(mas); return con(s, x.adelantoDice(s, s.expenses[0], "si", "f", 2026 * 12 + 12, ahora)); };
 {
-  const s = casa(), a = pares(s); ahora = at("2026-12-31", 9);
-  assert.notEqual(a, pares(copia(s), 2027, 12)); assert.equal(pares(s, 2027, 12), pares(copia(s), 2027, 12), "el año"); assert.equal(pares(s, 2026, 11), pares(copia(s), 2026, 11), "el mes"); n++;
+  const s = siDicho(), a = ve(s); ahora = at("2026-12-31", 9);
+  assert.notEqual(a, ve(copia(s), 2027, 12)); assert.equal(ve(s, 2027, 12), ve(copia(s), 2027, 12), "el año"); assert.equal(ve(s, 2026, 11), ve(copia(s), 2026, 11), "el mes"); n++;
 }
 { // Dos bancos leídos a la misma hora: lo de uno no es lo del otro.
   const s = casa({ accounts: [cuenta("sabadell"), cuenta("revolut")], flows: [entra("f", "Nomina Roble", 2000, 31), entra("g", "Nomina Globex", 900, 31, { to: "revolut" })],
     expenses: [fila("n", "2026-12-28", 2000, "ROBLE INDUSTRIAL SL"), fila("h", "2026-12-29", 900, "NOMINA GLOBEX SA", { ent: "revolut", obAcc: "Irevolut" })] });
-  ahora = at("2026-12-31", 9); assert.equal(pares(s), '[[["n",false,false]],[["h",false,false]]]', "el banco"); n++;
+  ahora = at("2026-12-31", 9); assert.equal(JSON.stringify(JSON.parse(ve(s))[1]), '[["h","g",24324],["n","f",24324]]', "el banco"); n++;
 }
-const sinMarca = (o) => cuenta("sabadell", { anclaReglas: null, balanceAt: null, ...o });
-caso("la hora de la lectura, sin tocar la cuenta", casa({ accounts: [sinMarca(), cuenta("revolut", { role: "diario", spendFrom: true })], obBalAt: { Sabadell: iso("2026-12-27", 20) } }),
-  (s) => con(s, { obBalAt: { Sabadell: iso("2026-12-30", 20) } }), true);
 // El cierre y los desplazamientos mueven la cuenta EN SU SITIO: ni la lista ni la cuenta son otras.
-const siDicho = () => { ahora = at("2026-12-31", 9); const s = casa({ expenses: [fila("n", "2026-12-28", 2000, "ROBLE INDUSTRIAL SL")] }); return con(s, x.adelantoDice(s, s.expenses[0], "si", "f", 2026 * 12 + 12, ahora)); };
-caso("el valor de la cuenta, movido en su sitio", siDicho(), (s) => { s.accounts[0].value += 100; }, true);
-caso("la lectura que falló, marcada en su sitio", casa({ expenses: [fila("n", "2026-12-30", 2000, "ROBLE INDUSTRIAL SL")] }), (s) => { s.accounts[0].balanceStale = true; }, true);
-caso("el rol de OTRA cuenta", casa({ flows: [entra("f", "Nomina Roble", 2000, 5)], expenses: [fila("n", "2026-11-30", 2000, "ROBLE INDUSTRIAL SL")],
-  accounts: [cuenta("sabadell", { balanceAt: iso("2026-12-02", 20), anclaReglas: { r: 240, v: 3000, t: iso("2026-12-02", 20) } }), cuenta("revolut", { role: "diario", spendFrom: true })] }),
-(s) => con(s, { accounts: otra(s, "revolut", { role: "fijos", spendFrom: false }) }), true);
-caso("lo borrado", casa(), (s) => con(s, { deleted: [x.expenseDeletionKey(s.expenses[0])] }), true);
+caso("el valor de la cuenta, movido en su sitio", siDicho(), (s) => { s.accounts[0].value += 100; });
+caso("lo borrado", casa(), (s) => con(s, { deleted: [x.expenseDeletionKey(s.expenses[0])] }));
 { // Dijo que era una, la borró él a mano, y en el banco hay otra: el rastro del borrado viaja en `gemelos`.
   ahora = at("2026-12-31", 9);
   const vieja = fila("v", "2026-12-26", 1950, "NOMINA ROBLE"), s0 = casa({ expenses: [vieja, fila("n", "2026-12-28", 2000, "ROBLE INDUSTRIAL SL")] }), l = x.bankDeletionLink(vieja);
   const s = con(s0, { ...x.adelantoDice(s0, vieja, "si", "f", 2026 * 12 + 12, ahora), deleted: [l.banco] });
-  caso("el rastro de lo que borró él", s, (t) => con(t, { gemelos: [l] }), true);
+  caso("el rastro de lo que borró él", s, (t) => con(t, { gemelos: [l] }));
 }
 const aprendida = (mas) => casa({ flows: [entra("f", "Sueldo", 2000, 31)], expenses: [fila("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL"), fila("p", "2026-11-30", 2000, "ROBLE INDUSTRIAL")], ...mas });
-caso("su nombre en el perfil", aprendida(), (s) => con(s, { settings: { ...s.settings, profile: { fullName: "Roble Industrial" } } }), true);
+caso("su nombre en el perfil", aprendida(), (s) => con(s, { settings: { ...s.settings, profile: { fullName: "Roble Industrial" } } }));
 caso("los bancos de gasto diario", casa({ accounts: [cuenta("revolut", { role: "diario", spendFrom: true }), cuenta("sabadell", { role: "ambos", balanceAt: iso("2026-12-27", 20), anclaReglas: { r: 240, v: 3000, t: iso("2026-12-27", 20) } })] }),
-  (s) => con(s, { settings: { ...s.settings, expenseBanks: ["revolut", "sabadell"] } }), true);
+  (s) => con(s, { settings: { ...s.settings, expenseBanks: ["revolut", "sabadell"] } }));
 caso("desde cuándo abonan los traspasos", casa({ trasAbonoDesde: 20270601, flows: [entra("f", "Nomina Roble", 2000, 31), { id: "t", kind: "transfer", name: "Fijos", amount: 2000, from: "revolut", to: "sabadell", day: 28 }] }),
-  (s) => con(s, { trasAbonoDesde: 20261101 }), true);
+  (s) => con(s, { trasAbonoDesde: 20261101 }));
 // Una transferencia suya de un banco a otro no es una nómina, salvo que él haya dicho que esa salida es «Otros»: del comercio o de todos.
 const suya = () => aprendida({ flows: [entra("f", "Sueldo", 2000, 31)], settings: { expenseBanks: ["revolut"], profile: { fullName: "Sofia Abril" } },
   expenses: [fila("n", "2026-12-30", 2160, "SOFIA ABRIL"), fila("p", "2026-11-30", 2000, "SOFIA ABRIL"), fila("o", "2026-12-30", -2160, "Transferencia", { ent: "revolut", obAcc: "Irevolut", category: "otros" })] });
-caso("la categoría que le puso a ese comercio", suya(), (s) => con(s, { catOverrides: { [x.catKey("Transferencia")]: "otros" } }), true);
+caso("la categoría que le puso a ese comercio", suya(), (s) => con(s, { catOverrides: { [x.catKey("Transferencia")]: "otros" } }));
 {
   const s = suya(), regla = (r) => vm.runInContext("USER_CAT_RULES=" + JSON.stringify(r), x);
-  caso("la regla de categoría", s, (t) => { regla({ [x.catRuleKey(t.expenses[2])]: { cat: "otros" } }); }, true);
+  caso("la regla de categoría", s, (t) => { regla({ [x.catRuleKey(t.expenses[2])]: { cat: "otros" } }); });
 }
 { // Para buscar nóminas solo se miran las filas que entran, pero un traspaso también es lo que SALE: el del día 1 hecho el 30 se sigue ofreciendo.
   const s = casa({ flows: [{ id: "t", kind: "transfer", name: "Fijos", amount: 500, from: "sabadell", to: "revolut", day: 1 }], expenses: [fila("o", "2026-11-30", -500, "Transferencia", { category: "traspaso" })] });

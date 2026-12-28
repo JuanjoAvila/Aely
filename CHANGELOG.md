@@ -1,3 +1,16 @@
+## [4.26.397] — 2026-12-29 · Producción: la nómina que llega antes se pregunta y no cambia sola la cifra
+
+- **Sin contestar, la cifra de la 4.26.394**: ni Plan, ni el saldo, ni el cierre del mes cambian por una sospecha. Antes de esta regla, una duda se cerraba sola el día 1, la pregunta desaparecía y la app enseñaba de más; y con dos sueldos del mismo pagador sumaba 1.500 € callada.
+- **Se pregunta más**: por el nombre aprendido de otros meses, por quien pagó esa entrada el mes pasado (hasta un 50 % de diferencia), por los 8 a 12 días de adelanto y por el ingreso que cabe en dos entradas del mismo banco (`adelantoPreguntas`). Un movimiento, una pregunta cada vez. Dicho que lo de un pagador no es de una entrada, y si ese pagador ya tiene la suya, no se vuelve a preguntar cada mes (`yaNo`).
+- **La pregunta cruza el mes**: sigue en Gastos después del cierre. Contestar entonces corrige el saldo que el cierre ya dejó guardado, y deshacer en el acto lo devuelve (`adelantoMueve`, `entradasAdelantadasAlCerrar`).
+- **Varios móviles**: la respuesta de la última semana se guarda con otra marca (`traspasoNo|adelanto7|`), que las versiones anteriores conservan sin leer; si la leyeran, descontarían la nómina dos veces.
+- **La carga espera a que React acabe de pintar**: tras cerrar el paso esperaba una vuelta fija de 60 ms, y en un móvil lento lo pendiente se pintaba con la ardilla volando. Ahora espera a que el hilo quede libre (`requestIdleCallback`), con un reloj aparte de 1,5 s por si no llama nunca. Sin él, como antes.
+- **Importar de un broker** sale del index a `public/importar-broker.js`, para que quepa lo anterior.
+- **Límites conocidos**: una nómina prevista más adelante en el mes que llega el día 1 pasada la medianoche puede sumarse dos veces, igual que en la 4.26.394. Con dos sueldos y sin cuenta de gasto diario, uno muy distinto del previsto puede apuntarse al otro. Si la otra nómina de la casa se retrasa o no llega, contestar puede dejar el saldo peor hasta la siguiente lectura: antes lo tapaba contar esta dos veces (166 vistas de 320.131). Deshacer días después se corrige también al leer el saldo.
+- **Pruebas**: `nomina-nombre-aprendido`, `nomina-memoria`, `nomina-adelantada-pregunta` y `nomina-pregunta-viva` (15 casas y 72 variantes contra las cifras de la 4.26.394); en el navegador, `gastos-nomina-adelantada`, `broker-perezoso` y `ardilla-novedades`.
+- **Rama**: sale de la 4.26.394 de producción y no trae nada de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.394] — 2026-12-27 · Producción: deudas, compras en otra moneda, retenciones y nómina adelantada
 
 - **Última cuota de una deuda con plazo**: `debtFin` y `debtCuentaEnMes` (07) dan el mes de la última. Recibos, el presupuesto y la previsión la cuentan una vez, en su mes, también pasado su día. Sin plazo no se anuncia: el ancla no dice si la cuota de su mes ya estaba cobrada. El saldo del banco no cambia.

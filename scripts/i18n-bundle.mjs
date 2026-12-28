@@ -118,6 +118,8 @@ const ES_ESTRENO = [
   "au_roto_sub", "bank_error_cartera", "nq_t", "nq_q", "nq_q_sal", "nq_conf", "nq_h_e", "nq_h_n", "nq_h_s",
   "nq_ninguna", "nq_si", "nq_no", "nq_si_sal", "nq_no_sal", "nq_ok_si", "nq_ok_no", "nq_ok_sal", "nq_ok_sal_no",
   "nq_f_e", "nq_f_s", "nq_f_no",
+  // Y la de la nómina que llega antes (4.26.394).
+  "nq_q_ad", "nq_q_ad_n", "nq_ok_ad", "nq_f_ad", "nq_f_ad_no",
 ];
 export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail", ...ES_ESTRENO];
 
