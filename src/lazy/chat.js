@@ -48,6 +48,11 @@
     ".ch-hoja .aely-help-x,.ch-panel>.aely-help-x{position:absolute;right:12px;top:14px;z-index:2;}"+
     ".ch-cabina{position:absolute;right:50px;bottom:0;width:98px;height:98px;}"+
     ".ch-ella{position:absolute;left:0;top:0;width:156px;height:156px;transform-origin:0 0;z-index:1;display:block;pointer-events:none;}.ch-ella *{pointer-events:none;}"+
+    /* Las capas de lo que se mueve, fijas desde que nace: si nacían con la animación y morían al acabar, en su Android había un cuadro con la
+       hoja sin fondo y la ardilla sin cola, y la cola saltaba al menearse (vídeo del 28/12/2026; lo mismo que el velo de .v4-sheet-back). */
+    ".ch-ella,.ch-ella .ard-salto,.ch-ella .ard-cola,.ch-ella .ard-ojo,.ch-mira,.ch-sube>.ch-panel{will-change:transform;}.ch-patas i{will-change:transform,opacity;}"+
+    // Asomada, solo se ve de los hombros arriba y entre cabeza y cola se veía lo de detrás: la cola se arrima al lomo y es un solo cuerpo.
+    ".ch-ella .ard-hueco{position:absolute;inset:0;display:block;transform-origin:55.263% 70%;}.ch-asomada .ard-hueco{transform:translateX(-6%) rotate(-5deg);}"+
     ".ch-ella .ard{width:156px;height:156px;}"+
     ".ch-cab,.ch-cv,.ch-mira{position:absolute;inset:0;width:100%;height:100%;display:block;}.ch-cab{transform-origin:37.1% 49.4%;}.ch-mira{transition:transform .14s ease-out;}"+
     ".ch-pelo{position:absolute;left:46.83%;top:21%;width:31.57%;height:55.29%;}.ch-cv,.ch-pelo{opacity:0;}"+
@@ -162,8 +167,9 @@
     React.useLayoutEffect(function(){
       var ella=p.ella(), ido=false, antes=document.activeElement;
       var baja=function(){ if(ido) return; ido=true; s[1](false); p.vuelve(); };
-      if(ella) ella.ve(en?{e:panel.current.querySelector(en.en),a:156,x:0,y:0,hoja:swipe.sheetRef.current}:{e:asoma.current,a:126,x:0,y:14,asoma:true,hoja:swipe.sheetRef.current},p.capa(),
-        function(){ if(ido) return; if(en) en.llega(ella,p.capa()); else s[1](true); });
+      // Las patas se agarran al borde a la vez que ella asoma, y se sueltan a la vez que se agacha (`baja`).
+      if(ella&&en) ella.ve({e:panel.current.querySelector(en.en),a:156,x:0,y:0,hoja:swipe.sheetRef.current},p.capa(),function(){ if(!ido) en.llega(ella,p.capa()); });
+      else if(ella) ella.cambia({e:asoma.current,a:126,x:0,y:14,asoma:true},function(){ if(!ido) s[1](true); });
       var ojo=new MutationObserver(function(){ if(atras.current&&atras.current.classList.contains("v4-sheet-out")) baja(); });
       ojo.observe(atras.current,{attributes:true,attributeFilter:["class"]});
       var x=panel.current.querySelector(".aely-help-x"); if(x) x.focus({preventScroll:true});
@@ -174,7 +180,7 @@
         if(e.key==="Escape"){ e.preventDefault(); cierra(); } else if(!mcTabTrap(e,panel.current)) e.preventDefault();
       };
       document.addEventListener("keydown",tecla,true);
-      return function(){ ojo.disconnect(); document.removeEventListener("keydown",tecla,true); baja(); if(antes&&antes.focus) antes.focus({preventScroll:true}); };
+      return function(){ ojo.disconnect(); document.removeEventListener("keydown",tecla,true); baja(); if(ella) ella.ya(); if(antes&&antes.focus) antes.focus({preventScroll:true}); };
     },[]);
     return h("div",{ref:atras,className:"v4-sheet-back ch-encima",
       // El segundo toque de un doble toque cae ya en el velo: la hoja se iba nada más salir.
@@ -300,7 +306,7 @@
           h("button",{type:"submit",className:"btn btn-primary aely-help-send",disabled:p.busy},t(p.busy?"help_wait":"help_send")))),
       h("div",{ref:capa,className:"ch-vuelo","aria-hidden":"true"}),
       en[0]&&h(Encima,{key:en[0].id,o:en[0],ella:function(){ return ella.current; },capa:function(){ return capa.current; },fuera:function(){ sobre.current=null; en[1](null); },
-        vuelve:function(){ if(ella.current&&cabina.current&&!atras.current.classList.contains("v4-sheet-out")) ella.current.ve(sitio(),capa.current); }}));
+        vuelve:function(){ if(ella.current&&cabina.current&&!atras.current.classList.contains("v4-sheet-out")) ella.current.cambia(sitio()); }}));
   };
   function greet(){
     var m=String(window.__mcEmail||"").split("@")[0].replace(/[._]/g," ").trim().split(/\s+/)[0]||"";

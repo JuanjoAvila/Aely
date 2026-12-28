@@ -109,8 +109,9 @@ var chatElla=(function(){
       salto.animate([K(0,1,1,0,"ease-out"),K(0,1.07,.91,.14,"cubic-bezier(.2,.7,.4,1)"),K(-19,.97,1.05,.38,"cubic-bezier(.6,0,.8,.4)"),K(0,1.02,.99,.58,"ease-out"),
         K(0,1.07,.92,.68,"ease-in-out"),K(0,.985,1.02,.84,"ease-in-out"),K(0,1,1,1)],{duration:940});
     }
+    // Desde donde tiene la cola ahora (`g`, lo que dejó el último gesto): desde el 0 de siempre, el primer cuadro saltaba (vídeo del 28/12/2026).
     function menea(){
-      if(cola.animate) cola.animate([0,12,-4,12,-4,9,0].map(function(x){ return {transform:"rotate("+x+"deg)",easing:"ease-in-out"}; }),{duration:1250});
+      if(cola.animate) cola.animate([0,12,-4,12,-4,9,0].map(function(x){ return {transform:"rotate("+(g+x).toFixed(2)+"deg)",easing:"ease-in-out"}; }),{duration:1250});
     }
     // Quieta entre gesto y gesto: nada en bucle, como en Inicio.
     (function vive(){
@@ -123,26 +124,58 @@ var chatElla=(function(){
 
     function tr(x,y,w){ return "translate("+x.toFixed(2)+"px,"+y.toFixed(2)+"px) scale("+(w/LADO).toFixed(4)+")"; }
     // s = {e, a, x, y, hoja}: el sitio, su tamaño, su margen dentro de él y la hoja que lo lleva, si se está moviendo.
-    function pon(s){ if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); } nv++; sitio=s; s.e.appendChild(caja); caja.style.transform=tr(s.x,s.y,s.a); }
+    function pon(s){ if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); } nv++; rumbo=null; sitio=s; s.e.appendChild(caja); caja.classList.toggle("ch-asomada",!!s.asoma); caja.style.opacity=""; caja.style.transform=tr(s.x,s.y,s.a); }
     /* Vuela por `capa` hasta el sitio, salga de donde salga. Se mide en proporciones de la propia capa: con el `zoom` de la letra los
        px de `getBoundingClientRect` no son los del CSS. Si la hoja aún está subiendo, se apunta a donde va a quedar. */
     function ve(s,capa,llega){
       var R=capa.getBoundingClientRect(), z=R.width/capa.offsetWidth||1, a=caja.getBoundingClientRect(), b=s.e.getBoundingClientRect(), id=++nv;
-      var baja=s.hoja?new DOMMatrix(getComputedStyle(s.hoja).transform).m42*z:0, fondo=s.asoma?30:0;
+      var baja=s.hoja?new DOMMatrix(getComputedStyle(s.hoja).transform).m42*z:0;
       a=[(a.left-R.left)/z,(a.top-R.top)/z,a.width/z]; b=[(b.left-R.left)/z+s.x,(b.top-baja-R.top)/z+s.y,s.a];
       if(mcReduced()||!caja.animate||!a[2]){ pon(s); if(llega) llega(); return; }
       if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); }
-      capa.appendChild(caja); sitio=s;
-      var D=b[1]-a[1], X=b[0]-a[0], y=arco(D+fondo,14), T=Math.round(Math.min(480,360+.3*Math.hypot(X,D))), sube=fondo?190:0, K=[], i, u;
-      for(i=0;i<=16;i++){ u=i/16; K.push({transform:tr(a[0]+X*u,a[1]+y(u),a[2]+(b[2]-a[2])*u),offset:u*T/(T+sube)}); }
-      if(fondo){ K[16].easing="cubic-bezier(.22,.61,.36,1)"; K.push({transform:tr(b[0],b[1],b[2]),offset:1}); }
+      capa.appendChild(caja); sitio=s; rumbo=null; caja.classList.remove("ch-asomada"); caja.style.opacity="";
+      var D=b[1]-a[1], X=b[0]-a[0], y=arco(D,14), T=Math.round(Math.min(480,360+.3*Math.hypot(X,D))), K=[], i, u;
+      for(i=0;i<=16;i++){ u=i/16; K.push({transform:tr(a[0]+X*u,a[1]+y(u),a[2]+(b[2]-a[2])*u),offset:u}); }
       caja.style.transform=tr(b[0],b[1],b[2]);
-      var suyo=vuelo=caja.animate(K,{duration:T+sube,delay:60,fill:"backwards"}), L=60+T+(fondo?0:230);
+      var suyo=vuelo=caja.animate(K,{duration:T,delay:60,fill:"backwards"}), L=290+T;
       var E=function(x,y,ms,c){ return {transform:"scale("+x+","+y+")",offset:Math.min(1,ms/L),easing:c||"ease-in-out"}; };
-      salto.animate(fondo?[E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.35),E(1,1,L)]:
-        [E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.4),E(.98,1.03,60+T*.94,"ease-out"),E(1.09,.9,130+T),E(.985,1.02,210+T),E(1,1,L)],{duration:L});
+      salto.animate([E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.4),E(.98,1.03,60+T*.94,"ease-out"),E(1.09,.9,130+T),E(.985,1.02,210+T),E(1,1,L)],{duration:L});
       suyo.onfinish=function(){ if(id!==nv||vuelo!==suyo) return; vuelo=null; pon(s); if(llega) llega(); };
     }
+    /* Entre la cabecera del chat y el borde de la hoja de encima no vuela (vídeo de su móvil, 28/12/2026): cruzando pasaba por encima de lo
+       que se lee, caía encima del título y la X, y al meterse en la hoja había un cuadro sin fondo de hoja y sin cola. Se agacha donde está
+       y asoma en el otro sitio. En el borde de la hoja se esconde detrás de él (la hoja la tapa); en la cabecera no hay nada delante, así
+       que baja un poco y se apaga. Cambia de padre escondida y quieta, y lo que se mueve después arranca dos cuadros más tarde, con todo
+       ya pintado: en ese cuadro no nace ni muere ninguna animación (las capas, fijas desde el CSS de chat.js). */
+    var rumbo=null;
+    function hondo(s){ return s.asoma?{y:s.e.offsetHeight+2+s.a*.14,o:1}:{y:s.y+s.a*.28,o:0}; }
+    function cambia(s,llega){
+      var de=sitio, ahora=vuelo&&getComputedStyle(caja), id=++nv;
+      if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); }
+      rumbo=null;
+      if(mcReduced()||!caja.animate||!de||!caja.isConnected){ pon(s); if(llega) llega(); return; }
+      rumbo={s:s,llega:llega};
+      var a=hondo(de), b=hondo(s);
+      caja.style.opacity=String(a.o); caja.style.transform=tr(de.x,a.y,de.a);
+      var abajo=vuelo=caja.animate([{transform:ahora?ahora.transform:tr(de.x,de.y,de.a),opacity:ahora?ahora.opacity:1,easing:"cubic-bezier(.55,0,.8,.3)"},{transform:tr(de.x,a.y,de.a),opacity:a.o}],{duration:190});
+      abajo.onfinish=function(){
+        if(id!==nv||vuelo!==abajo) return;
+        vuelo=null; caja.style.opacity="0"; s.e.appendChild(caja); sitio=s; caja.classList.toggle("ch-asomada",!!s.asoma); caja.style.transform=tr(s.x,b.y,s.a);
+        requestAnimationFrame(function(){
+          if(id!==nv||!viva) return;
+          caja.style.opacity=String(b.o);
+          requestAnimationFrame(function(){
+            if(id!==nv||!viva) return;
+            rumbo=null; caja.style.opacity=""; caja.style.transform=tr(s.x,s.y,s.a);
+            var arriba=vuelo=caja.animate([{transform:tr(s.x,b.y,s.a),opacity:b.o,easing:"cubic-bezier(.22,.61,.36,1)"},{transform:tr(s.x,s.y,s.a),opacity:1}],{duration:320});
+            arriba.onfinish=function(){ if(vuelo===arriba) vuelo=null; };
+            if(llega) llega();
+          });
+        });
+      };
+    }
+    // Su sitio se va a desmontar a mitad de camino: llega ya, sin animación, para no irse con él.
+    function ya(){ var r=rumbo; if(!r) return; pon(r.s); if(r.llega) r.llega(); }
     // Nace encima de la de Inicio, y esa se esconde. Si no está a la vista (el chat abierto desde otro sitio), sale ya colocada.
     function sale(s,capa){
       if(enCasa) enCasa();
@@ -169,7 +202,7 @@ var chatElla=(function(){
       trata=trata||new Promise(function(ok){ trae("guarda",ok); setTimeout(ok,600); });
       return trata.then(function(){ return tiras.guarda&&viva?pose("guarda",q,ms):undefined; });
     }
-    return {caja:caja,pon:pon,ve:ve,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,guarda:guarda,menea:menea,
+    return {caja:caja,pon:pon,ve:ve,cambia:cambia,ya:ya,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,guarda:guarda,menea:menea,
       // La hoja se ha desmontado: si va de camino a casa, acaba sola.
       fuera:function(){ if(!enCasa||!caja.closest(".ch-fuera")) fin(); },
       gesto:function(cual,x,y){

@@ -510,3 +510,14 @@ test("la puerta suma su botón a la respuesta de siempre y, si algo no carga, la
   assert.deepEqual(await prueba(()=>Promise.resolve(),[]),["suyo"]);
   assert.deepEqual(await prueba(()=>Promise.reject(new Error("sin red")),[{texto:"ver"}]),["suyo"]);
 });
+test("en la tarjeta de una categoría sin subidas suyas, la puerta no pone el botón (vídeo del 28/12/2026)",async()=>{
+  const prueba=async(dice)=>{
+    let fn=()=>({datos:{id:"super"},tarjeta:{titulo:"x",botones:[{texto:"suyo"}]}});
+    const botones=[{texto:"ver",puntos:()=>dice},{texto:"vigilo"}];
+    const g={t:k=>k,Promise,window:{cbBotones:()=>botones},trozoCarga:()=>Promise.resolve(),MC_CHAT:{pregunta:(id,x,f)=>{ const a=fn; fn=f; return a; }}};
+    vm.runInNewContext(read("src/lazy/chat-bajas-puerta.js"),g);
+    return Array.from((await fn()).tarjeta.botones,b=>b.texto);
+  };
+  assert.deepEqual(await prueba(false),["suyo","vigilo"],"«Ver cuáles han subido» no es de esta tarjeta");
+  assert.deepEqual(await prueba(undefined),["suyo","ver","vigilo"]);
+});

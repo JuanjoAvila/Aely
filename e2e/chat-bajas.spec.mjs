@@ -67,9 +67,10 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   // El logo es el mismo de Suscripciones; de la que no se conoce la marca, el icono de lo que es.
   await expect(fila(page, "Netflix").locator('.ico-de[data-marca="netflix"] svg')).toHaveCount(1);
   await expect(fila(page, "Gimnasio").locator('.ico-de[data-ico="cat"]')).toHaveCount(1);
-  // Sin marcar nada no pasa de aquí.
-  await quitar.click();
-  await expect(quitar).toHaveText("Marca al menos una");
+  // Sin marcar nada es una frase y no un botón: parecía pulsable y no hacía nada (vídeo del 28/12/2026).
+  await expect(quitar).toHaveCount(0);
+  await expect(hoja.getByTestId("cb-nada")).toHaveText("Marca las que quieras quitar");
+  await expect(hoja.getByRole("button", { name: "Marca las que quieras quitar" })).toHaveCount(0);
   await fila(page, "Netflix").click(); await fila(page, "Gimnasio").click(); await fila(page, "Spotify").click();
   expect(plano(await quitar.innerText())).toBe("Quitar 3 y ahorrar 59,48 € al mes");
   await fila(page, "Spotify").click();
@@ -189,7 +190,7 @@ test("lo trimestral y a medias se dice al mes y en su parte; lo cobrado solo a n
 });
 
 // Con el mes cerrado y este en blanco la respuesta habla del último con gastos; lo que ha subido sigue siendo verdad.
-test("en «tu último mes con gastos» el botón sigue llevando a lo que ha subido", async ({ page }) => {
+test("en «tu último mes con gastos» la tarjeta del súper no ofrece las suscripciones, que no lo explican", async ({ page }) => {
   const nube = [["2025-10", 60], ["2026-01", 60], ["2026-04", 72], ["2026-07", 72]].map(([m, amount], i) => ({ ...NUBE[0], id: "nv" + i, amount, date: m + "-05T10:00:00Z" }));
   await abre(page, { fixed: [{ ...raras.fixed[0], months: [1, 4, 7, 10] }], expenses: [...nube, { ...cobro("Mercado Roble", "10", 3, 31.2), category: "super" }] });
   await pregunta(page);
@@ -198,12 +199,11 @@ test("en «tu último mes con gastos» el botón sigue llevando a lo que ha subi
   await expect(chat(page).locator(".ch-tarj").last()).toContainText("Supermercado");
   expect(await puntos(page)).toEqual([]);
   await expect(boton(page, "Ver cuáles han subido")).toHaveCount(0);
-  await boton(page, "Ver suscripciones que han subido").click();
-  expect(plano(await fila(page, "Nube Pro").innerText())).toContain("de 30,00 € a 36,00 € cada tres meses (tu parte), desde abril");
+  await expect(boton(page, "Ver suscripciones que han subido")).toHaveCount(0);
 });
 
 const super1 = [20, 20, 20, 20, 90].map((x, i) => ({ ...cobro("Mercado Roble", "10", i, x), category: "super" }));
-test("lo que más sube es el súper: sin puntos por Netflix; con dos categorías, solo la de la tarjeta", async ({ page }) => {
+test("lo que más sube es el súper: sin puntos ni botón por Netflix; con dos categorías, solo la de la tarjeta", async ({ page }) => {
   await abre(page, { expenses: [...serie("Netflix", "05", 13.99, 14.99), ...super1] });
   await pregunta(page);
   const barras = chat(page).locator(".ch-barras").last();
@@ -211,10 +211,11 @@ test("lo que más sube es el súper: sin puntos por Netflix; con dos categorías
   await barras.focus(); await page.keyboard.press("ArrowLeft");
   await expect(barras).toHaveAttribute("aria-valuetext", /^julio/);
   await expect(chat(page).locator(".ch-tarj").last()).not.toContainText("Netflix");
-  await boton(page, "Ver suscripciones que han subido").click();
-  await expect(fila(page, "Netflix")).toBeVisible();
+  /* En la tarjeta del súper, «Ver suscripciones que han subido» abría Netflix, que sube céntimos y no explica el súper (vídeo del
+     28/12/2026). Ir a los gastos del súper de ese mes no tiene puerta todavía: sin botón. */
+  await expect(boton(page, "Ver suscripciones que han subido")).toHaveCount(0);
+  await expect(chat(page).locator(".ch-tarj").last().getByRole("button")).toHaveCount(0);
   // Ahora manda Suscripciones, y Spotify, apuntada en Ocio, sube un mes antes: su punto no es de esta tarjeta.
-  await page.goBack(); await expect(page.getByTestId("cb-sube")).toHaveCount(0);
   await page.goBack(); await expect(chat(page)).toHaveCount(0);
   const spo = [10.99, 10.99, 11.19, 11.19, 11.19, 11.19].map((x, i) => ({ ...cobro("Spotify", "09", i, x), category: "ocio" }));
   await page.evaluate((l) => MC_ASIST.set((s) => Object.assign({}, s, { expenses: l })), [...serie("Netflix", "05", 13.99, 14.99), ...spo]);
@@ -225,6 +226,23 @@ test("lo que más sube es el súper: sin puntos por Netflix; con dos categorías
   await boton(page, "Ver cuáles han subido").click();
   await expect(fila(page, "Spotify")).toContainText("desde junio");
   await expect(fila(page, "Netflix")).toContainText("desde julio");
+});
+// Con UNA sola, la frase en singular; y con el lector de pantalla es texto, no un botón (vídeo del 28/12/2026).
+for (const [lang, nada, quitar] of [["es", "Márcala si la quieres quitar", /^Quitar 1 /], ["en", "Tick it if you want to drop it", /^Drop 1 /], ["ca", "Marca-la si la vols treure", /^Treure'n 1 /]]) test(`sin marcar, una frase y no un botón; con una sola, en singular (${lang})`, async ({ page }) => {
+  await abre(page, { settings: { lang }, expenses: serie("Netflix", "05", 13.99, 14.99) });
+  await pregunta(page);
+  await chat(page).locator(".ch-tarj").last().getByRole("button").last().click();
+  const hoja = page.getByTestId("cb-sube");
+  await expect(hoja).toBeVisible();
+  await expect(hoja.getByTestId("cb-nada")).toHaveText(nada);
+  await expect(hoja.getByRole("button")).toHaveCount(0);
+  expect(await hoja.getByTestId("cb-nada").evaluate((e) => [e.tagName, e.parentElement.getAttribute("aria-live")])).toEqual(["P", "polite"]);
+  const alto = () => hoja.locator(".cb-q").evaluate((e) => e.getBoundingClientRect().height), antes = await alto();
+  await fila(page, "Netflix").click();
+  await expect(page.getByTestId("cb-quitar")).toHaveText(quitar);
+  expect(await alto(), "marcar no mueve nada").toBe(antes);
+  await fila(page, "Netflix").click();
+  await expect(hoja.getByTestId("cb-nada")).toHaveText(nada);
 });
 test("la tarjeta de lo que vigila: un icono por cada una, juntos, con el título grande", async ({ page }) => {
   await abre(page, raras);
@@ -240,11 +258,11 @@ test("la tarjeta de lo que vigila: un icono por cada una, juntos, con el título
   }
 });
 
-for (const [lang, theme] of [["es", "light"], ["en", "green"], ["ca", "light"]]) test(`Enorme a 360: el botón que nombra las suscripciones cabe, ${lang}`, async ({ page }) => {
+for (const [lang, theme] of [["es", "light"], ["en", "green"], ["ca", "light"]]) test(`Enorme a 360: el botón de las que han subido cabe, ${lang}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await abre(page, { settings: { theme, lang, textSize: "huge" }, expenses: [...serie("Netflix", "05", 13.99, 14.99), ...super1] });
+  await abre(page, { settings: { theme, lang, textSize: "huge" }, expenses: serie("Netflix", "05", 13.99, 14.99) });
   await pregunta(page);
-  const b = boton(page, await page.evaluate(() => t("cb_ver_s")));
+  const b = boton(page, await page.evaluate(() => t("cb_ver")));
   await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(700);
   expect(await b.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const x = r.getBoundingClientRect(), m = e.getBoundingClientRect(); return x.left >= m.left + 4 && x.right <= m.right - 4 && x.top >= m.top && x.bottom <= m.bottom && m.right <= innerWidth; })).toBe(true);
   if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/super-${lang}.png` });
