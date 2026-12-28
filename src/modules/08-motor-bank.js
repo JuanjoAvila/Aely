@@ -350,8 +350,12 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r,todas){
   const suyo=function(g,x){ const t=flowQuien(x).split(" "); return nominaPalabras(g.name).some(function(k){ return t.indexOf(k)>=0; }); };
   const otrasFilas=varias?flowFilasDe(s,[flowMesAntes(y,m),[y,m]]).filter(function(x){ return expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); }):[];
   const ocurre=meses.concat(sinDiaria?[flowMesAntes(meses[0][0],meses[0][1])]:[flowMesAntes(y,m)],[sig]);
+  // La que llegó 8 a 12 días antes con su importe justo también la tiene: si no, las dos ya cobradas se volvían a sumar.
+  const pronto=function(g,z,o){ const d=flowDiaRel(z,o[0],o[1])-flowDay(g,o[0],o[1]); return d>=-12&&d<-FLOW_ADELANTO&&flowFilaEncaja(g,z)
+    &&flowImporteCasiExacto(g,Number(g.amount),-Number(z.amount))&&!flowNoEs(g,z)&&!flowFilaVetada(s,g,z); };
   const yaTiene=function(g,x,o){ return duenas.indexOf(g.id+"|"+(o[0]*12+o[1]))>=0||otrasFilas.some(function(z){
-    return z!==x&&flowFilaCasa(s,g,z,o[0],o[1])&&flowEsSuMes(g,z,o[0],o[1])&&!s.flows.some(function(h){ return h&&h!==g&&flowFilaCasa(s,h,z,o[0],o[1]); }); }); };
+    const e=z!==x&&flowFilaCasa(s,g,z,o[0],o[1])&&flowEsSuMes(g,z,o[0],o[1]);
+    return (e||z!==x&&pronto(g,z,o))&&!s.flows.some(function(h){ return h&&h!==g&&(flowFilaCasa(s,h,z,o[0],o[1])||!e&&pronto(h,z,o)); }); }); };
   const cabe=function(g,amt){ return Math.abs(Number(g.amount)-amt)<=Number(g.amount)*0.25; };
   const deDos=function(f,x){ const amt=-Number(x.amount), mio=suyo(f,x)&&flowImporteCasiExacto(f,Number(f.amount),amt); return s.flows.some(function(g){
     return g&&g!==f&&g.kind==="income"&&cabe(g,amt)&&(cabe(f,amt)||cabe(f,Number(g.amount)))&&flowFilaEncaja(g,x)&&!(mio&&!suyo(g,x))
@@ -366,7 +370,7 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r,todas){
       filas.forEach(function(x,j){
         const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned;
         if(dist<(mia?-ADELANTO_DIAS:-12)||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
-        const ajena=!mia&&varias&&(vistos.has(x)?vistos.get(x):(vistos.set(x,deDos(f,x)),vistos.get(x))); if(dist>ADELANTO_DIAS&&!ajena) return;
+        const ajena=!mia&&varias&&(vistos.has(x)?vistos.get(x):(vistos.set(x,deDos(f,x)),vistos.get(x))); if(dist>ADELANTO_DIAS&&(!ajena||yaTiene(f,x,o))) return;
         const casa=flowFilaCasa(s,f,x,o[0],o[1]); if(!mia&&flowNoEs(f,x)&&!(casa&&varias&&AJENO_RE.test(textoFila(x)))) return;
         const amt=-Number(x.amount), want=Number(f.amount), otra=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?comun(g,x):0; })));
         const n=nombre(f,x), mas=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?nombre(g,x):0; }))), cerca=recAmtClose(want,amt);

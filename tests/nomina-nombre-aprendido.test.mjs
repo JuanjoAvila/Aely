@@ -250,6 +250,7 @@ bloque("dos sueldos en el banco: el que llega no paga la previsión del otro", (
   const rol = "ambos";
   igual(dos(rol, [["Nomina pareja", 1500, 1], ["Sueldo", 1500, 28]], [["2026-12-01", 1500, G], ["2026-12-25", 1500, G], ["2026-12-28", 1500, "SUELDO ACME SL"]], ["2026-12-01", "2026-12-26"], "2026-12").lejos(["2026-12-29"]), [0], "la de la pareja del 1 llega el 25 y la del 28, en su día");
   igual(dos(rol, [["Nomina Roble", 2000, 5], ["Sueldo pareja", 2000, 10]], [["2027-01-10", 2000, A], ["2027-01-29", 2000, A], ["2027-02-08", 2000, R]], ["2027-01-01", "2027-01-31"], "2027-01").lejos(["2027-02-08"]), [0], "la otra no cobró en enero: la que llega el 29 no es la suya de febrero");
+  igual(dos("fijos", [["Nomina", 1500, 31], ["Nomina", 1480, 1]], [["2027-04-04", 1480, G], ["2027-04-18", 1480, G], ["2027-04-25", 1500, A]], ["2027-04-01", "2027-04-11", "2027-04-24"], "2027-04").lejos(["2027-05-02", "2027-05-13"]), [-20, -20], "la que ya cobró en abril no se queda también la del 18: se sumaban 1.500 de más");
   // Donde solo encaja una entrada, lo de siempre: la que llega el 30 con más no se suma otra vez, y los 500 del día 1 sí.
   for (const r of Object.keys(ROLES)) igual(dos(r, [["Nomina", 3000, 31], ["Pension", 500, 1]], [["2026-12-30", 3240, R], ["2027-01-01", 500, "PENSION SEG SOCIAL"]], ["2026-12-01", "2026-12-30"], "2026-12").lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [0, 0, 0], r + ", nómina de 3.000 y otra de 500");
 });
