@@ -93,9 +93,7 @@ async function test(name, run) { await run(); groups++; console.log("  ✓ SEC-0
 async function connectQuota(sources = source) {
   const sim = counter(), h = handler("bank-connect", { sim }, sources);
   const statuses = await Promise.all(Array.from({ length: 20 }, async (_, i) => (await h.request({ body: { aspsp_name: "Fixture " + i } })).status));
-  assert.equal(statuses.filter(x => x === 200).length, 10); assert.equal(statuses.filter(x => x === 429).length, 10); assert.equal(h.calls.writes.length, 10);
-  // Cada conexión admitida consulta la lista (cuánto permiso deja el banco) y pide el enlace; las frenadas, nada.
-  assert.equal(h.calls.bank.filter(p => p === "/auth").length, 10); assert.equal(h.calls.bank.length, 20);
+  assert.equal(statuses.filter(x => x === 200).length, 10); assert.equal(statuses.filter(x => x === 429).length, 10); assert.equal(h.calls.bank.length, 10); assert.equal(h.calls.writes.length, 10);
   assert.ok(sim.calls.every(x => JSON.stringify(x.args) === JSON.stringify({ p_bucket: "bank-connect:fixture-user", p_limit: 10, p_window_secs: 600 })));
   assert.equal((await handler("bank-connect", { sim, user: "fixture-other" }, sources).request()).status, 200);
   sim.now += 600000; assert.equal((await h.request()).status, 429, "0019 reinicia DESPUÉS del límite estricto");

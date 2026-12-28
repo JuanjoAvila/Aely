@@ -33,7 +33,7 @@ test("★ la llegada del traspaso no es ingreso y un neto a favor lleva «+»", 
   await expect.poll(async () => limpio(await gastosCifra(page).textContent())).toBe("+909,10 €");
   await expect(gastosEstado(page)).toContainText("a tu favor");
   const desglose = gastosRoot(page).getByTestId("gastos-desglose");
-  await expect.poll(async () => limpio(await desglose.textContent())).toBe("entra 912,30 € − sale 3,20 €");
+  await expect.poll(async () => limpio(await desglose.textContent())).toBe("entran 912,30 € − salen 3,20 €");
   // Las filas siguen ahí, sin reescribirse: solo cambia cómo cuentan.
   const guardadas = await page.evaluate(() => loadState().expenses);
   expect(guardadas.find((e) => e.id === "entra").category).toBe("ingreso");

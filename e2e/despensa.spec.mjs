@@ -185,6 +185,37 @@ test("Un segundo móvil lo ve, y si lo toca a la vez no lo suma dos veces", asyn
   }
 });
 
+/* 23/12/2026: el PC, con otros datos u otra versión, calculaba menos sobrante, guardaba la rebaja en la nube y se vaciaba para
+   todos. Abrir no escribe: el que calcula menos enseña lo suyo, y lo guardado y la nube siguen enteros. */
+test("Abrir otro aparato que calcula menos no baja lo guardado ni en la nube", async ({ page, browser }) => {
+  await abre(page, cartera(910));
+  await usar(page).tap();
+  await expect(aviso(page)).toBeVisible({ timeout: 6000 });
+  const enNube = (p) => p.evaluate(() => { const f = (window.__e2eCloudRows.app_state || [])[0]; return ((f && f.data.reservaLog) || []).filter(esDespensa).map((x) => Math.round(-x.amount * 100)); });
+  await expect.poll(() => enNube(page), { timeout: 15_000 }).toEqual([3000]);
+  await esperaNubeQuieta(page);
+  const nube = await page.evaluate(() => JSON.parse(JSON.stringify(window.__e2eCloudRows)));
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 800 }, timezoneId: "Europe/Madrid", locale: "es-ES", baseURL: test.info().project.use.baseURL });
+  const p = await ctx.newPage();
+  // Este no ve 20 de los 930 € que entraron: para él sobran 10.
+  const menos = cartera(910); menos.expenses[0].amount = -910;
+  for (const f of nube.expenses || []) if (f.importe === -930) f.importe = -910;
+  await abre(p, { ...menos, __cloudRows: nube });
+  await expect(cifra(p)).toHaveText(/^0\s€$/, { timeout: 15_000 });
+  await p.waitForTimeout(3000);   // el envío a la nube sale 1,2 s después de un cambio
+  await esperaNubeQuieta(p);
+  expect(await guardado(p)).toEqual([3000]);
+  expect(await enNube(p)).toEqual([3000]);
+  // Con la rebaja puesta solo en pantalla, cambiar un gasto de categoría dejaba la app repintando sin fin.
+  await p.locator('.botnav-tab[data-tour="gastos"]').click();
+  await p.locator(`[data-expense-id="${uuid(2)}"]`).first().evaluate((el) => el.click());
+  await p.locator(".v4-exp-sheet .v4-ficha-cat-title .v4-ficha-todas").click();
+  await p.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-bares"]').click({ timeout: 10_000 });
+  await expect.poll(() => p.evaluate((id) => mcLoadRaw(mcStateKey()).expenses.find((e) => e.id === id).category, uuid(2))).toBe("bares");
+  expect(await guardado(p)).toEqual([3000]);
+  await ctx.close();
+});
+
 test("Con «reducir movimiento» la tarjeta no se mueve ni cuenta, y el aviso es el mismo", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abre(page, cartera(910));

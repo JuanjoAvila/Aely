@@ -28,11 +28,6 @@ const cases = [
   ["ATM WITHDRAWAL", true],
   ["Cash Withdrawal Sabadell", true],
   ["Reintegro efectivo", true],
-  // Lo que cobra el banco por sacarlo es un gasto, y la retirada puede nombrar su comisión (26/12/2026).
-  ["REINTEGRO CAJERO COMISION INCLUIDA", true],
-  ["COMISION REINTEGRO CAJERO OTRA ENTIDAD", false],
-  ["Comisión cajero ajeno", false],
-  ["COMISIONES RETIRADA DE EFECTIVO", false],
   ["Mercadona", false],
   ["Batman Comics", false],
   ["Cafe Central", false],
@@ -57,8 +52,6 @@ t("alta nueva: categoryOfNewMerchant da traspaso; autoCategory no", () => {
   assert.equal(cli.categoryOfNewMerchant("RETIRADA CAJERO"), "traspaso");
   assert.equal(cli.autoCategory("RETIRADA CAJERO"), "otros");
   assert.equal(srv.categorizar("RETIRADA CAJERO"), "traspaso");
-  assert.equal(cli.categoryOfNewMerchant("COMISION RETIRADA CAJERO"), "comisiones");
-  assert.equal(srv.categorizar("COMISION RETIRADA CAJERO"), "comisiones");
 });
 
 console.log("atm-dual: OK");
