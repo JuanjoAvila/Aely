@@ -233,7 +233,7 @@ test("sin red contesta lo mismo, y preguntar no cambia la cartera", async ({ pag
   const inicio = await lee(page.locator(".page-live .v42-cycle-amount .num").first());
   const foto = () => page.evaluate(() => { const s = mcLoadRaw(mcStateKey()); return JSON.stringify([s.budget, s.accounts, s.fixed, (s.expenses || []).map((e) => [e.id, e.amount, e.category]).sort()]); });
   // El chat no se ha pedido aún: sin red tiene que darlo la copia que deja el service worker al instalarse.
-  await page.waitForFunction(async () => !!(await caches.match("./chat.js", { ignoreSearch: true })));
+  await expect.poll(() => page.evaluate(async () => !!(await caches.match("./chat.js", { ignoreSearch: true }))), { timeout: 0 }).toBe(true);
   expect(await page.evaluate(() => typeof window.ChatArdilla)).toBe("undefined");
   const antes = await foto();
   await context.setOffline(true);
