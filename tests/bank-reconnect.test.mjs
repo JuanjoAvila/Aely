@@ -487,8 +487,10 @@ for (const [cuando, divisa, extra] of [["despues", "GBP", 0], ["despues", "GBP",
     for (let k = 0; k <= extra; k++) await lee();
     if (cuando === "despues" && divisa === "GBP") assert.equal(state.expenses.length, 0, "sin cambio no se inventa ningún importe");
     state.fxRates = { GBP: 1.2 };
-    for (let k = 0; k < 4; k++) await lee();
-    const presses = extra + 5;
+    // Con el mes avanzado la ventana de siempre gasta más llamadas y el tramo de atrás tarda otra lectura:
+    // con 4, el 28 faltaban 8 de 290 y el 29 faltaban 4, que entran en la siguiente (28/12/2026).
+    for (let k = 0; k < 7; k++) await lee();
+    const presses = extra + 8;
     return limpio(Object.assign({ presses }, cuenta(state, bank, day(-60))));
   });
 }
