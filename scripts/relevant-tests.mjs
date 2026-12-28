@@ -743,6 +743,9 @@ export const E2E_MAP = [
   { file: "src/lazy/compartido.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/hogar-endurecido.spec.mjs", "e2e/recibos-gestionar-v6.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // El cajón de Ajustes (26/12/2026) va aparte: `ajustes-perezoso` lo abre con red, sin red y con el trozo cortado.
   ...["src/lazy/ajustes.js", "public/ajustes.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/ajustes-perezoso.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
+  // Importar el fichero de un bróker (28/12/2026) va aparte: `broker-perezoso` abre las dos puertas con red, sin red y con el trozo cortado.
+  ...["src/lazy/importar-broker.js", "public/importar-broker.js", "src/modules/05-dialogs-inv.js", "src/modules/06-sync-brokers.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/broker-perezoso.spec.mjs"] })),
+  ...["src/lazy/importar-broker.js", "public/importar-broker.js"].map((file) => ({ file, specs: ["e2e/revolut-csv-import.spec.mjs", "e2e/broker-api.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
