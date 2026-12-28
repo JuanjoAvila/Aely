@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.395",
+  "d": "2026-12-28",
+  "t": {
+   "es": "Fuvy también se pone triste",
+   "en": "Fuvy gets sad too",
+   "ca": "La Fuvy també es posa trista"
+  },
+  "items": {
+   "es": [
+    "Al tocar «Usarlos», si lo guardado no llega para tapar lo que te has pasado, Fuvy ya no lo celebra: se pone triste.",
+    "Si te pasas del límite y no queda nada en la despensa, Fuvy se guarda su bellota para tus recibos. Sale una vez por periodo y se salta con un toque.",
+    "Son solo animaciones: no mueven ni un céntimo."
+   ],
+   "en": [
+    "When you tap “Use it” and what's saved doesn't cover what you went over, Fuvy no longer celebrates: she gets sad.",
+    "If you go over the limit and there's nothing left in the pantry, Fuvy keeps her acorn for your bills. It shows once per period, and a tap skips it.",
+    "They're only animations: they don't move a single cent."
+   ],
+   "ca": [
+    "En tocar «Fes-los servir», si el que hi ha guardat no arriba a tapar el que t'has passat, la Fuvy ja no ho celebra: es posa trista.",
+    "Si et passes del límit i no queda res al rebost, la Fuvy es guarda la seva gla per als teus rebuts. Surt un cop per període i se salta amb un toc.",
+    "Són només animacions: no mouen ni un cèntim."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes, abre «Banco de pruebas» y toca «Entrar a probar» (tu cartera real no cambia). En Inicio, toca la tarjeta del límite y bájalo hasta haberte pasado. Si sale «Te he guardado…», toca «Usarlos». BIEN: Fuvy lo celebra si con eso ya no estás por encima, y se pone triste si sigues por encima. MAL: lo celebra aunque sigas pasado, o no sale nada con internet.",
+    "Si te has pasado y no queda nada en la despensa, quédate en Inicio unos segundos. BIEN: Fuvy se guarda su bellota una sola vez, se lee «Esta me la guardo» entera y un toque la quita. MAL: vuelve a salir al ir y volver de otra pestaña, o la cola tapa la frase."
+   ],
+   "en": [
+    "In Settings, open “Banco de pruebas” and tap “Entrar a probar” (your real portfolio doesn't change). On Home, tap the limit card and lower it until you've gone over. If “I've saved you…” appears, tap “Use it”. RIGHT: Fuvy celebrates if that means you're no longer over, and gets sad if you still are. WRONG: she celebrates while you're still over, or nothing shows with internet on.",
+    "If you've gone over and there's nothing left in the pantry, stay on Home for a few seconds. RIGHT: Fuvy keeps her acorn only once, “I'm keeping this one” can be read in full and a tap skips it. WRONG: it shows again when you leave for another tab and come back, or her tail covers the text."
+   ],
+   "ca": [
+    "A Ajustos, obre «Banco de pruebas» i toca «Entrar a probar» (la teva cartera real no canvia). A Inici, toca la targeta del límit i abaixa'l fins que t'hagis passat. Si surt «T'he guardat…», toca «Fes-los servir». BÉ: la Fuvy ho celebra si amb això ja no estàs per sobre, i es posa trista si encara hi estàs. MALAMENT: ho celebra encara que continuïs passat, o no surt res amb internet.",
+    "Si t'has passat i no queda res al rebost, queda't a Inici uns segons. BÉ: la Fuvy es guarda la seva gla una sola vegada, es llegeix «Aquesta me la guardo» sencera i un toc la treu. MALAMENT: torna a sortir en anar a una altra pestanya i tornar, o la cua tapa la frase."
+   ]
+  }
+ },
+ {
   "v": "4.26.393",
   "d": "2026-12-27",
   "t": {

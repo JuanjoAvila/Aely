@@ -1,3 +1,17 @@
+## [4.26.395] — 2026-12-28 · Candidata de beta: la ardilla triste y la que se guarda la bellota
+
+- **Triste** (`src/lazy/despensa.js`, `despensa-gestos.js`): al tocar «Usarlos» con menos guardado de lo pasado. Antes salía la que celebra aunque se siguiera por encima.
+- **Se guarda la bellota** (`despensaVacia`, `mcDespensa.esconde`): al pasarse con la despensa vacía. Una vez por periodo, 2,4 s, se salta con un toque y se corta al deslizar o cambiar de pestaña. Justo en el límite no sale.
+- **La marca** (`settings.despEsc`): el inicio del periodo, dentro de los ajustes. Dos móviles no se pisan y no se reescribe el histórico de gastos.
+- **Posturas** (`public/despensa-*.bin`): 1,41 MB entre las dos, fuera del index, que no crece ni un byte. No se precachean ni van en `bundle.zip` ni en la APK: una versión nueva no las baja. Las pide quien las va a ver, una vez, y quedan en una caché propia ligada a su contenido (`aely-dibujo-*`); lo que no case con su huella no se usa. En la beta van sueltas en la release (`beta.yml`).
+- **La frase** «Esta me la guardo» va por encima del dibujo, con un borde del color de la franja: la cola la tapaba al irse en pantallas estrechas.
+- **Publicar la beta** (`beta.yml`): una subida cortada se recupera sola. `version.json` se quita la primera y se sube la última, así nunca anuncia un paquete o un dibujo que no está; y si la app no ha cambiado pero a la release le falta algo, se vuelve a publicar.
+- **Sin red o si tardan más de 8 s**: no sale nada, no se da por vista y se intenta la próxima vez que se vea Inicio.
+- **Al abrir ya pasado**: sale una vez, con Inicio quieto, sin el candado y cuando se va el aviso «Presupuesto del mes agotado».
+- **No cambia**: la que celebra (mismas animaciones y tiempos), las cuentas de la despensa y el resto de Inicio.
+- **Pruebas**: `despensa-ardillas` (unitaria, con mutantes), `despensa-dibujos` y `e2e/despensa-ardillas.spec.mjs`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.393] — 2026-12-27 · Candidata de beta: dos móviles cambian la misma meta a la vez y no se pierde nada
 
 - **Juntar** (metas-nube, 00): si el otro móvil escribió encima de algo de aquí ya confirmado, las dos escrituras salen de la misma cifra y se sabe cuánto puso cada una, así que valen las dos. Antes mandaba la nube y lo de aquí se quedaba fuera. Dos totales puestos a mano a la vez siguen sin sumarse: manda la nube y queda copia.
