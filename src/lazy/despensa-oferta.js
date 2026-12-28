@@ -7,13 +7,33 @@ function despensaGuardado(r){
   if(r.sinPresupuesto||r.libre==null||r.presupuestoRaw<0) return null;
   return r.contra<r.presupuesto?null:Math.max(0,r.libre+r.contra-r.presupuestoRaw);
 }
-function despensaOferta(state, nowMs){
+// Lo que hay para dar, o null si no se sabe: con una cuenta sin leer, un 0 puede no serlo.
+function despensaMira(state, nowMs){
   if(!(state&&state.budget>0)||(state.accounts||[]).some(cuentaSinLeer)) return null;
   const r=planReparto(state,{nowMs:nowMs}), c=despensaGuardado(r);
-  if(!(c>0)) return null;
+  if(c==null) return null;
   // El aviso sale en la tarjeta de Inicio: si Plan e Inicio no ven lo mismo, no se ofrece dinero.
   const b=dashboardBudgetStats(state), P=r.periodo;
   if(b.budget==null||b.periodStart!==P.startMs||!!b.cycle!==!!P.cycle||repCts(b.budget)!==r.presupuesto||repCts(b.against)!==r.contra) return null;
+  return {r:r,c:c,P:P};
+}
+/* LA QUE SE GUARDA LA BELLOTA (28/12/2026): te has pasado del límite y no queda nada que dar. Devuelve el inicio del periodo si toca
+   enseñarla, o null. Una vez por periodo, y nunca justo en el límite. La marca (`settings.despEsc`) es ese inicio y nada más: `fusionarEstado3`
+   junta los ajustes clave a clave, así que dos móviles no se pisan, y no toca ni un gasto. Un inicio movido unos días es el mismo periodo. */
+function despensaVacia(state, nowMs){
+  const m=despensaMira(state,nowMs);
+  if(!m||m.c>0||!(m.r.contra>m.r.presupuesto)) return null;
+  const v=state.settings&&state.settings.despEsc, i=m.P.startMs;
+  return v>=i||v!=null&&despensaMismo(v,i)?null:i;
+}
+function despensaMarca(state, inicio){
+  const v=state.settings&&state.settings.despEsc;
+  return v>=inicio?state:Object.assign({},state,{settings:Object.assign({},state.settings,{despEsc:inicio})});
+}
+function despensaOferta(state, nowMs){
+  const m=despensaMira(state,nowMs);
+  if(!m||!(m.c>0)) return null;
+  const r=m.r, c=m.c, P=m.P;
   const suyos=despensaToques(state.reservaLog).filter(function(x){ return despensaDe(x,P); });
   let n=suyos.reduce(function(a,x){ return Math.max(a,x.n||0); },0), v=1;
   /* Deshecha la última, volver a usarla es esa misma vez y no la siguiente: el otro móvil, que no vio nada de esto, la tiene con
@@ -135,17 +155,35 @@ function despensaTexto(c,centimos){ return centimos?eur(Math.abs(c)/100):cycleMo
 function Despensa({state, set, agotado, hoy}){
   const of=useMemo(function(){ return agotado?despensaOferta(state,Date.now()):null; },[agotado,hoy].concat(RPT_DEPS_REPARTO(state)));
   const [hecho,setHecho]=useState(null), [avisa,setAvisa]=useState(false);
-  const ard=useRef(null), tocada=useRef(null), mueve=useRef(null), id=of&&of.id;
+  const ard=useRef(null), tocada=useRef(null), mueve=useRef(null), id=of&&of.id, corto=!!of&&of.c<of.masC;
+  const vacia=useMemo(function(){ return agotado&&!of?despensaVacia(state,Date.now()):null; },[agotado,of,hoy,state.settings].concat(RPT_DEPS_REPARTO(state)));
+  const sitio=useRef(null), guarda=useRef(null);
   useEffect(function(){
     if(id) mcDespensa.pinta(ard.current);
   },[id]);
+  // Si no llega a cubrirlo saldrá la triste: sus posturas se piden al verse la oferta, para que al tocar ya estén.
+  useEffect(function(){
+    if(!corto) return undefined;
+    return mcDespensa.espera(ard.current.closest(".v42-cycle-section"),"triste");
+  },[id,corto]);
+  /* La que se guarda la bellota. Se da por vista al empezar, no al acabar: cortada a medias no vuelve a salir. Por eso, al quedar
+     anotada, aquí solo se deja de esperar; la escena en marcha la corta que aparezca algo que dar o que ya no se pase. */
+  useEffect(function(){
+    if(vacia==null) return undefined;
+    const sec=sitio.current.closest(".v42-cycle-section");
+    return mcDespensa.espera(sec,"esconde",function(){
+      guarda.current=mcDespensa.esconde(sec,{texto:t("desp_guardo")});
+      if(guarda.current) set(function(s){ return despensaMarca(s,vacia); });
+    });
+  },[vacia]);
+  useEffect(function(){ if((id||!agotado)&&guarda.current) guarda.current.corta(); },[id,agotado]);
   useLayoutEffect(function(){ if(hecho&&mueve.current) mueve.current.arranca(); },[hecho]);
   useEffect(function(){
     if(!hecho) return undefined;
     const sale=setTimeout(function(){ setAvisa(true); },hecho.aviso), quita=setTimeout(function(){ setHecho(null); },hecho.aviso+5000);
     return function(){ clearTimeout(sale); clearTimeout(quita); setAvisa(false); };
   },[hecho]);
-  useEffect(function(){ return function(){ if(mueve.current) mueve.current.corta(); }; },[]);
+  useEffect(function(){ return function(){ if(mueve.current) mueve.current.corta(); if(guarda.current) guarda.current.corta(); }; },[]);
   const usar=function(){
     // El segundo toque llega antes que la pantalla nueva: se cierra aquí y no solo en la cuenta.
     if(!of||tocada.current===of.id) return;
@@ -156,7 +194,8 @@ function Despensa({state, set, agotado, hoy}){
     mueve.current=null;
     // Lo que se ve no puede parar lo que se guarda.
     try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(ard.current.closest(".v42-cycle-section"),{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
-    set(function(s){ return usarDespensa(s,o); });
+    // Con la triste ya se ha dicho que no queda nada: ese periodo no sale también la otra.
+    set(function(s){ const n=usarDespensa(s,o); return n===s||c>=of.masC?n:despensaMarca(n,of.inicio); });
     setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
   };
   const deshacer=function(){
@@ -169,6 +208,7 @@ function Despensa({state, set, agotado, hoy}){
   const puesto=hecho?despensaMetido(state,hecho):0, da=puesto>0?Math.min(puesto,planReparto(state,{}).libre):0;
   const libre=of?despensaLibre(of.c,of.masC):0;
   return React.createElement(React.Fragment,null,
+    vacia!=null&&React.createElement("span",{hidden:true,ref:sitio}),
     of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},
       React.createElement("div",{className:"desp-t"}, despensaPartes(libre>0?"desp_t":"desp_tapa",{x:React.createElement("b",null,despensaTexto(libre>0?libre:of.c))})),
       React.createElement("div",{className:"desp-s"}, libre<0?tf("desp_falta",{x:despensaTexto(libre)}):!libre?t("desp_justo"):of.masC>0?tf("desp_mas",{x:despensaTexto(of.masC)}):t("desp_s")),
