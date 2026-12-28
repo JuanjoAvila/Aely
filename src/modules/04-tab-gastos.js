@@ -2453,7 +2453,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         React.createElement("span",null,undoNomina.msg),
         React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e,undoNomina.ad); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
-      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo",onClickCapture:tomaFoto},
+      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo",onClickCapture:function(e){ if(e.target.closest("button")) tomaFoto(); }},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
         React.createElement("button",{type:"button",onClick:undoLastDelete},t("f_undo"))),document.body)
   );

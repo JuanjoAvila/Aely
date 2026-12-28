@@ -21961,7 +21961,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         React.createElement("span",null,undoNomina.msg),
         React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e,undoNomina.ad); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
-      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo",onClickCapture:tomaFoto},
+      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo",onClickCapture:function(e){ if(e.target.closest("button")) tomaFoto(); }},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
         React.createElement("button",{type:"button",onClick:undoLastDelete},t("f_undo"))),document.body)
   );
@@ -43075,7 +43075,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="aa3ea28b33b79956fc0be45b0094f9e2c4f3e7065b1317039b29480bbe737fd4";
+var _rnSha="4485c11001301f9ebf0416f812c4f973b581aa2cb67ddf756ad1b4c3c6f383e2";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
