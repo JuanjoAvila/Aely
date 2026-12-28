@@ -34,6 +34,19 @@ public class CadenciaGestosTest {
         }
     }
 
+    @Test public void soloLaPruebaWebPideFrecuenciaSinToqueFisico() {
+        for (String orden : new String[]{"con", "sin", "pasivo", "mixto", "mixto-pasivo",
+                "mixto-pasivo-sin", "mixto-sin", "leer", "borrar", "parar"}) {
+            assertFalse(CadenciaGestos.pruebaWeb(orden, true, 36));
+        }
+        assertFalse(CadenciaGestos.pruebaWeb("mixto-web", false, 36));
+        assertFalse(CadenciaGestos.pruebaWeb("mixto-web", true, 30));
+        assertTrue(CadenciaGestos.pruebaWeb("mixto-web", true, 31));
+        assertTrue(MedidorGestos.conLista("mixto-web"));
+        assertFalse(MedidorGestos.sinBucles("mixto-web"));
+        assertFalse(MedidorGestos.sinPeticion("mixto-web"));
+    }
+
     @Test public void segundoDelFrameYLimites() {
         long t = 187654321012345L;
         assertEquals(-1, MedidorGestos.segundo(t, t - 1));

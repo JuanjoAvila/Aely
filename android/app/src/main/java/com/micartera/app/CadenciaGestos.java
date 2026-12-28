@@ -63,6 +63,13 @@ final class CadenciaGestos {
         if (activa && !permitido(ahorro, calor, false)) retirar();
     }
 
+    // Los gestos enviados a la WebView por su depurador no pasan por
+    // Activity.dispatchTouchEvent. Solo en este ensayo se simula la petición
+    // de frecuencia. No simula un MotionEvent ni modifica los contadores.
+    static boolean pruebaWeb(String modo, boolean debug, int api) {
+        return debug && api >= 31 && "mixto-web".equals(modo);
+    }
+
     void observa(MotionEvent evento) {
         int accion = evento.getActionMasked();
         if (medida != null) medida.toque(accion);
@@ -196,6 +203,7 @@ final class CadenciaGestos {
             case "mixto-sin":
             case "mixto-pasivo":
             case "mixto-pasivo-sin":
+            case "mixto-web":
                 if (!BuildConfig.DEBUG && MedidorGestos.conLista(orden)) {
                     salida.println("FUVY la lista temporal requiere la app de pruebas");
                     return;
@@ -206,6 +214,13 @@ final class CadenciaGestos {
                 }
                 retirar();
                 medida.inicia(orden);
+                if (pruebaWeb(orden, BuildConfig.DEBUG, Build.VERSION.SDK_INT)) {
+                    muestrea();
+                    if (permitido(ahorro, calor, false)) {
+                        pedir();
+                        aplaza(6000);
+                    }
+                }
                 break;
             case "parar": pausa(); break;
             case "borrar": pausa(); medida = null; break;

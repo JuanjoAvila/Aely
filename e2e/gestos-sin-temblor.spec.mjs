@@ -243,6 +243,35 @@ test.describe("WebView Android con reloj rápido", () => {
     expect((await pasa(92,1,48)).abierta).toBe(true);
   });
 
+  test("interrumpir la llegada a Inicio a mitad de camino no deja la lista bajo Ajustes", async ({page})=>{
+    await abre(page, "small");
+    const a=await page.evaluate(async ()=>{
+      const g=window.__g;
+      const pasa=async (desde,dir,n)=>{
+        g.toca("touchstart",desde,1);
+        for(let i=0;i<5;i++)await g.pinta();
+        g.toca("touchmove",desde+dir*15,2);
+        await g.pinta();
+        g.toca("touchmove",desde+dir*28,2);
+        for(let i=0;i<6;i++)await g.pinta();
+        g.toca("touchmove",desde+dir*96,2);
+        g.toca("touchend",null,3);
+        for(let i=0;i<n;i++)await g.pinta();
+      };
+      await pasa(292,-1,50);
+      await pasa(90,1,16);
+      const antes=g.x.at(-1).tr[0];
+      await pasa(90,1,48);
+      return {antes,fin:g.x.at(-1),barra:g.activa(),parada:g.parado()};
+    });
+    expect(a.antes).toBeLessThan(-30);
+    expect(a.antes).toBeGreaterThan(-180);
+    expect(a.fin.aj).toBe(-360);
+    expect(Math.abs(a.fin.tr[0])).toBeLessThan(.5);
+    expect(a.barra).toBe(0);
+    expect(a.parada).toBe(true);
+  });
+
   for (const letra of ["small","huge"]) test("Ajustes llega en 320 ms al abrir y cerrar con letra "+letra, async ({page}) => {
     await abre(page, letra);
     for(const dir of [1,-1]){

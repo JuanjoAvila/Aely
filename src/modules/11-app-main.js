@@ -164,7 +164,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const frena=function(dx,fin){
     const signo=-Math.sign(dx), i=limita(base+signo), meta=i*ancho;
-    if(i===base||seguidos<2||fin-pulso>2*TURNO_CORTO||performance.now()-fin>2*TURNO_CORTO||
+    // Un segundo impulso en el extremo puede completar el trayecto que
+    // queda hasta Inicio. La distancia con signo cubre el extremo ya centrado.
+    if(seguidos<2||fin-pulso>2*TURNO_CORTO||performance.now()-fin>2*TURNO_CORTO||
         (meta-el.scrollLeft)*signo<1||mcReduced()) return false;
     // En el OnePlus la última posición suele repetirse en touchend, 8 o
     // 16 ms después de tomarla. Incluir la espera bajaba la velocidad a la
@@ -684,7 +686,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // En ese caso también hay que cortar el impulso de la vuelta.
     const tardia=!avance&&(salioX||horizontal&&Math.abs(dx)>EJE)
       &&!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
-    if(pasa&&(avance||tardia)&&!pausaLarga&&!freno&&frena(dx,e.timeStamp)) return;
+    // El plazo de velocidad puede vencer antes de que Chromium entregue
+    // el último movimiento junto con la suelta. En el teléfono se agruparon
+    // hasta 73 ms con el carril aún avanzando. Mandan las horas del dedo.
+    const reciente=e.timeStamp-ultimoMovimiento<=2*TURNO_CORTO&&intervaloFinal<PAUSA_DEDO+TURNO_CORTO;
+    if(pasa&&(avance||tardia)&&(!pausaLarga||reciente)&&frena(dx,e.timeStamp)) return;
     if(!moviendo&&en(actual)){
       if(prevista>=0) anclas(base);
       // Hasta una pasada de 28 px puede disparar un fling antes de llegar X.
@@ -793,7 +799,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const eventos={scroll:scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
   for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
-  return {ir:ir,desdeInicio:function(){ return inicioVisible; },cerrar:function(){
+  // Puede seguir viéndose casi media página de Gastos aunque la barra
+  // ya marque Inicio. Con otro dedo primero terminar de llegar. Solo el
+  // tramo que se recorre a partir de ahí puede arrastrar Ajustes.
+  return {ir:ir,desdeInicio:function(){ return inicioVisible&&(desde<=8||el.scrollLeft<=8); },cerrar:function(){
     tocando=sujeto=orden=false;
     cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
@@ -5516,7 +5525,7 @@ function App(){
        Regla que deja esto: en este carrusel, NADA de `transform`/`will-change:transform`/`filter`/
        `perspective` en el track ni en ningún ancestro del host mientras el host sea `fixed`. */
     if(nativo){
-      desdeInicio.current=carril.current&&trackRef.current.contains(t)?carril.current.desdeInicio():tab===0;
+      desdeInicio.current=carril.current&&trackRef.current.contains(t)?carril.current.desdeInicio:()=>tab===0;
     }
     dragging.current=true; axis.current=null; dx.current=0; ancla.current=0; startT.current=Date.now(); gestureMode.current=null;
     // El ancho del track, UNA vez y aquí: el layout todavía está limpio (no se ha congelado nada
@@ -5534,7 +5543,7 @@ function App(){
   const onMove=(e)=>{
     if(!dragging.current||drawerOpen||profileOpen) return;
     // Solo quedan dos gestos del shell en la primera pantalla: Perfil y Ajustes.
-    if(nativo&&!desdeInicio.current) return;
+    if(nativo&&!desdeInicio.current()) return;
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;

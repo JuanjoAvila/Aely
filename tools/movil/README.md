@@ -48,6 +48,8 @@ $act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
 
 La ruta no se guarda. Al reiniciarse la app o recuperarse Internet puede reaparecer la actualización. Si la prueba devuelve `carril=2` o si la lista mixta da `carril=0`, comprueba de nuevo la web en uso antes de interpretar el resultado.
 
+Para comparar un arrastre enviado por el depurador de la WebView se puede usar `mixto-web` en la variante de desarrollo, en primer plano y con la lista de ensayo. Ese arrastre no pasa por la actividad de Android. En Android 12 o superior esta orden pide durante seis segundos la misma frecuencia que pediría un contacto físico, si la energía y el calor lo permiten. No genera toques. La solicitud se retira al parar o salir. Leer los tiempos de la ventana y de la página porque el sistema puede mantener 60 Hz. Mantener estas medidas separadas de las pasadas con el dedo y del diagnóstico de la caída a 30 Hz.
+
 ## La prueba en 90 segundos
 
 En cada aviso «Ya», desliza por el centro de la página **tres veces a la izquierda y tres a la derecha**. Repite a unas dos pasadas por segundo, sin detenerte, durante 24 s. Evita las tiras de filtros. Vuelve a Inicio en cada descanso y mantén el mismo ritmo y brillo.

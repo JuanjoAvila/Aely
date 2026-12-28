@@ -1312,8 +1312,9 @@ test("cancelar una parada antigua no escribe en una lista que baja o ya se cerr�
 
 // El WebView agrupa el último movimiento con la suelta y puede entregar la
 // posición del compositor entre aquella y el dibujo. Las horas son del dedo.
-function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, inicial=1 }={}) {
-  const eventos={}, cuadros=new Map(), marca=[], fin=[], ordenes=[];
+function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, inicial=1, temporizadores=false }={}) {
+  const eventos={}, cuadros=new Map(), marca=[], fin=[], ordenes=[], alarmas=new Map();
+  let pausas=0;
   let ahora=0, sec=0, w=ancho, giro;
   const el={
     children:Array.from({length:4},()=>({style:{},scrollTop:0,setAttribute:nada,removeAttribute:nada})),
@@ -1329,7 +1330,11 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
   const crea=runInNewContext("("+fuente+")",{
     window:{addEventListener(k,f){if(k==="resize")giro=f;},removeEventListener:nada},
     performance:{now:()=>ahora}, ResizeObserver:class {observe(){} disconnect(){}},
-    getComputedStyle:()=>({width:w+"px"}), setTimeout:()=>++sec,clearTimeout:nada,
+    getComputedStyle:()=>({width:w+"px"}),
+    // Por defecto se prueba solo rAF, sin simular el plazo de rescate si
+    // el navegador no entrega nada después de recibir una orden smooth.
+    setTimeout(fn,ms){if(temporizadores)alarmas.set(++sec,[ahora+Math.max(0,ms),fn]);else sec++;return sec;},
+    clearTimeout:i=>alarmas.delete(i),
     cancelAnimationFrame:i=>cuadros.delete(i),
     requestAnimationFrame:f=>{cuadros.set(++sec,f);return sec;},
     mcAnchoGesto:x=>x, mcReduced:()=>reducida, mcEsAncho:()=>false
@@ -1337,7 +1342,11 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
   const control=crea(el,inicial,nada,(i,ligera)=>marca.push([i,!!ligera]),i=>fin.push(i),nada);
   t.after(()=>control.cerrar());
   function cuadro(ms=1000/hz){
-    ahora+=ms;
+    const hasta=ahora+ms;
+    for(const [id,[hora,fn]] of [...alarmas]){
+      if(hora<=hasta&&alarmas.delete(id)){ ahora=hora; pausas++; fn(); }
+    }
+    ahora=hasta;
     for(const [i,f] of [...cuadros]) if(cuadros.delete(i)) f(ahora);
   }
   function dedo(tipo,x,y=200,edad=0){
@@ -1360,7 +1369,7 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
     dedo("touchmove",px(84),200,16);
     dedo(cancela?"touchcancel":"touchend",px(84));
   }
-  return {el,control,cuadro,dedo,avanza,traza,ordenes,marca,fin,eventos,
+  return {el,control,cuadro,dedo,avanza,traza,ordenes,marca,fin,eventos,pausas:()=>pausas,
     gira(x){w=x;giro();},ahora:()=>ahora,completa(){for(let i=0;i<55;i++){cuadro();eventos.scroll();eventos.scrollend();}}};
 }
 
@@ -1473,4 +1482,93 @@ test("la barra, el giro, el cierre y un nuevo dedo cortan la frenada corta",t=>{
     for(let i=0;i<42;i++)c.cuadro();
     assert.equal(c.el.scrollLeft,x);
   }
+});
+
+test("con temporizadores la barra rescata su orden si el navegador pierde el aviso final",t=>{
+  const c=pantalla(t,{temporizadores:true});
+  c.traza(1);
+  c.cuadro(); c.cuadro();
+  c.control.ir(0,true);
+  assert.deepEqual(c.ordenes.at(-1),[c.ahora(),0,"smooth"]);
+  for(let i=0;i<42;i++)c.cuadro();
+  assert.equal(c.el.scrollLeft,0);
+  assert.deepEqual(c.fin,[0]);
+});
+
+// Un temporizador vence entre la primera y la última entrega de Chromium.
+// Se ensayan los intervalos observados con un reloj y distancias ficticias.
+function vueltaAgrupada(c,signo,pausa=0) {
+  const pos=x=>180-signo*x;
+  const x=c.el.scrollLeft;
+  c.dedo("touchstart",pos(0));
+  for(let i=0;i<5;i++)c.cuadro(8);
+  c.dedo("touchmove",pos(14),200,12);
+  c.cuadro(8);
+  c.dedo("touchmove",pos(24),200,16);
+  c.avanza(x+signo*17);
+  for(let i=0;i<8;i++){
+    c.cuadro(8);
+    c.avanza(x+signo*(32+11*i));
+  }
+  assert.equal(c.pausas(),1);
+  if(pausa)for(let i=0;i<pausa;i++)c.cuadro(8);
+  c.dedo("touchmove",pos(123),200,8);
+  c.dedo("touchend",pos(123));
+  return x;
+}
+
+for(const signo of [-1,1]) test("un aviso de pausa no anula el impulso de la última muestra agrupada "+signo,t=>{
+  const c=pantalla(t,{temporizadores:true});
+  const x=vueltaAgrupada(c,signo);
+  assert.deepEqual(c.marca,[[1+signo,true]]);
+  c.avanza(x+signo*134);
+  c.cuadro();
+  assert.ok((c.el.scrollLeft-x)*signo>142);
+  c.completa();
+  assert.deepEqual(c.fin,[1+signo]);
+  assert.ok(c.ordenes.every(p=>p[2]==="instant"));
+});
+
+test("la última muestra agrupada tras una pausa real conserva la frenada del navegador",t=>{
+  const c=pantalla(t,{temporizadores:true});
+  vueltaAgrupada(c,-1,12);
+  c.cuadro();
+  assert.ok(!c.marca.some(([,ligera])=>ligera));
+});
+
+test("al encadenar desde Inicio solo se cede al cajón el recorrido que queda al centrar",t=>{
+  const c=pantalla(t);
+  c.traza(-1);
+  c.cuadro();
+  c.avanza(92);
+  c.dedo("touchstart",80);
+  assert.equal(c.control.desdeInicio(),false);
+  c.dedo("touchmove",119);
+  c.avanza(53);
+  assert.equal(c.control.desdeInicio(),false);
+  c.dedo("touchmove",195);
+  c.avanza(0);
+  assert.equal(c.control.desdeInicio(),true);
+});
+
+test("una segunda pasada que nace a mitad de la vuelta termina en Inicio sin abrir el cajón",t=>{
+  const c=pantalla(t);
+  c.traza(-1);
+  c.cuadro();
+  c.avanza(173);
+  c.dedo("touchstart",110);
+  assert.equal(c.control.desdeInicio(),false);
+  for(let i=0;i<6;i++)c.cuadro();
+  c.dedo("touchmove",150);
+  c.avanza(123);
+  for(let i=0;i<4;i++)c.cuadro();
+  c.dedo("touchmove",213);
+  c.dedo("touchend",213);
+  c.cuadro();
+  assert.ok(c.el.scrollLeft<123);
+  c.completa();
+  assert.deepEqual(c.fin,[0]);
+  assert.equal(c.el.scrollLeft,0);
+  c.dedo("touchstart",110);
+  assert.equal(c.control.desdeInicio(),true);
 });
