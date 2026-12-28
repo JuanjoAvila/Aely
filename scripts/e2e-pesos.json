@@ -278,6 +278,7 @@
   "e2e/quitar-banco.spec.mjs": 11,
   "e2e/revolut-csv-import.spec.mjs": 11,
   "e2e/despensa-banco-pruebas.spec.mjs": 10,
+  "e2e/despensa-ardillas.spec.mjs": 82,
   "e2e/fin15-pendiente-contabilizada.spec.mjs": 10,
   "e2e/gastos-categorias-presupuesto.spec.mjs": 10,
   "e2e/ingest-url-pwa.spec.mjs": 10,
