@@ -209,7 +209,9 @@ function flowFilasDelMes(s,ym){
   let idx=flowFilasIdx.get(ex);
   if(!idx){
     idx=new Map();
-    ex.forEach(function(x){ if(!x) return; const k=String(x.date||"").slice(0,7), l=idx.get(k); if(l) l.push(x); else idx.set(k,[x]); });
+    // Lo que ENTRA va además aparte («2026-12<»): buscar una nómina miraba uno a uno todos los gastos de un año (28/12/2026).
+    const pon=function(k,x){ const l=idx.get(k); if(l) l.push(x); else idx.set(k,[x]); };
+    ex.forEach(function(x){ if(!x) return; const k=String(x.date||"").slice(0,7); pon(k,x); if(Number(x.amount)<0) pon(k+"<",x); });
     flowFilasIdx.set(ex,idx);
   }
   return idx.get(ym)||[];
@@ -254,7 +256,7 @@ function flowFilasElegibles(s,f,y,m,today){
     if(d!=null&&d<=today&&!usadas.has(x.id)&&flowFilaEncajaO(f,x)&&flowFilaLibre(x,deleted)) out.push(x);
   });
   const planned=flowDay(f,y,m);
-  if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDe(s,[antes]).forEach(function(x){
+  if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDelMes(s,flowYm(antes[0],antes[1])).forEach(function(x){
     const rel=flowDiaRel(x,y,m);
     if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas.has(x.id)&&flowFilaEncajaO(f,x)&&flowFilaLibre(x,deleted)) out.push(x);
   });
@@ -274,15 +276,16 @@ function flowSuNombre(f,x){ return recNameMatch(f.name,x.obName!=null?x.obName:x
    UNA fila lo pide solo si no hay ninguna de las de siempre. */
 function flowFilaCasa(s,f,x,y,m,ap){
   const planned=flowDay(f,y,m), d=flowDiaRel(x,y,m), amt=Math.abs(Number(x.amount)), want=Number(f.amount);
-  if(!(want>0)||d==null||flowFilaVetada(s,f,x)) return false;
-  return !(planned!=null&&d<planned-FLOW_ADELANTO)&&(flowSuNombre(f,x)
-    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt))||ap&&flowAprendido(s,f,x,y,m);
+  if(!(want>0)||d==null) return false;
+  return (!(planned!=null&&d<planned-FLOW_ADELANTO)&&(flowSuNombre(f,x)
+    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt))||ap&&flowAprendido(s,f,x,y,m))&&!flowFilaVetada(s,f,x);
 }
 /* EL NOMBRE QUE LE PONE EL BANCO SE APRENDE SOLO (28/12/2026). «Sueldo», 2.000 el 31, llega el 30 con 2.160 de «ROBLE INDUSTRIAL»: ni
    el nombre ni el importe casan, y el 31 se sumaba otra vez. Pero el mes pasado Roble pagó 2.000 en su día: es él. Se calcula de
    los movimientos y no se guarda nada. Manda el último mes en que alguien pagó justo esa entrada (o él la enlazó), y no vale si ese
    mes la pagaron dos nombres: no se sabría cuál es. */
-function flowFilasDe(s,meses){ return meses.reduce(function(l,q){ return l.concat(flowFilasDelMes(s,flowYm(q[0],q[1]))); },[]); }
+// Solo lo que entra; para un traspaso, que también sale, `flowFilasDelMes`.
+function flowFilasDe(s,meses){ return meses.reduce(function(l,q){ return l.concat(flowFilasDelMes(s,flowYm(q[0],q[1])+"<")); },[]); }
 function flowQuien(x){ return recNorm(x.obName||x.merchant); }
 function flowNoEs(f,x){ return ADELANTO_NO_RE.test(textoFila(x))&&!ADELANTO_NO_RE.test(recNorm(f.name)); }
 function flowAprendido(s,f,x,y,m){
@@ -295,8 +298,9 @@ function flowAprendido(s,f,x,y,m){
     if(!flowOccursIn(f,o[1],o[0])) continue;
     const es=function(g,p){ return flowFilaEncaja(g,p)&&(flowImporteCasiExacto(g,Number(g.amount),-Number(p.amount))||(flowLlegadaFila(g,o[0],o[1])||{}).expenseId===p.id); };
     const suyos=flowFilasDe(s,[flowMesAntes(o[0],o[1]),o,flowMesDespues(o[0],o[1])]).filter(function(p){
+      if(!es(f,p)) return false;   // lo barato primero: se mira un año de movimientos
       const d=flowDiaRel(p,o[0],o[1])-flowDay(f,o[0],o[1]);   // «en su día»: lo que adelanta un puente. Un inquilino del 23 no es la nómina del 30
-      return d>=-4&&d<=FLOW_ADELANTO&&es(f,p)&&flowFilaLibre(p,del)&&!flowFilaVetada(s,f,p)&&!s.flows.some(function(g){ return g&&lejos(g,p)<lejos(f,p)&&es(g,p); }); });
+      return d>=-4&&d<=FLOW_ADELANTO&&flowFilaLibre(p,del)&&!flowFilaVetada(s,f,p)&&!s.flows.some(function(g){ return g&&lejos(g,p)<lejos(f,p)&&es(g,p); }); });
     if(suyos.length) return suyos.every(function(p){ return flowQuien(p)===n; });
   }
   return false;
@@ -318,7 +322,7 @@ function flowAprendido(s,f,x,y,m){
    Sin cuenta diaria se mira también el mes anterior: la del 5 que llegó el 31 la cierra enero, no diciembre. */
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const sinDiaria=!s.accounts.some(function(q){ return q.spendFrom; }), sig=flowMesDespues(y,m), meses=(sinDiaria?[flowMesAntes(y,m)]:[]).concat([[y,m]]), del=expenseDeletedSet(s), l=new Date(r||0), leido=dayKey(l);
-  const filas=flowFilasDe(s,meses).filter(function(x){ return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); });
+  const filas=flowFilasDe(s,meses).filter(function(x){ return expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); });
   if(!filas.length) return [];
   const pares=[], de=new Map(), dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
   // Lo que él enlazó a mano, o dijo que era, ya tiene dueña: solo cuenta para esa entrada y ese mes.
@@ -7193,18 +7197,19 @@ function adelantoPreguntas(s,nowMs){
     const pl=flowDay(f,y,m), l=new Date(lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=Number(f.amount);
     if(pl==null||dayKey(l).slice(0,7)!==flowYm(y,m)||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;
     if(cuentasFijas(s,flowBancoEntra(f))!==1) return;   // con dos no se sabe en cuál entró
+    let el=null;
     flowFilasDe(s,[[y,m]]).forEach(function(x){
       const dia=recDay(x.date), antes=pl-dia, amt=-Number(x.amount);
-      if(!(antes>0&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||!adelantoVale(s,x)) return;
-      if(!flowFilaLibre(x,del)||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+      if(!(antes>0&&antes<=ADELANTO_DIAS&&dia<=l.getDate())||!flowFilaEncaja(f,x)||!adelantoVale(s,x)||!flowFilaLibre(x,del)) return;
       const txt=textoFila(x), suyo=flowSuNombre(f,x), pronto=antes<=FLOW_ADELANTO;
       if(ADELANTO_NO_RE.test(txt)) return;
-      if(pronto||suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*(pronto?0.25:0.1):!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;
+      if((pronto||suyo||NOMINA_RE.test(txt)?Math.abs(amt-want)>want*(pronto?0.25:0.1):!flowImporteCasiExacto(f,want,amt)||otroMes(x))||flowFilaVetada(s,f,x)) return;
       // Otra entrada que la reconoce sola, la parte de alguien de «Te deben», o la de verdad, que ya ha llegado.
       if(s.flows.some(function(o){ return o&&o!==f&&((flowLlegadaFila(o,y,m)||{}).expenseId===x.id||flowOccursIn(o,m,y)&&flowFilaEncaja(o,x)&&flowFilaCasa(s,o,x,y,m,true)); })) return;
       ps=ps||teDebenPersonasMes(s,y,m,hoy);
       if(flowGemelaDe(s,f,y,m,hoy,ps)||flowNombraPersona(s,x,null,ps)) return;
-      if(flowFilasElegibles(s,f,y,m,hoy).some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m,true); })) return;
+      el=el||flowFilasElegibles(s,f,y,m,hoy);
+      if(el.some(function(o){ return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m,true); })) return;
       pon(f,x,[y,m],[suyo?0:1,Math.abs(amt-want),antes]);
     });
   });
@@ -7214,7 +7219,7 @@ function adelantoPreguntas(s,nowMs){
   }
   function otroMes(x){
     const quien=flowQuien(x), d=recDay(x.date);
-    return flowFilasDe(s,[flowMesAntes(y,m)]).some(function(o){ return Number(o.amount)<0&&flowQuien(o)===quien&&Math.abs(recDay(o.date)-d)<=3; });
+    return flowFilasDe(s,[flowMesAntes(y,m)]).some(function(o){ return flowQuien(o)===quien&&Math.abs(recDay(o.date)-d)<=3; });
   }
   return out.sort(function(a,b){ return a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||a.ord[2]-b.ord[2]||(String(a.e.id)<String(b.e.id)?-1:1); });
 }

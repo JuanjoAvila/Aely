@@ -103,4 +103,8 @@ caso("la categoría que le puso a ese comercio", suya(), (s) => con(s, { catOver
   const s = suya(), regla = (r) => vm.runInContext("USER_CAT_RULES=" + JSON.stringify(r), x);
   caso("la regla de categoría", s, (t) => { regla({ [x.catRuleKey(t.expenses[2])]: { cat: "otros" } }); }, true);
 }
+{ // Para buscar nóminas solo se miran las filas que entran, pero un traspaso también es lo que SALE: el del día 1 hecho el 30 se sigue ofreciendo.
+  const s = casa({ flows: [{ id: "t", kind: "transfer", name: "Fijos", amount: 500, from: "sabadell", to: "revolut", day: 1 }], expenses: [fila("o", "2026-11-30", -500, "Transferencia", { category: "traspaso" })] });
+  assert.equal(x.flowFilasElegibles(s, s.flows[0], 2026, 12, 2).map((q) => q.id).join(), "o", "el traspaso que salió el mes anterior"); n++;
+}
 console.log("Lo recordado de la nómina adelantada no se queda viejo: " + n + " casos");
