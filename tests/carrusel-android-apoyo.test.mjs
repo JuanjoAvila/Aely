@@ -1092,6 +1092,87 @@ test("se puede invertir en los últimos ocho píxeles de un ajuste sin rearmar e
   }
 });
 
+function listaCentrada(t) {
+  const c = carril(t, {retoca: false});
+  c.avanza(720);
+  c.fin();
+  c.el.scrollTop = 524;
+  return c;
+}
+
+test("una bajada casi recta suspende el anclaje horizontal de la WebView", t => {
+  const c = listaCentrada(t);
+  c.dedo("touchstart", 180, 400, 460);
+  c.dedo("touchmove", 179, 448, 449);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.el.scrollTop = 601;
+  c.avanza(720);
+  c.dedo("touchmove", 185, 497, 336);
+  c.dedo("touchend", 185, 513, 336);
+  // En Android la primera X incorrecta se presentó después de levantar.
+  // El navegador no debe recibir anclajes para ese impulso de la lista.
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.el.scrollTop = 1418;
+  c.avanza(720);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 1418);
+  assert.equal(c.renovaciones(), 0);
+});
+
+test("subir al principio de la lista y volver a bajar conserva la misma pestaña", t => {
+  const c = listaCentrada(t);
+  for (const [ms, signo] of [[400, -1], [630, 1], [900, -1]]) {
+    c.dedo("touchstart", 180, ms, 400);
+    c.dedo("touchmove", 180 + signo * 3, ms + 28, 400 + signo * 7);
+    c.dedo("touchmove", 180 + signo * 4, ms + 36, 400 + signo * 14);
+    c.el.scrollTop = signo < 0 ? 1120 : 0;
+    c.avanza(720);
+    c.dedo("touchend", 180 + signo * 14, ms + 103, 400 + signo * 188);
+    c.fin();
+    assert.equal(c.el.style.scrollSnapType, "none");
+    assert.equal(c.el.scrollLeft, 720);
+    assert.notEqual(c.el.style.overflowX, "hidden");
+  }
+});
+
+test("al acabar la bajada un aviso horizontal tardío no inicia un viaje", t => {
+  const c = listaCentrada(t);
+  c.dedo("touchstart", 162, 400, 380);
+  c.dedo("touchmove", 165, 422, 362);
+  c.dedo("touchmove", 173, 449, 270);
+  c.dedo("touchend", 173, 465, 270);
+  c.el.scrollTop = 799;
+  c.avanza(681);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 799);
+  assert.equal(c.pendiente(), null);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 720);
+});
+
+test("después de una bajada pura se puede cambiar de pestaña con el siguiente dedo", t => {
+  const c = listaCentrada(t);
+  c.dedo("touchstart", 109, 400, 500);
+  c.dedo("touchmove", 108, 442, 480);
+  c.dedo("touchend", 105, 499, 360);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.el.scrollTop = 829;
+  c.dedo("touchstart", 109, 548, 413);
+  c.dedo("touchmove", 127, 585, 410);
+  assert.equal(c.el.style.scrollSnapType, "");
+  c.avanza(697);
+  c.dedo("touchmove", 200, 637, 408);
+  c.avanza(630);
+  c.dedo("touchend", 200, 642, 408);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+  assert.equal(c.el.children[2].scrollTop, 829);
+  assert.equal(c.renovaciones(), 0);
+});
+
 test("la orden de una suelta antigua se para con la posición que trae el siguiente dibujo", t => {
   // Se pidió ir a Plan, pero al volver a tocar la última X que conoce JS
   // lleva más de 50 ms sin actualizarse. Aún no se puede imponer esa X.

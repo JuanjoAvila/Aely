@@ -49227,11 +49227,18 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // de 245 x 270 px terminaba en Plan. Conservar la lista y la inercia en Y.
     // El gesto horizontal normal no espera esta decisión ni una llamada a JS.
     if(libre&&e.touches.length){
-      if(!sujeto&&!interrumpido&&el.style.scrollSnapType==="none") el.style.scrollSnapType="";
       const x=Math.abs(e.touches[0].clientX-x0), y=Math.abs(e.touches[0].clientY-y0);
       if(Math.max(x,y)>EJE){
         libre=false;
-        if(y>=x*.91&&(moviendo||x>y*.4)){
+        if(y>=x*.91){
+          // Incluso con la X centrada y una bajada casi recta, Android
+          // hacía snap hacia la página vecina DESPUÉS de soltar. Retirar
+          // los anclajes desde el primer movimiento vertical. Si la lista
+          // ya es la activa, dejar su desplazamiento e inercia intactos.
+          el.style.scrollSnapType="none";
+          if(!moviendo&&x<=y*.4){
+            alturaPendiente=null; vertical=true; return;
+          }
           // Si se empieza a bajar antes del scrollend, la lista visible todavía
           // no es dueña de la Y. Entregarla ya o se desplaza la de salida.
           // Si la inercia aún empuja en X, falta su último avance. Centrar
@@ -49256,7 +49263,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
               });
             });
           }else if(!en(base)) el.scrollLeft=base*ancho;
-        }
+        }else if(!sujeto&&!interrumpido&&el.style.scrollSnapType==="none") el.style.scrollSnapType="";
       }
     }
     // Al retomar, la dirección puede venir ya en el primer movimiento.
@@ -49326,6 +49333,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       el.style.overflowX="";
       if(!en(base)) el.scrollLeft=base*ancho;
       if(moviendo) termina(base); else anclas(base);
+      el.style.scrollSnapType="none";
       return;
     }
     if(sujeto){
