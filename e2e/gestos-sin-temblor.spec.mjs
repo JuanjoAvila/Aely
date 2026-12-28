@@ -11,10 +11,10 @@ const F = 1000 / 120, DPR = 4, Y = 200;
 const MIN_ARRANQUE = 3.6 * DPR;   // puntos por fotograma: por debajo, acelerar no se ve (0,43 px/ms)
 test.use({ viewport: { width: 360, height: 792 }, deviceScaleFactor: DPR });
 
-async function abre(page, letra) {
+async function abre(page, letra, estado = {}) {
   await installFixtureClock(page);
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
-  await seedLoggedInDashboard(page, letra ? { settings: { autoPrices: false, theme: "green", budgetCycle: true, textSize: letra } } : {});
+  await seedLoggedInDashboard(page, letra ? { ...estado, settings: { autoPrices: false, theme: "green", budgetCycle: true, textSize: letra } } : {});
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
@@ -253,6 +253,45 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.ordenes[0]?.[1]).toBe("instant");
     expect(r.ordenes[0][0]).toBeGreaterThan(70);
     expect(r.ordenes.length).toBeGreaterThan(10);
+    expect(r.ordenes.every(([x,tipo],i,l)=>tipo==="instant"&&(!i||x>=l[i-1][0]))).toBe(true);
+    expect(Math.abs(r.fin)).toBeLessThan(.5);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
+  });
+
+  for(const letra of ["small","huge"]) test("una pausa de cinco refrescos en plena llegada no arranca de cero con letra "+letra,async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), ordenes=[];
+      const antes=t.scrollTo;
+      t.scrollTo=function(arg){
+        ordenes.push([arg.left,arg.behavior]);
+        return antes.apply(this,arguments);
+      };
+      try {
+        g.toca("touchstart",280,1);
+        for(let i=0;i<6;i++)await g.pinta();
+        g.toca("touchmove",266,2);
+        await g.pinta();
+        g.toca("touchmove",255,2);
+        t.style.scrollSnapType="none";
+        t.scrollLeft=22;
+        for(let i=0;i<6;i++)await g.pinta();
+        t.scrollLeft=51;
+        g.toca("touchmove",196,2);
+        g.toca("touchend",null,3);
+        for(let i=0;i<14;i++)await g.pinta();
+        const n=ordenes.length;
+        await g.pinta(41.5);
+        for(let i=0;i<50;i++)await g.pinta();
+        return {n,ordenes,fin:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      } finally {delete t.scrollTo;}
+    });
+    expect(r.n).toBe(14);
+    expect(r.ordenes[r.n]?.[1]).toBe("instant");
+    const avance=i=>r.ordenes[i][0]-r.ordenes[i-1][0];
+    expect(avance(r.n)).toBeGreaterThan(2);
+    expect(avance(r.n)).toBeLessThan(avance(r.n-1)*1.25);
     expect(r.ordenes.every(([x,tipo],i,l)=>tipo==="instant"&&(!i||x>=l[i-1][0]))).toBe(true);
     expect(Math.abs(r.fin)).toBeLessThan(.5);
     expect(r.barra).toBe(1);
@@ -589,5 +628,63 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(Math.abs((await cajon(page)).x-antes)).toBeLessThan(20);
     await page.evaluate(async ()=>{for(let i=0;i<70;i++) await window.__g.pinta();});
     expect(await cajon(page)).toEqual({ x:-360,open:false,dragging:false,estilo:"" });
+  });
+
+  for(const letra of ["small","huge"]) test("de Perfil a Ajustes conserva el fondo y protege el botón de Inicio con letra "+letra,async ({page})=>{
+    await abre(page,letra,{accounts:[],obAccounts:[],investments:[],assets:[],debts:[],expenses:[]});
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, tr=document.querySelector(".track-nativo"),
+        boton=tr.querySelector('[data-pag="dash"] [data-testid="hero-first-acc"] button'),
+        perfil=document.querySelector(".profile-pull"), cajon=document.querySelector(".aj-cajon");
+      const css=new Map(), filas=[], tapas=[], finales=[];
+      const foto=()=>{
+        const b=boton.getBoundingClientRect();
+        return [boton.isConnected,b.left,b.top,b.width,b.height,getComputedStyle(boton).pointerEvents,
+          getComputedStyle(tr).overflow,tr.scrollLeft,tr.scrollTop];
+      };
+      const base=foto(), fase=async n=>{
+        for(let i=0;i<n;i++){
+          await g.pinta();
+          // Al comenzar Ajustes aún se está retirando el velo del perfil.
+          for(const el of [perfil,document.querySelector(".profile-dim-layer")]){
+            for(const a of el.getAnimations()){
+              if(!css.has(a)){a.pause();css.set(a,performance.now());}
+              const ms=performance.now()-css.get(a);
+              if(ms>=a.effect.getComputedTiming().endTime)a.finish();
+              else a.currentTime=ms;
+            }
+          }
+          filas.push(foto());
+        }
+      };
+      const tira=async (x,dx,dy,espera,cancela=false)=>{
+        const el=document.elementFromPoint(x,160);
+        const emite=(tipo,f)=>{
+          const p=new Touch({identifier:1,target:el,clientX:x+dx*f,clientY:160+dy*f});
+          const e=new TouchEvent(tipo,{bubbles:true,cancelable:true,touches:/end|cancel/.test(tipo)?[]:[p],changedTouches:[p]});
+          Object.defineProperty(e,"timeStamp",{value:performance.now()+1});
+          el.dispatchEvent(e);
+        };
+        emite("touchstart",0);await fase(6);
+        for(let j=1;j<=6;j++){emite("touchmove",j/6);await fase(1);}
+        // A la derecha aún asoma Inicio. Un segundo dedo no puede tocarlo.
+        tapas.push(!document.elementFromPoint(324,185).closest(".app-shell"));
+        emite(cancela?"touchcancel":"touchend",1);
+        await fase(espera);
+        finales.push([perfil.classList.contains("open"),cajon.classList.contains("open")]);
+      };
+      await tira(132,5,85,46);
+      await tira(132,14,84,35);
+      await tira(58,81,8,50);
+      await tira(245,-90,3,50);
+      await tira(58,81,8,50,true);
+      const b=boton.getBoundingClientRect();
+      return {base,tapas,finales,cambios:filas.filter(f=>f.some((v,i)=>v!==base[i])).slice(0,2),
+        libre:document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)===boton};
+    });
+    expect(r.finales).toEqual([[true,false],[false,false],[false,true],[false,false],[false,false]]);
+    expect(r.libre).toBe(true);
+    expect(r.tapas).toEqual([true,true,true,true,true]);
+    expect(r.cambios).toEqual([]);
   });
 });

@@ -1787,7 +1787,7 @@ test("si se mantiene el ritmo lento sí cede la frenada al navegador",t=>{
 // Después llegaron 10,6 → 37,5 → 55,4 → 70,1 → 69 px. Si entre dos
 // avisos se pierde el reloj ya medido, ese último píxel de vuelta lanza
 // un recorrido smooth desde reposo. El hueco se inyecta antes de soltar.
-for(const signo of [-1,1]) for(const hueco of [25,1000/30,50]){
+for(const signo of [-1,1]) for(const hueco of [25,1000/30,1000/24,50]){
   test("intervalo de "+Math.round(hueco)+" ms tras autorizar el corte y antes de soltar "+signo,t=>{
     const c=pantalla(t,{ancho:391,zoom:.92});
     const x=d=>180-signo*d;
@@ -1827,4 +1827,41 @@ test("tres ciclos a 60 Hz antes de levantar anulan la autorización rápida ante
   c.dedo("touchend",141);
   c.cuadro();
   assert.ok(!c.marca.some(([,ligera])=>ligera));
+});
+
+// Segundo cambio de página del OnePlus. Después de catorce avances el
+// compositor tardó cinco refrescos en volver a dar turno al carril.
+// El hueco no debe convertirse en una salida lenta ni en un paso quíntuple.
+for(const signo of [-1,1]) for(const hueco of [41.5,1000/24]){
+  test("una pausa de "+hueco.toFixed(2)+" ms a media llegada conserva el siguiente paso "+signo,t=>{
+    const ref=pantalla(t,{ancho:391,zoom:.92}), c=pantalla(t,{ancho:391,zoom:.92});
+    for(const p of [ref,c]){
+      p.traza(signo);
+      for(let i=0;i<14;i++) p.cuadro();
+    }
+    const antes=c.el.scrollLeft;
+    ref.cuadro();
+    c.cuadro(hueco);
+    assert.equal(c.ordenes.at(-1)[2],"instant");
+    assert.ok(signo*(c.el.scrollLeft-antes)>6);
+    assert.ok(Math.abs(c.el.scrollLeft-ref.el.scrollLeft)<.01);
+    c.completa(); ref.completa();
+    assert.equal(c.ordenes.length,ref.ordenes.length);
+    c.ordenes.forEach(([,x,tipo],i)=>{
+      assert.equal(tipo,"instant");
+      assert.ok(Math.abs(x-ref.ordenes[i][1])<1e-8);
+    });
+    assert.deepEqual(c.fin,[1+signo]);
+    assert.equal(c.el.scrollLeft,(1+signo)*391);
+  });
+}
+
+for(const ms of [1000/24,50]) test("un primer turno de "+ms.toFixed(2)+" ms tras soltar respeta el límite de tarea larga",t=>{
+  const c=pantalla(t);
+  c.traza(1);
+  c.cuadro(ms);
+  assert.equal(c.ordenes[0][2],ms===50?"smooth":"instant");
+  if(ms===50)c.avanza(720);
+  c.completa();
+  assert.deepEqual(c.fin,[2]);
 });

@@ -158,11 +158,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(pulso&&dt>=4&&dt<TURNO){
       periodo=seguidos?periodo+(dt-periodo)*.2:dt;
       seguidos++; lentos=0;
-    // Un intervalo de 25 o 33 ms no cambia por sí solo el reloj que ya
+    // Un intervalo aislado no cambia por sí solo el reloj que ya
     // midió este dedo. Con el impulso detenido por Android, descartarlo
     // al levantar obligaba a salir de nuevo desde reposo. Tres avisos
     // lentos seguidos o una tarea larga sí invalidan la medida.
-    }else if(dt>3*TURNO||seguidos<2||++lentos>=3) seguidos=0;
+    }else if(dt>=50||seguidos<2||++lentos>=3) seguidos=0;
     pulso=t;
     sonda=requestAnimationFrame(mide);
   };
@@ -200,9 +200,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     lentos=0;
     viaje=requestAnimationFrame(function sigue(t){
       const dt=t-anterior;
-      // Al salir del reposo puede faltar un solo aviso de 25 o 33 ms.
-      // No reiniciar entonces una frenada desde velocidad cero.
-      if(anterior?dt>3*TURNO||dt>periodo*1.5&&++lentos>=3:t-fin>3*TURNO){
+      // En el segundo gesto del OnePlus faltaron cuatro dibujos tras
+      // catorce avances normales. Continuar con un solo paso, sin
+      // volver a partir desde parado. Ceder ante una tarea larga
+      // (50 ms) o si cambia el ritmo durante tres turnos seguidos.
+      if(anterior?dt>=50||dt>periodo*1.5&&++lentos>=3:t-fin>=50){
         viaje=0; rectifica(i); return;
       }
       // Entre la suelta y este dibujo puede llegar el último avance nativo.
@@ -3743,7 +3745,7 @@ function App(){
          en el cajón (se superponen y no quieres que un dedo toque lo de debajo), pero deslizando
          entre pestañas no protege de nada: un arrastre de más de 10 px ya no genera click. */
       appShellRef.current.classList.add("dragging");
-      if(kind!=="tab") appShellRef.current.classList.add("gesture-freeze");
+      if(kind!=="tab") appShellRef.current.classList.add(bloqueoPanel);
       if(kind==="profile") appShellRef.current.classList.add("profile-gesturing");
       // Bloquea el scroll de la página activa: si pelea con el gesto → lag.
       // · perfil (2026-07-18): pull-down vs scroll de Inicio.
@@ -3789,7 +3791,7 @@ function App(){
         }
       }
     } else {
-      appShellRef.current.classList.remove("gesture-freeze","dragging","profile-gesturing");
+      appShellRef.current.classList.remove(bloqueoPanel,"dragging","profile-gesturing");
       if(trackRef.current){
         /* Se sueltan TODAS las páginas, no solo la activa. Si el gesto cambió de pestaña,
            `tabRef` ya apunta a la nueva y la que se congeló se quedaba con el candado puesto
@@ -5097,6 +5099,10 @@ function App(){
     return !!(c&&c.getPlatform&&c.getPlatform()==="android"&&!mcIsIOS()&&"onscrollend" in document
       &&typeof ResizeObserver==="function"&&CSS.supports("scroll-snap-stop","always"));
   },[]);
+  // En el carril nativo tapar desde el primer arrastre con la misma
+  // caja que ya intercepta los toques cuando el panel está abierto.
+  // Evita cambiar pointer-events en cada página que se ve por debajo.
+  const bloqueoPanel=nativo?"tapada":"gesture-freeze";
   /* Al parar una inercia Chromium puede entregar down y up a la barra y tragarse
      el click. Solo reponer un toque corto en el mismo botón si faltó ese click.
      No repetir un toque real ni convertir un arrastre, el + o un segundo dedo. */
@@ -5557,7 +5563,7 @@ function App(){
     }
     // Si un gesto anterior dejó el host/freeze/barra a medias, recuperar ANTES del nuevo dedo.
     try{
-      if(appShellRef.current && appShellRef.current.classList.contains("gesture-freeze")) freezeShell(false);
+      if(appShellRef.current && appShellRef.current.classList.contains(bloqueoPanel)) freezeShell(false);
     }catch(e){}
     if(enganche.current<0) ensureScrollHost();   // parado a medias no hay host: ponerlo saltaría
     /* ⛔ NO PROMOVER AQUÍ LA CAPA DEL TRACK — PROBADO Y REVERTIDO EL 2026-08-18.

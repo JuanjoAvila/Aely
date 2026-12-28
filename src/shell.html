@@ -709,8 +709,10 @@
      pierde la altura al volver. Centrar el contenido dentro de la pantalla. */
   html:not(.mc-ancho) .track.track-nativo>.page{padding-inline:max(18px,calc((100% - var(--col)) / 2 + 18px));}
   .track.track-nativo.scroll-host-park>.page:not(.page-scroll-host){visibility:visible;pointer-events:auto;}
-  html:is(.bills-open,.sheet-open,.settings-open) .track.track-nativo,
-  .app-shell.profile-gesturing .track.track-nativo,.track.track-nativo.gx-ordenando{overflow:hidden;}
+  /* Al pasar de Perfil a Ajustes, alternar overflow en cada arrastre y
+     suelta desmontaba la capa con todo Inicio. La tapa intercepta los
+     nuevos contactos y touch-action separa el primer dedo antes de mover. */
+  html:is(.bills-open,.sheet-open) .track.track-nativo,.track.track-nativo.gx-ordenando{overflow:hidden;}
   /* Solo en Inicio en reposo la derecha del dedo abre Ajustes. En plena salida
      aún se puede tocar la parte visible de Inicio para invertir la pasada.
      Chromium decide el eje ya al tocar. pan-right permite el dedo a la izquierda. */
@@ -3820,7 +3822,7 @@
      `.app-shell`, que es HEREDADA: al abrir y al cerrar se recalculaba el estilo de las cuatro pestañas
      enteras (unos 13 ms a x6, 22/12/2026) justo cuando arranca la animación. Así cambia una sola caja. */
   .shell-tapa{position:fixed;inset:0;z-index:69;visibility:hidden;}
-  .app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
+  .app-shell.tapada ~ .shell-tapa,.app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
   /* gesture-freeze: no re-pinta el shell. profile-gesturing: bloquea scroll de .page
      (si Resumen scrollea a la vez que el pull-down → lag — feedback 2026-07-18). */
   .app-shell.gesture-freeze{pointer-events:none;}
