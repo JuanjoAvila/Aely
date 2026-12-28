@@ -203,6 +203,8 @@ export const E2E_MAP = [
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
+  // El pago de la tarjeta de crédito: lo reconoce el motor, y se ve y se responde en Gastos.
+  ...["01-i18n", "04-tab-gastos", "08-motor-bank"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/pago-tarjeta.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».

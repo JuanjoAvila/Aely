@@ -193,8 +193,9 @@ function gastosFilaCat(id, sub){
    lo que entra en negativo, como `budgetRowSigned`. La aportación a una meta (`meta`) tampoco suma:
    la tanda 6 nació antes que ese cajón y, con un filtro de la hoja, la cifra y el total del día la
    contaban aunque su tarjeta dijera que no cuenta (integración de la 4.26.172). No está entre los
-   chips de «Qué contar», así que con filtro nunca suma, igual que en el presupuesto. */
-const GX_NO_SUMA={neutra:1, otrobanco:1, posible:1, deuda:1, recibo:1, meta:1};
+   chips de «Qué contar», así que con filtro nunca suma, igual que en el presupuesto. El pago seguro
+   de la tarjeta (`tarjeta`), igual: sus compras ya están en la lista (22/12/2026). */
+const GX_NO_SUMA={neutra:1, otrobanco:1, posible:1, deuda:1, recibo:1, meta:1, tarjeta:1};
 function gastosFilaVista(filtrados, cajones){
   const en=new Set(filtrados);
   return function(e, st){
@@ -932,6 +933,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     set(function(s){ return Object.assign({},s,traspasoPropioNoPon(s,ex,Date.now())); });
     if(showToast) showToast(tf("v4_moved_cat",{cat:catName(ex.category)}));
   };
+  // Lo que responde sobre el pago de su tarjeta (22/12/2026). Tampoco toca la fila, y no avisa: la ficha cambia al momento.
+  const respondeTarjeta=function(ex,si){ set(function(s){ return Object.assign({},s,pagoTarjetaPon(s,ex,si,Date.now())); }); };
   /* «Es la cuota de…» desde la ficha (4.22.2, su rechazo: «no la puedo cambiar manualmente?»).
      La fila va a «Deudas» con esa deuda y el comercio se aprende para el mes que viene. */
   /* Tocar la deuda que ya está encendida porque la enlazó el MOTOR la confirma a mano (`debtManual`):
@@ -1364,7 +1367,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const mad=madridYmdParts(Date.now()), madridDay=mad.ym+"-"+mad.d;
   const cycle=useMemo(()=>cycleEnabled?budgetPaydayOf(stateDef,null,expensesDef)
     :lastPaydayOf(expensesDef,null,expenseDeletedSet(lapidasDef),noEsTraspasoDerivado(stateDef)),
-    [lapidasDef,state.flows,cycleEnabled,todayKey]);
+    // `reciboNo`: un «Sí, es el pago» quita también su abono, que podía ser quien abría el ciclo (22/12/2026).
+    [lapidasDef,state.flows,state.reciboNo,cycleEnabled,todayKey]);
   // Bancos presentes en el período (o configurados como gasto) → chips de filtro.
   // "_manual" = apuntados a mano / sin banco conocido (no mezclar con OB).
   // Chips de banco: baratos y SIEMPRE visibles (no dependen de heavyOk → sin flash).
@@ -2456,7 +2460,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           const next=Object.assign({},current);delete next[key];return next;
         });});
       },
-      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, setApp:set
+      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, respondeTarjeta:respondeTarjeta, setApp:set
     }),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
@@ -2730,7 +2734,9 @@ function gxFilaInfo(e, s, l10n){
   const bucket=expenseBucket(e, s), gris=grisDeGasto(e, bucket);
   const l=e.debtId&&filterSelLabel("debt:"+e.debtId,s.debts)||subEtiqueta(e,s)||null;
   // En una aportación, la «etiqueta» es la meta (o el bróker): la fila suelta (buscando) y la gris dicen cuál.
-  const recibo=gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e):reciboEtiqueta(s,e);
+  // Lo que solo parece el pago de la tarjeta suma como siempre, pero lo pregunta (22/12/2026).
+  const recibo=gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e)
+    :bucket==="cuenta"&&pagoDeTarjeta(e,s)==="duda"?t("g_tarjeta_quiza"):reciboEtiqueta(s,e);
   v={ms:dateMs(e.date), bucket:bucket, gris:gris, l:l, recibo:recibo};
   c.m.set(e, v);
   return v;
@@ -2976,7 +2982,8 @@ function GxCifra({n, favor}){
 // Los traspasos, los últimos y sin enlace: son dinero tuyo entre tus cuentas y no viven en ningún
 // sitio que abrir (petición del dueño, 31/10/2026: «abajo, plegados, como Deudas · no cuentan»).
 const GX_GRIS={deuda:{lab:"v4_plan_deudas",seg:"deudas",ord:1}, meta:{lab:"v4_plan_metas",seg:"metas",ord:2},
-  inversion:{lab:"tab_inv",cartera:true,ord:3}, traspaso:{lab:"gv5_traspasos",sinIr:true,ord:4}};
+  inversion:{lab:"tab_inv",cartera:true,ord:3}, traspaso:{lab:"gv5_traspasos",sinIr:true,ord:4},
+  tarjeta:{lab:"g_skip_tarjeta",uno:true,sinIr:true,ord:5}};
 /* ¿Es un cargo que no suma al día (recibo, cuota, meta o inversión)? → su clase, o null. Los
    recibos dan "recibo" aunque ya no se agrupen: con filtro de categoría siguen fuera igual que
    antes. Sale del cajón (`expenseBucket`), así que no
@@ -2986,7 +2993,7 @@ const GX_GRIS={deuda:{lab:"v4_plan_deudas",seg:"deudas",ord:1}, meta:{lab:"v4_pl
    una venta o un rescate (entra dinero) no puede sumarse a un total de aportaciones. La venta
    sigue como tarjeta atenuada con su «no es un gasto»; el traspaso tiene su bloque (31/10/2026). */
 function grisDeGasto(e, bucket){
-  if(bucket==="recibo"||bucket==="deuda"||bucket==="meta") return bucket;
+  if(bucket==="recibo"||bucket==="deuda"||bucket==="meta"||bucket==="tarjeta") return bucket;
   if(bucket==="neutra" && e && e.category==="inversion" && (e.amount||0)>0) return "inversion";
   // El traspaso, en los dos sentidos: las dos patas son el mismo dinero cambiando de cuenta.
   // Sin esa categoría en la fila también: la pareja reconocida al leer (`traspasoPropioDerivado`).
@@ -3030,7 +3037,7 @@ function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
   return React.createElement("div",{className:"gx-gris"+(open?" abierto":""),"data-gris":g.kind},
     React.createElement("button",{type:"button",className:"gx-gris-h","aria-expanded":open,onClick:toggle},
       React.createElement("span",{className:"gx-gris-dot gx-gris-dot-"+g.kind,"aria-hidden":true}),
-      React.createElement("span",{className:"gx-gris-t"},tf("gv5_no_cuentan",{x:t(def.lab)})),
+      React.createElement("span",{className:"gx-gris-t"},tf(def.uno?"gv5_no_cuenta":"gv5_no_cuentan",{x:t(def.lab)})),
       !mixto&&React.createElement("span",{className:"gx-gris-amt num"},(g.entra?"+":"")+eur(g.total)),
       React.createElement("span",{className:"gx-gris-n num"},g.items.length)),
     React.createElement("div",{className:"gx-gris-body","aria-hidden":!open},
@@ -3292,11 +3299,12 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, co
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
   // genérico que hacía que una inversión y un recibo de Sabadell parecieran lo mismo.
-  const skip=bucket==="neutra"||bucket==="otrobanco"||bucket==="posible"||bucket==="deuda"||bucket==="recibo"||bucket==="meta";
+  const skip=bucket==="neutra"||bucket==="otrobanco"||bucket==="posible"||bucket==="deuda"||bucket==="recibo"||bucket==="meta"||bucket==="tarjeta";
   // El recibo dice CUÁL es, y si solo lo parece lo pregunta: «no cuenta» a secas haría dudar. La
   // aportación, igual: a qué meta va.
   // Una aportación a un bróker dice adónde fue si se sabe (`inversionEtiqueta`); si no, «no es un gasto».
-  const skipTxt=!skip?"":(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
+  // Lo único que dice una fila que sí cuenta es «¿Pago de tarjeta?» (`gxFilaInfo`).
+  const skipTxt=!skip?(bucket==="cuenta"&&recibo||""):(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
   /* Sin fecha: la fila siempre va bajo la cabecera de su día, y «22/9 · Sabadell» debajo de
      «mar 22 sept» repetía lo mismo (auditoría de diseño 233, DIS-13). El banco solo si en lo que
      se ve hay más de uno (`conBanco`); y si no queda nada que decir, la línea ni se pinta. */
@@ -3518,7 +3526,7 @@ function reciboConImporte(state,f,x){
   const a=f.freq?occAmountIn(f,Number(ds.slice(5,7)),Number(ds.slice(0,4))):Number(f.amount);
   return a>0?f.name+" · "+eur(a):f.name;
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, respondeTarjeta, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -3707,12 +3715,21 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{style:{marginBottom:8}},tf(paymentRelation&&paymentRelation.kind==="fixed"&&paymentRelation.id===reciboDe.id?"f_recibo_marca":"f_recibo_quiza",{name:reciboMarca})),
     React.createElement("div",{className:"v4-chips wrap"},reciboSi,
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-no",onClick:function(){ quitarRecibo(exp); }},t("f_recibo_no"))));
+  /* El pago de la tarjeta de crédito: la duda pregunta (y mientras tanto suma) y el seguro dice por qué no suma. Manda el
+     cajón: si la fila ya es otra cosa (recibo, cuota, traspaso), aquí no se pregunta nada. */
+  const cajon=expenseBucket(exp,state), tarjetaDuda=cajon==="cuenta"&&pagoDeTarjeta(exp,state)==="duda";
+  const tarjetaChip=function(id,txt,si){ return React.createElement("button",{type:"button",className:"v4-chip","data-testid":id,onClick:function(){ respondeTarjeta(exp,si); }},txt); };
+  const tarjetaAviso=respondeTarjeta&&(tarjetaDuda||cajon==="tarjeta")&&React.createElement("div",{className:"hint","data-testid":"exp-tarjeta",style:{margin:"0 0 12px",padding:"10px 12px",borderRadius:12,background:"var(--surface-2)"}},
+    tarjetaDuda&&React.createElement("div",{style:{fontWeight:600,marginBottom:4}},t("f_tarjeta_q")),
+    React.createElement("div",{style:{marginBottom:8}},t(tarjetaDuda?"f_tarjeta_sub":"f_tarjeta_seguro")),
+    React.createElement("div",{className:"v4-chips wrap"},tarjetaDuda&&tarjetaChip("exp-tarjeta-si",t("f_tarjeta_si"),true),
+      tarjetaChip("exp-tarjeta-no",t(tarjetaDuda?"f_no":"f_tarjeta_no"),false)));
   const parDerivado=!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   const afterMeta=React.createElement(React.Fragment,null,
     parDerivado&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),
     parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
-    duplicate,paired,reciboAviso,
+    duplicate,paired,reciboAviso,tarjetaAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
     exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),
     sourceActionStatus&&sourceActionStatus.id===exp.id&&React.createElement("div",{role:"status","data-testid":"exp-source-save-status"},React.createElement("div",null,t(sourceActionStatus.status==="pending"?"f_source_pending":"f_source_save_error")),sourceActionStatus.status==="error"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-source-refresh",onClick:function(){refreshSourceAction().catch(function(){});}},t("f_source_refresh"))),
