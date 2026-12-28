@@ -150,8 +150,8 @@ t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fech
   const desde = src.indexOf("  const applyBrokerPositions="), cuerpo = src.slice(desde, src.indexOf("\n  };", desde) + 5);
   const guarda = (s, cash, totals, recibo) => {
     let queda = s;
-    new Function("set", "uid", "huellaTr", "brkSyncCandidates", "brokerSuggest", "fromEurAmt", "applyTrCash", "totals", cuerpo + "return applyBrokerPositions;")(
-      (f) => { queda = f(queda); }, "u1", ctx.huellaTr, () => [], () => null, () => null, ctx.applyTrCash, totals)([], "lastTrSync", cash, recibo);
+    new Function("set", "uid", "huellaTr", "brkSyncCandidates", "brokerSuggest", "fromEurAmt", "marcaTrSinCasar", "applyTrCash", "totals", cuerpo + "return applyBrokerPositions;")(
+      (f) => { queda = f(queda); }, "u1", ctx.huellaTr, () => [], () => null, () => null, ctx.marcaTrSinCasar, ctx.applyTrCash, totals)([], "lastTrSync", cash, recibo);
     return queda;
   };
   const pinta = (s, { cash = 25, totals = totales, luego = (x) => x, quien = "u1", filas: f = [rojo(TR), "✓ Sabadell", leido] } = {}) => {
