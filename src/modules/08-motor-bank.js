@@ -278,10 +278,10 @@ function flowFilaCasa(s,f,x,y,m,ap){
    los movimientos y no se guarda nada. Manda el último mes en que alguien pagó justo esa entrada (o él la enlazó), y no vale si por
    esos días hubo otro parecido que no es de ninguna, del mismo o de otra empresa: no se sabría cuál de los dos ha llegado. */
 function flowQuien(x){ return recNorm(x.obName||x.merchant); }
-function flowNoEs(s,x){ const g=adelantoDe(s,nominaFila(x)); return ADELANTO_NO_RE.test(recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")))||!!g&&g.r==="no"; }
+function flowNoEs(f,x){ return ADELANTO_NO_RE.test(recNorm([x.merchant,x.obName,x.concept,x.note].join(" ")))&&!ADELANTO_NO_RE.test(recNorm(f.name)); }
 function flowAprendido(s,f,x,y,m){
   const n=flowQuien(x), want=Number(f.amount), min=want*0.75, amt=-Number(x.amount), del=expenseDeletedSet(s), d=flowDiaRel(x,y,m)-flowDay(f,y,m);
-  if(f.kind!=="income"||d< -ADELANTO_DIAS||amt<min||amt>min*3||!nominaPalabras(n).length||flowNoEs(s,x)
+  if(f.kind!=="income"||d< -ADELANTO_DIAS||amt<min||amt>min*3||!nominaPalabras(n).length||flowNoEs(f,x)
     ||!recAmtClose(want,amt)&&s.flows.some(function(g){ return g&&g!==f&&flowFilaEncaja(g,x)&&(recAmtClose(Number(g.amount),amt)
       ||d< -FLOW_ADELANTO&&amt>=g.amount*0.75&&Math.abs(d+flowDay(f,y,m)-flowDay(g,y,m))< -d); })) return false;
   for(let i=0,o=[y,m];i<12;i++){
@@ -315,8 +315,8 @@ function flowAprendido(s,f,x,y,m){
    la de «Nómina pareja» del 30 y julio salía sin ella. La extra que no lo diga se toma por ella: el saldo se queda corto hasta leer
    el banco, como antes de cerrar. Con cuenta diaria eso sería un fallo nuevo: sigue en 7 días. */
 function entradasAdelantadasAlCerrar(s,a,y,m,r){
-  const sig=flowMesDespues(y,m), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
-  const filas=flowFilasDelMes(s,flowYm(y,m)).filter(function(x){
+  const sig=flowMesDespues(y,m), meses=(s.accounts.some(function(q){ return q.spendFrom; })?[]:[flowMesAntes(y,m)]).concat([[y,m]]), del=expenseDeletedSet(s), l=new Date(r||0), leido=r>0?flowYm(l.getFullYear(),l.getMonth()+1)+"-"+String(l.getDate()).padStart(2,"0"):"";
+  const filas=meses.reduce(function(l,q){ return l.concat(flowFilasDelMes(s,flowYm(q[0],q[1]))); },[]).filter(function(x){
     const d=String(x.date).slice(0,10);
     return Number(x.amount)<0&&expenseBankOf(x)===a.ent&&flowFilaLibre(x,del)&&(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);
   });
@@ -324,30 +324,22 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
   // Lo que él enlazó a mano ya tiene dueña: solo cuenta para esa entrada y ese mes.
   const suya=function(x){ let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return k; };
-  const duenas=filas.map(suya), sinDiaria=!s.accounts.some(function(q){ return q.spendFrom; });
-  const lejos=function(f,x,dist,o){
-    if(flowNoEs(s,x)) return false;
-    if(flowAprendido(s,f,x,o[0],o[1])) return true;
-    return sinDiaria&&dist>=-12&&!!nombre(f,x,o)&&!s.flows.some(function(q){
-      const p=q&&q!==f&&flowOccursIn(q,m,y)?flowDay(q,y,m):null, de=function(z){ return nombre(q,z,o)>=nombre(f,x,o)&&recAmtClose(Number(q.amount),-Number(z.amount))?Math.abs(recDay(z.date)-p):99; };
-      return p!=null&&de(x)< -dist&&!filas.some(function(z){ return de(z)<de(x); });
-    });
-  };
+  const duenas=filas.map(suya);
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
   // El aprendido (1,5) queda en medio; si lo comparten dos entradas, a cada una la que más se acerca a su importe.
-  const nombre=function(f,x,o){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name), r=n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:flowAprendido(s,f,x,o[0],o[1])?1.5:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; return r&&flowImporteCasiExacto(f,Number(f.amount),-Number(x.amount))?2:r; };
+  const nombre=function(f,x,o){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name).split(" ").filter(function(w){ return !NOMINA_RE.test(w); }), r=n.length&&v.some(function(q){ const p=recNorm(q).split(" "); return n.every(function(w){ return p.indexOf(w)>=0; }); })?2:flowAprendido(s,f,x,o[0],o[1])?1.5:v.some(function(q){ return recNameMatch(f.name,q); })?1:0; return r&&flowImporteCasiExacto(f,Number(f.amount),-Number(x.amount))?2:r; };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
-    [[y,m],sig].forEach(function(o,i){
+    meses.concat([sig]).forEach(function(o){
       const planned=flowDay(f,o[0],o[1]), k=f.id+"|"+(o[0]*12+o[1]);
-      if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||i&&flowConfirmedDay(f,o[0],o[1])!=null) return;
+      if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||o===sig&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
-        const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
-        const este=i?flowDay(f,y,m):null, ya=este!=null&&flowOccursIn(f,m,y)&&recDay(x.date)<=este, pronto=dist< -FLOW_ADELANTO, le=pronto&&!ya&&lejos(f,x,dist,o);
-        if(pronto&&!le||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
-        const casa=flowFilaCasa(s,f,x,o[0],o[1],true)||le&&recAmtClose(want,amt), n=nombre(f,x,o), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x,o):0; })));
-        if(duenas[j]||!(n&&otra>n&&(n+otra===3||!recAmtClose(want,amt)))&&(casa||n>otra&&amt>=want*0.75)) pares.push({f:f,k:k,fija:!!duenas[j]||n===2,ap:n===1.5,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,como:flowAprendido(s,f,x,o[0],o[1])||!pronto&&(!!duenas[j]||n>0&&!flowNoEs(s,x)),n:(duenas[j]?0:casa?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
+        const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
+        if(dist< -ADELANTO_DIAS||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS||!mia&&flowNoEs(f,x)) return;
+        const ap=flowAprendido(s,f,x,o[0],o[1]), n=nombre(f,x,o), cerca=recAmtClose(want,amt), casa=ap||flowFilaCasa(s,f,x,o[0],o[1]);
+        if(mia||casa||n&&dist>=-12) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,como:mia||n>0,
+          duda:!mia&&!ap&&(dist< -FLOW_ADELANTO||!cerca),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
       });
     });
   });
@@ -358,7 +350,7 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
     de.set(p.x,p); return true;
   }); };
   new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
-  de.forEach(function(p){ if(p.dos) out.push({f:p.f,sig:p.sig,x:p.x,como:p.como}); });
+  de.forEach(function(p){ if(p.dos) out.push({f:p.f,sig:p.sig,x:p.x,como:p.como,duda:p.duda}); });
   return out;
 }
 /* Lo mismo, dicho por el móvil que lee: va en la marca del ancla (`selloAncla`, 07) y sube con ella. El estado llega antes que los
@@ -7142,7 +7134,8 @@ function flowAdelantoDicho(s,f,y,m){
 function flowAdelantoSolo(s,f,y,m){
   const ent=f&&f.kind==="income"&&flowBancoEntra(f), a=ent&&cuentaDelNetoDeBanco(s.accounts,ent), pl=flowDay(f,y,m);
   if(!a||pl==null||flowConfirmedDay(f,y,m)!=null||s.accounts.filter(function(q){ return q.ent===ent&&accFixed(q); }).length>1) return null;
-  if(!flowFilasDelMes(s,flowYm(y,m)).some(function(x){ return Number(x.amount)<0&&recDay(x.date)>=pl-ADELANTO_DIAS&&flowFilaEncaja(f,x); })) return null;
+  const an=flowMesAntes(y,m);
+  if(!flowFilasDelMes(s,flowYm(an[0],an[1])).concat(flowFilasDelMes(s,flowYm(y,m))).some(function(x){ return Number(x.amount)<0&&flowDiaRel(x,y,m)>=pl-ADELANTO_DIAS&&flowFilaEncaja(f,x); })) return null;
   const p=entradasAdelantadasAlCerrar(s,a,y,m,lecturaDeSuSaldo(s,ent)||saldoLeidoDelBanco(s,ent,a)).find(function(q){ return q.f===f&&!q.sig&&q.como; });
   return p?p.x:null;
 }
