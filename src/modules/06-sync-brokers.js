@@ -876,11 +876,13 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     // Ya plegada, se acerca solo si ha quedado fuera.
     const enfoca=function(el){ el.focus({preventScroll:true});
       setTimeout(function(){ if(document.activeElement===el) el.scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"}); },mcReduced()?0:320); };
+    // Lo que se está plegando sigue en la página, inerte: no puede coger el foco.
+    const vale=function(el){ return el&&el.isConnected&&!el.closest("[inert]")?el:null; };
     const target=manualTriggerRef.current;
     const origin=manualOriginRef.current;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      if(target&&target.isConnected){ enfoca(target); return; }
-      let fallback=origin?document.querySelector('[data-inv-add-origin="'+origin+'"]'):null;
+      if(vale(target)){ enfoca(target); return; }
+      let fallback=origin?vale(document.querySelector('[data-inv-add-origin="'+origin+'"]')):null;
       if(!fallback&&preferredEnt){
         const card=Array.from(document.querySelectorAll("[data-inv-broker]")).find(function(el){ return el.getAttribute("data-inv-broker")===preferredEnt; });
         fallback=card&&card.querySelector('[data-act="inv-add"]');

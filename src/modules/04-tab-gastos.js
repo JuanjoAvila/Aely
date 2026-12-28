@@ -288,9 +288,6 @@ const GX_BUSCA_DEDO={
   onTouchStart:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); },
   onTouchMove:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); }
 };
-/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
-   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
-   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
 /* Los días de fuera de pantalla no se pintan y guardan el alto que tenían (`content-visibility`). Si la lista cambia antes de
    entrar en Gastos, ese alto es el de la lista de antes y las filas se corrían al asomar la página: los que van a verse se
    pintan ya, mientras dura el viaje. */
@@ -300,6 +297,9 @@ function gastosDiasListos(){
   dias.forEach(function(d){ d.style.contentVisibility="visible"; });
   setTimeout(function(){ dias.forEach(function(d){ d.style.contentVisibility=""; }); },1200);
 }
+/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
+   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
+   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
 function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
@@ -509,7 +509,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     });
     return m;
   };
-  const conFoto=function(haz){ return function(e){ if(!mcReduced()) fotoRef.current={y:sitios(),t:Date.now()}; haz(e); }; };
+  const tomaFoto=function(){ if(!mcReduced()) fotoRef.current={y:sitios(),t:Date.now()}; };
   useLayoutEffect(function(){
     const a=fotoRef.current; if(!a) return;
     if(Date.now()-a.t>600){ fotoRef.current=null; return; }
@@ -525,6 +525,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const undoLastDelete=function(){
     const pending=undoDeleteRef.current;
     if(!pending) return;
+    tomaFoto();
     if(undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current=null; undoDeleteRef.current=null; setUndoDelete(null);
     set(function(s){
@@ -2434,7 +2435,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         setDetailId(null); setEditExp(null);
       },
       setSub:setSub,
-      setCat:setCat, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, cambiaReciboAuto:cambiaReciboAuto, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:conFoto(delExpense), saveEdit:saveEdit, saveNote:saveNote,
+      setCat:setCat, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, cambiaReciboAuto:cambiaReciboAuto, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:function(e){ tomaFoto(); delExpense(e); }, saveEdit:saveEdit, saveNote:saveNote,
       resolveDup:resolveDup, separarGemelo:separarGemelo, recognizeWithdrawal:recognizeWithdrawal, withdrawalStatus:withdrawalStatus,confirmMonthlyInvestment:confirmMonthlyInvestment,monthlyStatus:monthlyStatus,
       recognizeOwnTransfer:recognizeOwnTransfer,ownTransferStatus:ownTransferStatus[state._historyOwner+"|"+detailId]||null,
       setIncomeTransfer:setIncomeTransfer,incomeTransferStatus:incomeTransferStatus[state._historyOwner+"|"+detailId]||null,
@@ -2455,7 +2456,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
-        React.createElement("button",{type:"button",onClick:conFoto(undoLastDelete)},t("f_undo"))),document.body)
+        React.createElement("button",{type:"button",onClick:undoLastDelete},t("f_undo"))),document.body)
   );
 }
 

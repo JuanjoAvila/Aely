@@ -767,3 +767,24 @@ test("Inversiones v4: con «reducir movimiento» del sistema el alta sale de una
   expect(altos.at(-1)).toBeGreaterThan(200);
   expect(altos.length, altos.join(" ")).toBeLessThanOrEqual(2);
 });
+
+// El botón que abrió el alta sigue en la página, plegándose e inerte, 300 ms: devolverle el foco era perderlo (nube, 28/12/2026).
+test("Inversiones v4: guardar con el botón de abrir aún plegándose lleva el foco al bróker", async ({ page }) => {
+  await seedLoggedInDashboard(page, { investments: [] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await openInvestments(page);
+  const plegandose = await page.locator('.v4-empty [data-act="inv-add"]').evaluate(async (b) => {
+    const cuadro = () => new Promise((f) => requestAnimationFrame(f)), alta = () => document.querySelector("[data-inv-manual-add]");
+    b.click(); while (!alta()) await cuadro();
+    for (const [k, v] of [["name", "Fondo de prueba"], ["value", "1250,50"], ["cost", "1000"]]) {
+      const i = alta().querySelector(`[data-field="inv-${k}"]`);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, v); i.dispatchEvent(new Event("input", { bubbles: true })); await cuadro();
+    }
+    alta().querySelector(".btn-primary").click();
+    return b.isConnected && !!b.closest("[inert]");
+  });
+  expect(plegandose, "se guarda antes de que acabe de plegarse").toBe(true);
+  await expect(page.locator('[data-inv-broker="trade_republic"] [data-act="inv-add"]')).toBeFocused();
+});
