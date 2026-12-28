@@ -365,6 +365,17 @@ function limiteSugerido(state, nowMs){
   return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
 }
 
+/* La aportación que propone la hoja de Ahorro cuando no hay ninguna y en el periodo ya se ha invertido (petición del
+   dueño, 21/12/2026): lo detectado, en la bolsa de inversión, para que pase a plan sin cambiar el total. El banco solo si
+   todos esos movimientos salen del mismo y es un bróker; si no, «Sin banco» (`ent` vacío, como lo guarda la tarjeta: sin
+   el campo, su formulario pondría MyInvestor, que nadie ha dicho). null = nada que proponer. */
+function aportacionDetectada(state,r){
+  if(!r||!r.sinAportacion||!(r.inversion>0)) return null;
+  const bancos=(state.expenses||[]).filter(function(e){ return e&&r.inversionIds.indexOf(e.id)>=0; }).map(expenseBankOf);
+  const ent=bancos.every(function(b){ return b===bancos[0]; })?bancos[0]:"";
+  return {bolsa:"inversion",amount:r.inversion/100,ent:bolsaEnBroker({ent:ent})?ent:""};
+}
+
 /* MES DE LA ÚLTIMA CUOTA de una deuda (año*12+mes0), o null sin plazo ni saldo. UNA sola fuente: la usan la
    fecha «acabas en» de la ficha y la escalera. Con plazo, `debtLeft` solo descuenta la cuota de ESTE mes si su
    día ya pasó: si aún está por cobrar sigue contando y la última cae en mes actual + n − 1. Una compra con
