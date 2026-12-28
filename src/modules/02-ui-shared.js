@@ -2751,7 +2751,9 @@ function brokerGroupsInOrder(s, groups){
    v3.100.0. Aquí se elige el día con la misma pinta que el resto de sheets. Fecha LOCAL, no
    UTC: `toISOString().slice(0,10)` a las 23h en España ya es el día siguiente. */
 function isoLocal(d){
-  return dayKey(d||new Date());
+  d=d||new Date();
+  const y=d.getFullYear(), m=d.getMonth()+1, day=d.getDate();
+  return y+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
 }
 function fmtIsoCorto(iso){
   if(!iso) return "—";
@@ -3667,11 +3669,11 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
        entra de nuevo (animada en shell.html). */
     onSub && !isIn && subsOf(category).length>0 && React.createElement("div",{key:"sub-"+category,className:"v4-ficha-subs",role:"group",
         "aria-label":t("sub_t"),"data-testid":(testPrefix||"expense")+"-subs"},
-      [""].concat(subsElegibles(category)).map(function(k){
+      [""].concat(subsOf(category)).map(function(k){
         const on=(sub||"")===k;
         return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
-            onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k&&globalThis.FuvySubIcono?.(k),k?subName(k):t("sub_none"));
+            onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
       }))));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),

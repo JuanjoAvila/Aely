@@ -37,8 +37,6 @@ export function extractPureLogicSource(html) {
   if (src.includes("bizum-concepto.js")) src += "\n;" + fs.readFileSync(path.join(root, "public", "bizum-concepto.js"), "utf8");
   // La unión de las metas con la nube (26/12): en el navegador llega con la primera lectura.
   if (src.includes('"metas-nube.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "metas-nube.js"), "utf8");
-  // Los lectores de ficheros de bróker (28/12/2026) van con su tarjeta de importar.
-  if (src.includes('useTrozo("brokers.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "brokers.js"), "utf8");
   return src;
 }
 

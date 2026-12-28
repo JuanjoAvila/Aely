@@ -733,16 +733,11 @@ const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
     "reembolso","intereses_cobrados","dividendos","facturas","premios","regalo_recibido","gastos_empresa"]};
 function subsOf(cat){ return Object.prototype.hasOwnProperty.call(SUBCATS,cat)?SUBCATS[cat]:[]; }
 function resolveSub(cat,sub){ return sub&&subsOf(cat).indexOf(sub)>=0?sub:null; }
-/* TRES SUBCATEGORÍAS NUEVAS (punto 4): Podología y Parafarmacia en Salud, Bares y tapas en Bares.
-   SUB_PAREJA es la pareja que sí conoce un móvil viejo; la lógica vive en categorias-motor.js, fuera
-   del index. Sin ese fichero, todo se comporta como antes. */
-function subsElegibles(cat){ const P=globalThis.SUB_PAREJA||{}; return subsOf(cat).concat(Object.keys(P).filter(k=>P[k].startsWith(cat+"/"))); }
 function subOf(e,s){
-  const m=s&&s.subcats, v=e&&m&&typeof m==="object"?resolveSub(e.category,m[keyOfExpense(e)]):null;
-  return v&&globalThis.FuvySubLee?globalThis.FuvySubLee(m,keyOfExpense(e),e.category,v,e.id)||v:v;
+  const m=s&&s.subcats;
+  return e&&m&&typeof m==="object"?resolveSub(e.category,m[keyOfExpense(e)]):null;
 }
 function subPon(map,e,sub){
-  if(globalThis.FuvySubPon) return globalThis.FuvySubPon(map,e,sub,keyOfExpense(e));
   const k=keyOfExpense(e),v=sub==null?null:resolveSub(e&&e.category,sub);
   if(sub!=null&&!v) return map;
   const out=Object.assign({},map||{});
@@ -756,9 +751,7 @@ function subRekey(s,old,next){
   const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
   if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
   const out=Object.assign({},m);delete out[k];
-  const nv=resolveSub(next.category,v);
-  if(nv) out[keyOfExpense(next)]=nv;
-  if(globalThis.FuvySubMuda) globalThis.FuvySubMuda(out,m,old,Object.assign({__k:keyOfExpense(next)},next),k,v,nv);
+  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
 /* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
@@ -771,7 +764,7 @@ function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
-function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsElegibles(c.id)}; }); }
+function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
 
 /* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
    y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
@@ -798,10 +791,10 @@ function buscaCategorias(q, ids){
   const mira=function(cat,sub){
     const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
     // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
-    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat]||globalThis.FUVY_SUB_SINONIMOS?.[CURLANG]?.[sub])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
-    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0)+(globalThis.SUB_PAREJA?.[sub]?4:0),i:out.length});
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
   };
-  (ids||[]).forEach(function(id){ mira(id,null); subsElegibles(id).forEach(function(s){ mira(id,s); }); });
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
   return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
 }
 
@@ -1003,35 +996,14 @@ function sugerenciaApuntar(o){
   const kw=categoryOfNewMerchant(texto);
   return { kwCat: kw && kw!=="otros" && CAT[kw] && !o.tocadaAMano ? kw : null };
 }
-function categoryOfNewMerchant(merchant, paraBanco){
+function categoryOfNewMerchant(merchant){
   if(isAtmWithdrawal(merchant)) return "traspaso";
-  let cat=autoCategory(merchant); if(typeof cat!=="string") cat="otros";
+  const cat=autoCategory(merchant);
   if(USER_OVERRIDES[catKey(merchant)] && !CAT_NEUTRAS[USER_OVERRIDES[catKey(merchant)]]) return cat;
   const base=aprendidoPorBase(USER_OVERRIDES, merchant, function(v){ return v; });
   if(base && CAT[base] && !CAT_NEUTRAS[base]) return base;
-  // Motor nuevo (segunda tanda): en un alta NUEVA, una respuesta segura (marca entera o palabra de
-  // negocio entera) va ANTES que las listas viejas. Lo enseñado ya se miró arriba y sigue ganando.
-  // En un cargo de tarjeta las palabras esperan al MCC (`categoryOfBankTx`). Nombre de persona con
-  // oficio, «CASA <nombre>», «CAN <nombre>» y «EL RINCON DE» mandan «otros».
-  const M0=globalThis.FuvyCategoriasMotor, rr=M0&&M0.listo()&&M0.clasificar(merchant,{sinPalabras:paraBanco===true}), seg=rr&&(rr.manda?"otros":rr.segura&&categoriaMotorVale(rr.categoria));
-  // La respuesta segura pasa por el mismo afinado de altas que lo de siempre (taxi, peajes, belleza,
-  // vivienda, suscripciones…): si no, pisaba categorías correctas más específicas (tercera tanda).
-  if(seg) return seg;
-  const alta=mobilityCategoryOfNewMerchant(merchant,cat);
-  return alta==="otros" ? categoriaMotorNuevo(merchant, paraBanco===true, null) : alta;
+  return mobilityCategoryOfNewMerchant(merchant,cat);
 }
-function categoriaMotorVale(c){ return c && CAT[c] && !CAT_NEUTRAS[c] && c!=="bizum" ? c : null; }
-function categoriaMotorNuevo(merchant, sinPalabras, mcc){
-  const M=globalThis.FuvyCategoriasMotor;
-  if(!M || !M.listo()) return "otros";
-  const r=M.clasificar(merchant, { sinPalabras:sinPalabras, mcc:mcc });
-  return r && categoriaMotorVale(r.categoria) || "otros";
-}
-/* El catálogo va aparte del index por el presupuesto de tamaño. Se pide al arrancar, ANTES de que nada
-   pueda dar de alta un gasto, y sin bloquear: la ventana en la que una alta nueva se clasificaría como
-   antes es la de esa descarga. Lo guarda el service worker al instalarse, porque la portada lo nombra y
-   el build lo apunta en su SHELL: sin red sale de esa copia (segunda tanda, 28/12/2026). */
-try{ if(typeof document!=="undefined"){ const sc=document.createElement("script"); sc.src="categorias-motor.js"; sc.async=true; globalThis.FuvyMotorP=new Promise(ok=>{sc.onload=sc.onerror=ok}); document.head.appendChild(sc); } }catch(e){}
 /* LO APRENDIDO VALE PARA EL MISMO COMERCIO AUNQUE EL BANCO LO ESCRIBA DISTINTO (19/11).
    Lo que él corrige se guardaba por el texto EXACTO: «Mercadona 1234» no enseñaba nada a
    «MERCADONA 5678», ni «Pepe Mobile, S.L.U.» a «PEPE MOBILE SLU». Medido antes de tocar: las tres
@@ -5978,9 +5950,7 @@ function expenseFromRow(r){
     merchant: r.comercio || "Gasto",
     amount: Number(r.importe) || 0,
     // misma autodetección que el path del Sheet: si la cat es genérica, la deduce por comercio
-    // Aviso nuevo marcado por ingest (ob_name = comercio) y enseñado como «otros»: se queda en «otros».
-    // Los del banco y los pendientes («ob:…») no cuentan; sin marca, como siempre.
-    category: (r.cat=="otros"&&r.ob_name===r.comercio&&raw[0]!="o"&&aprendidoPorBase(USER_OVERRIDES,r.comercio,v=>v)=="otros"&&"otros")||resolveCategory(r.cat, r.comercio || ""),
+    category: resolveCategory(r.cat, r.comercio || ""),
     source: source,
     ent: ent||undefined,
     noCard: r.no_card ? true : undefined,   // bizum/transfer: fuera del round-up (columna 0005)

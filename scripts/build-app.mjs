@@ -200,26 +200,6 @@ const marcas = ["marcas-trazos.js", "marcas.js"].map((f) => fs.readFileSync(path
 fs.writeFileSync(path.join(root, "public", "marcas.js"), marcas);
 console.log(`  · public/marcas.js (${(marcas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* Motor de categorías de comercios y su catálogo (28/12/2026): fuera del index por el presupuesto de
-   tamaño. La fuente vive en supabase/functions/_shared para que el servidor use exactamente la misma. */
-const categoriasMotor = ["categorias_catalogo.js", "categorias_motor.js"].map((f) => fs.readFileSync(path.join(root, "supabase", "functions", "_shared", f), "utf8").trimEnd() + "\n").join("");
-fs.writeFileSync(path.join(root, "public", "categorias-motor.js"), categoriasMotor);
-console.log(`  · public/categorias-motor.js (${(categoriasMotor.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* Sin red, el movil tiene que tener el catalogo (segunda tanda, 28/12/2026). La portada ya lo nombra,
-   pero tests/sw-trozos-sin-red exige que todo lo que nombra este en el SHELL de public/sw.js, que es la
-   fuente del service worker. No se toca public/ en el commit: el build lo apunta aqui, una sola vez. */
-{
-  const swPath = path.join(root, "public", "sw.js");
-  const sw = fs.readFileSync(swPath, "utf8");
-  const entrada = '"./' + "categorias-motor.js" + '"';
-  if (!sw.includes(entrada)) {
-    const marca = '"./' + "calendario-subs.js" + '"';
-    if (!sw.includes(marca)) { console.error("sw.js sin sitio para categorias-motor.js"); process.exit(1); }
-    fs.writeFileSync(swPath, sw.replace(marca, marca + ", " + entrada));
-    console.log("  · public/sw.js guarda categorias-motor.js sin red");
-  }
-}
-
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
 if (!shell.includes(MARK)) {
