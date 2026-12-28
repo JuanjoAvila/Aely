@@ -262,10 +262,12 @@
         if(Math.abs(d)>1&&a[0].animate) a[0].animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.22,.61,.36,1)",composite:"add"});
       });
     });
+    // Con el dedo en la lista no se mueve sola: la respuesta la arrastraba 460 px al revés (barrido del 28/12/2026).
+    var delDedo=useLaLlevaElDedo(log,true);
     // Lo último que ha preguntado, arriba; lo que le contesta, debajo. El final, por las cajas: lo que aún viaja alarga scrollHeight.
     React.useEffect(function(){
       var l=log.current, yos=l.querySelectorAll(".ch-yo"), u=yos[yos.length-1], z=l.lastElementChild;
-      if(u) l.scrollTo({top:Math.max(0,Math.min(u.offsetTop-16,z.offsetTop+z.offsetHeight+20-l.clientHeight)),behavior:mcReduced()?"auto":"smooth"});
+      if(u&&!delDedo.current) l.scrollTo({top:Math.max(0,Math.min(u.offsetTop-16,z.offsetTop+z.offsetHeight+20-l.clientHeight)),behavior:mcReduced()?"auto":"smooth"});
     },[hilo,piensa,p.answer]);
     var n=hilo.length, ult=n&&hilo[n-1], pensando=piensa||p.busy&&!p.answer, elige=ult&&ult.r&&ult.r.chips;
     var hola=greet();

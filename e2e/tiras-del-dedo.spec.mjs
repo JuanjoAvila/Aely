@@ -85,3 +85,24 @@ test("tocar una subcategoría cortada desliza la fila, no la salta", async ({ pa
   expect(pasos.filter((v) => v > pasos[0] + 2 && v < final - 2).length, "fotogramas a medio camino").toBeGreaterThan(2);
   expect(await chip.evaluate((c) => { const a = c.getBoundingClientRect(), b = c.parentElement.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1; })).toBe(true);
 });
+
+test("la respuesta del chat no se lleva la lista que tiene el dedo encima", async ({ page }) => {
+  const mano = await abre(page);
+  await page.locator(".page-live .ardilla").first().tap();
+  const hoja = page.locator(".ch-hoja"), lista = hoja.locator(".ch-log"), resp = hoja.locator(".ch-resp");
+  const pregunta = (id) => hoja.locator(`[data-pregunta="${id}"]`).tap();
+  for (const [k, id] of ["dinero", "llego"].entries()) { await pregunta(id); await expect(resp).toHaveCount(k + 1); await page.waitForTimeout(900); }
+  await pregunta("semana");
+  const b = await lista.boundingBox();
+  await mano.tira(206, b.y + 90, 0, 220);
+  const seFue = await aparta(lista, "scrollTop", 2500);
+  await expect(resp).toHaveCount(3);
+  expect(seFue).toBeLessThanOrEqual(1);
+  await mano.suelta();
+  // La siguiente pregunta vuelve a llevar la lista a su respuesta.
+  await page.waitForTimeout(500);
+  const alto = await mide(lista, "scrollTop");
+  await hoja.locator(".ch-chip[data-pregunta]").first().evaluate((e) => e.click());
+  await expect(resp).toHaveCount(4);
+  await expect.poll(() => mide(lista, "scrollTop")).toBeGreaterThan(alto + 100);
+});
