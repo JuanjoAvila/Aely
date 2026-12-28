@@ -427,8 +427,8 @@ function ttGuia(S,o){
   const queda=()=>{ const p=T.pasos[iP],s=T.pasos[iP+1];return!!s&&(!T.suelto||s.n===p.n); };
   const avanza=()=>queda()?pasa(iP+1):termina(T.suelto?{hoja:true}:{hecho:true});
   const anterior=()=>{ let i=iP-1;while(i>0&&T.pasos[i].solo)i--;return i; };
-  const rellena=p=>{ $(".boc-t").innerHTML=p.t();const b=$(".boc-b"),bs=p.b?p.b():[];b.innerHTML="";b.className="boc-b"+(bs.length===2&&bs[0][0].length<17?" dos":"");b.style.flexDirection=bs.length&&!b.classList.contains("dos")?"column":"";
-    bs.forEach(([x,f],i)=>{ const e=document.createElement("button");e.className="btn "+(i?"gho":"pri");e.textContent=x;e.type="button";/* Se ve un pelo antes de que ella llegue: el toque de ese hueco se guarda, no se pierde (28/12/2026). */ e.onclick=()=>{ if(listo)f();else pend=f; };b.append(e); });
+  const rellena=p=>{ const de=G;$(".boc-t").innerHTML=p.t();const b=$(".boc-b"),bs=p.b?p.b():[];b.innerHTML="";b.className="boc-b"+(bs.length===2&&bs[0][0].length<17?" dos":"");b.style.flexDirection=bs.length&&!b.classList.contains("dos")?"column":"";
+    bs.forEach(([x,f],i)=>{ const e=document.createElement("button");e.className="btn "+(i?"gho":"pri");e.textContent=x;e.type="button";/* Se ve un pelo antes de que ella llegue: el toque de ese hueco se guarda, no se pierde. Solo el de su paso: al desvanecerse, un segundo Intro saltaba el siguiente (28/12/2026). */ e.onclick=()=>{ if(listo)f();else if(de===G)pend=f; };b.append(e); });
     const u=!!T.suelto;bSal.hidden=u;$(".boc-f").hidden=!!p.b;$(".boc .pt").innerHTML=u?"":Array.from({length:T.puntos},(_,k)=>`<i class="${k<p.n?"ya":k===p.n?"si":""}"></i>`).join("");bAtr.disabled=u||iP===0;bSig.textContent=queda()?t("tt_sig"):t("tt_listo");
     return boc.offsetHeight; };
   const asoma=L=>{ boc.style.transform=`translate(${L.bx}px,${L.by}px)`;boc.style.pointerEvents="";boc.classList.toggle("arriba",L.pico==="bajo");

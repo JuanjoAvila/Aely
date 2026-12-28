@@ -95,6 +95,22 @@ test("paseo: «Ahora no» tocado nada más verse también cierra", async ({ page
   await expect(page.locator(".tt")).toHaveCount(0, { timeout: 5_000 });
 });
 
+test("paseo: dos Intro seguidos en «Sí» no se saltan el primer paso", async ({ page }) => {
+  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
+  await page.goto("/");
+  await espera(page);
+  await saltar(page).click();
+  const si = page.locator(".tt.guia .boc.on .boc-b button").first();
+  await si.waitFor();
+  await page.waitForTimeout(1500);
+  // El segundo llega mientras se desvanece: con teclado, ese botón sigue teniendo el foco.
+  await si.evaluate((b) => { b.click(); setTimeout(() => { window.__dos = b.isConnected; b.click(); }, 30); });
+  await expect(page.locator(".tt .boc.on .boc-t")).toContainText("En Inicio", { timeout: 10_000 });
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.__dos)).toBe(true);
+  await expect(page.locator(".tt .boc.on .boc-t")).toContainText("En Inicio");
+});
+
 test("dos Intro en la contraseña, una sola entrada", async ({ page, context }) => {
   const nube = await nubeFalsa(context);
   await puerta(page, "entrar");
