@@ -2751,9 +2751,7 @@ function brokerGroupsInOrder(s, groups){
    v3.100.0. Aquí se elige el día con la misma pinta que el resto de sheets. Fecha LOCAL, no
    UTC: `toISOString().slice(0,10)` a las 23h en España ya es el día siguiente. */
 function isoLocal(d){
-  d=d||new Date();
-  const y=d.getFullYear(), m=d.getMonth()+1, day=d.getDate();
-  return y+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
+  return dayKey(d||new Date());
 }
 function fmtIsoCorto(iso){
   if(!iso) return "—";
