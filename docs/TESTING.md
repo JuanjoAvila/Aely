@@ -1,3 +1,169 @@
+# Cómo se prueba
+
+> Hoja de [AGENTS.md](../AGENTS.md): la receta, qué verde vale (§7) y qué falta por cubrir (§8). Los § son los de
+> AGENTS.md. Órdenes para Git Bash, desde la raíz del repo; tiempos medidos el 28/12/2026 en un PC sin carga.
+
+**1. Antes de nada** (una vez por árbol, y el build cada vez que toques `src/`):
+
+```sh
+node --version                    # la nube usa Node 20; en local vale una mayor
+npm ci                            # solo si no hay node_modules, o si cambió package-lock.json
+npx playwright install chromium   # solo si no hay Chromium; con uno ya puesto, PLAYWRIGHT_CHROMIUM_PATH
+npm run build                     # 4 s. Las de navegador abren lo construido: sin build pruebas lo viejo
+```
+
+Si `node_modules` es un enlace a otro árbol, no lances `npm ci`: puede vaciar el del otro. El build
+cambia ficheros de `public/`: al hacer commit, añade los tuyos por su nombre.
+
+**2. Una prueba suelta** (menos de 1 s casi todas; `sync-memoria`, 3 min):
+
+```sh
+node tests/gastos-periodo.test.mjs; echo "EXIT $?"
+```
+
+**3. Una de navegador suelta** (6 s; levanta y cierra ella sola el servidor, sin ventana; la primera vez
+`npx` baja `serve` de internet):
+
+```sh
+npx playwright test --config=playwright.config.mjs e2e/smoke.spec.mjs
+npx playwright test --config=playwright.config.mjs e2e/listas-render.spec.mjs -g "sin bancos caídos"   # un solo caso
+```
+
+**4. Las asociadas a un cambio.** Las eliges tú y las escribes en `pruebas-beta/<VERSION>.json`
+([formato](../pruebas-beta/README.md)). Para correrlas aquí, sus nombres en las órdenes 2 y 3 (varias de
+navegador, una detrás de otra en la misma línea; dos ficheros, 14 casos, 55 s). Para elegirlas:
+
+```sh
+node scripts/relevant-tests.mjs --files src/modules/09-tab-debts-goals.js   # qué toca ese módulo; no corre nada
+npm run beta:lista                                                          # qué correrá el push; roja si falta la lista o no cabe
+```
+
+El mapa peca de largo (ese módulo da 105 de 397): es de donde se escoge, no la lista. Por eso
+`npm run test:relevant`, que corre todo lo del mapa, tampoco es para ir probando.
+
+**5. La suite entera va en la nube, no en tu PC**: Actions → «Publicar BETA» → Run workflow sobre la rama
+`beta`. Entre 21 y 24 min en las últimas pasadas verdes; en serie (`npm test`) son horas. Ojo: si sale
+verde y `beta` no se ha movido, también publica la beta.
+
+**6. Dos pantallas a la vez.** Entre árboles distintos no hay que hacer nada: el puerto sale de la carpeta
+(300 posibles; si coinciden, `MC_E2E_PORT`). En el mismo árbol, cada una con su puerto y su salida, o una
+borra los resultados de la otra (54 s las dos):
+
+```sh
+MC_E2E_PORT=4601 MC_E2E_OUTPUT_DIR=test-results/a MC_E2E_REPORT=test-results/a.json npx playwright test --config=playwright.config.mjs e2e/smoke.spec.mjs & A=$!
+MC_E2E_PORT=4602 MC_E2E_OUTPUT_DIR=test-results/b MC_E2E_REPORT=test-results/b.json npx playwright test --config=playwright.config.mjs e2e/listas-render.spec.mjs & B=$!
+wait $A; echo "A $?"; wait $B; echo "B $?"
+```
+
+Un puerto ya ocupado se reutiliza sin mirar qué sirve: elige uno libre o probarás el código de otro.
+
+**7. Qué verde vale.** El tuyo, si has visto `EXIT 0` y el número de casos (`14 passed`), no solo «no ha
+fallado». El de un push a `beta` dice que no se pierden datos ni dinero y que lo tocado va. Para
+producción solo vale la suite entera en verde sobre ese mismo commit.
+
+**8. Qué rojo es de los de siempre.** Demostrable con un fichero del repo, solo uno: `docs-frescura` con «no
+hay código publicable sin subir VERSION» en una rama que no se llame `beta` ([EMPIEZA-AQUI](../EMPIEZA-AQUI.md),
+trampa 4). Cualquier otra línea roja de esa prueba sí es tuya. **No hay lista de rojos conocidos ni de
+pruebas inestables**: ante otro rojo, corre lo mismo sobre la base; si allí sale verde, es tuyo. En la nube
+una de navegador que falla se repite una vez; en local no.
+
+## §7. Verificar de verdad (no «debería funcionar»)
+
+- **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 22/12/2026, por orden de Juanjo, un push a `beta` corre solo sintaxis y build, el paquete fijo de datos y dinero y las pruebas que quien sube escribe en `pruebas-beta/<VERSION>.json` (§6), y publica solo si salen verdes. La suite entera se lanza aparte, a mano. Así que **un verde en `beta` no dice que lo demás funcione**: dice que no se pierden datos ni dinero y que lo tocado va; el resultado de la suite entera hay que mirarlo aparte. El mapa por carpetas (`scripts/relevant-tests.mjs`) ya no decide qué corre en un push: sirve para escribir la lista (`npm run test:relevant`), y el test `relevant-tests` sigue abortando si un spec o un módulo nuevo de `src/` queda sin apuntar. **No caza un spec mal colgado** (gastos-cajones bajo Hogar).
+- Sintaxis del monolito: extrae los `<script>` y pásalos por `new vm.Script(...)`. Un `node --check`
+  del HTML no vale.
+- Pruébalo **en el navegador** con datos reales antes de cantar victoria. En la v3.100.0, el parser
+  de metales estaba perfecto y aun así el oro no se auto-emparejaba: eso **no se ve leyendo el
+  código**, solo abriéndolo.
+- **El Service Worker sirve portada, trozos y textos de su paquete guardado**: si recargas y ves código
+  viejo, no estás loco. En local `sw.js` no va sellado, así que no cambia solo por más que recargues.
+  Desregístralo y borra cachés antes de dar nada por bueno.
+- Si parseas un fichero (CSV de bróker…), monta un banco de pruebas en Node contra el fichero
+  REAL y comprueba el resultado por **dos vías independientes** (así se validó el oro: saldo
+  acumulado vs. suma de importes − comisiones, ambas 0,258218 XAU).
+- **Si quitas o rediseñas una pantalla, audita sus puertas de entrada.** El rediseño v4 dejó
+  huérfanos (código vivo sin camino en la UI) el rol de cuenta, Hogar/Compartido, la huella y
+  el cerrar sesión — el usuario tardó un día en notarlo y hubo que recuperarlos (4.1.0).
+  Lista qué solo se alcanzaba desde lo que tocas antes de darlo por terminado.
+- **`npm test` (unitarios + sintaxis) NO prueba qué se pinta.** Bug real (4.7.1, 2026-07-23): al
+  quitar la UI de ordenar brókers, `groups=groupsBase.map(g=>g[0])` convertía las ternas
+  `[id,nombre,subtítulo]` en strings sueltos; aguas abajo se leía `g[0]`/`g[1]` como si siguieran
+  siendo la terna, así que `g[0]` pasaba a ser la PRIMERA LETRA del id. El filtro por `i.ent` dejó
+  de casar nada y **los tres bloques de Cartera → Inversiones desaparecieron**. `npm test` seguía
+  en verde (sintaxis y lógica pura estaban bien) y nadie lo vio hasta que el usuario preguntó por
+  qué no cambiaba la versión. **Regla:** cualquier cambio que toque qué se PINTA de una lista/
+  render derivado del estado (no solo lógica) necesita un e2e que abra la pantalla de verdad y
+  compruebe el DOM — no basta con leer el diff y decir «tiene buena pinta». Antes de dar un cambio
+  de UI por terminado, pregúntate: *¿qué e2e fallaría si este cambio rompe lo que se ve?* Si la
+  respuesta es «ninguno», añade uno (ver `e2e/cartera-inversiones.spec.mjs` como plantilla:
+  siembra estado con `seedLoggedInDashboard(page, overrides)` de `e2e/fixtures.mjs`, navega a la
+  pantalla real y asere contra selectores del DOM, no contra el código fuente).
+- **Open Banking se lee solo al entrar, pero CON TOPE** (orden del dueño, 16/11/2026: «que
+  sincronice las cuentas al entrar… si entras seguido, que no se pueda»). De la 4.1.0 a entonces
+  fue SOLO a demanda, porque leer en cada apertura (30-90 min de margen) hizo que Caixa y
+  Sabadell caducaran el consentimiento por «uso robótico». PSD2 sin usuario presente da ~4
+  lecturas al día por cuenta y Enable Banking cuenta TODAS como desatendidas, también el botón.
+  Por eso la lectura sola pasa por `bankAutoToca` (08): 6 h desde la última, 3 al día contando
+  las manuales, y hasta mañana tras un 429 o un permiso rechazado. **No añadas otro disparador
+  que se salte ese tope** ni bajes la N sin contar lecturas reales. Detalle en docs/ARQUITECTURA.md.
+- **Updates:** transporte en `12-boot.js`, estado de UI en `useUpdates()` (10-app-components).
+  Lógica nueva de updates → al hook, no a efectos sueltos en App.
+
+## §8. Cobertura e2e: pendiente ampliar (no solo brókers)
+
+Hoy `e2e/` cubre: arranque/onboarding, el sheet de «Apuntar», borrar cuenta, la animación de
+perfil y (desde 4.7.1) los bloques de brókers en Cartera. El resto de listas derivadas del estado
+— Deudas y Metas (`09-tab-debts-goals.js`), Fijos (`07-tab-patri-fijos.js`), Hogar/Compartido
+(`13-hogar.js`), «Tus cuentas» en Cartera — pueden sufrir el mismo tipo de bug que los brókers
+(un `.map` que cambia de forma y deja de casar downstream) sin que ningún test se entere, porque
+son render puro y `npm test` no abre pantallas.
+
+**Si tocas o rediseñas cualquiera de esas listas, añade un e2e** siguiendo el patrón de
+`e2e/cartera-inversiones.spec.mjs`: siembra estado con `seedLoggedInDashboard(page, overrides)`
+(acepta overrides desde 4.7.1 — no dupliques el objeto de estado entero), navega a la pantalla
+real y asere `toHaveCount`/`toContainText` contra el DOM, no contra el código. **Y en el mismo
+commit**, una línea en `E2E_MAP` (o `CROSSCUTTING` si no es de una pantalla) y el spec en la lista
+de la versión (`pruebas-beta/`) — si no, antes de beta no corre. No hace falta migrar todo de golpe: añade cobertura de la zona que
+toques, así el hueco se va cerrando solo.
+
+**Estado en 4.8.0: el hueco de §8 está cerrado** (Deudas, Metas, Recibos y «Tus cuentas» tienen
+e2e en `listas-render.spec.mjs`). El suite pasó de 10 a 34 pruebas. Mapa de lo que hay:
+
+| Fichero | Qué protege |
+|---------|-------------|
+| `smoke` · `apuntar-sheet` · `profile-anim` · `delete-account` | arranque, hoja de Apuntar, perfil, borrar cuenta |
+| `cartera-inversiones` | bloques de brókers (regresión de 4.7.1) |
+| `listas-render` | Deudas, Metas, Recibos y cuentas + banner de bancos caídos |
+| `gastos-concepto` | concepto del movimiento en lista, ficha y buscador |
+| `gastos-cajones` · `gastos-diario-filtro` | qué cuenta / no cuenta, y que el filtro arranque con TODOS los bancos de gasto diario |
+| `persistencia` | guardado partido, migración del formato viejo y que volver a primer plano no reescriba el histórico |
+| `modo-pruebas` | que el banco de pruebas NO toque la cartera real |
+| `csp` | que la política de seguridad no bloquee nada de la app (rompe en silencio) |
+| `rendimiento` | que el trabajo no se dispare con un histórico grande |
+
+Notas de fontanería para escribir e2e aquí:
+- **Solo hay CUATRO pestañas** (`tabOrderOf`): `inicio`, `gastos`, `plan`, `cartera`. Deudas, Metas
+  y Recibos están DENTRO de Plan, en `.v4-seg-btn` — no hay `data-tour="metas"`.
+- Apuntar va por `.botnav-fab` y **teclado propio** (`.v4-keys button`), no por un `<input>`.
+- `page.addInitScript` se re-ejecuta en CADA carga, también tras un `location.reload()`. Si el test
+  siembra algo que la app va a cambiar, mete un guardo (`_e2eSeeded`) o nunca verás el cambio.
+- Para comprobar si algo se reescribió, **envuelve `localStorage.setItem` y cuenta**. Marcar un
+  array con una propiedad no vale: `JSON.stringify` de un Array tira todo lo que no sea índice.
+- El binario de Chromium se puede fijar con `PLAYWRIGHT_CHROMIUM_PATH` (entornos con uno ya
+  instalado y una versión de Playwright que espera otra build).
+
+`npm test` también corre ahora **`i18n-keys`** (hace cumplir §4: toda clave usada existe en los
+tres idiomas y con los mismos `{placeholders}`) y **`security`** (invariantes que no se ven en un
+diff: que toda escritura nueva de `cloud` esté en `CLOUD_WRITES` —si no, el modo pruebas escribiría
+en producción—, que ninguna credencial salga de `Math.random()` y que la CSP conserve lo que
+importa).
+
+---
+
+# Historial de candidatas
+
+De aquí abajo, qué comprobó cada versión en su día. Las capas de prueba y la CI están en «Testing — Aely».
+
 Arneses de `runBankSync` tras la beta 4.26.208 (01/11/2026):
 `banco-sintetico` y `ob-hueco-sync` extraen las sentencias reales hasta
 `imported=importObExpenses(...)`: comprueban el importador y el suelo de la respuesta,

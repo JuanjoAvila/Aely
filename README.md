@@ -204,7 +204,8 @@ mi-cartera/
 ├── tests/ingest-atajos-ios.test.mjs · e2e/ingest-url-pwa.spec.mjs # Atajos de iOS: contrato con el handler real de ingest y la fila de Ajustes que copia la URL en la PWA
 ├── ios/App/                # Proyecto de iPhone y iPad (docs/ios/NATIVO.md)
 ├── e2e-ios/                # Playwright con WebKit a tamaño de iPhone; se lanza a mano (docs/TESTING.md)
-├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
+├── AGENTS.md               # Reglas de la casa e índice «si vas a… abre…» de las hojas de docs/
+├── docs/                   # Hojas de AGENTS (TESTING, PUBLICAR, RENDIMIENTO, DOCUMENTAR, LIMPIEZA), BACKLOG, ARQUITECTURA, SENTRY, ROADMAP…
 ├── playwright.config.mjs
 ├── playwright.ios.config.mjs # Config aparte de e2e-ios/: WebKit, iPhone 14 (iPad a petición con MC_IOS_IPAD=1), salida en test-results-ios/
 ├── VERSION
