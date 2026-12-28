@@ -257,6 +257,55 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.libre).toBe("auto");
   });
 
+  // En el teléfono llegó un toque al carril con Ajustes aún entrando.
+  // El siguiente cierre reveló que había pasado a Gastos por debajo.
+  for(const origen of ["fondo","franja","panel"]) test("volver de Ajustes sin pasar a Gastos desde "+origen, async ({page})=>{
+    await abre(page, "small");
+    const r=await page.evaluate(async origen=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), aj=document.querySelector(".aj-cajon");
+      g.toca("touchstart",68,1);
+      for(const d of [11,21,34,48,59,76,88,102]){
+        await g.pinta();
+        g.toca("touchmove",68+d,2);
+      }
+      g.toca("touchend",null,3);
+      for(let i=0;i<8;i++) await g.pinta();
+      const p=aj.getBoundingClientRect(), xs=[];
+      const abierta=document.documentElement.classList.contains("settings-open");
+      const x=origen==="panel"?Math.min(149,p.right-15):338;
+      const dentro=!!document.elementFromPoint(x,200).closest(".aj-cajon");
+      function mueve(tipo,dx){
+        if(origen!=="fondo"){ g.toca(tipo,x-dx,2); return; }
+        // Imitar la entrega del evento con destino ya asignado a la página.
+        const toque=new Touch({identifier:1,target:t,clientX:x-dx,clientY:200});
+        const e=new TouchEvent(tipo,{bubbles:true,touches:tipo==="touchend"?[]:[toque],changedTouches:[toque]});
+        Object.defineProperty(e,"timeStamp",{value:performance.now()+2});
+        t.dispatchEvent(e);
+      }
+      mueve("touchstart",0);
+      for(let i=0;i<3;i++)await g.pinta();
+      const antes=aj.getBoundingClientRect().left;
+      mueve("touchmove",14);
+      const despues=aj.getBoundingClientRect().left;
+      for(const dx of [26,39,55,74,89,101]){
+        await g.pinta();
+        mueve("touchmove",dx);
+        xs.push(t.scrollLeft);
+      }
+      mueve("touchend",101);
+      for(let i=0;i<55;i++){await g.pinta();xs.push(t.scrollLeft);}
+      return {abierta,dentro,antes,despues,x,fin:aj.getBoundingClientRect().left,
+        mayor:Math.max(...xs),barra:g.activa()};
+    },origen);
+    expect(r.abierta).toBe(true);
+    expect(r.dentro).toBe(origen==="panel");
+    expect(r.mayor).toBeLessThan(1);
+    expect(r.antes).toBeLessThan(-25);
+    expect(Math.abs(r.despues-r.antes+14)).toBeLessThan(2);
+    expect(r.fin).toBeLessThan(-359);
+    expect(r.barra).toBe(0);
+  });
+
   test("al encadenar la vuelta desde Gastos hay que pasar por Inicio antes de Ajustes", async ({page}) => {
     await abre(page, "small");
     await expect(page.locator(".track-nativo")).toHaveCount(1);

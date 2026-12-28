@@ -70,8 +70,66 @@ final class CadenciaGestos {
         return debug && api >= 31 && "mixto-web".equals(modo);
     }
 
+    // Prueba por USB en la APK de depuración. No guarda las posiciones.
+    // Una marca por apoyo permite emparejarlo con los avisos del carril.
+    static final class EnsayoImpulso {
+        static final long LIMITE_MS = 48000;
+        private static final String ORDEN = "0123230110323210";
+        private final long inicio;
+        private final StringBuilder marcas = new StringBuilder();
+        private int indice;
+        private long dedo = -1;
+        private float x, y;
+
+        EnsayoImpulso(long inicio) { this.inicio = inicio; }
+
+        static boolean lateral(float dx, float dy, float ancho, long ms) {
+            return ancho > 0 && Math.abs(dx) > ancho * .12f && Math.abs(dy) < Math.abs(dx) * .68f
+                    && ms >= 40 && ms <= 350;
+        }
+
+        static int modo(int i) { return ORDEN.charAt(i % ORDEN.length()) - '0'; }
+
+        boolean vigente(long ahora) { return ahora >= inicio && ahora - inicio < LIMITE_MS; }
+
+        void observa(CadenciaGestos sesion, MotionEvent e, int accion) {
+            if (!vigente(SystemClock.uptimeMillis())) return;
+            if (accion == MotionEvent.ACTION_DOWN) {
+                dedo = -1;
+                if (marcas.length() >= 192) return;
+                marcas.append('-');
+                x = e.getX();
+                y = e.getY();
+                dedo = e.getDownTime();
+                return;
+            }
+            if (e.getPointerCount() != 1 || accion == MotionEvent.ACTION_CANCEL) dedo = -1;
+            if (accion != MotionEvent.ACTION_UP || dedo != e.getDownTime()) return;
+            dedo = -1;
+            WebView web = sesion.web;
+            if (!lateral(e.getX()-x, e.getY()-y, web.getWidth(), e.getEventTime()-e.getDownTime())) return;
+            int k = marcas.length() - 1, modo = modo(indice++);
+            if (modo == 0) { marcas.setCharAt(k, '0'); return; }
+            Runnable corta = () -> {
+                // Una orden de este apoyo nunca debe alcanzar el siguiente.
+                if (sesion.ensayo != this || marcas.length() != k + 1
+                        || !vigente(SystemClock.uptimeMillis()) || !web.hasWindowFocus()) return;
+                try {
+                    web.flingScroll(0, 0);
+                    marcas.setCharAt(k, (char)('0' + modo));
+                } catch (RuntimeException ignorada) { marcas.setCharAt(k, 'x'); }
+            };
+            if (modo == 1) corta.run();
+            else if (modo == 2) sesion.hilo.post(corta);
+            else web.postOnAnimation(corta);
+        }
+    }
+
+    private EnsayoImpulso ensayo;
+
     void observa(MotionEvent evento) {
         int accion = evento.getActionMasked();
+        if (BuildConfig.DEBUG && ensayo != null) ensayo.observa(this, evento, accion);
         if (medida != null) medida.toque(accion);
         if (Build.VERSION.SDK_INT < 31) return;
         if (accion == MotionEvent.ACTION_DOWN || (accion == MotionEvent.ACTION_MOVE
@@ -184,6 +242,7 @@ final class CadenciaGestos {
     }
 
     void pausa() {
+        ensayo = null;
         retirar();
         if (medida != null) medida.parar();
     }
@@ -192,6 +251,16 @@ final class CadenciaGestos {
     void diagnostico(PrintWriter salida, String orden) {
         if (Build.VERSION.SDK_INT < 26) {
             salida.println("FUVY requiere API 26");
+            return;
+        }
+        if (BuildConfig.DEBUG && "impulso".equals(orden) && web.hasWindowFocus()) {
+            ensayo = new EnsayoImpulso(SystemClock.uptimeMillis());
+            salida.println("FUVY impulso durante 48 s");
+            return;
+        }
+        if (BuildConfig.DEBUG && "impulso-fin".equals(orden)) {
+            salida.println("FUVY impulso " + (ensayo == null ? "inactivo" : ensayo.marcas));
+            ensayo = null;
             return;
         }
         if (medida == null) medida = new MedidorGestos(ventana, web, this);

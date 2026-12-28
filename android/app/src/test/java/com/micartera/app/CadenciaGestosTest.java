@@ -5,6 +5,28 @@ import android.view.View;
 import static org.junit.Assert.*;
 
 public class CadenciaGestosTest {
+    @Test public void ensayoSoloAdmiteHorizontalesClarosDeUnDedo() {
+        assertTrue(CadenciaGestos.EnsayoImpulso.lateral(260, 37, 1440, 88));
+        assertTrue(CadenciaGestos.EnsayoImpulso.lateral(-245, 90, 1440, 143));
+        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(-245, 270, 1440, 143));
+        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(25, 2, 1440, 120));
+        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(250, -3, 1440, 700));
+        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(250, -3, 0, 145));
+    }
+
+    @Test public void ensayoCaducaYCompensaLosCambiosDeSentido() {
+        CadenciaGestos.EnsayoImpulso ensayo = new CadenciaGestos.EnsayoImpulso(1000);
+        assertFalse(ensayo.vigente(999));
+        assertTrue(ensayo.vigente(1000));
+        assertTrue(ensayo.vigente(48999));
+        assertFalse(ensayo.vigente(49000));
+        for (int fase = 0; fase < 4; ++fase) {
+            int[] n = new int[4];
+            for (int i = fase; i < 32; i += 4) ++n[CadenciaGestos.EnsayoImpulso.modo(i)];
+            assertArrayEquals(new int[]{2, 2, 2, 2}, n);
+        }
+    }
+
     @Test public void soloModosQueAdmitenCambioSinCorte() {
         assertEquals(120f, CadenciaGestos.preferida(60, new float[]{90, 120, 48}), 0f);
         assertEquals(144f, CadenciaGestos.preferida(144, new float[]{60, 120}), 0f);

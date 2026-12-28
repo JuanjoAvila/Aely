@@ -49231,7 +49231,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     vigila();
   };
   const empieza=function(e){
-    if(e.touches.length!==1) return;
+    // Puede llegar un toque al carril mientras entra el panel. El gesto
+    // pertenece al panel aunque el navegador ya haya elegido el fondo.
+    if(e.touches.length!==1||el.closest&&el.closest("html.settings-open,html.profile-open")) return;
     cortaViaje();
     const recupera=reanudadoEn>0&&!orden&&e.timeStamp-reanudadoEn<2*TURNO_CORTO;
     clearTimeout(espera); espera=0; reanudadoEn=0;
@@ -52671,18 +52673,25 @@ function App(){
     }
     return function(){ document.documentElement.classList.remove("profile-open"); };
   },[profileOpen]);
-  const dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
+  const dOrigen=useRef(0), dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
   const drawerStart=function(e){ const t=e.touches[0]; recorrido.current=[[e.timeStamp,t.clientX,t.clientY]]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
   const drawerMove=function(e){
     if(!dDrag.current) return;
     const t=e.touches[0], ddx=t.clientX-dSX.current, ddy=t.clientY-dSY.current;
     recorrido.current.push([e.timeStamp,t.clientX,t.clientY]); if(recorrido.current.length>40) recorrido.current.shift();
-    if(dAx.current===null){ if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return; dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y"; if(dAx.current==="x"&&drawerRef.current){ cortarCajon(); drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer"); } }
+    if(dAx.current===null){
+      if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return;
+      dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y";
+      if(dAx.current==="x"&&drawerRef.current){
+        // Al coger el cajón en plena entrada partir de su posición visible.
+        // La decisión de cerrar solo tiene en cuenta lo que hizo este dedo.
+        dOrigen.current=nativo&&!drawerRec.current?Math.min(0,drawerRef.current.getBoundingClientRect().left):0;
+        cortarCajon(); drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer");
+      }
+    }
     if(dAx.current!=="x") return;
-    // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
-    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; cajonRecorte(0); sigueCajon(0); return; }
-    dDX.current=ddx;
-    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
+    dDX.current=Math.min(0,ddx);
+    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx-dOrigen.current)/(rec||dW())));
     if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
     cajonRecorte(closeProg*rec);
     sigueCajon(-closeProg*(rec||dW()));
@@ -55179,6 +55188,11 @@ function App(){
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
 
+  // El mismo dedo puede empezar en el panel o en la franja que le queda
+  // por cubrir. El fondo no debe pasar a Gastos al cerrar Ajustes.
+  const cierreCajon=drawerOpen?{onTouchStart:drawerStart,onTouchMove:drawerMove,
+    onTouchEnd:drawerEnd,onTouchCancel:drawerCancel}:null;
+  const cierreFondo=nativo?cierreCajon:null;
   return React.createElement("div",{className:"app v4"+(mcSandbox()?" sandbox":"")},
     modeChangeWarning,
     // seasonLayers → portal en document.body (ver useMemo arriba)
@@ -55188,7 +55202,7 @@ function App(){
     mcSandbox() && React.createElement("button",{type:"button",className:"sandbox-bar",
       onClick:function(){ mcExitSandbox(); mcSandboxReload(); }},
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
-    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
+    React.createElement("div",Object.assign({className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},cierreFondo),
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
         React.createElement("div",{className:"track"+(nativo?" track-nativo":"")+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef,onScroll:nativo?onPageScroll:undefined}, paginas)
       ),
@@ -55243,21 +55257,14 @@ function App(){
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state,uid),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
-    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
-    // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,"aria-hidden":"true",
-      onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
-      onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
-    React.createElement("div",{
-      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),
-      ref:drawerRef,
-      onTouchStart:drawerOpen?drawerStart:undefined,
-      onTouchMove:drawerOpen?drawerMove:undefined,
-      onTouchEnd:drawerOpen?drawerEnd:undefined,
-      // Mismo agujero que en las pestañas (ver `onCancel`): si el navegador se lleva el gesto,
-      // `touchend` no llega y Ajustes se quedaba con el candado y a medio arrastrar.
-      onTouchCancel:drawerOpen?drawerCancel:undefined
-    },
+    React.createElement("div",Object.assign({className:"shell-tapa","aria-hidden":"true",
+      style:cierreFondo?{visibility:"visible"}:null},cierreFondo)),
+    // Velo de Ajustes: solo en tableta a lo ancho.
+    React.createElement("div",Object.assign({className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,
+      "aria-hidden":"true",onClick:cierraAjustes},cierreCajon)),
+    React.createElement("div",Object.assign({
+      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),ref:drawerRef
+    },cierreCajon),
       React.createElement("div",{className:"settings-push-h"},
         React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:cierraAjustes},"‹"),
         React.createElement("h1",null, t("settings"))

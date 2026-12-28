@@ -1656,3 +1656,20 @@ test("al confirmar el gesto a 120 Hz no se deja arrancar otro impulso hasta el p
   c.cuadro();
   assert.equal(c.el.scrollLeft,447);
 });
+
+// Un destino asignado por el navegador antes de que asomara el panel
+// no autoriza a interpretar la falta de X como un desplazamiento en cola.
+for(const panel of ["settings-open","profile-open"])
+test("al tocar detrás de "+panel+" el carril no cambia de página",t=>{
+  const c=pantalla(t,{inicial:0});
+  c.el.closest=selector=>selector.includes("."+panel)?c.el:null;
+  c.traza(1,{tardia:true});
+  c.completa();
+  assert.equal(c.el.scrollLeft,0);
+  assert.deepEqual(c.marca,[]);
+  assert.deepEqual(c.ordenes,[]);
+  c.el.closest=()=>null;
+  c.traza(1);
+  c.completa();
+  assert.deepEqual(c.fin,[1]);
+});
