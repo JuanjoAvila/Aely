@@ -2,8 +2,10 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, gastosCifra, gastosRoot } from "./fixtures.mjs";
 
 /* «¿ES TU NÓMINA DEL DÍA 31, QUE HA LLEGADO ANTES?», EN LA PANTALLA (26/12/2026): la nómina prevista el 31 entra el 22 y el banco
-   se lee el 25, ya con ella. Su día la sumaba otra vez. Lo que se mira es el saldo del 31 en Cartera, Inicio y Plan: 1.500 € con
-   el sí y 2.900 € sin contestar o con el no, como siempre. Personas, empresas e importes inventados. */
+   se lee el 25, ya con ella. Su día la sumaba otra vez. Lo que se mira es el saldo del 31 en Cartera, Inicio y Plan. Desde el
+   28/12/2026, si dice «nómina», clava el importe y es la única entrada prevista en ese banco, no se suma otra vez aunque él no
+   conteste: 1.500 € sin contestar, con el sí o enlazada a mano, y 2.900 € solo con el no o si es la paga extra. Como sin contestar
+   y el sí dan la misma cifra, lo que los distingue es la pregunta y lo guardado (`dicho`). Personas, empresas e importes inventados. */
 const dia = (d) => new Date(`2026-12-${d}T12:00:00Z`);
 const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const fila = (n, ent, d, amount, merchant, category, mas) => ({ id: id(n), ent, date: `2026-12-${d}T12:00:00.000Z`, amount, merchant,
@@ -33,6 +35,8 @@ const abre = async (page, mas = {}) => {
 };
 const elDia31 = async (page) => { await page.clock.setSystemTime(dia(31)); await page.reload(); await entra(page); };
 const guardadas = (page, n) => expect.poll(() => page.evaluate(() => (loadState().reciboNo || []).filter((k) => k.startsWith("traspasoNo|adelanto|")).length)).toBe(n);
+// Lo último que consta dicho de la nómina: «si», «no», «nada» tras deshacer, o null si nunca se tocó.
+const dicho = (page, r) => expect.poll(() => page.evaluate((e) => (adelantoDe(loadState(), nominaFila(e)) || { r: null }).r, NOMINA)).toBe(r);
 // La misma cifra en las tres pantallas: la cuenta y el patrimonio en Cartera, el patrimonio en Inicio y la entrada en Plan.
 const cifras = async (page, cuenta, patrimonio, plan) => {
   const host = page.locator(".page-scroll-host");
@@ -48,20 +52,45 @@ const cifras = async (page, cuenta, patrimonio, plan) => {
 const LLEGO = /Ya ha entrado.*Nomina.*22 Dic · movimiento de Sabadell/, SIN = /Ya ha entrado.*Nomina.*31 Dic · sin movimiento del banco/;
 const ficha = async (page) => { await gastosRoot(page).locator(`[data-expense-id="${NOMINA.id}"]`).click(); return page.locator(".v4-exp-sheet"); };
 
+test("★ sin contestar tampoco se suma otra vez el 31: Plan la da por entrada el 22 y Gastos sigue preguntando", async ({ page }) => {
+  const q = await abre(page);
+  await expect(q).toHaveAttribute("data-tipo", "adelanto");
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
+  await expect(q).toBeVisible();
+  await elDia31(page);
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
+  await expect(q).toBeVisible();
+  await guardadas(page, 0);
+  await dicho(page, null);
+});
+
+test("★ la PAGA EXTRA del mismo importe no es la nómina del 31: no pregunta y ese día se suma", async ({ page }) => {
+  const EXTRA = { ...NOMINA, merchant: "PAGA EXTRA NOMINA ACME SL", obName: "PAGA EXTRA NOMINA ACME SL" };
+  const q = await abre(page, { expenses: [EXTRA, CAFE] });
+  await expect(q).toHaveCount(0);
+  await cifras(page, "1.500,00 €", "2.300,00 €", /Lo que aún entrará.*31 ?Dic.*Nomina/);
+  await elDia31(page);
+  await expect(q).toHaveCount(0);
+  await cifras(page, "2.900,00 €", "3.700,00 €", SIN);
+});
+
 test("★ el SÍ no la suma otra vez el 31, se deshace en el aviso y en la ficha, y sigue tras recargar", async ({ page }) => {
   const q = await abre(page);
   await expect(q).toHaveAttribute("data-tipo", "adelanto");
   await expect(q).toContainText("¿Es tu nómina del día 31, que ha llegado antes?");
   await expect(q.locator("[data-nq]")).toHaveCount(1);
   await expect(q.locator(`[data-nq="${NOMINA.id}"]`)).toContainText("+1.400,00 €");
-  await cifras(page, "1.500,00 €", "2.300,00 €", /Lo que aún entrará.*31 ?Dic.*Nomina/);
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
   await q.getByTestId("nomina-si").click();
   await expect(q).toHaveCount(0);
   await expect(page.getByTestId("nomina-undo")).toContainText("Se cuenta una sola vez");
+  await dicho(page, "si");
   await page.getByTestId("nomina-undo").getByRole("button").click();
   await expect(q).toBeVisible();
+  await dicho(page, "nada");
   await q.getByTestId("nomina-si").click();
   await guardadas(page, 3);
+  await dicho(page, "si");
   await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
   await elDia31(page);
   await expect(q).toHaveCount(0);
@@ -71,9 +100,10 @@ test("★ el SÍ no la suma otra vez el 31, se deshace en el aviso y en la ficha
   await f.getByTestId("exp-adelanto-deshacer").click();
   await expect(f.getByTestId("exp-adelanto")).toHaveCount(0);
   await guardadas(page, 4);
+  await dicho(page, "nada");
   await elDia31(page);
   await expect(q).toBeVisible();
-  await cifras(page, "2.900,00 €", "3.700,00 €", SIN);
+  await cifras(page, "1.500,00 €", "2.300,00 €", LLEGO);
   // Ni el saldo leído, ni la previsión, ni el movimiento se han tocado.
   expect(await page.evaluate(() => { const s = loadState(); return [s.accounts[0].value, s.flows, s.expenses.map((e) => e.amount).sort()]; })).toEqual([1500, flows, [-1400, 100]]);
 });
@@ -84,15 +114,20 @@ test("el NO deja la cifra de siempre, no vuelve a preguntar y la ficha lo dice",
   await expect(q).toHaveCount(0);
   await expect(page.getByTestId("nomina-undo")).toContainText("Se sigue esperando el día 31");
   await guardadas(page, 1);
+  await dicho(page, "no");
   await elDia31(page);
   await expect(q).toHaveCount(0);
   await cifras(page, "2.900,00 €", "3.700,00 €", SIN);
   await expect((await ficha(page)).getByTestId("exp-adelanto")).toHaveText("Dijiste que no es la del día 31.");
 });
 
+// La que dice «nómina» Plan ya la da por entrada: ahí solo cabe «No es este». A mano se enlaza la que no lo dice, que sin contestar se suma.
+const enPlan = (page) => ({ plan: page.locator('.page-live .v4-screen > [data-seg="recibos"]'), hoja: page.locator('.v4-sheet[data-sheet="flujo"]') });
+
 test("★ enlazarla a mano en Plan ya es el sí: no pregunta ni la suma el 31, y Deshacer lo devuelve todo", async ({ page }) => {
-  const q = await abre(page), plan = page.locator('.page-live .v4-screen > [data-seg="recibos"]'), hoja = page.locator('.v4-sheet[data-sheet="flujo"]');
+  const q = await abre(page, { expenses: [{ ...NOMINA, merchant: "ACME SL", obName: "ACME SL" }, CAFE] }), { plan, hoja } = enPlan(page);
   await expect(q).toBeVisible();
+  await cifras(page, "1.500,00 €", "2.300,00 €", /Lo que aún entrará.*31 ?Dic.*Nomina/);
   const enlaza = async () => {
     await pestana(page, "plan");
     await plan.getByTestId("plan-income").locator('[data-flujo="flow_nom"]').click();
@@ -116,6 +151,24 @@ test("★ enlazarla a mano en Plan ya es el sí: no pregunta ni la suma el 31, y
   await guardadas(page, 0);
   // El saldo leído no se toca y no hay ancla: solo queda dicho cuál es su movimiento.
   expect(await page.evaluate(() => { const s = loadState(), f = s.flows[0]; return [s.accounts[0].value, f.paidDay ?? null, Object.values(f.llegadas).map((l) => l.expenseId)]; })).toEqual([1500, null, [NOMINA.id]]);
+});
+
+test("★ «No es este» en Plan, sobre la que dio por entrada sola, es el no: no pregunta y el 31 se suma", async ({ page }) => {
+  const q = await abre(page), { plan, hoja } = enPlan(page);
+  await expect(q).toBeVisible();
+  await pestana(page, "plan");
+  await plan.getByTestId("plan-entrado").locator(".pr6-paid-h").click();
+  await plan.getByTestId("plan-entrado").locator('[data-flujo="flow_nom"]').click();
+  await expect(hoja.getByTestId("flujo-mov")).toContainText("22 Dic");
+  await hoja.locator('[data-act="no-es"]').click();
+  await hoja.locator('[data-act="aun-no"]').click();
+  await expect(hoja).toHaveCount(0);
+  await expect(plan.getByTestId("plan-income").locator('[data-flujo="flow_nom"]')).toHaveCount(1);
+  await pestana(page, "gastos");
+  await expect(q).toHaveCount(0);
+  await elDia31(page);
+  await expect(q).toHaveCount(0);
+  await cifras(page, "2.900,00 €", "3.700,00 €", SIN);
 });
 
 for (const [lang, textSize] of [["es", "normal"], ["es", "huge"], ["en", "huge"], ["ca", "huge"]]) {
