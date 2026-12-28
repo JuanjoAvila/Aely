@@ -894,6 +894,204 @@ test("al coger una inercia avanzada se puede frenar sin bloquear la primera entr
   assert.equal(c.el.style.overflowX, "");
 });
 
+// En una vuelta Gastos → Plan → Gastos, el segundo contacto coincidió con
+// los últimos 56 px de la ida. Chromium notificó otro avance de 5 px a los
+// 43 ms. El movimiento de los 46 ms no llegó a la aplicación hasta los 52.
+function vueltaConInercia(t) {
+  const c = carril(t, {pausa: 304, retoca: false, primerCuadro: null});
+  c.avanza(664);
+  c.dedo("touchstart", 284, 394);
+  c.avanza(670);
+  c.dibuja(8.9, 1.3);
+  c.avanza(675);
+  c.dibuja(25.5, 1.7);
+  assert.deepEqual(c.paradas, [[675, 140]]);
+  c.ocupadoHasta(43.47);
+  c.avanza(680);
+  return c;
+}
+
+test("un avance de la inercia antes de la inversión no reconstruye la lista", t => {
+  const c = vueltaConInercia(t);
+  c.ocupadoHasta(51.82);
+  c.invierte(46);
+  c.avanza(662);
+  c.dibuja(59);
+  c.avanza(627);
+  c.acabaX();
+  assert.equal(c.renovaciones(), 0);
+  assert.deepEqual(c.paradas, [[675, 140]]);
+  assert.equal(c.el.style.overflowX, "");
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("si se empieza a bajar tras la última muestra de la ida se conserva la lista", t => {
+  const c = vueltaConInercia(t);
+  c.ocupadoHasta(51.82);
+  c.baja(46);
+  c.dibuja(59);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+});
+
+test("dos avances con el nuevo dedo quieto sí detienen una inercia que no cedió", t => {
+  const c = vueltaConInercia(t);
+  assert.equal(c.renovaciones(), 0);
+  c.ocupadoHasta(60.2);
+  c.avanza(684);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[675, 140], [684, 140]]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("no se renueva la caja si la dirección ya está confirmada en el siguiente aviso", t => {
+  const c = carril(t, {pausa: 304, primerCuadro: 3.2});
+  c.avanza(676);
+  c.dibuja(19.9);
+  c.ocupadoHasta(36.5);
+  c.avanza(680);
+  c.ocupadoHasta(53.3);
+  c.invierte(46);
+  c.avanza(657);
+  assert.equal(c.renovaciones(), 0);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("al bajar mientras aún llega la página, la inercia horizontal no reinicia la altura", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 41, primerCuadro: 14.3});
+  c.avanza(548);
+  c.dibuja(31);
+  c.baja(34);
+  // El navegador ya avanzó de 548 a 588 y todavía no lo ha comunicado.
+  // Sumar ahora los 172 px hasta el centro la llevaría a 760.
+  assert.equal(c.el.scrollLeft, 548);
+  assert.equal(c.el.style.overflowX, "hidden");
+  assert.equal(c.el.children[1].scrollTop, 140);
+  c.el.scrollTop = 19;
+  c.avanza(588);
+  c.dibuja(47.6);
+  c.dibuja(64.3);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 19);
+  c.el.scrollTop = 201;
+  assert.equal(c.renovaciones(), 0);
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 201);
+  assert.equal(c.el.style.overflowX, "");
+  c.dedo("touchstart", 120, 310);
+  c.dedo("touchmove", 158, 340);
+  assert.equal(c.el.style.scrollSnapType, "");
+  c.avanza(693);
+  c.dedo("touchend", 158, 342);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollTop, 140);
+  assert.equal(c.el.children[2].scrollTop, 201);
+});
+
+test("si se empieza a bajar en el borde, se centra sin esperar un scroll vertical", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 41, primerCuadro: 14.3});
+  c.avanza(548);
+  c.dibuja(31);
+  c.baja(34);
+  c.avanza(588);
+  c.dibuja(47.6);
+  assert.equal(c.el.scrollLeft, 588);
+  c.dibuja(64.3);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 0);
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("el aviso del borde no devuelve al centro una nueva pasada ni toca la caja cerrada", t => {
+  for (const cerrar of [false, true]) {
+    const c = carril(t, {freno: 38, agrupado: true, pausa: 41, primerCuadro: 14.3});
+    c.avanza(548);
+    c.dibuja(31);
+    c.baja(34);
+    c.dibuja(47.6);
+    if (cerrar) c.cerrar();
+    else {
+      c.suelta();
+      c.dedo("touchstart", 120, 276);
+      c.dedo("touchmove", 158, 304);
+    }
+    c.el.scrollLeft = 669;
+    c.dibuja(139);
+    assert.equal(c.el.scrollLeft, 669);
+    assert.equal(c.renovaciones(), 0);
+  }
+});
+
+test("un avance tomado tras vencer la velocidad espera la posición del navegador", t => {
+  const c = carril(t, {pausa: 304, retoca: false, primerCuadro: null});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 394);
+  c.avanza(725);
+  c.dedo("touchmove", 153, 410.5);
+  c.esperaHasta(41);
+  assert.equal(c.el.style.scrollSnapType, "none");
+  // El hilo principal estuvo ocupado 50 ms. La muestra y la suelta se
+  // tomaron mientras tanto. En pantalla ya pasó la última X que leía JS.
+  c.ocupadoHasta(91);
+  c.dedo("touchmove", 102, 444);
+  c.dedo("touchend", 102, 446.4);
+  assert.equal(c.pendiente(), null);
+  c.avanza(805);
+  c.dibuja(93);
+  assert.equal(c.pendiente(), null);
+  c.avanza(828);
+  c.dibuja(109);
+  assert.equal(c.pendiente(), 1080);
+  c.avanza(1080);
+  c.fin();
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("se puede invertir en los últimos ocho píxeles de un ajuste sin rearmar el anclaje", t => {
+  for (const x of [712, 714, 717, 719]) {
+    const c = carril(t, {freno: 112, detenido: true, viajando: true,
+      pausa: 222, retoca: false, primerCuadro: null});
+    c.ocupadoHasta(-3);
+    c.avanza(x);
+    c.dedo("touchstart", 96, 424);
+    assert.equal(c.pendiente(), null);
+    assert.equal(c.el.style.scrollSnapType, "none");
+    assert.equal(c.el.style.overflowX, "");
+    // La última lectura del viaje anterior vino con el primer movimiento.
+    c.avanza(Math.min(x + 3, 720));
+    c.dedo("touchmove", 107, 440.6);
+    assert.equal(c.el.style.scrollSnapType, "none");
+    c.avanza(673);
+    c.dedo("touchmove", 158, 474.2);
+    c.dedo("touchend", 158, 476.4);
+    c.dibuja(60);
+    c.avanza(647);
+    c.dibuja(76);
+    assert.equal(c.pendiente(), 360);
+    c.avanza(360);
+    c.fin();
+    assert.equal(c.el.scrollTop, 140);
+    assert.equal(c.el.style.overflowX, "");
+    assert.equal(c.renovaciones(), 0);
+  }
+});
+
 test("la orden de una suelta antigua se para con la posición que trae el siguiente dibujo", t => {
   // Se pidió ir a Plan, pero al volver a tocar la última X que conoce JS
   // lleva más de 50 ms sin actualizarse. Aún no se puede imponer esa X.
