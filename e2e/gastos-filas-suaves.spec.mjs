@@ -47,3 +47,28 @@ test("al borrar un gasto las filas de debajo suben andando, y al deshacer bajan 
   // No queda nada puesto a mano en los días.
   await expect.poll(() => page.locator(".gx-dia").evaluateAll((l) => l.filter((d) => d.style.contentVisibility).length)).toBe(0);
 });
+
+test("«Ver todo» de una cuenta entra en Gastos con la lista ya filtrada", async ({ page }) => {
+  await abre(page, gastos(3)); // de tres en tres: un día tiene una fila de un banco y dos del otro, y cambia de alto al filtrar
+  await page.locator('.botnav-tab[data-tour="cartera"]').tap();
+  await page.locator('.page-live[data-pag="cartera"]').getByText("Sabadell", { exact: true }).first().tap();
+  const boton = page.getByRole("button", { name: /Ver todo/ }).last();
+  await expect(boton).toBeVisible();
+  await page.waitForTimeout(700);
+  // Al arrancar el viaje, antes de que se pinte nada: en un móvil cargado, lo que llegue después se ve saltar.
+  const alSalir = await boton.evaluate(async (b) => {
+    b.click(); for (let i = 0; i < 20; i++) await null;
+    const filas = [...document.querySelectorAll('.page[data-pag="gastos"] .gx-list [data-expense-id]')], sale = filas.map((e) => e.dataset.expenseId);
+    // Con la página asomando, ninguna fila cambia de alto: los días de fuera guardaban el de la lista de antes (66 px).
+    const y = () => filas.slice(0, 6).map((e) => e.getBoundingClientRect()), t0 = performance.now();
+    await new Promise((fin) => { let a = null; window.__salto = 0; const f = () => {
+      const n = y(); if (a && n[0].right > 2 && n[0].left < innerWidth - 2) n.forEach((r, k) => { window.__salto = Math.max(window.__salto, Math.abs(r.top - a[k].top)); });
+      a = n; if (performance.now() - t0 < 1800) requestAnimationFrame(f); else fin(); }; requestAnimationFrame(f); });
+    return sale;
+  });
+  expect(alSalir).toContain("f0");
+  expect(alSalir.filter((id) => Number(id.slice(1)) % 2 === 1), "filas de otro banco").toEqual([]);
+  expect(await page.evaluate(() => window.__salto), "lo que se corren las filas al entrar").toBeLessThanOrEqual(1);
+  await expect(page.locator('.botnav-tab.active[data-tour="gastos"]')).toBeVisible();
+  await expect(page.locator('.page-live [data-expense-id="f0"]')).toBeVisible();
+});

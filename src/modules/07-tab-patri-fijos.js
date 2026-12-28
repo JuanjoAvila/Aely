@@ -122,10 +122,11 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     const nav=document.querySelector('.botnav-tab[data-tour="gastos"]');
     if(!nav||typeof nav.click!=="function") return;
     try{ window.__mcExpBank=a.ent; }catch(e){}
-    cerrar(); nav.click();
-    setTimeout(function(){
-      try{ window.dispatchEvent(new CustomEvent("mc-open-expenses-bank",{detail:{ent:a.ent}})); }catch(e){}
-    },0);
+    /* Primero el filtro y luego el viaje: al revés, la página entraba con la lista de antes y las filas saltaban 132 px ya en
+       marcha (barrido del 28/12/2026). Si Gastos aún no está montada, nadie lo recoge: se repite cuando lo esté. */
+    const filtra=function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-expenses-bank",{detail:{ent:a.ent}})); }catch(e){} };
+    cerrar(); ReactDOM.flushSync(filtra); gastosDiasListos(); nav.click();
+    if(window.__mcExpBank) setTimeout(filtra,0);
   };
   const cambiaSaldo=function(next){
     setSaldo(function(prev){

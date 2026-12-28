@@ -291,6 +291,15 @@ const GX_BUSCA_DEDO={
 /* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
    sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
    `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
+/* Los días de fuera de pantalla no se pintan y guardan el alto que tenían (`content-visibility`). Si la lista cambia antes de
+   entrar en Gastos, ese alto es el de la lista de antes y las filas se corrían al asomar la página: los que van a verse se
+   pintan ya, mientras dura el viaje. */
+function gastosDiasListos(){
+  const dias=Array.prototype.filter.call(document.querySelectorAll('.page[data-pag="gastos"] .gx-dia'),function(d){
+    const r=d.getBoundingClientRect(); return r.bottom>-200&&r.top<innerHeight+200; });
+  dias.forEach(function(d){ d.style.contentVisibility="visible"; });
+  setTimeout(function(){ dias.forEach(function(d){ d.style.contentVisibility=""; }); },1200);
+}
 function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
