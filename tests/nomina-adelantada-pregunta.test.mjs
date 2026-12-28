@@ -1,7 +1,8 @@
 // «¿ES TU NÓMINA DEL DÍA 31, QUE HA LLEGADO ANTES?» (26/12/2026). La nómina prevista el 31 que entra el 22 se sumaba dos
 // veces: el banco ya la traía y su día la volvía a sumar. Adivinarlo confundía un alquiler, un Bizum o el sueldo de otra
-// empresa con ella y quitaba dinero que sí iba a entrar; ahora se pregunta. Lo que protege este test: que sin su palabra la
-// cifra sea la de siempre, que el sí no la descuente dos veces ni la deje descontada cuando el banco ya manda, y que no se
+// empresa con ella y quitaba dinero que sí iba a entrar; ahora se pregunta. Ante la duda no se suma otra (28/12/2026): con su nombre
+// hasta 12 días antes, se enseña lo del banco. Lo que protege este test: que lo que no puede ser ella no le quite nada, que el no la
+// vuelva a sumar, que el sí no la descuente dos veces ni la deje descontada cuando el banco ya manda, y que no se
 // pregunte por lo que no puede ser. Las cifras están escritas a mano. Datos inventados.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -61,9 +62,9 @@ function edita(s0,id,x){
 }
 const casos=[], caso=(nombre,f)=>{ casos.push([nombre,f]); };
 
-caso("el fallo: sin contestar suma dos veces; con el sí, una; con el no, como estaba",()=>{
+caso("sin contestar y con el sí, lo del banco; con el no, se suma en su día",()=>{
   const s=estado([NOM()]);
-  assert.equal(dias(s,...FIN),"1500/2900/2900"); el("2026-12-25");
+  assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25");
   assert.equal(pregunta(s),"n>f31");
   const si=dice(s,"si"); assert.equal(pregunta(si),""); assert.equal(dias(si,...FIN),"1500/1500/1500"); el("2026-12-25");
   const no=dice(s,"no"); assert.equal(pregunta(no),""); assert.equal(dias(no,...FIN),"1500/2900/2900");
@@ -71,15 +72,15 @@ caso("el fallo: sin contestar suma dos veces; con el sí, una; con el no, como e
   // Pintar dos veces lo mismo da lo mismo (la segunda sale de la memoria de los recibos), y antes de su día no se quita nada.
   const d31=abre(si,"2026-12-31"); assert.deepEqual([pinta(d31),pinta(d31)],[1500,1500]);
 });
-caso("con el sí, Plan y «¿Te llega?» la dan por llegada el 22",()=>{
+caso("Plan y «¿Te llega?» la dan por llegada el 22, con el sí y sin contestar",()=>{
   const s=estado([NOM()]), si=dice(s,"si"), e=c.flowEstadoMes(si,si.flows[0],2026,12,25);
-  assert.equal(c.flowLlegoIn(s,s.flows[0],2026,12,25),false); assert.equal(c.flowLlegoIn(si,si.flows[0],2026,12,25),true);
+  assert.equal(c.flowLlegoIn(s,s.flows[0],2026,12,25),true); assert.equal(c.flowLlegoIn(si,si.flows[0],2026,12,25),true);
   assert.deepEqual([e.llego,e.day,e.expense.id],[true,22,"n"]);
 });
 caso("sin cuenta de gasto diario el mes se cierra igual y la cifra queda fija",()=>{
   const s=estado([NOM()]); s.accounts.length=1;
-  // Sin contestar, el cierre ya reconoce la que llegó antes y vuelve a lo del banco (28/12/2026): se quedaba en 2.900 hasta leer.
-  assert.equal(dias(s,...FIN),"1500/2900/1500"); el("2026-12-25"); assert.equal(dias(dice(s,"no"),...FIN),"1500/2900/2900"); el("2026-12-25"); assert.equal(dias(dice(s,"si"),...FIN,"2027-01-20"),"1500/1500/1500/1500");
+  // Sin contestar, lo del banco también el 31 (28/12/2026): se quedaba en 2.900 hasta leer.
+  assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25"); assert.equal(dias(dice(s,"no"),...FIN),"1500/2900/2900"); el("2026-12-25"); assert.equal(dias(dice(s,"si"),...FIN,"2027-01-20"),"1500/1500/1500/1500");
   // Y la de enero, sin contestar nada de ella, entra en su día.
   el("2026-12-25"); assert.equal(dias(dice(s,"si"),"2026-12-31","2027-01-31"),"1500/2900");
 });
@@ -88,19 +89,20 @@ caso("abierta por última vez en diciembre: el cierre de enero no la vuelve a su
 });
 caso("deshacer, y cambiar de idea, en el acto",()=>{
   const s=estado([NOM()]), si=dice(s,"si"), u=Object.assign({},si,c.adelantoDeshace(si,si.expenses[0],ahora+5));
-  assert.equal(pregunta(u),"n>f31"); assert.equal(dias(u,...FIN),"1500/2900/2900"); el("2026-12-25");
+  assert.equal(pregunta(u),"n>f31"); assert.equal(dias(u,...FIN),"1500/1500/1500"); el("2026-12-25");
   const no=dice(u,"no",null,ahora+9); assert.equal(pregunta(no),""); assert.equal(c.adelantoDicha(no,no.expenses[0],ahora).r,"no");
   assert.deepEqual(copia(c.adelantoDicha(si,si.expenses[0],ahora)),{r:"si",dia:31,viva:true});
   assert.equal(c.adelantoDicha(si,si.expenses[0],new Date("2027-01-05T12:00:00").getTime()).viva,false,"cerrado el mes ya no se mueve");
   assert.equal(c.adelantoDicha(s,s.expenses[0],ahora),null);
 });
 // Lo que NO es la nómina: o no se pregunta, o el no deja la cifra buena. La nómina de verdad está por llegar: 2.900.
+// La de otra empresa también dice «nómina» y la previsión no nombra a ninguna: hasta que conteste, no se suma.
 const MALOS={
   "alquiler de cada mes, dicho con otras palabras":[[fila("a0","2026-11-23",1400,"PISO LUIS GIL"),fila("a","2026-12-23",1400,"PISO LUIS GIL")],""],
   "alquiler nuevo, al céntimo":[[fila("a","2026-12-23",1400,"PISO LUIS GIL")],"a>f31"],
   "alquiler de otro importe":[[fila("a","2026-12-23",1380,"PISO LUIS GIL")],""],
   "Bizum":[[fila("a0","2026-11-30",1400,"BIZUM MARTA LOPEZ"),fila("a","2026-12-18",1400,"BIZUM MARTA LOPEZ")],""],
-  "la nómina de otra empresa":[[NOM({id:"n0",date:"2026-11-30T12:00:00Z"}),fila("a0","2026-11-30",1400,"NOMINA GLOBEX SA"),fila("a","2026-12-22",1400,"NOMINA GLOBEX SA")],"a>f31"],
+  "la nómina de otra empresa":[[NOM({id:"n0",date:"2026-11-30T12:00:00Z"}),fila("a0","2026-11-30",1400,"NOMINA GLOBEX SA"),fila("a","2026-12-22",1400,"NOMINA GLOBEX SA")],"a>f31","1500/1500/1500"],
   "la de la pareja, sin previsión y de otra cifra":[[fila("a","2026-12-18",1700,"NOMINA INITECH")],""],
   "traspaso propio":[[fila("a","2026-12-22",1400,"TRANSFERENCIA NOMINA JUAN PRUEBA")],""],
   "anticipo":[[fila("a","2026-12-22",1400,"ANTICIPO SALARIO PEDRO SOTO")],""],
@@ -119,8 +121,8 @@ caso("si el mes pasado solo pagó ella, y en su día, es la nómina: ni se pregu
   assert.equal(pregunta(s),""); assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25");
 });
 caso("lo que no es la nómina",()=>{
-  for(const [n,[filas,p]] of Object.entries(MALOS)){
-    el("2026-12-25"); const s=estado(filas); assert.equal(pregunta(s),p,n); assert.equal(dias(s,...FIN),"1500/2900/2900",n);
+  for(const [n,[filas,p,sin]] of Object.entries(MALOS)){
+    el("2026-12-25"); const s=estado(filas); assert.equal(pregunta(s),p,n); assert.equal(dias(s,...FIN),sin||"1500/2900/2900",n);
     if(!p) continue;
     el("2026-12-25"); const no=dice(s,"no",filas.at(-1).id); assert.equal(pregunta(no),"",n+", dicho que no"); assert.equal(dias(no,...FIN),"1500/2900/2900",n);
   }
@@ -132,7 +134,9 @@ caso("previsión con nombre de persona: un Bizum suyo no, su nómina sí",()=>{
 });
 caso("la de Navidad: del 18 al 23, y con la regularización de diciembre",()=>{
   for(let d=18;d<=23;d++) assert.equal(pregunta(estado([NOM({date:`2026-12-${d}T12:00:00Z`})])),"n>f31","día "+d);
-  assert.equal(pregunta(estado([NOM({amount:-1300})])),"n>f31"); assert.equal(pregunta(estado([NOM({amount:-1200})])),"");
+  assert.equal(pregunta(estado([NOM({amount:-1300})])),"n>f31"); assert.equal(pregunta(estado([NOM({amount:-1200})])),"n>f31","sea cual sea el importe");
+  // Si la previsión no dice «nómina» ni a quién, solo el importe parecido la delata: hasta un 10 %.
+  const sueldo={flows:[PREV({name:"Sueldo"})]}; assert.equal(pregunta(estado([NOM({amount:-1300})],sueldo)),"n>f31"); assert.equal(pregunta(estado([NOM({amount:-1200})],sueldo)),"");
   // El 24 son siete días: esa se reconoce sola y no se pregunta nada.
   const s=estado([NOM({date:"2026-12-24T12:00:00Z"})],{bankTx:[{id:"b",ent:SB,date:"2026-12-24",amount:-1400,merchant:"NOMINA ACME SL",status:"BOOK"}]}); assert.equal(pregunta(s),"");
   assert.equal(pregunta(abre(s,"2026-12-25")),"");
@@ -179,12 +183,15 @@ caso("cambia la previsión: día, importe, banco o borrada",()=>{
 });
 caso("dos previsiones en el banco: cada una con la suya, y no paga dos",()=>{
   const dos=[PREV(),PREV({id:"g",name:"Nomina Marta",amount:1100,day:30})], s=estado([NOM(),fila("m","2026-12-21",1100,"NOMINA INITECH")],{flows:dos});
-  assert.equal(pregunta(s),"m>g30 n>f31"); assert.equal(dias(s,...FIN),"1500/4000/4000"); el("2026-12-25");
-  const una=dice(s,"si"); assert.equal(pregunta(una),"m>g30"); assert.equal(dias(una,...FIN),"1500/2600/2600"); el("2026-12-25");
+  assert.equal(pregunta(s),"m>g30 n>f31"); assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25");
+  const una=dice(s,"si"); assert.equal(pregunta(una),"m>g30"); assert.equal(dias(una,...FIN),"1500/1500/1500"); el("2026-12-25");
+  assert.equal(dias(dice(una,"no","m",ahora,"g"),...FIN),"1500/2600/2600"); el("2026-12-25");
   assert.equal(dias(dice(una,"si","m",ahora,"g"),...FIN),"1500/1500/1500"); el("2026-12-25");
   // Dos iguales y una sola llegada: con el sí para una, no se pregunta por la otra.
   const ig=estado([NOM()],{flows:[PREV(),PREV({id:"g",name:"Nomina Marta"})]}); assert.equal(pregunta(ig),"n>f31 n>g31");
   const uno=dice(ig,"si"); assert.equal(pregunta(uno),""); assert.equal(dias(uno,...FIN),"1500/2900/2900"); el("2026-12-25");
+  // Con el no, no es ninguna de las dos: no pasa por la otra sin decirlo.
+  const nin=dice(ig,"no"); assert.equal(pregunta(nin),""); assert.equal(dias(nin,...FIN),"1500/4300/4300"); el("2026-12-25");
   // Y si la otra pasa al 28, a seis días, tampoco se da por cobrada con la misma fila.
   const seis=Object.assign({},uno,{flows:[PREV(),PREV({id:"g",name:"Nomina Marta",day:28})]});
   assert.equal(c.flowEstadoMes(seis,seis.flows[1],2026,12,25).expense,undefined);
@@ -192,7 +199,7 @@ caso("dos previsiones en el banco: cada una con la suya, y no paga dos",()=>{
 caso("dos móviles: lo mismo es lo mismo; lo contrario no se decide por el reloj",()=>{
   const s=estado([NOM()]), junta=(a,b)=>Object.assign({},a,c.reciboNoUnion(a,b)), si=dice(s,"si"), no=dice(s,"no",null,ahora+60000);
   assert.equal(dias(junta(si,dice(s,"si",null,ahora+9)),...FIN),"1500/1500/1500"); el("2026-12-25");
-  for(const u of [junta(si,no),junta(no,si)]){ assert.equal(pregunta(u),"!n>f31"); assert.equal(dias(u,...FIN),"1500/2900/2900"); el("2026-12-25"); const r=dice(u,"si",null,ahora+90000); assert.equal(pregunta(r),""); assert.equal(dias(r,...FIN),"1500/1500/1500"); el("2026-12-25"); }
+  for(const u of [junta(si,no),junta(no,si)]){ assert.equal(pregunta(u),"!n>f31"); assert.equal(dias(u,...FIN),"1500/1500/1500"); el("2026-12-25"); const r=dice(u,"si",null,ahora+90000); assert.equal(pregunta(r),""); assert.equal(dias(r,...FIN),"1500/1500/1500"); el("2026-12-25"); }
   // Un móvil atrasado que sube lo suyo sin la respuesta no la borra, y volver a juntar no cambia nada.
   const u=junta(s,si); assert.equal(pregunta(u),""); assert.equal(junta(u,s).reciboNo,u.reciboNo);
 });
@@ -208,7 +215,7 @@ caso("nunca las dos preguntas a la vez: primero, si es la misma nómina",()=>{
   assert.deepEqual(copia(c.gastosPreguntas(s,ahora).map(q=>q.tipo+q.e.id)),copia(c.nominaPreguntas(s,ahora).map(q=>q.tipo+q.e.id)));
   assert.ok(c.nominaPreguntas(s,ahora).length); assert.equal(pregunta(s),"x>f31","la que se manda él no se pregunta");
 });
-caso("enlazada a mano en Plan: ya es la respuesta, y deshacerlo devuelve la cifra y la pregunta",()=>{
+caso("enlazada a mano en Plan: ya es la respuesta, y deshacerlo devuelve la pregunta",()=>{
   // El caso del encargo: 2.400 leídos el 25 con la del 23 dentro. Y con el enlace de la víspera, del mismo 31 o de una de hace 21 días.
   for(const [d,dia] of [["23","2026-12-25"],["23","2026-12-30"],["23","2026-12-31"],["10","2026-12-25"],["10","2026-12-30"]]){
     el(dia); const s=lee(estado([NOM({date:`2026-12-${d}T12:00:00Z`})]),2400,"2026-12-25T10:00:00"), l=enlaza(s,dia), n=d+" enlazada el "+dia;
@@ -216,7 +223,7 @@ caso("enlazada a mano en Plan: ya es la respuesta, y deshacerlo devuelve la cifr
     const e=c.flowEstadoMes(l,l.flows[0],2026,12,+dia.slice(8)); assert.deepEqual([e.llego,e.day,e.expense.id],[true,+d,"n"],n);
     assert.equal(dias(l,dia,"2026-12-31","2027-01-01"),"2400/2400/2400",n);
     el(dia); const u=suelta(s,l); assert.equal(pregunta(u),d==="23"?"n>f31":"",n); assert.deepEqual(u.accounts,s.accounts,n);
-    assert.equal(dias(u,"2026-12-31","2027-01-01"),"3800/3800",n);
+    assert.equal(dias(u,"2026-12-31","2027-01-01"),d==="23"?"2400/2400":"3800/3800",n);   // a 21 días no es de esa
   }
   // Tras un «no», el enlace es lo último que dijo; y con la fila borrada o releída con otro id, el banco ya la tiene.
   el("2026-12-25"); const no=enlaza(dice(estado([NOM()]),"no"),"2026-12-25"); assert.equal(c.adelantoDicha(no,no.expenses[0],ahora),null); assert.equal(dias(no,...FIN),"1500/1500/1500");
@@ -227,19 +234,19 @@ caso("enlazada a mano en Plan: ya es la respuesta, y deshacerlo devuelve la cifr
   // Leído ya en su día, manda el banco (1.450 − 1.400 de ancla): no se descuenta otra vez.
   assert.equal(dias(lee(enlaza(estado([NOM()]),"2026-12-25"),50,"2026-12-31T10:00:00"),"2026-12-31","2027-01-01"),"1450/1450");
 });
-caso("enlazado a mano lo que no puede ser la nómina: la cifra de siempre",()=>{
+caso("enlazado a mano: vale lo que él dijo, aunque no sea del importe; en otro banco, no",()=>{
   const dos=[PREV(),PREV({id:"g",name:"Nomina Marta"})];
   for(const [n,s,id] of [["un anticipo de 150",estado([fila("a","2026-12-22",150,"ANTICIPO ACME")]),"a"],["media nómina",estado([NOM({amount:-700})])],
     ["un 11 % menos",estado([NOM({amount:-1246})])],["en otro banco",estado([NOM({ent:"revolut"})])],["apuntada a mano",estado([NOM({source:"manual"})])],
     ["dos cuentas de recibos",estado([NOM()],{accounts:[cuenta(1500),cuenta(0,null,{id:"s2",bankIban:"S2"})]})]]){
-    const l=enlaza(s,"2026-12-25",id); assert.ok(l.flows[0].llegadas,n); assert.equal(dias(l,...FIN),/dos cuentas/.test(n)?"1500/2900/1500":"1500/2900/2900",n);   // sin cuenta diaria, el cierre sí la reconoce
+    const l=enlaza(s,"2026-12-25",id); assert.ok(l.flows[0].llegadas,n); assert.equal(dias(l,...FIN),/dos cuentas/.test(n)?"1500/2900/1500":/otro banco/.test(n)?"1500/2900/2900":"1500/1500/1500",n);   // con dos cuentas solo la reconoce el cierre
     if(/otro banco|a mano/.test(n)) assert.equal(dias(Object.assign({},l,{expenses:[]}),...FIN),"1500/2900/2900",n+", y borrada");
   }
   const tr=enlaza(estado([NOM()]),"2026-12-25"); tr.expenses=[NOM({category:"traspaso"})]; assert.equal(dias(tr,...FIN),"1500/2900/2900","luego dice que es un traspaso");
   const re=enlaza(estado([NOM()]),"2026-12-25"); re.expenses=[NOM({reciboId:"r"})]; assert.equal(dias(re,...FIN),"1500/2900/2900","o que es de un recibo");
   // Dos móviles se la dan a dos entradas: una sola nómina no descuenta dos.
   const s=estado([NOM()],{flows:dos}), f=enlaza(s,"2026-12-25"), g=enlaza(s,"2026-12-25","n","g");
-  assert.equal(dias(Object.assign({},f,{flows:[f.flows[0],g.flows[1]]}),...FIN),"1500/4300/4300");
+  assert.equal(dias(Object.assign({},f,{flows:[f.flows[0],g.flows[1]]}),...FIN),"1500/2900/2900");
   el("2026-12-25"); assert.equal(dias(dice(g,"si"),...FIN),"1500/2900/2900");
 });
 caso("una lectura fallida no se lleva la respuesta, y la buena que venga detrás tampoco la descuenta dos veces",()=>{
@@ -252,7 +259,10 @@ caso("una lectura fallida no se lleva la respuesta, y la buena que venga detrás
     assert.equal(dias(sinc(x,"2026-12-29",2300),"2026-12-29","2026-12-31","2027-01-01"),"2300/2300/2300",n+", y buena el 29");
     assert.equal(dias(sinc(x,"2026-12-31",2250),"2026-12-31","2027-01-01"),"2250/2250",n+", y buena el 31");
   }
-  const f=mal(s,"2026-12-26"); assert.equal(pregunta(f),"n>f31","rancia, la pregunta sigue"); assert.equal(dias(f,"2026-12-31","2027-01-01"),"3800/3800","y sin contestar, la cifra de siempre");
+  const f=mal(s,"2026-12-26"); assert.equal(pregunta(f),"n>f31","rancia, la pregunta sigue"); assert.equal(dias(f,"2026-12-31","2027-01-01"),"2400/2400","y sin contestar, lo del banco");
+  const piso=mal(estado([fila("a","2026-12-23",1400,"PISO LUIS GIL")]),"2026-12-26"); assert.equal(pregunta(piso),"a>f31","rancia, y sin su nombre también");
+  // Leído el mismo día en que llegó, contestado, y fallida después.
+  el("2026-12-22"); const mismo=mal(dice(lee(estado([NOM()]),1500,"2026-12-22T18:00:00"),"si"),"2026-12-26"); assert.equal(dias(mismo,"2026-12-28","2026-12-31","2027-01-01"),"1500/1500/1500");
   // Leído antes de que llegara y fallida después: el saldo aún no la trae y su día la suma bien.
   const antes=mal(lee(s,1000,"2026-12-21T10:00:00"),"2026-12-26"); assert.equal(pregunta(antes),""); assert.equal(dias(enlaza(antes,"2026-12-26"),"2026-12-31"),"2400");
 });
@@ -269,6 +279,7 @@ caso("el sí es de su mes y de su banco, y la fila que pasa a ser otra cosa ya n
 caso("borrada a mano: se va su efecto, en los dos móviles, y deshacer el borrado lo devuelve",()=>{
   // El Bizum del 12 enlazado por error, leído 2.400 el 25: la nómina de verdad está por llegar, 3.800.
   const BIZUM=x=>fila("b","2026-12-12",1400,"BIZUM LUIS GIL",x), con=(s,v)=>lee(s,v||2400,"2026-12-25T10:00:00");
+  assert.equal(dias(enlaza(con(estado([BIZUM()])),"2026-12-31","b"),"2026-12-31","2027-01-01"),"2400/2400","enlazarlo ya en su día baja la cifra"); el("2026-12-25");
   const base=con(estado([BIZUM()],{deleted:["2026-11-02|5|BAR"]})), modos={enlace:s=>enlaza(s,"2026-12-25","b"),si:s=>dice(s,"si","b")};
   for(const [n,pon] of Object.entries(modos)){
     el("2026-12-25"); const l=pon(base); assert.equal(dias(l,...FIN),"2400/2400/2400",n); el("2026-12-26");
@@ -284,9 +295,11 @@ caso("borrada a mano: se va su efecto, en los dos móviles, y deshacer el borrad
     // Con el nombre cambiado por él también, y una fila sin cuenta ni referencia.
     for(const x of [{merchant:"Luis"},{obAcc:undefined,extId:undefined}]){ el("2026-12-25"); assert.equal(dias(borra(pon(con(estado([BIZUM(x)]))),"b")[0],...FIN),"2400/3800/3800",n); }
     // Borrado el malo, vale enlazar la buena.
-    el("2026-12-25"); const dos=borra(pon(con(estado([BIZUM(),NOM()]),3800)),"b")[0]; assert.equal(dias(dos,...FIN),"3800/5200/5200",n); assert.equal(dias(enlaza(dos,"2026-12-25"),...FIN),"3800/3800/3800",n+", y enlaza la buena");
+    el("2026-12-25"); const dos=borra(pon(con(estado([BIZUM(),NOM()]),3800)),"b")[0]; assert.equal(dias(dos,...FIN),"3800/3800/3800",n+", queda la buena"); assert.equal(dias(enlaza(dos,"2026-12-25"),...FIN),"3800/3800/3800",n+", y enlaza la buena");
     // Dos iguales: borrar la repetida no quita que la otra ya esté en el saldo; borrar las dos, sí.
     el("2026-12-25"); const rep=borra(pon(con(estado([BIZUM(),BIZUM({id:"b2",extId:"Y",obOrd:2})]))),"b")[0]; assert.equal(dias(rep,...FIN),"2400/2400/2400",n+", era la repetida"); assert.equal(dias(borra(rep,"b2")[0],...FIN),"2400/3800/3800",n+", las dos");
+    // Repetida al día siguiente con un euro más: sigue siendo la misma.
+    el("2026-12-25"); const eur=borra(pon(con(estado([BIZUM(),BIZUM({id:"b2",extId:"Y",date:"2026-12-13T12:00:00Z",amount:-1401})]))),"b")[0]; assert.equal(dias(eur,...FIN),"2400/2400/2400",n+", la repetida con un euro más");
     // Lo que NO es borrarla él: su lápida por editarla o absorberla el banco, o borrar otra del mismo día en otro banco, o de otro importe.
     el("2026-12-25"); const sin=Object.assign({},l,{expenses:[]});
     const k=c.expenseDeletionKey(l.expenses[0]), rel=Object.assign({},sin,c.lapidaPon(l,k));
@@ -311,6 +324,7 @@ caso("borrar la repetida no suelta la buena, aunque el banco la corrija o la qui
     if(n==="si") assert.equal(dias(con(borra(pon(n,[OTRA({obOrd:2}),NOM()],1500),"n")[0],[]),...FIN),"1500/1500/1500","contestada la segunda, borra la primera y el banco las quita todas");
     assert.equal(dias(borra(pon(n,[NOM(),OTRA({merchant:"ABONO ACME",obName:"ABONO ACME"})],1500),"n")[0],...FIN),"1500/1500/1500",n+", repetida con otro nombre");
     assert.equal(dias(borra(edita(pon(n,[NOM(),OTRA()],1500),"n",{date:"2026-12-17"}),"n2")[0],...FIN),"1500/1500/1500",n+", él la mueve lejos y borra la repetida");
+    if(n==="si") assert.equal(dias(borra(edita(pon(n,[NOM(),OTRA()],1500),"n",{date:"2026-12-10"}),"n2")[0],...FIN),"1500/1500/1500","a más de 15 días");
     // El Bizum malo con la fecha cambiada por él, y el nombre: borrarlo lo suelta igual.
     const malo=pon(n,[BIZUM()],2400);
     for(const d of ["2026-12-11","2026-12-13","2026-12-24","2026-11-30"]){
@@ -329,7 +343,7 @@ caso("borrar la repetida no suelta la buena, aunque el banco la corrija o la qui
   }
 });
 caso("leída el mismo día en que llega: ya está en el saldo",()=>{
-  const s=lee(estado([NOM()]),1500,"2026-12-22T18:00:00"); el("2026-12-22"); assert.equal(pregunta(s),"n>f31"); assert.equal(dias(s,"2026-12-22","2026-12-31"),"1500/2900");
+  const s=lee(estado([NOM()]),1500,"2026-12-22T18:00:00"); el("2026-12-22"); assert.equal(pregunta(s),"n>f31"); assert.equal(dias(s,"2026-12-22","2026-12-31"),"1500/1500");
   el("2026-12-22"); const si=dice(s,"si"); assert.equal(dias(si,"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500"); assert.equal(dias(enlaza(s,"2026-12-22"),"2026-12-22","2026-12-31","2027-01-01"),"1500/1500/1500");
 });
 for(const [nombre,f] of casos){ el("2026-12-25"); try{ f(); }catch(e){ e.message=nombre+"\n"+e.message; throw e; } }
@@ -354,20 +368,18 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&r<flowDay(f,y,m)?d:null;"],
   [B,"Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(","Number(x.amount)<0&&adelantoMisma("],
   [B,"&&v.m===y*12+m&&v.a[0]===flowBancoEntra(f)","&&v.a[0]===flowBancoEntra(f)"],
-  [P,"&&(f.to||\"sabadell\")===ent&&flowAdelantado(","&&flowAdelantado("],
-  [P,"return 0-antes;","return 0;"],
+  [P,"===ent&&(cierra?flowAdelantoDicho:flowAdelantado)(","&&(cierra?flowAdelantoDicho:flowAdelantado)("],
+  [P,"if(!(r>0)) return 0-antes;","if(!(r>0)) return 0;"],
   [P,"||c.balanceStale&&!rancia||","||c.balanceStale||"],
   [B,"lecturaDeSusRecibos(s,flowBancoEntra(f),true)), want=","lecturaDeSusRecibos(s,flowBancoEntra(f))), want="],
   [B,"if(sin(flows)===sin(s.flows||[])) return Object.assign({},s,{flows:flows});",""],
   [B,"const da=flowAdelantado(","const da=ad&&flowAdelantado("],
   [B,"||adelantoSi(s,f,y,m)||flowLlegadaGuardada(f,y,m)) return;","||adelantoSi(s,f,y,m)) return;"],
-  [B,"!(Math.abs(l.amount-want)<=want*0.1)","!(Math.abs(l.amount-want)<=want*0.12)"],
   [B,"||l.bank!==ent||","||"],
-  [B,"&&accFixed(a); }).length>1) return null;","&&accFixed(a); }).length>2) return null;"],
+  [B,"if(cuentasFijas(s,ent)>1) return null;",""],
   [B,"((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi","((adelantoSi"],
   [B,"||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })","); })"],
-  [B,"(x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&","(x?flowFilaEncaja(f,x)&&"],
-  [B,"(x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&","(x?esFilaDeBanco(x)&&"],
+  [B,"(x?flowFilaEncaja(f,x)&&","(x?"],
   [B,"&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&","&&true:l.ob&&"],
   [B,"===y*12+m&&d<=r&&r<flowDay(f,y,m)?d:null;","===y*12+m&&d<r&&r<flowDay(f,y,m)?d:null;"],
   [B,":l.ob&&!adelantoBorrada(",":!adelantoBorrada("],
@@ -397,15 +409,21 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||","||flowConfirmedDay(f,y,m)!=null||"],
   [B,"||l.getDate()>=pl||flowConfirmedDay(f,y,m)!=null||","||l.getDate()>=pl||"],
   [B,"antes<=ADELANTO_DIAS&&dia<=l.getDate())","antes<=ADELANTO_DIAS)"],
-  [B,"||x.category!==\"ingreso\"||!esFilaDeBanco(x)) return;","||!esFilaDeBanco(x)) return;"],
-  [B,"if(!nominaAsentada(x)||!nominaLibre(x)||","if(!nominaLibre(x)||"],
-  [B,"if(g&&(g.r===\"si\"||g.r===\"no\")||ADELANTO_NO_RE.test(txt)) return;","if(ADELANTO_NO_RE.test(txt)) return;"],
-  [B,"if(g&&(g.r===\"si\"||g.r===\"no\")||ADELANTO_NO_RE.test(txt)) return;","if(g&&(g.r===\"si\"||g.r===\"no\")) return;"],
-  [B,"Math.abs(amt-want)>want*0.1:","Math.abs(amt-want)>want*0.2:"],
+  [B,"if(x.category!==\"ingreso\"||!esFilaDeBanco(x)||","if(!esFilaDeBanco(x)||"],
+  [B,"if(x.category!==\"ingreso\"||!esFilaDeBanco(x)||","if(x.category!==\"ingreso\"||"],
+  [B,"||!nominaAsentada(x)||!nominaLibre(x)) return false;","||!nominaLibre(x)) return false;"],
+  [B,"&&dicho[j].r!==\"no\")&&adelantoVale(s,x))","&&dicho[j].r!==\"no\"))"],
+  [B,"(ap||n&&dist>=-12&&dicho[j].r!==\"no\")&&","ap&&"],
+  [B,"&&dicho[j].r!==\"no\")&&",")&&"],
+  [B,"if(!g||g.r!==\"si\"&&g.r!==\"no\") out.push(","if(!g||g.r!==\"si\") out.push("],
+  [B,"if(ADELANTO_NO_RE.test(txt)) return;",""],
+  [B,"return g.r===\"si\"?g.v.f+\"|\"+g.v.m:k; };","return k; };"],
+  [B,"d<leido||d===leido&&!a.balanceStale)) out.push(","true)) out.push("],
+  [B,">want*(pronto?0.25:0.1):",">want*(pronto?0.25:0.2):"],
   [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;",":otroMes(x)) return;"],
   [B,":!flowImporteCasiExacto(f,want,amt)||otroMes(x)) return;",":!flowImporteCasiExacto(f,want,amt)) return;"],
-  [B,"w.indexOf(k)===i; }).length>1) return;","w.indexOf(k)===i; }).length>9) return;"],
-  [B,"return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m); })) return;","return false; })) return;"],
+  [B,"w.indexOf(k)===i; }).length<2);","w.indexOf(k)===i; }).length<9);"],
+  [B,"return o!==x&&flowFilaEncaja(f,o)&&flowFilaCasa(s,f,o,y,m,true); })) return;","return false; })) return;"],
   [B,"return l.length?l:adelantoPreguntas(s,nowMs);","return l.concat(adelantoPreguntas(s,nowMs));"]
 ];
 const vivos=[];

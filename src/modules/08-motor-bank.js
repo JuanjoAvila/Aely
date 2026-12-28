@@ -321,7 +321,9 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   if(!filas.length) return [];
   const pares=[], de=new Map(), out=[], dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
   // Lo que él enlazó a mano, o dijo que era, ya tiene dueña: solo cuenta para esa entrada y ese mes.
-  const suya=function(x){ const g=adelantoDe(s,nominaFila(x)); let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return g&&g.r==="si"?g.v.f+"|"+g.v.m:k; };
+  // Lo que dijo que no era una, solo vale para la que la reconoce sin dudas: si no, pasaba por la de al lado sin preguntar.
+  const dicho=filas.map(function(x){ return adelantoDe(s,nominaFila(x))||{}; });
+  const suya=function(x,j){ const g=dicho[j]; let k=null; (s.flows||[]).forEach(function(f){ const ll=f&&f.llegadas||{}; Object.keys(ll).forEach(function(n){ if(ll[n]&&ll[n].expenseId===x.id) k=f.id+"|"+n; }); }); return g.r==="si"?g.v.f+"|"+g.v.m:k; };
   const duenas=filas.map(suya);
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
@@ -336,7 +338,7 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
         const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
         if(dist< -ADELANTO_DIAS||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS||!mia&&flowNoEs(f,x)) return;
         const ap=flowAprendido(s,f,x,o[0],o[1]), n=nombre(f,x,o), cerca=recAmtClose(want,amt), suyo=flowFilaCasa(s,f,x,o[0],o[1]), casa=ap||suyo;
-        if(mia||suyo||(ap||n&&dist>=-12)&&adelantoVale(s,x)) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+        if(mia||suyo||(ap||n&&dist>=-12&&dicho[j].r!=="no")&&adelantoVale(s,x)) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
           duda:!mia&&(dist< -12||!ap&&(dist< -FLOW_ADELANTO||!cerca)),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
       });
     });
@@ -7108,16 +7110,16 @@ function adelantoFila(s,v){
   const del=expenseDeletedSet(s);
   return flowFilasDelMes(s,String(v.a[1]).slice(0,7)).find(function(x){ return Number(x.amount)<0&&flowFilaLibre(x,del)&&adelantoMisma(v.e,nominaFila(x)); })||null;
 }
-/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila del banco, del suyo, de este mes y del
-   importe de la nómina: un adelanto de 150 € o media nómina no la pagan. Que el banco la relea con otro id, o que la borre, no quita
+/* Enlazarla a mano en Plan ya es decir que sí (26/12/2026) → su fecha, o null. Solo una fila de su banco y de
+   este mes; el importe no cuenta (28/12/2026): si dice que es esa, no va a llegar otra. Que el banco la relea con otro id, o que la borre, no quita
    que ya esté en el saldo; que la borre él, sí (`adelantoBorrada`). Si dos móviles la dieron a dos entradas, no se elige por él: la cifra de siempre. */
 function adelantoAMano(s,f,y,m){
-  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), want=Number(f.amount), ym=flowYm(y,m);
-  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym||!(Math.abs(l.amount-want)<=want*0.1)) return null;
+  const l=flowLlegadaFila(f,y,m), ent=flowBancoEntra(f), ym=flowYm(y,m);
+  if(!l||f.kind!=="income"||l.bank!==ent||String(l.date).slice(0,7)!==ym) return null;
   if(cuentasFijas(s,ent)>1) return null;
   if(s.flows.some(function(o){ return o&&o.id!==f.id&&((flowLlegadaFila(o,y,m)||{}).expenseId===l.expenseId||(adelantoSi(s,o,y,m)||{e:[]}).e[0]===l.expenseId); })) return null;
   const x=flowFilasDelMes(s,ym).find(function(o){ return o.id===l.expenseId; });
-  return (x?esFilaDeBanco(x)&&flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
+  return (x?flowFilaEncaja(f,x)&&flowFilaLibre(x,expenseDeletedSet(s)):l.ob&&!adelantoBorrada(s,[0,l.identity]))?l.date:null;
 }
 /* Día en que llegó, si el saldo se leyó con ella dentro y antes de su día previsto. Leído ya en su día, el banco manda y no hay
    nada que descontar; y si luego el extracto trae la de verdad, su ancla (`paidDay`) ya lo hace: nunca dos veces. */
