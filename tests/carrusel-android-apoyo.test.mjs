@@ -109,7 +109,7 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
     for (const f of dibujos.splice(0)) f(comienzo + ms);
   };
   dibuja(primerCuadro);
-  return {el, paradas, avanza, dibuja, cerrar: control.cerrar,
+  return {el, dedo, paradas, avanza, dibuja, cerrar: control.cerrar,
     renovaciones: () => renovaciones,
     pasaSinScroll(sentido, posicion) {
       dedo("touchstart", 183, 166);
@@ -530,4 +530,250 @@ test("el aviso del ajuste anterior no para un nuevo desplazamiento vertical", t 
   assert.equal(c.el.scrollLeft, 720);
   assert.equal(c.el.scrollTop, 90);
   assert.equal(c.el.children[1].scrollTop, 140);
+});
+
+test("un avance rápido permite preparar el anclaje sin conceder una pasada de 24 px", t => {
+  const c = carril(t, {retoca: false});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 205);
+  c.dedo("touchmove", 188, 230);
+  // No retirar la salida sin movimiento real de la página.
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "");
+  c.avanza(704);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "none");
+  assert.equal(c.el.children[1].style.scrollSnapAlign, "");
+  assert.equal(c.pendiente(), null);
+  c.dedo("touchend", 188, 238);
+  assert.equal(c.pendiente(), 720);
+});
+
+test("en la misma distancia, un arrastre lento mantiene la parada de salida", t => {
+  const c = carril(t, {retoca: false});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 205);
+  c.avanza(704);
+  c.dedo("touchmove", 188, 297);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "");
+  c.dedo("touchend", 188, 302);
+  assert.equal(c.pendiente(), 720);
+});
+
+test("si se invierte antes de cruzar el umbral, prevalece la dirección al levantar", t => {
+  const c = carril(t, {retoca: false});
+  c.avanza(720);
+  c.fin();
+  c.dedo("touchstart", 164, 205);
+  c.avanza(704);
+  c.dedo("touchmove", 188, 230);
+  c.avanza(758);
+  c.dedo("touchmove", 113, 271);
+  c.dedo("touchend", 98, 282);
+  assert.equal(c.el.children[3].style.scrollSnapAlign, "");
+  assert.equal(c.el.children[1].style.scrollSnapAlign, "none");
+  c.fin();
+  c.avanza(1080);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 1080);
+  assert.equal(c.pendiente(), null);
+});
+
+test("si tras soltar el ajuste vuelve al origen, se corrige antes de saltar de página", t => {
+  const c = carril(t, {retoca: false});
+  // Mientras sale normalmente o redondea una fracción de px no se pide otro viaje.
+  c.avanza(519);
+  c.avanza(518.75);
+  assert.equal(c.pendiente(), null);
+  c.avanza(513);
+  assert.equal(c.pendiente(), 720);
+  c.avanza(661);
+  c.avanza(720);
+  assert.equal(c.el.style.overflowX, "");
+  assert.equal(c.el.style.scrollSnapType, "");
+});
+
+test("al invertir se corrige la vuelta al origen en el otro sentido", t => {
+  const c = carril(t);
+  c.invierte();
+  c.avanza(494);
+  c.acabaX();
+  c.avanza(486);
+  assert.equal(c.pendiente(), null);
+  c.avanza(495);
+  assert.equal(c.pendiente(), 360);
+});
+
+test("el último paso del viaje anterior no se confunde con un retroceso", t => {
+  const c = carril(t);
+  c.invierte();
+  c.acabaX();
+  c.avanza(532);
+  c.avanza(547);
+  assert.equal(c.pendiente(), null);
+});
+
+test("al volver desde más allá del centro no se interrumpe el ajuste correcto", t => {
+  const c = carril(t, {retoca: false});
+  c.avanza(729);
+  c.avanza(722);
+  c.avanza(720);
+  c.fin();
+  assert.equal(c.pendiente(), null);
+});
+
+test("el dedo puede rectificar la dirección sin que se programe un viaje", t => {
+  const c = carril(t);
+  c.invierte();
+  c.avanza(482);
+  c.avanza(502);
+  assert.equal(c.pendiente(), null);
+});
+
+test("un turno tardío al volver a tocar no destruye la caja de la lista", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 33, primerCuadro: 5});
+  // El navegador reconoce la bajada a los 57 ms. Al atender el turno de
+  // los 55 ms, JS va 13 ms tarde y aún no ha recibido el movimiento.
+  c.dibuja(21.67);
+  c.dibuja(38.33);
+  c.dibuja(55, 13);
+  c.baja(57);
+  c.dibuja(71.67);
+  assert.equal(c.renovaciones(), 0);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+});
+
+test("sin movimiento del dedo se para al vencer el margen de la lista", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 33, primerCuadro: 5});
+  c.dibuja(21.67);
+  c.dibuja(38.33);
+  c.dibuja(55, 13);
+  c.dibuja(71.67, 19);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[510, 140]]);
+});
+
+test("el último punto cerca del origen no borra el arco mientras falta el primer scroll", t => {
+  for (const final of [164, 168]) {
+    const c = carril(t, {retoca: false});
+    c.avanza(720);
+    c.fin();
+    c.dedo("touchstart", 164, 205);
+    c.dedo("touchmove", 188, 229);
+    c.dedo("touchmove", final, 269);
+    c.dedo("touchend", final, 271);
+    assert.equal(c.pendiente(), null);
+    // El compositor ya cruzó la salida y todavía intenta ir al otro lado.
+    c.avanza(726);
+    assert.equal(c.pendiente(), 720);
+    c.avanza(720);
+    c.fin();
+    assert.equal(c.el.style.overflowX, "");
+  }
+});
+
+test("cancelar la pasada termina el impulso pendiente sin perder la altura de la lista", t => {
+  const c = carril(t, {retoca: false});
+  c.avanza(720);
+  c.fin();
+  c.el.scrollTop = 683;
+  c.dedo("touchstart", 164, 205);
+  c.dedo("touchmove", 140, 229);
+  c.avanza(730);
+  c.dedo("touchend", 140, 231);
+  assert.equal(c.pendiente(), 720);
+  c.avanza(724);
+  c.avanza(720);
+  c.fin();
+  // El scroll de 24 px llegó al origen pero el compositor podía reanudar
+  // el fling al abrir de nuevo el eje horizontal en la misma caja.
+  assert.equal(c.renovaciones(), 1);
+  assert.equal(c.el.scrollTop, 683);
+  assert.equal(c.el.style.overflowX, "");
+  // En una lista ya bajada el anclaje se reactiva al siguiente movimiento
+  // para que no recupere también la Y de la pestaña anterior.
+  assert.equal(c.el.style.scrollSnapType, "none");
+  c.dedo("touchstart", 164, 382);
+  c.dedo("touchmove", 146, 409);
+  assert.equal(c.el.style.scrollSnapType, "");
+  assert.equal(c.el.scrollTop, 683);
+});
+
+test("sin retraso artificial se conserva la bajada reconocida a los 57 ms", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 33, primerCuadro: 5});
+  c.dibuja(21.67);
+  c.dibuja(38.33);
+  c.dibuja(55);
+  c.baja(57);
+  c.dibuja(71.67);
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollTop, 90);
+});
+
+test("un primer dibujo tardío permite detener la página en el segundo turno", t => {
+  // El último movimiento se agrupó con la suelta. Al sujetar la inercia
+  // el primer aviso de dibujo ya había consumido más de dos turnos cortos.
+  for (const [pausa, primerCuadro, x, segundo] of [[224, 24.7, 625, 41.4], [83, 29.5, 677, 46.1]]) {
+    const c = carril(t, {freno: 38, agrupado: true, pausa, primerCuadro});
+    c.avanza(x);
+    c.dibuja(segundo);
+    assert.deepEqual(c.paradas, [[x, 140]]);
+    assert.equal(c.renovaciones(), 1);
+    c.baja(68);
+    assert.equal(c.el.children[1].scrollTop, 140);
+    c.el.scrollTop = 90;
+    c.suelta();
+    assert.equal(c.el.scrollTop, 90);
+  }
+});
+
+test("dos avisos de dibujo casi juntos tras 48 ms de espera ya pueden parar la pasada", t => {
+  const c = carril(t, {pausa: 17, primerCuadro: 48.7});
+  c.avanza(517);
+  c.dibuja(48.8);
+  assert.deepEqual(c.paradas, [[517, 140]]);
+  assert.equal(c.renovaciones(), 1);
+  c.dibuja(65.4);
+  assert.equal(c.renovaciones(), 1);
+});
+
+test("si al vencer la espera faltan solo 5 px, se frena sin perder la bajada en cola", t => {
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 85, primerCuadro: 13.5});
+  // En la grabación sintética se llegó a cinco píxeles de la parada.
+  // El navegador ya conocía el eje, pero el touchmove llegó cuatro ms tarde.
+  c.avanza(676);
+  c.dibuja(30.2);
+  c.avanza(700);
+  c.dibuja(46.8);
+  c.avanza(715);
+  c.dibuja(63.5, 8);
+  assert.deepEqual(c.paradas, [[715, 140]]);
+  assert.equal(c.renovaciones(), 0);
+  c.baja(65.7);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+});
+
+test("después de dos pausas completas el gesto anterior ya no reserva tiempo para la lista", t => {
+  // El navegador puede agrupar el último movimiento con la suelta y
+  // seguir anclando la página cuando la pausa de ese dedo ya es antigua.
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 207, primerCuadro: 23.4});
+  c.avanza(626);
+  c.dibuja(40);
+  assert.deepEqual(c.paradas, [[626, 140]]);
+  assert.equal(c.renovaciones(), 1);
+  c.baja(68);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
 });

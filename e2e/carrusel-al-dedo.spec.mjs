@@ -392,7 +392,10 @@ test.describe("WebView Android", () => {
     });
     // Arrancó deprisa pero se lo pensó. En una versión llegaba al origen,
     // saltaba una página entera y terminaba bien tras corregir una segunda vez.
-    for (const args of [[-45,150],[-45,40,80],[-28,24,60],[-65,64,460,false],[-65,64,460,true]]) {
+    // También con impulso, sin la última muestra de parada. Se puede llegar
+    // al centro y reanudar después el lanzamiento que se intentaba cancelar.
+    for (const args of [[-45,150],[-45,40,80],[-28,24,60],[-65,64,460,false],[-65,64,460,true],
+                        [-24,32,2,false],[31,40,2,false],[-45,158,2,false]]) {
       await anota();
       await gesto(...args);
       await llega(page,"gastos");
