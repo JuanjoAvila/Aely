@@ -7,7 +7,9 @@
   var css=document.createElement("style");
   css.textContent='.desp-guarda{box-sizing:border-box;overflow:hidden;padding:0;border-top:0;height:0;}'+
     '.desp-guarda>div{height:104px;padding:0 16px;display:flex;align-items:center;}'+
-    '.desp-guarda .desp-t{line-height:1.4;white-space:pre-line;}'+
+    // Por delante de la cola, que al irse la tapaba en pantallas estrechas. El borde es del color de la franja: solo se nota encima de
+    // la cola, y sin él, en los temas oscuros, eran letras claras sobre blanco.
+    '.desp-guarda .desp-t{z-index:6;line-height:1.4;white-space:pre-line;--borde:0 0 3px color-mix(in srgb,var(--bellota) 9%,var(--bg-2));text-shadow:var(--borde),var(--borde),var(--borde),var(--borde),var(--borde),var(--borde);}'+
     '.desp-polvo{position:absolute;border-radius:50%;opacity:0;background:radial-gradient(circle,var(--muted) 15%,transparent 68%);}';
   document.head.appendChild(css);
 
