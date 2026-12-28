@@ -298,6 +298,64 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.parada).toBe(true);
   });
 
+  for(const letra of ["small","huge"]) test("un segundo impulso durante la llegada se corta sin soltar la altura con letra "+letra,async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), origen=t.querySelector("[data-raiz]");
+      // Al dejar de ser la raíz, el exceso debe quedar dentro de la
+      // columna. Aumentar el alto de la propia columna impediría conservar Y.
+      const relleno=document.createElement("div");
+      relleno.style.height="2900px";
+      origen.append(relleno);
+      t.scrollTop=1375;
+      for(let i=0;i<3;i++)await g.pinta();
+      const y=t.scrollTop, ancho=parseFloat(getComputedStyle(t).width);
+      const antes=window.getComputedStyle;
+      let recortes=0;
+      window.getComputedStyle=function(el){
+        if(el===t&&el.style.overflow==="clip") recortes++;
+        return antes.apply(this,arguments);
+      };
+      try {
+        g.toca("touchstart",280,1);
+        for(let i=0;i<6;i++)await g.pinta();
+        g.toca("touchmove",266,2);
+        await g.pinta();
+        g.toca("touchmove",255,2);
+        t.style.scrollSnapType="none";
+        t.scrollLeft=22;
+        for(let i=0;i<6;i++)await g.pinta();
+        t.scrollLeft=74;
+        g.toca("touchmove",196,2);
+        g.toca("touchend",null,3);
+        await g.pinta();await g.pinta();
+        const inicio=recortes, puntos=[];
+        // Repetir los incrementos de la inercia residual hasta que el
+        // controlador la descarte. En cada cuadro se lee la caja real.
+        for(const extra of [36.9,32.75,40.42,45.01,45.32,40.65,0,57.14,57.61]){
+          if(!recortes)t.scrollLeft+=extra;
+          const x=t.scrollLeft;
+          await g.pinta();
+          puntos.push([x,t.scrollLeft,t.scrollTop,recortes]);
+        }
+        for(let i=0;i<50;i++)await g.pinta();
+        return {ancho,inicio,puntos,recortes,y,guarda:origen.scrollTop,fin:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      } finally {window.getComputedStyle=antes;}
+    });
+    expect(r.inicio).toBe(0);
+    expect(r.y).toBeGreaterThan(1300);
+    expect(r.puntos.every(([x])=>x<=r.ancho+1)).toBe(true);
+    expect(r.puntos[0][3]).toBe(1);
+    expect(r.puntos[0][1]-r.puntos[0][0]).toBeGreaterThan(1);
+    expect(r.puntos[0][1]-r.puntos[0][0]).toBeLessThan(20);
+    expect(r.puntos.every(([x,siguiente,y])=>siguiente>=x-.5&&Math.abs(y-r.y)<.5)).toBe(true);
+    expect(r.recortes).toBe(1);
+    expect(Math.abs(r.guarda-r.y)).toBeLessThan(.5);
+    expect(Math.abs(r.fin)).toBeLessThan(.5);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
+  });
+
   for(const letra of ["small","huge"]) test("una primera posición atrasada no devuelve la página al origen con letra "+letra, async ({page})=>{
     await abre(page,letra);
     const r=await page.evaluate(async ()=>{

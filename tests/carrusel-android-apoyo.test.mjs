@@ -1865,3 +1865,36 @@ for(const ms of [1000/24,50]) test("un primer turno de "+ms.toFixed(2)+" ms tras
   c.completa();
   assert.deepEqual(c.fin,[2]);
 });
+
+// Tras dos órdenes aceptadas, la primera pasada en frío del teléfono
+// sumó a la frenada una serie de incrementos que seguían llegando de la X
+// nativa. Aquí el segundo movimiento solo sigue vivo mientras nadie lo corte.
+for(const signo of [-1,1]){
+  test("el impulso que sigue empujando en frío no atraviesa la parada "+signo,t=>{
+    const w=360/.92, c=pantalla(t,{ancho:w,zoom:.92});
+    let recortes=0,estilo="";
+    Object.defineProperty(c.el.style,"overflow",{
+      set(v){estilo=v;},get(){if(estilo==="clip") recortes++;return estilo;}
+    });
+    c.el.scrollTop=1375;
+    c.traza(signo);
+    c.avanza(w+signo*73.64);
+    c.cuadro();
+    c.avanza(c.el.scrollLeft+signo*.13);
+    c.cuadro();
+    assert.equal(recortes,0,"ni el primer dibujo ni el redondeo justifican cortar la caja");
+    const observado=c.el.scrollLeft+signo*36.9;
+    for(const suma of [36.9,32.75,40.42,45.01,45.32,40.65,0,57.14,57.61]){
+      if(!recortes) c.avanza(c.el.scrollLeft+signo*suma);
+      assert.ok(signo*(c.el.scrollLeft-w)<=w+.55,"la inercia se sumó hasta rebasar el centro");
+      c.cuadro();
+    }
+    assert.ok(signo*(c.ordenes[2][1]-observado)>0,"continúa desde la posición recibida");
+    assert.equal(recortes,1);
+    c.completa();
+    assert.equal(recortes,1,"al devolver el arrastre no hace falta volver a cortar");
+    assert.deepEqual(c.fin,[1+signo]);
+    assert.ok(Math.abs(c.el.scrollLeft-(1+signo)*w)<.01);
+    assert.equal(c.el.children[1].scrollTop,1375);
+  });
+}

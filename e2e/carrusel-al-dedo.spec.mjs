@@ -538,6 +538,105 @@ test.describe("WebView Android", () => {
     await expect(digitos.first()).toHaveCSS("will-change","auto");
   });
 
+  test("al abrir Ajustes en el fondo de Inicio la barra permanece oculta",async ({page})=>{
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page,"inicio");
+    const t=page.locator(".track-nativo"), barra=page.locator(".botnav");
+    await t.evaluate(t=>{
+      const espacio=document.createElement("div");
+      espacio.style.height="1850px";
+      t.children[0].append(espacio);
+      t.scrollTop=12;
+    });
+    // Dejar vencer la protección de la barra al cambiar de pestaña.
+    await page.waitForTimeout(420);
+    // El borde respeta la visibilidad que llevaba la barra al alcanzarlo.
+    await t.evaluate(t=>{t.scrollTop=395;});
+    await expect(barra).toHaveClass(/botnav-hidden/);
+    const y=await t.evaluate(t=>{t.scrollTop=t.scrollHeight;return t.scrollTop;});
+    expect(y).toBeGreaterThan(800);
+    await expect(barra).toHaveClass(/botnav-hidden/);
+    await expect.poll(()=>barra.evaluate(n=>n.getBoundingClientRect().height)).toBeLessThan(2);
+    await barra.evaluate(n=>{
+      window.apariciones=0;
+      const mira=new MutationObserver(()=>{
+        if(!n.classList.contains("botnav-hidden"))window.apariciones++;
+      });
+      mira.observe(n,{attributes:true,attributeFilter:["class"]});
+      window.dejaDeMirar=()=>{mira.disconnect();return window.apariciones;};
+    });
+    await pasa(dedo,48,327,320);
+    await expect(page.locator(".aj-cajon.open")).toHaveCount(1);
+    await expect(barra).toHaveClass(/botnav-hidden/);
+    await expect.poll(()=>page.locator(".aj-cajon").evaluate(p=>Math.abs(p.getBoundingClientRect().left))).toBeLessThan(1);
+    await pasa(dedo,327,33,320);
+    await expect(page.locator(".aj-cajon.open")).toHaveCount(0);
+    await llega(page,"inicio");
+    expect(await page.evaluate(()=>window.dejaDeMirar())).toBe(0);
+    expect(await t.evaluate(t=>t.scrollTop)).toBeCloseTo(y,0);
+    await t.evaluate(t=>{t.scrollTop=0;});
+    await expect(barra).not.toHaveClass(/botnav-hidden/);
+  });
+
+  for(const season of ["invierno","navidad"])test("sin rectángulos sobre el fondo fijo al pasar Gastos y Plan en "+season,async ({page})=>{
+    const dedo=await abre(page,{accounts:[],expenses:[],settings:{season,textSize:"small",autoPrices:false}});
+    await page.addStyleTag({content:"html:root{--safe-top:34px!important;}"});
+    await expect(page.locator(".season-glow")).toBeVisible();
+    await dedo("touchStart",324,310);
+    for(let x=306;x>=144;x-=18)await dedo("touchMove",x,310);
+    const mitad=await donde(page);
+    expect(mitad).toBeLessThan(-60);
+    expect(mitad).toBeGreaterThan(-page.viewportSize().width+50);
+    const tapas=()=>page.evaluate(()=>[".gx-head",".v4-plan-techo"].map(sel=>{
+      const c=getComputedStyle(document.querySelector(sel),"::before");
+      return c.visibility==="visible"&&c.content!=="none"&&c.backgroundColor!=="rgba(0, 0, 0, 0)";
+    }));
+    expect(await tapas()).toEqual([false,false]);
+    await dedo("touchEnd");
+    await llega(page,"plan");
+    await page.locator(".track-nativo").evaluate(t=>{
+      const espacio=document.createElement("div");
+      espacio.style.height="1800px";
+      t.children[2].append(espacio);
+      t.scrollTop=100;
+    });
+    await expect.poll(tapas).toEqual([false,true]);
+    await page.locator(".track-nativo").evaluate(t=>{t.scrollTop=0;});
+    await expect.poll(tapas).toEqual([false,false]);
+  });
+
+  test("al cambiar dos veces de pestaña Gastos conserva el fondo de su cabecera bajada",async ({page})=>{
+    const dedo=await abre(page,{settings:{season:"invierno",autoPrices:false}});
+    const t=page.locator(".track-nativo"),g=t.locator('[data-pag="gastos"]');
+    const y=await t.evaluate(t=>{
+      const espacio=document.createElement("div");
+      espacio.style.height="1950px";
+      t.children[1].append(espacio);
+      t.scrollTop=835;
+      return t.scrollTop;
+    });
+    expect(y).toBeGreaterThan(800);
+    await expect(g).toHaveAttribute("data-bajada","");
+    await g.evaluate(p=>{
+      window.huecos=0;
+      const mira=new MutationObserver(()=>{
+        if(!p.hasAttribute("data-bajada"))window.huecos++;
+      });
+      mira.observe(p,{attributes:true,attributeFilter:["data-bajada"]});
+      window.finAltura=()=>{mira.disconnect();return window.huecos;};
+    });
+    for(const [id,izq] of [["plan",true],["gastos",false],["inicio",false],["gastos",true]]){
+      await pasa(dedo,izq?330:44,izq?44:330,320);
+      await llega(page,id);
+      const estado=await g.evaluate(p=>[(p.hasAttribute("data-raiz")?p.parentElement:p).scrollTop,
+        p.hasAttribute("data-bajada"),getComputedStyle(p.querySelector(".gx-head"),"::before").visibility]);
+      expect(Math.abs(estado[0]-y)).toBeLessThan(1);
+      expect(estado.slice(1)).toEqual([true,"visible"]);
+    }
+    expect(await page.evaluate(()=>window.finAltura())).toBe(0);
+  });
+
   test("una diagonal vertical baja Gastos, la barra vuelve y los meses se mueven por separado", async ({ page }) => {
     const expenses = Array.from({length: 480}, (_, i) => ({ id:"m"+i, date:new Date(FIXTURE_NOW - i*86400000).toISOString(),
       merchant:"Tienda inventada "+i, category:"super", source:"manual", amount:4+i%7 }));

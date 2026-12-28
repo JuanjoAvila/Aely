@@ -705,6 +705,10 @@
   .track-nativo>.page[data-raiz] .v4-plan-techo,
   html:not(.mc-ancho) .track-nativo>.page[data-raiz] .gx-head{top:calc(var(--safe-top) + 10px);}
   html.mc-ancho .track-nativo>.page[data-raiz] .gx-root>.gx-izq{top:calc(var(--safe-top) + 18px);}
+  /* El lavado y la nieve están fijos. Una copia opaca en cada cabecera
+     viajaba sobre ellos como un rectángulo. Cubrir la lista solo si ha
+     bajado, también mientras se ve de lado como vecina. */
+  .track-nativo>.page:not([data-bajada]) :is(.gx-head,.v4-plan-techo)::before{visibility:hidden;}
   /* Girar el móvil no puede despromover y volver a promover la raíz: Chromium
      pierde la altura al volver. Centrar el contenido dentro de la pantalla. */
   html:not(.mc-ancho) .track.track-nativo>.page{padding-inline:max(18px,calc((100% - var(--col)) / 2 + 18px));}
@@ -48869,6 +48873,8 @@ function BarraFuera({fuera, actual, aviso, children}){
   const [adelanto,marca]=useState(null);
   React.useImperativeHandle(aviso,function(){ return marca; },[]);
   const tab=adelanto===null?actual:adelanto;
+  // El indicador viaja con la barra. Durante una frenada rápida puede
+  // pintar el destino sin tener que renderizar primero toda la aplicación.
   const indRef=useRef(null);
   const tabPrevRef=useRef(tab);
   /* ⚠ `useLayoutEffect` Y NO `useEffect`, y esta vez importa de verdad (2026-08-01).
@@ -48911,6 +48917,13 @@ function BarraFuera({fuera, actual, aviso, children}){
     const id=setTimeout(function(){ el.classList.remove("rodea"); }, 460);
     return function(){ clearTimeout(id); };
   },[tab]);
+  /* AQUÍ HABÍA UNA RACHA DE TEMPORADA EN CADA CAMBIO DE PESTAÑA, Y LA QUITÓ ÉL.
+     Se puso el 28/7 leyendo «alguna animación chula si deslizas», y la rechazó dos veces seguidas
+     con las palabras más claras que se pueden dar: «que al cambiar de tab no sigan cayendo» y «va
+     bien pero no quiero eso. Solo quiero que pase al principio». Queda escrito para que a nadie
+     le parezca una buena idea reponerlo: la caída es del ARRANQUE y de nada más. La temática se
+     nota el resto del tiempo en la ambientación fija (anillo del + y halos), que es lo que sí le
+     gusta — «como hiciste con el botón + que está chulo». */
   const nav=children(tab,indRef);
   return fuera?ReactDOM.createPortal(nav, document.body):nav;
 }
@@ -48992,7 +49005,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     arranca();
     marca(i,true);
     // Cerrar la X sin destruir la caja que aún puede recibir la posición
-    // del dedo. Se retira el anclaje descartado antes de volver a abrirla.
+    // del dedo. Descartar el impulso residual antes de volver a abrirla.
     bloqueaX();
     descartar=true;
     let tiempo=0, anterior=0, pendiente=0, previo=0, resto=Infinity;
@@ -49013,6 +49026,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       // justo el incremento de la orden. Aceptar un adelanto del compositor
       // pero no usar una lectura anterior para reiniciar desde más atrás.
       const medida=(meta-el.scrollLeft)*signo;
+      // En frío el compositor puede seguir sumando su propio impulso
+      // tras varias órdenes aceptadas. Cortarlo en cuanto se vea ese
+      // adelanto, sin deshacerlo. Excluir el primer paso y el redondeo.
+      if(anterior&&medida<resto-2) descartaImpulso();
       if(medida<resto-.55) resto=medida;
       if(!anterior){
         pendiente=Math.min(2.7,v*dur/Math.max(1,resto));
@@ -49702,18 +49719,12 @@ function App(){
   /* El rubber-band de Android puede devolver `scrollTop` hacia arriba aunque el dedo siga
      empujando hacia el fondo. La dirección real del dedo separa ese rebote de un «subir» suyo. */
   const fingerScrollDir=useRef(0), fingerScrollAt=useRef(0), fingerLastY=useRef(0);
-  const topClearOn=useRef(false);
-  const topClearTimer=useRef(0);
-  const revealAfterTopClear=useRef(false);
   const navPinUntil=useRef(0);
   const navPinned=function(){ return Date.now()<navPinUntil.current; };
   const pinNavVisible=function(ms){
     navPinUntil.current=Date.now()+(ms||1200);
     if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
     navHideArmed.current=false;
-    revealAfterTopClear.current=false;
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-hidden","botnav-ola-clear");
@@ -49722,34 +49733,11 @@ function App(){
     if(navHiddenRef.current){ navHiddenRef.current=false; setNavHidden(false); }
   };
   const endTopClearNow=function(doReveal){
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-ola-clear");
     }catch(e){}
-    if(doReveal && navHiddenRef.current){
-      revealAfterTopClear.current=false;
-      revealNav();
-    } else {
-      revealAfterTopClear.current=false;
-    }
-  };
-  const scheduleEndTopClear=function(){
-    if(!topClearOn.current) return;
-    if(topClearTimer.current) clearTimeout(topClearTimer.current);
-    topClearTimer.current=setTimeout(function(){
-      topClearTimer.current=0;
-      topClearOn.current=false;
-      try{
-        const nav=document.querySelector(".botnav");
-        if(nav) nav.classList.remove("botnav-ola-clear");
-      }catch(e){}
-      if(revealAfterTopClear.current){
-        revealAfterTopClear.current=false;
-        revealNav();
-      }
-    }, 400);
+    if(doReveal&&navHiddenRef.current) revealNav();
   };
   const applyNavHide=function(){
     if(navPinned()) return;
@@ -49787,9 +49775,6 @@ function App(){
   const revealNav=function(){
     if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
     navHideArmed.current=false;
-    revealAfterTopClear.current=false;
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-hidden","botnav-ola-clear");
@@ -49937,8 +49922,6 @@ function App(){
   };
   const applyNavHideRef=useRef(applyNavHide);
   applyNavHideRef.current=applyNavHide;
-  const scheduleEndTopClearRef=useRef(scheduleEndTopClear);
-  scheduleEndTopClearRef.current=scheduleEndTopClear;
   useEffect(function(){
     const onScrollEnd=function(ev){
       const p=ev&&ev.target;
@@ -49947,7 +49930,6 @@ function App(){
       const atTop=y!=null && y<=8;
       const atBottom=max>0 && y!=null && y>=max-4;
       if(atTop){
-        scheduleEndTopClearRef.current();
         // Nunca aplicar hide al llegar ARRIBA (antes el delay del borde escondía la barra en el tope).
         if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
         navHideArmed.current=false;
@@ -52490,8 +52472,7 @@ function App(){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
       // Solo clase on/off — sin --set-p ni transform en el shell (feedback 2026-07-18).
-      if(v>0.02) appShellRef.current.classList.add("settings-dim");
-      else appShellRef.current.classList.remove("settings-dim");
+      appShellRef.current.classList.toggle("settings-dim",v>0.02);
     }
   };
   /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
@@ -52515,22 +52496,21 @@ function App(){
   const setProfileProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
-      if(v>0.02) appShellRef.current.classList.add("profile-dim");
-      else appShellRef.current.classList.remove("profile-dim");
+      appShellRef.current.classList.toggle("profile-dim",v>0.02);
     }
     const dim=dimLayerRef.current||document.querySelector(".profile-dim-layer");
     if(dim){
       // Opacidad fija al abrir/cerrar — NUNCA interpolar frame a frame (re-pintaba el fondo).
       dim.style.opacity=v>0.02?"1":"0";
-      if(v>0.02) dim.classList.add("on"); else dim.classList.remove("on");
+      dim.classList.toggle("on",v>0.02);
       // En Android móvil Perfil cubre toda la pantalla. Aplicar el filtro
       // al soltar cambiaba bruscamente el fondo mientras el panel aún era
       // pequeño. Mantener el mismo velo del arrastre y el fundido.
-      if(v>0.5&&(!nativo||window.innerWidth>520)) dim.classList.add("blurred"); else dim.classList.remove("blurred");
+      dim.classList.toggle("blurred",v>0.5&&(!nativo||window.innerWidth>520));
     }
     try{
       const av=document.querySelector(".v4-avatar");
-      if(av){ if(v>0.5) av.classList.add("pulling"); else av.classList.remove("pulling"); }
+      if(av) av.classList.toggle("pulling",v>0.5);
     }catch(e){}
   };
   const freezeShell=function(on, kind){
@@ -54627,7 +54607,6 @@ function App(){
     // El rAF del arrastre se para AQUÍ: a partir de ahora manda `animarA`, y si los dos escriben
     // el mismo `transform` se pisan y el soltar daría un tirón peor que el que veníamos a quitar.
     pararPintado();
-    scheduleEndTopClear();
     if(axis.current==="y" && gestureMode.current==="profile"){
       const dist=pDY.current;
       const dt=Math.max(1,Date.now()-startT.current);
@@ -54725,7 +54704,6 @@ function App(){
     const maxY=pageEl?(pageEl.scrollHeight-pageEl.clientHeight):0;
     const cancelledAtBottom=cancelledAxis!=="x" && maxY>0 && (maxY-(pageEl.scrollTop||0))<=4;
     const browserScrollCancel=cancelledAxis!=="x";
-    scheduleEndTopClear();
     if(gestureMode.current==="profile"){
       flushNavHide();   // el perfil no usa el overscroll inferior del host
       profileRelease(profileOpen);
@@ -54762,15 +54740,6 @@ function App(){
      causa de que tres rondas de retoques nunca se pareciesen a Ajustes/el perfil — esos dos
      sitios NUNCA tuvieron rebote nuestro, corren con el `overscroll-behavior` por defecto del
      navegador, y ESE es el efecto que él pedía copiar. `.page` ya no lo bloquea (shell.html). */
-  // El indicador viaja con la barra. Durante una frenada rápida puede
-  // pintar el destino sin tener que renderizar primero toda la aplicación.
-  /* AQUÍ HABÍA UNA RACHA DE TEMPORADA EN CADA CAMBIO DE PESTAÑA, Y LA QUITÓ ÉL.
-     Se puso el 28/7 leyendo «alguna animación chula si deslizas», y la rechazó dos veces seguidas
-     con las palabras más claras que se pueden dar: «que al cambiar de tab no sigan cayendo» y «va
-     bien pero no quiero eso. Solo quiero que pase al principio». Queda escrito para que a nadie
-     le parezca una buena idea reponerlo: la caída es del ARRANQUE y de nada más. La temática se
-     nota el resto del tiempo en la ambientación fija (anillo del + y halos), que es lo que sí le
-     gusta — «como hiciste con el botón + que está chulo». */
   /* Métricas de uso: qué pestañas se usan de verdad. Una etiqueta cerrada y nada más — ni qué hay
      dentro, ni cuánto dinero, ni cuándo. El dedupe de `logEvent` hace que cada pestaña cuente una
      vez por sesión, que es la medida que sirve para decidir qué sobra. Ver `USO_OK` en 00-core. */
@@ -54980,7 +54949,8 @@ function App(){
   };
 
   useEffect(function(){
-    prepMountTab(tab);
+    var id=tabIds[tab];
+    prepMountId(id);
   },[tab, tabIds.join("|")]);
   /* La franja de banco caído de Inicio (DIS-23) llega por evento y no por prop de Dashboard:
      así ni su firma ni `goInversiones` (que vigila nav-indicator) cambian. Aterriza como
@@ -55249,7 +55219,7 @@ function App(){
     mcSandbox() && React.createElement("button",{type:"button",className:"sandbox-bar",
       onClick:function(){ mcExitSandbox(); mcSandboxReload(); }},
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
-    React.createElement("div",Object.assign({className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},cierreFondo),
+    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef,...cierreFondo},
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
         React.createElement("div",{className:"track"+(nativo?" track-nativo":"")+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef,onScroll:nativo?onPageScroll:undefined}, paginas)
       ),
@@ -55259,7 +55229,7 @@ function App(){
       // Una sola barra: dentro de `.app-shell` siempre, salvo con Tus recibos abierto, que va a <body>
       // para pasarle por encima (`billsOpen`). Cambiar de padre la remonta; es idéntica, no se nota.
       React.createElement(BarraFuera,{fuera:billsOpen,actual:tab,aviso:avisoBarra},function(tab,indRef){
-      return React.createElement("nav",{className:"botnav"+(nativo?" botnav-nativa":"")+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&!drawerOpen&&!profileOpen?(billsOpen?"":" botnav-hidden"):""),"aria-label":t("nav_aria"),
+      return React.createElement("nav",{className:"botnav"+(nativo?" botnav-nativa":"")+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&(nativo||!drawerOpen)&&!profileOpen&&!billsOpen?" botnav-hidden":""),"aria-label":t("nav_aria"),
         onPointerDownCapture:toqueTab,onPointerMoveCapture:toqueTab,onPointerUpCapture:toqueTab,onPointerCancelCapture:toqueTab,onClickCapture:toqueTab},
         React.createElement("div",{className:"botnav-row"},
           React.createElement("div",{className:"botnav-ind"+(drawerOpen||profileOpen?" hide":""),ref:indRef,

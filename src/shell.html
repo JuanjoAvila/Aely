@@ -705,6 +705,10 @@
   .track-nativo>.page[data-raiz] .v4-plan-techo,
   html:not(.mc-ancho) .track-nativo>.page[data-raiz] .gx-head{top:calc(var(--safe-top) + 10px);}
   html.mc-ancho .track-nativo>.page[data-raiz] .gx-root>.gx-izq{top:calc(var(--safe-top) + 18px);}
+  /* El lavado y la nieve están fijos. Una copia opaca en cada cabecera
+     viajaba sobre ellos como un rectángulo. Cubrir la lista solo si ha
+     bajado, también mientras se ve de lado como vecina. */
+  .track-nativo>.page:not([data-bajada]) :is(.gx-head,.v4-plan-techo)::before{visibility:hidden;}
   /* Girar el móvil no puede despromover y volver a promover la raíz: Chromium
      pierde la altura al volver. Centrar el contenido dentro de la pantalla. */
   html:not(.mc-ancho) .track.track-nativo>.page{padding-inline:max(18px,calc((100% - var(--col)) / 2 + 18px));}
