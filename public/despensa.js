@@ -458,6 +458,8 @@ function Despensa({state, set, agotado, hoy}){
     f.lista.catch(function(){}); // una que no se deja dibujar no para la escena
   }
   function adelanta(P,i){
+    // Cuenta como pantalla moviéndose (`mcGestoVivo`): un ensayo de los de abrir la app caía a mitad y la paraba 200 ms con la CPU a ×4.
+    _mcGestoMs=performance.now();
     var quiero={}, c, j;
     for(c in P.capas) for(j=i;j<=i+LEJOS&&j<P.capas[c].length;j++) quiero[P.capas[c][j]]=1;
     for(c in P.puesta) quiero[P.puesta[c]]=1;

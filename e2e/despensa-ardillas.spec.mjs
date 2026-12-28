@@ -33,7 +33,7 @@ async function abre(page, estado) {
   await seedLoggedInDashboard(page, estado);
   // Lo que se llega a ver, fotograma a fotograma: esperar desde fuera se pierde lo que dura poco.
   await page.addInitScript(() => {
-    window.__ve = { guarda: 0, lienzos: 0, celebra: 0, golpe: 0, alto: 0 };
+    window.__ve = { guarda: 0, lienzos: 0, celebra: 0, golpe: 0, alto: 0, calma: 0 };
     (function mira() {
       const s = document.querySelector(".v42-cycle-section"), v = window.__ve;
       if (s) {
@@ -41,6 +41,7 @@ async function abre(page, estado) {
         if (g && g !== v.ultima) { v.ultima = g; v.guarda++; }
         if (g) v.alto = Math.max(v.alto, g.offsetHeight);
         if (f) { v.lienzos = Math.max(v.lienzos, f.querySelectorAll("canvas").length); v.celebra = Math.max(v.celebra, f.querySelectorAll(".ard-cuerpo").length); }
+        if (f && f.querySelector("canvas")) v.calma = Math.max(v.calma, performance.now() - _mcGestoMs);
         if (n) v.golpe = Math.max(v.golpe, new DOMMatrix(getComputedStyle(n).transform).a);
       }
       requestAnimationFrame(mira);
@@ -73,6 +74,8 @@ test("Te pasas con la despensa vacía: se la guarda, una sola vez en el periodo 
   await expect(guarda(page)).toHaveCount(0, { timeout: 5000 });
   expect(await recogido(page)).toBe(true);
   expect(await visto(page)).toMatchObject({ guarda: 1, lienzos: 2, celebra: 0, alto: 104 });
+  // Mientras dura, la app la cuenta como movimiento: sus ensayos de recién abierta esperan en vez de pararla a mitad.
+  expect((await visto(page)).calma).toBeLessThan(1000);
   await expect.poll(() => marca(page)).toBeGreaterThan(0);
   await esperaNubeQuieta(page);
   expect(await page.evaluate(() => { const s = mcLoadRaw(mcStateKey()); return JSON.stringify([s.expenses, s.budget, s.reservaLog || [], s.accounts]); })).toBe(antes);
@@ -135,6 +138,7 @@ test("Si lo guardado no llega, se pone triste: ni salta ni golpea, y no sale lue
   await expect(page.getByTestId("despensa-deshacer")).toContainText(/^30\s€ tapados/, { timeout: 7000 });
   await expect.poll(() => recogido(page)).toBe(true);
   expect(await visto(page)).toMatchObject({ lienzos: 1, celebra: 0, golpe: 1 });
+  expect((await visto(page)).calma).toBeLessThan(1000);
   await expect.poll(() => marca(page)).toBeGreaterThan(0);
   await page.waitForTimeout(2500);
   expect((await visto(page)).guarda).toBe(0);
