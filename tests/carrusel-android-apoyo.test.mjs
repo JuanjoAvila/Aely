@@ -111,15 +111,25 @@ function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, 
   dibuja(primerCuadro);
   return {el, paradas, avanza, dibuja, cerrar: control.cerrar,
     renovaciones: () => renovaciones,
-    pasaSinScroll(sentido) {
+    pasaSinScroll(sentido, posicion) {
       dedo("touchstart", 183, 166);
+      // Se actualiza la lectura del viaje anterior antes de recibir su scroll.
+      el.scrollLeft = posicion;
       dedo("touchmove", 183 - 113 * sentido, 231);
       dedo("touchend", 183 - 113 * sentido, 237);
     },
-    invierte: () => dedo("touchmove", 359, comienzo + 11),
+    esperaHasta(ms) {
+      ahora = comienzo + ms;
+      if (vigila && vence <= ahora) {
+        const f = vigila;
+        vigila = null;
+        f();
+      }
+    },
+    invierte: (ms = 11) => dedo("touchmove", 359, comienzo + ms),
     acabaX: () => dedo("touchend", 359, comienzo + 82),
     fin: () => eventos.scrollend(),
-    baja: () => dedo("touchmove", 280, comienzo + 25, 197),
+    baja: (ms = 25) => dedo("touchmove", 280, comienzo + ms, 197),
     suelta: () => dedo("touchend", 280, comienzo + 92, 40),
     pendiente: () => destinoPendiente, sigue: () => dedo("touchmove", 258, comienzo + 8)};
 }
@@ -204,14 +214,14 @@ test("desmontar después de vencer el plazo de recuperación cancela la última 
   assert.equal(c.pendiente(), null);
 });
 
-test("al llegar el segundo final antes de la primera posición se mantiene el anclaje de salida", t => {
+function verificaAnclajeDeSalida(t, inicial, leida = 720) {
   for (const sentido of [-1, 1]) {
     const c = carril(t, {retoca: false, pausa: 0});
-    c.avanza(720); // Se alcanzó Plan, aunque falta su scrollend.
-    c.pasaSinScroll(sentido);
+    c.avanza(inicial);
+    c.pasaSinScroll(sentido, leida);
     const origen = c.el.children[2].style;
     assert.equal(origen.scrollSnapAlign, "");
-    c.avanza(720);
+    c.avanza(leida);
     assert.equal(origen.scrollSnapAlign, "");
     c.fin(); // El fin anterior no debe ordenar un viaje desde la X antigua.
     assert.equal(c.pendiente(), null);
@@ -224,12 +234,121 @@ test("al llegar el segundo final antes de la primera posición se mantiene el an
     assert.equal(c.el.scrollLeft, 360 * meta);
     assert.equal(c.el.style.overflowX, "");
   }
+}
+
+test("al llegar el segundo final antes de la primera posición se mantiene el anclaje de salida", t => {
+  verificaAnclajeDeSalida(t, 720); // Ya en Plan, pendiente de scrollend.
+});
+
+test("si se llega a Plan mientras el dedo cambia de dirección se mantiene el anclaje de salida", t => {
+  // A 78 px de llegar se sujeta el viaje. A 6 px ya se deja terminar.
+  for (const inicial of [642, 714]) verificaAnclajeDeSalida(t, inicial);
+});
+
+test("a pocos píxeles de llegar tampoco se retira la salida sin un nuevo movimiento", t => {
+  verificaAnclajeDeSalida(t, 714, 714);
+});
+
+test("el último avance de la inercia antes de sujetar no cuenta como avance del nuevo gesto", t => {
+  for (const primerCuadro of [1, 21]) {
+    const c = carril(t, {primerCuadro, pausa: 282});
+    c.avanza(677);
+    c.dibuja(primerCuadro + 16.67);
+    assert.equal(c.paradas.at(-1)[0], 677);
+    // El navegador ya detuvo la X. La inversión llega antes de que haya
+    // un solo desplazamiento nuevo, incluso si se repite el aviso de scroll.
+    c.invierte(46);
+    const origen = c.el.children[2].style;
+    assert.equal(origen.scrollSnapAlign, "");
+    c.acabaX();
+    assert.equal(origen.scrollSnapAlign, "");
+    c.avanza(677);
+    c.fin();
+    assert.equal(origen.scrollSnapAlign, "");
+    c.avanza(653);
+    assert.equal(origen.scrollSnapAlign, "none");
+    assert.equal(c.el.children[1].style.scrollSnapAlign, "");
+    c.avanza(360);
+    c.fin();
+    assert.equal(c.el.style.overflowX, "");
+  }
+});
+
+function vueltaEnEspera(t) {
+  const c = carril(t, {primerCuadro: 1, pausa: 282});
+  c.avanza(698);
+  c.dibuja(18);
+  c.invierte(46);
+  c.acabaX();
+  // La inercia anterior llega al centro incluso después de levantar.
+  c.dibuja(98);
+  c.avanza(720);
+  c.fin();
+  return c;
+}
+
+test("si se detiene en la salida tras invertir en marcha, la siguiente comprobación ya puede ayudar", t => {
+  const c = vueltaEnEspera(t);
+  c.esperaHasta(128);
+  assert.equal(c.pendiente(), null); // Antes de entregar los eventos de ese dibujo.
+  c.dibuja(133);
+  assert.equal(c.pendiente(), 360);
+  assert.equal(c.el.scrollLeft, 720); // Se pide un viaje, sin saltar al destino.
+  // El nuevo viaje dispone de todo el margen antes de volver a intervenir.
+  c.esperaHasta(170);
+  c.dibuja(180);
+  assert.equal(c.el.scrollLeft, 720);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("si la primera X llega al dibujar, la inversión sigue en manos del navegador", t => {
+  const c = vueltaEnEspera(t);
+  c.esperaHasta(128);
+  c.avanza(667);
+  c.dibuja(133);
+  c.esperaHasta(170);
+  c.dibuja(180);
+  assert.equal(c.pendiente(), null);
+  assert.equal(c.el.scrollLeft, 667);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "none");
 });
 
 test("la última muestra agrupada con el final no oculta una pausa del dedo", t => {
   const c = carril(t, {freno: 112, agrupado: true});
   c.dibuja(9.33);
   assert.deepEqual(c.paradas, [[510, 140]]);
+});
+
+function primeraBajada(t, primerCuadro) {
+  // Se entrega con la suelta una muestra tomada 44 ms después de la anterior.
+  // El siguiente dedo toca en plena inercia. Chrome reconoce la bajada entre
+  // 33 y 43 ms después del contacto, cuando ya ha recibido la caja de la lista.
+  const c = carril(t, {freno: 38, agrupado: true, pausa: 36, primerCuadro});
+  const antes = c.renovaciones();
+  c.dibuja(primerCuadro + 16.67);
+  if (primerCuadro < 12) {
+    // Con el primer periodo incompleto, el aviso de otro avance de la
+    // inercia tampoco puede destruir la caja que ya tiene el nuevo dedo.
+    c.dibuja(primerCuadro + 33.33);
+    c.avanza(548);
+  }
+  c.baja(43);
+  assert.equal(c.renovaciones(), antes);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+}
+
+test("el segundo dibujo no quita la lista al dedo que empieza a bajar", t => {
+  primeraBajada(t, 15);
+});
+
+test("el último paso de la inercia tampoco quita la lista al dedo que empieza a bajar", t => {
+  primeraBajada(t, 6);
 });
 
 test("dos cuadros de espera y después vertical conservan la caja que recibió el dedo", t => {
