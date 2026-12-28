@@ -1274,30 +1274,4 @@ function brkApiAuto(s, ent, parsed){
     n:Object.keys(map).length, pend:pend.length, gone:Object.keys(goneMark).length };
 }
 
-/* Solo Revolut entra por fichero, y no por gusto: su parte de inversión no tiene conexión posible
-   (Open Banking no cubre la cuenta de bolsa y su API no da acciones; entrar por su web pide
-   aprobar en su app cada vez). Todos los demás brókers entran con su cuenta, como TR y MyInvestor
-   («sin csv ni excels», 01/12/2026): las tarjetas de fichero de DEGIRO e IBKR, que ya no se
-   pintaban desde el 19/11, se fueron con sus pasos de «exporta el CSV». */
-var BROKER_FILE_CARDS={
-  revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" }
-};
-/* Importar el fichero de Revolut y la vista previa de la conexión de un bróker: las PUERTAS. Las dos pantallas viven en
-   src/lazy/importar-broker.js → public/importar-broker.js (28/12/2026), fuera del index. «Mis bancos» lo pide en reposo al
-   abrirse, así que al llegar a ellas ya está. Van dentro de una ficha o una tarjeta, no en hoja propia: si el trozo no llega,
-   lo dicen ahí y dejan reintentar, como Ajustes, sin tocar lo leído. En la vista previa la tarjeta no se pliega y su «Cancelar»
-   va en el trozo: sin él, el aviso trae «Cerrar». */
-function PuertaBroker({comp, p}){
-  const [e,va,otra]=useTrozo("importar-broker.js",comp,true);
-  if(e==="ok") return React.createElement(window[comp],p);
-  if(!e) return null;
-  const i=e==="medias"?0:e==="tarda"?6:4;
-  return React.createElement("div",{className:"empty",role:"status","data-testid":"broker-falta"},
-    React.createElement("div",{className:"ttl"},mediasTxt(i)),
-    i<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(i+1)),
-    i<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2)),
-    i<6 && p.cancel && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginLeft:8},onClick:p.cancel},mediasTxt(3)));
-}
-function BrokerImport(p){ return React.createElement(PuertaBroker,{comp:"BrokerImportHoja",p:p}); }
-function BrokerFilePreview(p){ return React.createElement(PuertaBroker,{comp:"BrokerFilePreviewHoja",p:p}); }
 

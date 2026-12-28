@@ -1,0 +1,26 @@
+{
+  "que": "«Conoce Fuvy» con la ardilla y su hoja, y gestos para cerrar los tutoriales",
+  "e2e": [
+    "tutoriales",
+    "tutoriales-gestos",
+    "alta-terminos",
+    "app-vacia",
+    "atras-y-bienvenida",
+    "primer-dia",
+    "tour-tutorial",
+    "ardilla-chat",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "i18n-keys",
+    "relevant-tests",
+    "docs-frescura",
+    "onboarding",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "presupuesto-rendimiento"
+  ]
+}

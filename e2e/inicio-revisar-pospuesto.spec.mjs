@@ -25,7 +25,7 @@ async function abreInicio(page, pospuesto) {
 const filaInicio = (page, rid) => page.locator('.page-scroll-host [data-testid="inicio-revisar-fila"][data-inicio-recibo="' + rid + '"]');
 const recibos = (page) => page.locator('.page-live .v4-screen > [data-seg="recibos"]');
 
-test("posponer en Recibos lo quita también de «Para revisar» de Inicio, y «Deshacer» lo devuelve", async ({ page }) => {
+test("posponer en Recibos lo quita también de «Por revisar» de Inicio, y «Deshacer» lo devuelve", async ({ page }) => {
   await abreInicio(page);
   await expect(filaInicio(page, "fixed_luz")).toHaveCount(1);
   // La misma regla que Plan: un día de retraso aún no es «No ha llegado».
@@ -48,13 +48,13 @@ test("posponer en Recibos lo quita también de «Para revisar» de Inicio, y «D
   await expect(filaInicio(page, "fixed_luz")).toHaveCount(1);
 });
 
-test("lo pospuesto hoy no sale en «Para revisar» de Inicio al abrir",async ({ page }) => {
+test("lo pospuesto hoy no sale en «Por revisar» de Inicio al abrir",async ({ page }) => {
   await abreInicio(page, { fixed_luz: "2026-10-18" });
   await expect(page.locator(".page-scroll-host .v4-section").first()).toBeVisible();
   await expect(filaInicio(page, "fixed_luz")).toHaveCount(0);
 });
 
-test("lo pospuesto ayer vuelve a «Para revisar» de Inicio", async ({ page }) => {
+test("lo pospuesto ayer vuelve a «Por revisar» de Inicio", async ({ page }) => {
   await abreInicio(page, { fixed_luz: "2026-10-17" });
   await expect(filaInicio(page, "fixed_luz")).toHaveCount(1);
 });
