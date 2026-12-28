@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.397",
+  "d": "2026-12-29",
+  "t": {
+   "es": "Tu nómina, bien contada aunque llegue antes",
+   "en": "Your salary, counted right even if it comes early",
+   "ca": "La teva nòmina, ben comptada encara que arribi abans"
+  },
+  "items": {
+   "es": [
+    "Si tu nómina llega antes de su día y el banco la escribe de otra forma, Fuvy la reconoce por los meses anteriores y no la cuenta dos veces.",
+    "Si tienes dos sueldos parecidos en el mismo banco y no está claro cuál ha llegado, Fuvy te lo pregunta en Gastos.",
+    "La primera vez que abres Fuvy tras actualizar, la ardilla llega a su botón sin tirones también en móviles más lentos.",
+    "Si usas Fuvy en varios móviles, actualízalos todos el mismo día."
+   ],
+   "en": [
+    "If your salary arrives before its day and the bank writes it differently, Fuvy recognises it from previous months and does not count it twice.",
+    "If you have two similar salaries in the same bank and it is not clear which one has arrived, Fuvy asks you in Spending.",
+    "The first time you open Fuvy after updating, the squirrel gets to its button smoothly on slower phones too.",
+    "If you use Fuvy on several phones, update them all on the same day."
+   ],
+   "ca": [
+    "Si la teva nòmina arriba abans del seu dia i el banc l'escriu d'una altra manera, Fuvy la reconeix pels mesos anteriors i no la compta dues vegades.",
+    "Si tens dos sous semblants al mateix banc i no queda clar quin ha arribat, Fuvy t'ho pregunta a Despeses.",
+    "La primera vegada que obres Fuvy després d'actualitzar, l'esquirol arriba al seu botó sense estrebades també en mòbils més lents.",
+    "Si fas servir Fuvy en diversos mòbils, actualitza'ls tots el mateix dia."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Si te sale en Gastos la pregunta de la nómina, contesta «sí». BIEN: el saldo de tu cuenta es el de la app del banco. MAL: sale una nómina de más o de menos."
+   ],
+   "en": [
+    "If Spending asks you about your salary, answer “yes”. RIGHT: your account balance matches your bank's app. WRONG: there is one salary too many or too few."
+   ],
+   "ca": [
+    "Si a Despeses et surt la pregunta de la nòmina, contesta «sí». BÉ: el saldo del teu compte és el de l'app del banc. MALAMENT: hi ha una nòmina de més o de menys."
+   ]
+  }
+ },
+ {
   "v": "4.26.394",
   "d": "2026-12-27",
   "t": {

@@ -1,3 +1,16 @@
+## [4.26.397] — 2026-12-29 · Producción: la nómina que llega antes con otro nombre
+
+- **Nómina con otro nombre**: la que el banco escribe distinto que en Plan se reconoce por los meses anteriores. Manda primero la regla de la 4.26.394; el nombre aprendido y los 8 a 12 días de adelanto solo cuentan si ninguna otra entrada es del mismo pagador. Si solo comparten la palabra «nómina», se descuenta y se pregunta (`entradasAdelantadasAlCerrar`).
+- **Ante la duda no se suma**: con el importe al céntimo y una sola entrada prevista en ese banco, la nómina se da por llegada en Plan sin esperar la respuesta. La pregunta sigue en Gastos y «No es este» la vuelve a sumar.
+- **Dos sueldos en el mismo banco**: el ingreso que cabe en dos entradas por banco, días e importe no se apunta por adelantado a la que se parece más en el nombre: vale lo de la 4.26.394 y se pregunta. No se frena si la otra ya cobró ese mes.
+- **Varios móviles**: la respuesta de la última semana se guarda con otra marca (`traspasoNo|adelanto7|`), que las versiones anteriores conservan sin leer; si la leyeran, descontarían la nómina dos veces.
+- **La carga espera a que React acabe de pintar**: tras cerrar el paso esperaba una vuelta fija de 60 ms, y en un móvil lento lo pendiente se pintaba con la ardilla volando. Ahora espera a que el hilo quede libre (`requestIdleCallback`), con un reloj aparte de 1,5 s por si no llama nunca. Sin él, como antes.
+- **Importar de un broker** sale del index a `public/importar-broker.js`, para que quepa lo anterior.
+- **Límites conocidos**: una nómina prevista más adelante en el mes que llega el día 1 pasada la medianoche puede sumarse dos veces, igual que en la 4.26.394. Con dos sueldos y sin cuenta de gasto diario, uno muy distinto del previsto puede apuntarse al otro.
+- **Pruebas**: `nomina-nombre-aprendido`, `nomina-memoria` y `nomina-adelantada-pregunta`; en el navegador, `gastos-nomina-adelantada`, `broker-perezoso` y `ardilla-novedades`.
+- **Rama**: sale de la 4.26.394 de producción y no trae nada de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.394] — 2026-12-27 · Producción: deudas, compras en otra moneda, retenciones y nómina adelantada
 
 - **Última cuota de una deuda con plazo**: `debtFin` y `debtCuentaEnMes` (07) dan el mes de la última. Recibos, el presupuesto y la previsión la cuentan una vez, en su mes, también pasado su día. Sin plazo no se anuncia: el ancla no dice si la cuota de su mes ya estaba cobrada. El saldo del banco no cambia.
