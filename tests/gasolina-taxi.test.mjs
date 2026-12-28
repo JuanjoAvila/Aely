@@ -9,6 +9,13 @@ import { loadPureLogic, loadPureLogicFromFile, createLogicSandbox, extractPureLo
 const ref=process.argv.includes("--source-ref") ? process.argv[process.argv.indexOf("--source-ref")+1] : null;
 const read=f=>ref ? execFileSync("git",["show",ref+":"+f],{encoding:"utf8",maxBuffer:6*1024*1024}) : fs.readFileSync(f,"utf8");
 const ctx=ref ? loadPureLogic(read("public/index.html")) : loadPureLogicFromFile();
+// El motor de categorías va en un fichero aparte (public/categorias-motor.js) que la app carga al
+// arrancar; public/index.html no lo lleva dentro. Se carga aquí igual que en la app y en el servidor
+// (ingest y categorize lo importan), para medir el comportamiento real. En una referencia antigua sin
+// motor, no hay nada que cargar y todo sigue como antes.
+const motorSrc=(()=>{try{return read("supabase/functions/_shared/categorias_catalogo.js")+"\n"+read("supabase/functions/_shared/categorias_motor.js");}catch(e){return null;}})();
+if(motorSrc) vm.runInContext(motorSrc,ctx);
+if(motorSrc) vm.runInThisContext(motorSrc);
 const server=await import("data:text/javascript;base64,"+Buffer.from(transformSync(read("supabase/functions/_shared/ingest_logic.ts"),{loader:"ts",format:"esm"}).code).toString("base64"));
 let count=0;
 function t(name,fn){ fn(); count++; console.log("  ✓ "+name); }
@@ -20,8 +27,13 @@ const cases=[
   ["Uber Eats","bares"], ["UBER *EATS","bares"], ["Uber-Eats","bares"], ["UberEats","bares"],
   ["Repsol recarga electrica","transporte"], ["Repsol carga electrica","transporte"],
   ["Repsol recàrrega elèctrica","transporte"], ["Repsol EV charging","transporte"], ["Restaurante Repsol","bares"], ["Repsol Luz","luz"],
-  ["Repsol factura gas natural","gas"], ["Repsol","transporte"], ["Shell","transporte"],
-  ["BP","otros"], ["Metro TMB","transporte"], ["Recarga electrica","transporte"],
+  ["Repsol factura gas natural","gas"],
+  // «Repsol» y «Shell» a secas pasan a gasolina: lo pidió Claude en el añadido de la segunda tanda
+  // (claude-aely-categorias-tanda2-anadido-20261228005414), que permite cambiar SOLO estos casos.
+  // «recarga eléctrica», «luz» y «gas natural» siguen como antes.
+  ["Repsol","gasolina"], ["Shell","gasolina"],
+  // «BP» a secas = gasolina: decidido por Claude en claude-aely-categorias-v4-arreglos-20261228013545.
+  ["BP","gasolina"], ["Metro TMB","transporte"], ["Recarga electrica","transporte"],
   ["Mapfre Seguros","seguros"], ["Boltwood","transporte"], ["Gasolinerama","otros"],
   ["Diesel jeans","transporte"], ["Petrol station","gasolina"], ["Benzina","gasolina"],
 ];

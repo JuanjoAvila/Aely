@@ -174,6 +174,10 @@ const steps = [
   ["beta-sources", ["node", "tests/beta-sources.test.mjs"]],
   ["novedades-idiomas", ["node", "tests/novedades-idiomas.test.mjs"]],
   ["categorias-dual", ["node", "tests/categorias-dual.test.mjs"]],
+  ["categorias-motor", ["node", "tests/categorias-motor.test.mjs"]],
+  ["categorias-motor-tanda2", ["node", "tests/categorias-motor-tanda2.test.mjs"]],
+  ["categorias-motor-v4", ["node", "tests/categorias-motor-v4.test.mjs"]],
+  ["categorias-motor-v4-guardado", ["node", "tests/categorias-motor-v4-guardado.test.mjs"]],
   ["categorias-nuevas-794", ["node", "tests/categorias-nuevas-794.test.mjs"]],
   ["subcategorias-817", ["node", "tests/subcategorias-817.test.mjs"]],
   ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
@@ -255,6 +259,11 @@ const steps = [
   // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
   ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
   ["nomina-adelantada-pregunta", ["node", "tests/nomina-adelantada-pregunta.test.mjs"]],
+  // La nómina que llega antes, con otro nombre y otro importe, no se suma dos veces (28/12).
+  ["nomina-nombre-aprendido", ["node", "tests/nomina-nombre-aprendido.test.mjs"]],
+  ["nomina-memoria", ["node", "tests/nomina-memoria.test.mjs"]],
+  // Mientras no conteste, la cifra no se mueve y la pregunta sigue viva, también al cambiar de mes (28/12).
+  ["nomina-pregunta-viva", ["node", "tests/nomina-pregunta-viva.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],

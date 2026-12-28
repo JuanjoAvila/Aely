@@ -78,7 +78,8 @@ for(const lang of ["es","en","ca"]){
       let s=mcLoadRaw(mcStateKey());
       const bills=histFijosFromSelection([{merchant:"Netflix",amount:42,ent:"sabadell",date:"2026-09-25"}],[0]);
       const row={id:"netflix-wallet",merchant:"Netflix",amount:42,ent:"trade_republic",date:"2026-09-25",source:"wallet",category:categoryOfBankTx({merchant:"Netflix",card:true})};
-      s=Object.assign({},s,{fixed:bills,expenses:[row]});mcSaveRaw(mcStateKey(),s);return {category:row.category,billCategory:bills[0].category};
+      /* Sin volcado: el guardado pendiente de la app (400 ms) pisaba lo sembrado al recargar (28/12/2026). */
+      s=Object.assign({},s,{fixed:bills,expenses:[row]});mcMarcarNoVolcar();mcSaveRaw(mcStateKey(),s);return {category:row.category,billCategory:bills[0].category};
     });
     /* Desde #817 Netflix es «suscripciones», no «ocio»: lo que importa es que el comercio venga clasificado. */expect(seeded.category).toBe("suscripciones");expect(seeded.billCategory).toBeUndefined();await page.reload();await dismissNews(page);
     await expect(page.locator(ESTE_MES).filter({hasText:"Netflix"})).toHaveCount(0);
@@ -127,7 +128,7 @@ for(const lang of ["es","en","ca"]){
     const book=Object.assign({},tx,{id:"importado",ent:"trade_republic",date:"2026-09-25",merchant:"GAS FICTICIO SA"});
     const combined=await page.evaluate(book=>{const s=mcLoadRaw(mcStateKey()),added=importObExpenses(s,[book]);return {added:added.length,state:Object.assign({},s,{expenses:s.expenses.concat(added),bankTx:[book]})};},book);
     expect(combined.added).toBe(1);
-    await page.evaluate(s=>mcSaveRaw(mcStateKey(),s),combined.state);await page.reload();await dismissNews(page);
+    await page.evaluate(s=>{mcMarcarNoVolcar();mcSaveRaw(mcStateKey(),s);},combined.state);await page.reload();await dismissNews(page);
     await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:bill.name})).toHaveCount(1);
     expect(await page.evaluate(()=>mcLoadRaw(mcStateKey()).expenses.length)).toBe(2);
   });
