@@ -198,6 +198,16 @@ const CASOS = [
       "0 0 0 0 deshecho 0",
       "0 0?n1>f1@01?n0>f0@01 2400?n1>f1@01?n0>f0@01 0",
       "0 0 2400 0 deshecho 0",
+      "0 0 0 0 deshecho 0"]],
+  // Quitar la segunda pregunta porque ya había dicho «no» a ese pagador dejaba 1.500 € de más sin avisar (29/12/2026).
+  ["dos «no» verdaderos y la nómina de la pareja se adelanta: tiene que volver a preguntar",
+    { rol: "ambos", entran: [["Nomina pareja", 1500, 2], ["Nomina Globex", 1500, 28]],
+    banco: [["2027-04-02", 1500, "TRANSFERENCIA NOMINA GLOBEX", 0, "2027-04"], ["2027-04-26", 1500, "TRANSFERENCIA NOMINA GLOBEX", 1, "2027-04"], ["2027-07-21", 1500, "TRANSFERENCIA NOMINA GLOBEX", 0, "2027-08"], ["2027-07-27", 1500, "TRANSFERENCIA NOMINA GLOBEX", 1, "2027-07"]],
+    pasos: ["r2027-04-01", "r2027-04-28", "r2027-07-21", "o2027-08-04"] },
+    ["0 0?n1>f0@05 0?n2>f1@07 0?n2>f1@07",
+      "0 0 0 0 deshecho 0",
+      "0 0?n1>f0@05 0?n2>f1@07 0 deshecho 0",
+      "0 0 0 1500 deshecho 0",
       "0 0 0 0 deshecho 0"]]
 ];
 const x = carga(MODULOS), sinPregunta = (t) => t.replace(/\?\S*/g, "").split(" "), fallos = [];
