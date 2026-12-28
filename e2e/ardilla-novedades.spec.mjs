@@ -198,6 +198,13 @@ test("si un hueco cae justo antes de que la carga se vaya, React lo pinta antes 
   expect((await limpio(page)).justo, "el caso se ha dado").toBeGreaterThan(0);
 });
 
+test("si el navegador no da un hueco nunca, la carga se va igual", async ({ page }) => {
+  await page.addInitScript(() => { window.requestIdleCallback = () => 1; });
+  await arranca(page, { vista: "dev" });
+  await posada(page);
+  expect((await enVuelo(page)).vuelos).toEqual([true]);
+});
+
 test("las notas de la versión que llegan con ella en el aire se leen al posarse, y «Novedades» sale ya con ellas", async ({ page }) => {
   await arranca(page, { piden: ["release-notes.json"] });
   await expect(novedades(page)).toBeVisible({ timeout: 30_000 });
