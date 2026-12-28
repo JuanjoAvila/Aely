@@ -1,0 +1,50 @@
+# TEMPORAL: los e2e enteros en la nube, repartidos como en beta.yml. Solo en ramas claude/nube-*; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {part: beta-sources, shard: 1/8}
+          - {part: beta-sources, shard: 2/8}
+          - {part: beta-sources, shard: 3/8}
+          - {part: beta-sources, shard: 4/8}
+          - {part: beta-sources, shard: 5/8}
+          - {part: beta-sources, shard: 6/8}
+          - {part: beta-sources, shard: 7/8}
+          - {part: beta-sources, shard: 8/8}
+    name: ${{ matrix.part }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install chromium
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Trozo
+        env:
+          MC_E2E_WORKERS: "4"
+        run: node scripts/run-tests.mjs --part "${{ matrix.part }}" --shard "${{ matrix.shard }}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: t-${{ strategy.job-index }}
+          path: test-results/playwright*.json
+          retention-days: 3
