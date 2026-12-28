@@ -120,10 +120,15 @@ export function createLogicSandbox(extra = {}) {
   return sandbox;
 }
 
+/* El motor de categorías llega en el navegador por una etiqueta <script>, y aquí ninguna avisa de que ha llegado:
+   el sync del banco se quedaba esperándola en los arneses que paran el reloj. Resuelta = como si no hubiera llegado. */
+export function sinMotor(sandbox) { if (sandbox.FuvyMotorP) sandbox.FuvyMotorP = Promise.resolve(); }
+
 export function loadPureLogic(html) {
   const src = extractPureLogicSource(html);
   const sandbox = createLogicSandbox();
   vm.runInNewContext(src, sandbox, { filename: "public/index.html:pure-logic" });
+  sinMotor(sandbox);
   return sandbox;
 }
 
