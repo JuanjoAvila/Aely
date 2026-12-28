@@ -84,11 +84,12 @@ function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE IN
   return { c: c.lee(dia), dias: [enMes(ym, 31), mesMas(ym, 1) + "-01", mesMas(ym, 1) + "-02"] };
 }
 
-bloque("lo que llega antes con el nombre de otros meses es ella, venga lo que venga, y no se pregunta", () => {
+// Hasta 7 días antes, ni una pregunta. De 8 a 12 y de otro importe puede ser otro abono de la misma empresa: se descuenta igual, pero se pregunta.
+bloque("lo que llega antes con el nombre de otros meses es ella, venga lo que venga, y solo se pregunta de 8 a 12 días y con otro importe", () => {
   for (const rol of Object.keys(ROLES)) for (const ym of ["2026-12", "2026-11", "2027-02"]) for (const eur of [2000, 2160, 2360])
     for (const antes of [1, 7, 8, 9, 12]) for (const extracto of [true, false]) {
       const { c, dias } = sueldo({ rol, ym, antes, eur, extracto }), q = [rol, ym, eur, antes + " días antes", extracto ? "" : "sin extracto"].join(" ");
-      igual(c.preguntas().length, 0, q + ", preguntas");
+      igual(c.preguntas().length, antes > 7 && eur !== 2000 ? 1 : 0, q + ", preguntas");
       igual(c.lejos(dias), [0, 0, 0], q);
     }
 });
@@ -206,6 +207,40 @@ bloque("dos nóminas: cada una, la suya", () => {
     const sola = casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
       tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL")] }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
     igual(sola.lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [900, 900, 900], rol + ", la segunda aún no ha llegado");
+  }
+});
+
+// Lo que la 4.26.394 ya hacía bien no se pierde por aprender el nombre: faltaban 1.500 y no se preguntaba.
+bloque("dos entradas del mismo pagador: la que ya ha llegado no se lleva la otra", () => {
+  for (const rol of ["ambos", "fijos y diario aparte"]) {
+    // La del 1 llega con menos; la del 10 no se ha leído todavía.
+    const menos = casa({ rol, desde: "2026-12", flows: [entrada("r", "Nomina Roble", 1500, 10), entrada("t", "Nomina Roble 2", 900, 1)], tx: [mov("a", "2026-12-01", 720, "NOMINA ROBLE SL"), mov("b", "2026-12-10", 1500, "NOMINA ROBLE SL")] });
+    igual(menos.lee("2026-12-01").lejos(["2026-12-10", "2026-12-19"]), [0, 0], rol + ", la del 1 no es la del 10");
+    // Dos iguales: la del 28 entra el 23 y la del 1 de julio, el 28, sin leer. El 28 entra una sola más.
+    const iguales = casa({ rol, desde: "2026-06", flows: [entrada("r", "Nomina", 1500, 1), entrada("t", "Nomina 2", 1500, 28)], tx: [mov("a", "2026-06-23", 1500, "NOMINA ACME SL"), mov("b", "2026-06-28", 1500, "NOMINA ACME SL")] });
+    igual(iguales.lee("2026-06-01").lee("2026-06-23").lejos(["2026-06-28"]), [0], rol + ", dos iguales");
+  }
+});
+
+// Carteras sacadas del banco inventado al azar: en cada una fallaba, y callando, quitar uno de los frenos de `entradasAdelantadasAlCerrar`.
+bloque("dos nóminas en el banco: lo que ya salía bien sigue bien, y si hay duda se pregunta", () => {
+  const cta = (flows, tx, leidas, desde) => { const c = casa({ rol: "fijos y diario aparte", desde, flows: flows.map((f, i) => entrada("f" + i, ...f)), tx: tx.map(([d, eur, m], i) => mov("n" + i, d, eur, m)) }); leidas.forEach((d) => c.lee(d)); return c; };
+  const R = "NOMINA ROBLE SL", A = "NOMINA ACME SL", quien = (c) => c.preguntas().map((p) => p.e.id + ">" + p.f.id).join();
+  igual(cta([["Sueldo", 1500, 2], ["Sueldo 2", 1500, 1]], [["2027-01-01", 1500, "SUELDO ACME SL"], ["2027-01-02", 1500, "SUELDO ACME SL"]], ["2027-01-01"], "2027-01").lejos(["2027-01-09"]), [0], "la segunda del mismo pagador no se da por llegada");
+  igual(cta([["Nomina Roble", 1500, 28], ["Nomina Globex", 1200, 1]], [["2027-05-28", 1500, R], ["2027-06-28", 1200, R]], ["2027-06-01", "2027-06-25", "2027-06-30"], "2027-05").lejos(["2027-07-01"]), [1200], "la de Roble con menos no es la de Globex");
+  igual(cta([["Nomina Acme", 1500, 1], ["Nomina Acme 2", 1500, 5]], [["2027-06-01", 1500, A], ["2027-06-18", 1725, A], ["2027-06-23", 1200, A], ["2027-06-24", 1500, "BIZUM ANA NOMINA"]], ["2027-06-07", "2027-06-28", "2027-06-30"], "2027-06").lejos(["2027-07-01"]), [0], "las dos de julio llegaron en junio");
+  igual(quien(cta([["Nomina", 1500, 1]], [["2026-12-21", 1560, A], ["2027-01-20", 1480, A]], ["2026-12-01", "2026-12-31", "2027-01-23"], "2026-12")), "n1>f0", "la de febrero se pregunta aunque la de enero ya esté cobrada");
+  igual(quien(cta([["Nomina", 1500, 25], ["Nomina 2", 1200, 1]], [["2026-11-23", 1500, A], ["2026-12-01", 1200, A], ["2026-12-25", 1200, A]], ["2026-12-18", "2026-12-23", "2026-12-31"], "2026-11")), "n2>f1", "la del 25 con menos podría ser la del 1");
+  igual(quien(cta([["Nomina Roble", 1500, 31], ["Nomina", 1480, 10]], [["2026-12-30", 1480, "NOMINA GLOBEX SA"]], ["2026-12-01", "2026-12-28", "2026-12-31"], "2026-12")), "n0>f1", "once días antes y con otra en el banco");
+});
+
+// Un abono de la misma empresa diez días antes, casi igual, no se distingue de la nómina hasta que llega ella: se pregunta.
+bloque("un abono de su empresa diez días antes de la nómina no se la quita sin preguntar", () => {
+  for (const rol of ["ambos", "fijos y diario aparte"]) {
+    const c = casa({ rol, desde: "2027-01", flows: [entrada("f", "Nomina", 1500, 1)], tx: [mov("a", "2027-01-01", 1500, "NOMINA ACME SL"), mov("b", "2027-01-21", 1480, "NOMINA ACME SL"), mov("n", "2027-02-01", 1500, "NOMINA ACME SL")] });
+    c.lee("2027-01-01").lee("2027-01-29");
+    igual(c.preguntas().map((p) => p.e.id).join(), "b", rol + ", lo pregunta");
+    igual(c.dice("b", "no", "f", "2027-02").lejos(["2027-02-01"]), [0], rol + ", contesta no");
   }
 });
 

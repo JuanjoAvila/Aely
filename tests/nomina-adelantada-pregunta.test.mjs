@@ -186,6 +186,8 @@ caso("dos previsiones en el banco: cada una con la suya, y no paga dos",()=>{
   assert.equal(pregunta(s),"m>g30 n>f31"); assert.equal(dias(s,...FIN),"1500/1500/1500"); el("2026-12-25");
   const una=dice(s,"si"); assert.equal(pregunta(una),"m>g30"); assert.equal(dias(una,...FIN),"1500/1500/1500"); el("2026-12-25");
   assert.equal(dias(dice(una,"no","m",ahora,"g"),...FIN),"1500/2600/2600"); el("2026-12-25");
+  // La que dijo que no era la de Marta tampoco pasa por la otra, callando: faltan las dos.
+  assert.equal(dias(dice(estado([fila("m","2026-12-21",1100,"NOMINA INITECH")],{flows:dos}),"no","m",ahora,"g"),...FIN),"1500/4000/4000"); el("2026-12-25");
   assert.equal(dias(dice(una,"si","m",ahora,"g"),...FIN),"1500/1500/1500"); el("2026-12-25");
   // Dos iguales y una sola llegada: con el sí para una, no se pregunta por la otra.
   const ig=estado([NOM()],{flows:[PREV(),PREV({id:"g",name:"Nomina Marta"})]}); assert.equal(pregunta(ig),"n>f31 n>g31");
@@ -412,9 +414,9 @@ const B="08-motor-bank.js", P="07-tab-patri-fijos.js", MUTANTES=[
   [B,"if(x.category!==\"ingreso\"||!esFilaDeBanco(x)||","if(!esFilaDeBanco(x)||"],
   [B,"if(x.category!==\"ingreso\"||!esFilaDeBanco(x)||","if(x.category!==\"ingreso\"||"],
   [B,"||!nominaAsentada(x)||!nominaLibre(x)) return false;","||!nominaLibre(x)) return false;"],
-  [B,"&&dicho[j].r!==\"no\")&&adelantoVale(s,x))","&&dicho[j].r!==\"no\"))"],
-  [B,"(ap||n&&dicho[j].r!==\"no\")&&","ap&&"],
-  [B,"&&dicho[j].r!==\"no\")&&",")&&"],
+  [B,"&&dicho[j].r!==\"no\"&&adelantoVale(s,x)","&&dicho[j].r!==\"no\""],
+  [B,"una&&(ap||n)&&","una&&ap&&"],
+  [B,"&&dicho[j].r!==\"no\"&&","&&"],
   [B,"if(!g||g.r!==\"si\"&&g.r!==\"no\") out.push(","if(!g||g.r!==\"si\") out.push("],
   [B,"if(ADELANTO_NO_RE.test(txt)) return;",""],
   [B,"return g.r===\"si\"?g.v.f+\"|\"+g.v.m:k; });","return k; });"],
