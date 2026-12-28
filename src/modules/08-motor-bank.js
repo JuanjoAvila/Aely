@@ -251,12 +251,12 @@ function flowFilasElegibles(s,f,y,m,today){
   });
   flowFilasDelMes(s,flowYm(y,m)).forEach(function(x){
     const d=recDay(x.date);
-    if(d!=null&&d<=today&&!usadas.has(x.id)&&flowFilaLibre(x,deleted)&&flowFilaEncajaO(f,x)) out.push(x);
+    if(d!=null&&d<=today&&!usadas.has(x.id)&&flowFilaEncajaO(f,x)&&flowFilaLibre(x,deleted)) out.push(x);
   });
   const planned=flowDay(f,y,m);
   if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDe(s,[antes]).forEach(function(x){
     const rel=flowDiaRel(x,y,m);
-    if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas.has(x.id)&&flowFilaLibre(x,deleted)&&flowFilaEncajaO(f,x)) out.push(x);
+    if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas.has(x.id)&&flowFilaEncajaO(f,x)&&flowFilaLibre(x,deleted)) out.push(x);
   });
   return out;
 }
@@ -343,9 +343,10 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       const planned=flowDay(f,o[0],o[1]), k=f.id+"|"+(o[0]*12+o[1]);
       if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||o===sig&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
-        const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount), otra=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?comun(g,x):0; })));
+        const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned;
         if(dist<(mia?-ADELANTO_DIAS:-12)||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS) return;
         const casa=flowFilaCasa(s,f,x,o[0],o[1]); if(!mia&&flowNoEs(f,x)&&!(casa&&varias&&AJENO_RE.test(textoFila(x)))) return;
+        const amt=-Number(x.amount), want=Number(f.amount), otra=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?comun(g,x):0; })));
         const n=nombre(f,x), mas=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?nombre(g,x):0; }))), cerca=recAmtClose(want,amt);
         const antes=dist>=-FLOW_ADELANTO&&flowEsSuMes(f,x,o[0],o[1])&&!(n===1&&mas>1)&&(casa||n>mas&&amt>=want*0.75);
         const una=!antes&&(otra<2||sinDiaria&&dist< -FLOW_ADELANTO)&&dicho[j].r!=="no"&&adelantoVale(s,x)&&!(sinDiaria&&dist< -FLOW_ADELANTO&&deOtra(f,x,-dist)), ap=una&&flowAprendido(s,f,x,o[0],o[1]), duda=!mia&&!antes&&(otra>0||(ap?dist< -FLOW_ADELANTO&&(varias||!flowImporteCasiExacto(f,want,amt)):dist< -FLOW_ADELANTO||!cerca));
@@ -6774,15 +6775,17 @@ function traspasosPropiosCalc(s){
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
   (s.expenses||[]).forEach(function(x){
-    if(!x||x.possibleDup||x.autoGemelo||expenseIsTombstoned(x,deleted)) return;
+    if(!x||x.possibleDup||x.autoGemelo) return;
     const c=ownTransferCents(x), d=diaCivilDe(x);
     if(!c||!isFinite(d)) return;
-    veces.set(String(x.id),(veces.get(String(x.id))||0)+1); dia.set(x,d);
+    const i=String(x.id), v=veces.get(i); if(v) v.push(x); else veces.set(i,[x]); dia.set(x,d);
     const k=Math.abs(c); let g=porCent.get(k); if(!g){ g={ent:[],sal:[]}; porCent.set(k,g); }
     (c<0?g.ent:g.sal).push(x);
   });
+  // Si está borrada se mira al final, solo en los importes que entran y salen: es lo caro, y casi ninguna fila llega (28/12/2026).
+  const viva=function(x){ return !expenseIsTombstoned(x,deleted); };
   const firme=function(x){
-    if(!esFilaDeBanco(x)||x.obPending||veces.get(String(x.id))!==1||!propios.has(expenseBankOf(x))) return false;
+    if(!esFilaDeBanco(x)||x.obPending||veces.get(String(x.id)).filter(viva).length!==1||!propios.has(expenseBankOf(x))) return false;
     if(dicho.quietas.has(String(x.id))) return false;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
     if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
@@ -6792,6 +6795,7 @@ function traspasosPropiosCalc(s){
   const cerca=function(lista,x){ const b=expenseBankOf(x), d=dia.get(x); return lista.filter(function(o){ return expenseBankOf(o)!==b&&Math.abs(dia.get(o)-d)<=TRASPASO_VENTANA_DIAS; }); };
   porCent.forEach(function(g){
     if(!g.ent.length||!g.sal.length) return;
+    g.ent=g.ent.filter(viva); g.sal=g.sal.filter(viva);
     g.ent.forEach(function(e){
       const salen=cerca(g.sal,e);
       if(salen.length!==1) return;
@@ -7144,10 +7148,19 @@ function flowAdelantoDicho(s,f,y,m){
 }
 /* Y la que trae su nombre, escrito o aprendido, no hace falta decirla (28/12/2026): es la que el cierre va a descontar el día 1
    (`entradasAdelantadasAlCerrar`), y su día, el 31, enseñaba una nómina de más. La misma regla y la misma lectura. `sig`: la del mes que viene. */
+const paresCache=new WeakMap();
 function flowAdelantoPares(s,f,y,m){
   const ent=f&&f.kind==="income"&&flowBancoEntra(f), a=ent&&cuentaDelNetoDeBanco(s.accounts,ent);
   if(!a||cuentasFijas(s,ent)>1) return [];
-  return entradasAdelantadasAlCerrar(s,a,y,m,lecturaDeSuSaldo(s,ent)||saldoLeidoDelBanco(s,ent,a)).filter(function(q){ return q.f===f&&q.sola; });
+  /* Se recuerda por lista de movimientos (28/12/2026): el saldo, Plan y las preguntas lo piden por cada entrada en cada pintado, y con 800
+     movimientos eran 46 ms. En `lee`, TODO lo que mira el cálculo: lo que falte aquí es una cifra vieja en pantalla. La hora de la
+     lectura va aparte porque el cierre mueve el `value` de la cuenta en su sitio. El cierre no pasa por aquí: calcula siempre. */
+  const r=lecturaDeSuSaldo(s,ent)||saldoLeidoDelBanco(s,ent,a), aj=s.settings||{}, ex=s.expenses||[];
+  const lee=[y,m,r,lecturaDeSusRecibos(s,ent,true),a,a.balanceStale,s.accounts,s.flows,s.reciboNo,expenseDeletedSet(s),s.gemelos,aj.profile,aj.expenseBanks,s.trasAbonoDesde,s.catOverrides,USER_CAT_RULES];
+  const l=paresCache.get(ex)||[];
+  let c=l.find(function(q){ return q.lee.every(function(v,i){ return v===lee[i]; }); });
+  if(!c){ c={lee:lee,l:entradasAdelantadasAlCerrar(s,a,y,m,r)}; paresCache.set(ex,[c].concat(l.slice(0,23))); }
+  return c.l.filter(function(q){ return q.f===f&&q.sola; });
 }
 function flowAdelantoSolo(s,f,y,m){ return (flowAdelantoPares(s,f,y,m).find(function(q){ return !q.sig; })||{}).x; }
 function flowAdelantado(s,f,y,m){
