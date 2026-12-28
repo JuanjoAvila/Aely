@@ -3390,8 +3390,9 @@ function Pliega(p){
     return function(){ clearTimeout(tm); };
   },[open]);
   // `hueco`: el `gap` de la lista donde va, que también se pliega.
+  // Lo que se va no coge el dedo: al quitarse a media pulsación se llevaba el gesto de volver que empezaba encima.
   const hueco=p.hueco||0, que=hueco?React.createElement("div",{style:{paddingTop:hueco}},ultimo.current):ultimo.current;
-  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
+  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco,pointerEvents:open?undefined:"none"}},
     React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
 }
 /* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en

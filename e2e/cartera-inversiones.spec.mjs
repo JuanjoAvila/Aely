@@ -644,6 +644,8 @@ test("Inversiones v4: la pantalla entra como página y el gesto desde cualquier 
   // El editor hace scroll y foco en dos frames: medir antes dejaba coordenadas viejas
   // que pasaban el hit-test y aterrizaban en un botón (CI79, 1/10).
   await expect(name).toBeFocused();
+  // Y el alta crece en 260 ms: el campo está recortado hasta que acaba.
+  await expect.poll(() => add.evaluate((el) => { const f=el.closest(".v4-ficha-fold"); return f.offsetHeight>=el.offsetHeight&&!f.getAnimations().length; })).toBe(true);
   const field=await name.boundingBox();
   expect(field).not.toBeNull();
   const hit=await page.evaluate(function(p){
@@ -720,4 +722,30 @@ test("Cartera › Inversiones en tema claro: una posición en pérdidas no sale 
   expect(c.fila).not.toBe(c.menta);
   expect(c.fila).not.toBe(c.mentaTinta);
   expect(c.fila).toBe(c.coral);
+});
+
+// 28/12/2026: abrir y cancelar el alta movía todo lo de debajo 436 px en un solo fotograma. Se mira el paso mayor, no el alto.
+test("Inversiones v4: el alta crece y se pliega, sin saltos", async ({ page }) => {
+  await seedLoggedInDashboard(page, { investments: [
+    { id: "a", ent: "trade_republic", name: "Fondo A", value: 300, cost: 250, cur: "EUR" },
+    { id: "b", ent: "degiro", name: "Fondo B", value: 200, cost: 150, cur: "EUR" },
+  ] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await openInvestments(page);
+  // Recorre cada fotograma con la ficha del primer bróker: cuánto se mueve en total y cuánto de una vez.
+  const pulsa=(boton) => boton.evaluate((b) => new Promise((fin) => {
+    const el=document.querySelector("[data-inv-broker]"), y=() => el.getBoundingClientRect().top, y0=y(), t0=performance.now();
+    let antes=y0, paso=0; b.click();
+    const f=() => { const n=y(); paso=Math.max(paso,Math.abs(n-antes)); antes=n;
+      if(performance.now()-t0<1100) requestAnimationFrame(f); else fin({ total: Math.abs(n-y0), paso }); };
+    requestAnimationFrame(f);
+  }));
+  for(const que of ["abrir","cancelar"]){
+    const m=await pulsa(que==="abrir"?page.locator('[data-inv-add-origin="global"]'):page.locator("[data-inv-manual-add]").getByRole("button",{name:/Cancelar/}));
+    expect(m.total,que).toBeGreaterThan(200);
+    expect(m.paso,que+": de un solo fotograma").toBeLessThan(m.total/2);
+  }
+  await expect(page.locator("[data-inv-manual-add]")).toHaveCount(0);
 });

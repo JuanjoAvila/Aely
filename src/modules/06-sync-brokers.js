@@ -872,17 +872,21 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     }).then(function(){ setInvBusy(false); });
   };
   const restoreManualFocus=function(preferredEnt){
+    // Sin desplazar: el botón aún va empujado por el alta que se pliega, y el navegador bajaba la página 438 px para volver.
+    // Ya plegada, se acerca solo si ha quedado fuera.
+    const enfoca=function(el){ el.focus({preventScroll:true});
+      setTimeout(function(){ if(document.activeElement===el) el.scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"}); },mcReduced()?0:320); };
     const target=manualTriggerRef.current;
     const origin=manualOriginRef.current;
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      if(target&&target.isConnected){ target.focus(); return; }
+      if(target&&target.isConnected){ enfoca(target); return; }
       let fallback=origin?document.querySelector('[data-inv-add-origin="'+origin+'"]'):null;
       if(!fallback&&preferredEnt){
         const card=Array.from(document.querySelectorAll("[data-inv-broker]")).find(function(el){ return el.getAttribute("data-inv-broker")===preferredEnt; });
         fallback=card&&card.querySelector('[data-act="inv-add"]');
       }
       if(!fallback) fallback=document.querySelector("[data-inv-screen] h1");
-      if(fallback) fallback.focus();
+      if(fallback) enfoca(fallback);
     }); });
   };
   const openManualAdd=function(ent,trigger){
@@ -894,8 +898,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   useEffect(function(){
     if(!manualAdd) return undefined;
     const id=requestAnimationFrame(function(){
-      if(manualAddRef.current) manualAddRef.current.scrollIntoView({block:"nearest",behavior:"auto"});
-      requestAnimationFrame(function(){ if(manualNameRef.current) manualNameRef.current.focus(); });
+      if(manualAddRef.current) manualAddRef.current.scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"});
+      requestAnimationFrame(function(){ if(manualNameRef.current) manualNameRef.current.focus({preventScroll:true}); });
     });
     return function(){ cancelAnimationFrame(id); };
   },[!!manualAdd]);
@@ -982,7 +986,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
         React.createElement("div",{className:"hint",style:{marginTop:4}},tf("iv_refresh_fail_sub",{time:lastTime})),
         React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:refreshPrices},t("iv_retry"))),
 
-      manualAdd && React.createElement("section",{className:"v4-card","data-inv-manual-add":"1",ref:manualAddRef,style:{padding:16}},
+      /* El alta y lo que sustituye (el botón, el vacío) crecen y se encogen: la pantalla saltaba 436 px de golpe al abrirla. */
+      React.createElement(Pliega,null,manualAdd && React.createElement("section",{className:"v4-card","data-inv-manual-add":"1",ref:manualAddRef,style:{padding:16}},
         React.createElement("div",{className:"v4-sec-h",style:{marginBottom:12}},t("iv_add_manual")),
         React.createElement("label",{className:"v4-field-label"},t("iv_broker"),
           React.createElement("select",{className:"af-in",value:manualAdd.ent,onChange:function(e){ setManualField("ent",e.target.value); }},
@@ -1000,13 +1005,13 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           React.createElement("button",{type:"button",className:"curbtn"+(manualAdd.cur==="USD"?" on":""),"aria-pressed":manualAdd.cur==="USD",onClick:function(){ setManualField("cur","USD"); }},"$")),
         React.createElement("div",{style:{display:"flex",gap:8,marginTop:14}},
           React.createElement("button",{type:"button",className:"btn btn-primary",style:{minHeight:44,flex:1},disabled:!manualReady,onClick:saveManualAdd},t("inv_save")),
-          React.createElement("button",{type:"button",className:"btn btn-ghost",style:{minHeight:44,flex:1},onClick:closeManualAdd},t("inv_cancel")))),
+          React.createElement("button",{type:"button",className:"btn btn-ghost",style:{minHeight:44,flex:1},onClick:closeManualAdd},t("inv_cancel"))))),
 
-      state.investments.length===0 && !manualAdd && React.createElement("div",{"data-inv-empty":"1",className:"v4-empty v4-card",style:{padding:20,textAlign:"center",borderStyle:"dashed"}},
+      React.createElement(Pliega,null,state.investments.length===0 && !manualAdd && React.createElement("div",{"data-inv-empty":"1",className:"v4-empty v4-card",style:{padding:20,textAlign:"center",borderStyle:"dashed"}},
         React.createElement("div",{className:"em"},"📈"),
         React.createElement("div",{className:"ti"},t("iv_empty")),
         React.createElement("div",{className:"ph"},t("iv_empty_sub")),
-        React.createElement("button",{type:"button",className:"v4-cta cta","data-act":"inv-add","data-inv-add-origin":"empty",onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add"))),
+        React.createElement("button",{type:"button",className:"v4-cta cta","data-act":"inv-add","data-inv-add-origin":"empty",onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add")))),
 
       groups.map(function(g){
         const gid=g[0];
@@ -1054,7 +1059,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
               !isEditing && React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-add",style:{minHeight:44,flex:1},onClick:function(e){ openManualAdd(gid,e.currentTarget); }},t("iv_add_position"))))));
       }),
 
-      state.investments.length>0 && !manualAdd && React.createElement("button",{type:"button",className:"v4-card","data-act":"inv-add","data-inv-add-origin":"global",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800},onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add")),
+      React.createElement(Pliega,null,state.investments.length>0 && !manualAdd && React.createElement("button",{type:"button",className:"v4-card","data-act":"inv-add","data-inv-add-origin":"global",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800},onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add"))),
       state.soldCash>0 && React.createElement("div",{className:"v4-card",style:{display:"flex",justifyContent:"space-between",padding:15}},
         React.createElement("span",null,t("iv_cash")),React.createElement("strong",{className:"num",style:{color:"var(--mint)"}},f0(state.soldCash))),
       typeSegs.length>0 && React.createElement("section",{className:"v4-card","data-inv-type":"1",style:{padding:16}},
