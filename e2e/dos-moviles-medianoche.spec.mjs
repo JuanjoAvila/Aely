@@ -113,7 +113,11 @@ async function medianoche(browser,baseURL,info,{corte,adelante,vieja,version}){
  const h=await dosMoviles(browser,baseURL,info,{ahora:Date.parse(medianoche)-10*MIN,desfase:{[adelante]:15*MIN},vieja,version,
   historico:[{day:antes,value:900},{day:vispera,value:1000}]});
  try{
-  const m={A:await h.movil('A'),B:await h.movil('B')};
+  const m={A:await h.movil('A')};
+  // La 4.26.320 sube su copia diaria 4 s después de abrir. Si B leía la nube justo antes, su primera subida
+  // chocaba con esa copia y gastaba el único reintento que se admite, sin que la medianoche tuviera que ver.
+  if(vieja==='A')await expect.poll(()=>h.requests.some(r=>r.actor==='A'&&r.ok&&(r.cambia||[]).includes('lastBackup')),{timeout:15_000}).toBe(true);
+  m.B=await h.movil('B');
   const dia=page=>page.evaluate(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date()));
   for(const x of ['A','B']){
    expect(await dia(m[x])).toBe(x===adelante?hoy:vispera);
