@@ -1,0 +1,32 @@
+{
+  "que": "un cobro de la madrugada del día 1 cuenta en su mes en Suscripciones, Recibos y Plan, y no en el anterior",
+  "e2e": [
+    "dia-uno",
+    "gastos-calendario-subs",
+    "gastos-suscripciones-deteccion",
+    "recibos-dinero",
+    "recibos-ya-pagados-banco",
+    "recibos-mes-del-cargo",
+    "dia-cobro-real",
+    "recibo-adelantado",
+    "deudas-mes-madrid",
+    "fin36-debt-madrid-month",
+    "gastos-mes-madrid",
+    "dinero-ciclo"
+  ],
+  "node": [
+    "dia-uno-madrid",
+    "calendario-subs",
+    "suscripciones-deteccion",
+    "recibos-cobro-distinto",
+    "recibos-237-dinero",
+    "dia-cobro-real",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

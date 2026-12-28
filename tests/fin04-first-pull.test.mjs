@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import fs
 import {codeMask} from '../scripts/beta-source-code.mjs';import {loadPureLogicFromFile} from '../scripts/load-pure-logic.mjs';
 import {seedLoggedInDashboard} from '../e2e/fixtures.mjs';
 const root=new URL('../',import.meta.url),app=fs.readFileSync(new URL('src/modules/11-app-main.js',root),'utf8'),owner='synthetic-owner';
-let core=fs.readFileSync(new URL('src/modules/00-core.js',root),'utf8');
+let core=fs.readFileSync(new URL('src/modules/00-core.js',root),'utf8')+fs.readFileSync(new URL('src/lazy/metas-nube.js',root),'utf8');
 const mutant=process.env.FIN04_FIRST_PULL_MUTANT,mutations={upsert:[".insert({ user_id:uid, data:data, updated_at:now })",".upsert({ user_id:uid, data:data, updated_at:now })"],money:["const now=new Date().toISOString();\n      if(lastKnownUpdatedAt)","data.debts[0].value+=123.45;const now=new Date().toISOString();\n      if(lastKnownUpdatedAt)"]};
 if(mutant){const [from,to]=mutations[mutant]||[];core=core.replaceAll('\r\n','\n');assert.ok(from&&core.includes(from),'mutante aplicable');core=core.replace(from,to);}
 function block(src,token){const mask=codeMask(src),start=mask.indexOf(token);assert.ok(start>=0,token);let i=mask.indexOf('{',start)+1,depth=1;for(;depth;i++){if(mask[i]==='{')depth++;if(mask[i]==='}')depth--;}return src.slice(start,i);}
@@ -30,11 +30,20 @@ test('puerta de App rechaza lectura pendiente/fallida y otro titular antes de ll
  for(const read of [null,{owner,ready:false},{owner:'other',ready:true}]){c.cloudReadRef.current=read;assert.equal(await c.send(owner,payload()),null);}assert.equal(calls,0);assert.equal(reads,3);
  c.cloudReadRef.current={owner,ready:true};await c.send(owner,payload());assert.equal(calls,1);
 });
+// Sin la pieza que une las metas no se puede leer bien la nube: devolver la fila tal cual marcaría la lectura como buena y se subiría encima.
+test('la lectura espera a la pieza de las metas; si no llega falla, y la siguiente vuelve a pedirla',async()=>{
+ const pide=[];const c=vm.createContext({mcDatosFiltro:q=>q,trozoCarga:(src,nombre)=>new Promise((ok,no)=>pide.push({src,nombre,ok,no})),sb:{from:()=>({select:()=>({maybeSingle:async()=>({data:{data:{goals:[]},updated_at:'r7'},error:null})})})}});
+ const cloud=vm.runInContext('({session:async()=>null,'+block(core,'async pullState(')+'})',c);
+ let fin=null;const lee=cloud.pullState().then(()=>{fin='bien';},()=>{fin='mal';});await new Promise(r=>setImmediate(r));assert.equal(fin,null,'espera');assert.deepEqual([pide[0].src,pide[0].nombre],['metas-nube.js','goalSyncPull']);
+ pide[0].no(new Error('sin red'));await lee;assert.equal(fin,'mal');
+ const otra=cloud.pullState();assert.equal(pide.length,2);pide[1].ok();assert.equal((await otra).updated_at,'r7');
+ c.goalSyncPull=()=>{};assert.equal((await cloud.pullState()).updated_at,'r7');assert.equal(pide.length,2,'ya puesta, no se pide más');
+});
 test('ACK de una lectura sustituida no cambia revisión ni base de Metas',async()=>{let finish,acks=0;const read={owner,ready:true},c=Object.assign(loadPureLogicFromFile(),{cloudPullRef:{current:null},cloudReadRef:{current:read},cloudUpdatedAtRef:{current:'r0'},sessionRef:{current:{user:{id:owner}}},cloud:{pushState:()=>new Promise(r=>{finish=r;})},setStateRaw:()=>{acks++;},goalSyncAck:()=>{}});bindAppSend(c);const p=c.send(owner,payload());c.cloudReadRef.current={owner,ready:false};finish({updated_at:'r1'});assert.equal(await p,null);assert.equal(c.cloudUpdatedAtRef.current,'r0');assert.equal(acks,0);});
 
 test('doble común conserva unicidad, CAS por titular/revisión y ACK de la fila escrita',async()=>{
  const storage={getItem:()=>null,setItem:()=>{}},c={window:{},localStorage:storage,sessionStorage:storage,setTimeout};vm.createContext(c);
- await seedLoggedInDashboard({addInitScript:async(fn,args)=>{c.args=args;vm.runInContext('('+fn.toString()+')(args)',c);}});
+ await seedLoggedInDashboard({context:()=>({route:async()=>{}}),addInitScript:async(fn,args)=>{c.args=args;vm.runInContext('('+fn.toString()+')(args)',c);}});
  c.window.supabase={createClient(){}};const sb=c.window.supabase.createClient(),p={user_id:'e2e-user',data:payload(),updated_at:'r0'};
  const insert=await sb.from('app_state').insert(p).select('updated_at');assert.deepEqual(copy(insert.data),[{updated_at:'r0'}]);
  const duplicate=await sb.from('app_state').insert({...p,updated_at:'bad'}).select('updated_at');assert.equal(duplicate.error.code,'23505');

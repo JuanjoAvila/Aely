@@ -146,8 +146,7 @@ export function limpiarTexto(s: string): string {
 
 export function isAtmWithdrawal(comercio: string): boolean {
   const c = norm(comercio);
-  // Lo que el banco cobra por sacar dinero es un gasto, no la retirada: igual que en `00-core.js` (26/12/2026).
-  if (!c || /^comis/.test(c)) return false;
+  if (!c) return false;
   if (c.includes("cajero")) return true;
   if (c.includes("cash withdrawal") || c.includes("cashwithdrawal")) return true;
   if (c.includes("retirada de efectivo")) return true;

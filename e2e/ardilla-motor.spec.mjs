@@ -367,7 +367,7 @@ for (const [donde, como] of [["con candado", { candado: true }], ["en la bienven
 /* Con ella en el aire, `quitar()` la dejaba aterrizar antes de preguntar si había voltereta: en el iPad, más de medio
    segundo encima del texto de la bienvenida (simulador, 22/12). Sin su botón debajo se va con la palabra, y desde que
    la palabra empieza a irse no se la ve nunca más que a ella. */
-for (const [donde, estado, sale] of [["en la bienvenida", { dentro: false }, ".v4-ob-lockup-badge"], ["con candado", { candado: true }, "role=button[name=/^Desbloquear/]"]])
+for (const [donde, estado, sale] of [["en la bienvenida", { dentro: false }, ".tt-hola .h-tx h1"], ["con candado", { candado: true }, "role=button[name=/^Desbloquear/]"]])
   for (const plataforma of ["ios", "android", "web"]) for (const pantalla of [[390, 844], ...IPAD])
     test(`en la app, aún en el aire y ${donde}: no espera a aterrizar (${plataforma}, ${pantalla.join("x")})`, async ({ page }) => {
       await arranca(page, { ms: 130, plataforma, pantalla, ...estado });
