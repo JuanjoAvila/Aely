@@ -48981,6 +48981,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     orden=true; destino=i;
     arranca();
     marca(i,true);
+    // Antes del siguiente dibujo el compositor puede sumar el arranque
+    // de su propio impulso. Retirar el desplazamiento solo al tomar el
+    // relevo, sin desmontar la cuadrícula ni dejar un dibujo entre medias.
+    el.style.scrollSnapType="none";
+    el.style.overflow="clip";
+    void getComputedStyle(el).overflow;
+    el.style.overflowY="";
+    el.style.overflowX="hidden";
     let tiempo=0, anterior=0, pendiente=0, previo=0, lentos=0;
     viaje=requestAnimationFrame(function sigue(t){
       const dt=t-anterior;
@@ -48993,8 +49001,6 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       const falta=(meta-el.scrollLeft)*signo;
       if(!anterior){
         pendiente=Math.min(2.7,v*dur/Math.max(1,falta));
-        el.style.scrollSnapType="none";
-        el.style.overflowX="hidden";
       }else if(dt>3&&dt<periodo*1.35){
         periodo+=(dt-periodo)*.18; lentos=0;
       }
@@ -49008,7 +49014,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       el.scrollTo({left:llega?meta:x,behavior:"instant"});
       previo=pos;
       if(!llega) viaje=requestAnimationFrame(sigue);
-      else{ viaje=0; termina(i,true); }
+      else{ viaje=0; termina(i); }
     });
     return true;
   };
@@ -49066,12 +49072,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const marca=function(i,ligera){
     if(marcada!==i){ marcada=i; alMarcar(i,ligera); }
   };
-  const termina=function(i,rapida){
+  const termina=function(i){
     clearTimeout(espera); espera=0;
-    // Al reabrir la X Android podía reanudar el anclaje descartado. También
-    // al completar una frenada rápida, con 43 px de retroceso ya en el centro.
+    // Al deshacer un gesto, volver a abrir la X en la misma caja podía reanudar
+    // el fling descartado. La vista alternaba entre origen y destino medio segundo.
     // Cancelarlo una sola vez al llegar, ya sin dedo. Conservar también la Y.
-    if(orden&&moviendo&&(rapida||base===i)&&el.style.overflowX==="hidden") fija(true);
+    if(orden&&moviendo&&base===i&&el.style.overflowX==="hidden") fija(true);
     const sinAncla=reanudadoEn>0||el.style.scrollSnapType==="none";
     destino=diferida=-1; actual=base=i; reanudadoEn=0;
     entregaY(i);

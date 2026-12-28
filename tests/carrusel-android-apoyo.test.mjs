@@ -1330,7 +1330,8 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
   const crea=runInNewContext("("+fuente+")",{
     window:{addEventListener(k,f){if(k==="resize")giro=f;},removeEventListener:nada},
     performance:{now:()=>ahora}, ResizeObserver:class {observe(){} disconnect(){}},
-    getComputedStyle:()=>({width:w+"px"}),
+    getComputedStyle:nodo=>({width:w+"px",get display(){return nodo.style.display;},
+      get overflow(){return nodo.style.overflow;}}),
     // Por defecto se prueba solo rAF, sin simular el plazo de rescate si
     // el navegador no entrega nada después de recibir una orden smooth.
     setTimeout(fn,ms){if(temporizadores)alarmas.set(++sec,[ahora+Math.max(0,ms),fn]);else sec++;return sec;},
@@ -1576,6 +1577,20 @@ test("una segunda pasada que nace a mitad de la vuelta termina en Inicio sin abr
 // En el móvil el compositor pudo reanudar su anclaje al reabrir el eje,
 // 20 ms después del centro. Modelamos la inercia vinculada a la caja como
 // en las pruebas de apoyo. La imagen real solo se comprueba en el teléfono.
+function alReabrir(c,meta,signo){
+  let pendiente=true, oculta="", imagen, recorta=false, bloque=false;
+  Object.defineProperties(c.el.style,{
+    // Aplicar el corte al consultar el estilo, no al escribirlo y
+    // restaurarlo dentro de la misma tarea sin recalcular la caja.
+    overflow:{set(v){recorta=v==="clip";},get(){if(recorta) pendiente=false;}},
+    display:{set(v){bloque=v==="block";},get(){if(bloque) pendiente=false;}},
+    overflowX:{get(){return oculta;},set(v){
+      if(oculta==="hidden"&&!v) imagen=pendiente?meta-signo*43:c.el.scrollLeft;
+      oculta=v;
+    }}
+  });
+  return ()=>imagen;
+}
 for(const signo of [-1,1]) for(const baja of [false,true])
 test("al llegar a 120 Hz no se reactiva la inercia de la caja anterior "+signo+(baja?" tras bajar":""),t=>{
   const c=pantalla(t,{ancho:360/.92,zoom:.92});
@@ -1588,21 +1603,13 @@ test("al llegar a 120 Hz no se reactiva la inercia de la caja anterior "+signo+(
     c.dedo("touchend",176,446);
     c.cuadro();
   }
-  let pendiente=false, oculta="", imagen;
-  Object.defineProperties(c.el.style,{
-    display:{set(v){if(v==="block")pendiente=false;}},
-    overflowX:{get(){return oculta;},set(v){
-      if(v==="hidden") pendiente=true;
-      if(oculta==="hidden"&&!v) imagen=pendiente?meta-signo*43:c.el.scrollLeft;
-      oculta=v;
-    }}
-  });
+  const imagen=alReabrir(c,meta,signo);
   c.traza(signo);
   c.avanza(w+signo*117);
   c.completa();
   assert.deepEqual(c.fin,[1+signo]);
   assert.equal(c.el.children[1].scrollTop,baja?1375:0);
-  assert.equal(imagen,meta,"primera imagen con la X libre");
+  assert.equal(imagen(),meta,"primera imagen con la X libre");
   c.dedo("touchstart",163);
   c.cuadro();
   c.cuadro();
@@ -1610,4 +1617,42 @@ test("al llegar a 120 Hz no se reactiva la inercia de la caja anterior "+signo+(
   c.dedo("touchmove",163+signo*34);
   c.avanza(meta-signo*23);
   assert.equal(c.el.scrollLeft,meta-signo*23,"se puede invertir en el siguiente apoyo");
+});
+
+// El nuevo apoyo abre la X ANTES de que se alcance el centro. En dos
+// gestos reales quedaban entre 3 y 4 px. También se puede agarrar a mitad.
+for(const signo of [-1,1]) for(const resto of [5,11,30,122])
+test("al retomar una frenada antes del centro se conserva la imagen "+signo+" a "+resto+" px",t=>{
+  const w=360/.92, meta=(1+signo)*w;
+  const c=pantalla(t,{ancho:w,zoom:.92});
+  c.el.scrollTop=1375;
+  const imagen=alReabrir(c,meta,signo);
+  c.traza(signo);
+  c.avanza(w+signo*117);
+  for(let n=0;n<40&&Math.abs(meta-c.el.scrollLeft)>resto;n++) c.cuadro();
+  const x=c.el.scrollLeft;
+  assert.ok(Math.abs(meta-x)>1&&Math.abs(meta-x)<=resto,"se toca en movimiento");
+  assert.deepEqual(c.fin,[]);
+  c.dedo("touchstart",173);
+  assert.equal(imagen(),x,"el anclaje descartado no desplaza la página al tocar");
+  c.cuadro();
+  assert.equal(c.el.scrollLeft,x);
+  assert.equal(c.el.scrollTop,1375);
+  c.dedo("touchmove",173+signo*25);
+  c.avanza(x-signo*17);
+  assert.equal(c.el.scrollLeft,x-signo*17,"se puede invertir en el siguiente apoyo");
+});
+
+test("al confirmar el gesto a 120 Hz no se deja arrancar otro impulso hasta el primer dibujo",t=>{
+  const c=pantalla(t);
+  c.traza(1);
+  assert.equal(c.el.style.scrollSnapType,"none");
+  assert.equal(c.el.style.overflowX,"hidden");
+  assert.deepEqual(c.ordenes,[],"no se reescribe la posición anterior al soltar");
+  c.avanza(360+87);
+  c.dedo("touchstart",173);
+  assert.equal(c.el.style.overflowX,"");
+  assert.equal(c.el.scrollLeft,447);
+  c.cuadro();
+  assert.equal(c.el.scrollLeft,447);
 });

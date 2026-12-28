@@ -211,6 +211,52 @@ test.describe("WebView Android con reloj rápido", () => {
       window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
     });
   });
+  for(const letra of ["small","huge"]) test("una sola frenada tras bajar por Gastos con letra "+letra, async ({page})=>{
+    await abre(page, letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo");
+      const desliza=async ()=>{
+        g.toca("touchstart",287,1);
+        for(let i=0;i<6;i++) await g.pinta();
+        g.toca("touchmove",272,2);
+        await g.pinta();
+        g.toca("touchmove",260,2);
+        for(let i=0;i<5;i++) await g.pinta();
+        g.toca("touchmove",195,3);
+        g.toca("touchend",null,3.2);
+      };
+      await desliza();
+      for(let i=0;i<50;i++) await g.pinta();
+      const lista=t.querySelector('.page[data-pag="gastos"]');
+      lista.style.minHeight="2800px";
+      t.scrollTop=1240;
+      for(let i=0;i<3;i++) await g.pinta();
+      const x=t.scrollLeft, y=t.scrollTop;
+      await desliza();
+      // Aún no se ha dibujado un solo paso. Si la X nativa sigue abierta
+      // se suman el primer impulso de Chromium y la frenada de la página.
+      const alSoltar=[t.scrollLeft,t.scrollTop,getComputedStyle(t).overflowX];
+      const alturas=[];
+      for(let i=0;i<12;i++){
+        await g.pinta();
+        alturas.push(t.scrollTop);
+      }
+      const parcial=t.scrollLeft;
+      g.toca("touchstart",175,1);
+      const alTocar=t.scrollLeft;
+      g.toca("touchmove",208,2);
+      return {x,y,alSoltar,alturas,parcial,alTocar,libre:getComputedStyle(t).overflowX};
+    });
+    expect(r.x).toBeGreaterThan(200);
+    expect(r.y).toBeGreaterThan(1200);
+    expect(r.alSoltar).toEqual([r.x,r.y,"hidden"]);
+    expect(r.alturas.every(y=>Math.abs(y-r.y)<.5)).toBe(true);
+    expect(r.parcial).toBeGreaterThan(r.x+15);
+    expect(r.parcial).toBeLessThan(2*r.x-15);
+    expect(r.alTocar).toBe(r.parcial);
+    expect(r.libre).toBe("auto");
+  });
+
   test("al encadenar la vuelta desde Gastos hay que pasar por Inicio antes de Ajustes", async ({page}) => {
     await abre(page, "small");
     await expect(page.locator(".track-nativo")).toHaveCount(1);
