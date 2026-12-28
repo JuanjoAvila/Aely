@@ -145,7 +145,17 @@ jobs:
           PREV_HUELLA=$(curl -sL "https://github.com/$GITHUB_REPOSITORY/releases/download/beta/version.json" \
             | sed -n 's/.*"src":"\([^"]*\)".*/\1/p')
           echo "huella de esta compilación: $HUELLA · publicada: «${PREV_HUELLA:-ninguna}»"
+          FALTA=""
           if [ -n "$PREV_HUELLA" ] && [ "$HUELLA" = "$PREV_HUELLA" ]; then
+            # Igual que la publicada, pero ¿está entera? Con una subida cortada a medias, relanzar decía «no ha
+            # cambiado» y la release se quedaba sin su paquete o sin un dibujo (28/12/2026).
+            HAY=$(gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/tags/beta" --jq '.assets[] | select(.state=="uploaded") | .name')
+            for F in bundle.zip apk.json public/despensa-*.bin; do
+              grep -qxF "${F##*/}" <<< "$HAY" || FALTA="$FALTA ${F##*/}"
+            done
+            [ -z "$FALTA" ] || echo "::warning::la app no ha cambiado, pero a la release le falta:$FALTA. Se vuelve a publicar"
+          fi
+          if [ -z "$FALTA" ] && [ -n "$PREV_HUELLA" ] && [ "$HUELLA" = "$PREV_HUELLA" ]; then
             echo "publicar=no" >> "$GITHUB_OUTPUT"
             echo "### 🟰 La app no ha cambiado · beta NO republicada" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
@@ -198,16 +208,29 @@ jobs:
           # beta anterior intacta (Action 35839330620). Pedir la lista sin caché, borrar los IDs
           # reales y subir sin clobber evita depender de esa foto obsoleta.
           RELEASE_ID=$(gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/tags/beta" --jq .id)
-          gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --paginate \
-            --jq '.[] | select(.name=="bundle.zip" or .name=="version.json" or .name=="apk.json" or (.name|test("^despensa-.*[.]bin$"))) | .id' \
-            | while read -r ASSET_ID; do
-                [ -z "$ASSET_ID" ] || gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"
-              done
-          gh release upload beta bundle.zip version.json apk.json public/despensa-*.bin || {
-            sleep 5
-            gh release upload beta bundle.zip version.json apk.json public/despensa-*.bin
+          # UNA SUBIDA A MEDIAS SE RECUPERA SOLA (28/12/2026). Lo cortado deja el nombre cogido, y repetir la
+          # subida sin más choca con «ya existe»: cada intento vuelve a mirar qué hay y lo quita. version.json se
+          # quita lo primero y se sube lo último, y sola: es la que avisa a los móviles, y así nunca anuncia un
+          # paquete o un dibujo que no esté (sin ella, el móvil no ve beta nueva y la siguiente tirada publica).
+          # El título va antes que ella: de él sale el número de la próxima beta. Las APK no se tocan.
+          publica() {
+            local LISTA ASSET_ID ERR
+            LISTA=$(gh api -H 'Cache-Control: no-cache' "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" --paginate \
+              --jq '.[] | select(.name=="bundle.zip" or .name=="version.json" or .name=="apk.json" or (.name|test("^despensa-.*[.]bin$"))) | "\(.name=="version.json") \(.id)"' \
+              | sort -r) || return 1
+            while read -r _ ASSET_ID; do
+              [ -n "$ASSET_ID" ] || continue
+              # Un 404 es que ya no está, que es lo que se quería; cualquier otro fallo para el intento.
+              ERR=$(gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" 2>&1) || case "$ERR" in
+                *"HTTP 404"*) ;;
+                *) echo "$ERR"; return 1 ;;
+              esac
+            done <<< "$LISTA"
+            gh release upload beta bundle.zip apk.json public/despensa-*.bin \
+              && gh release edit beta --title "Beta ${{ steps.pack.outputs.beta }}" \
+              && gh release upload beta version.json
           }
-          gh release edit beta --title "Beta ${{ steps.pack.outputs.beta }}"
+          publica || { echo "::warning::subida cortada: se quita lo que haya quedado y se repite"; sleep 5; publica; }
 
       - name: Resumen
         if: steps.pack.outputs.publicar == 'si'

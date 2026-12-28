@@ -79,7 +79,8 @@ test("ni bundle.zip ni la app de Android los llevan; la release de beta los publ
     assert.deepEqual(execFileSync("unzip", ["-Z1", path.join(tmp, "bundle.zip")], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.endsWith("/")).sort(), ["despensa.js", "index.html", "sw.js"], wf);
   }
   const beta = lee(".github/workflows/beta.yml"), subidas = beta.match(/gh release upload beta .*/g);
-  assert.equal(subidas.length, 2); for (const s of subidas) assert.match(s, /public\/despensa-\*\.bin/);
+  // version.json avisa a los móviles: sola y la última, que una subida cortada no anuncie un dibujo que no está.
+  assert.deepEqual(subidas.map((s) => s.replace(/ \\\r?$/, "").slice(23)), ["bundle.zip apk.json public/despensa-*.bin", "version.json"]);
   assert.match(beta, /select\(.*test\("\^despensa-/, "los de la beta anterior no se quitan, y subir encima falla");
 });
 
