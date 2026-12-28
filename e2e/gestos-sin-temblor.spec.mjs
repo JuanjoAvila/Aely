@@ -430,6 +430,58 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.x).toBe(0);
   });
 
+  for(const letra of ["small","huge"]) test("de Plan a Gastos con tres turnos dobles se llega sin reiniciar con letra "+letra,async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), lista=t.children[1];
+      const espacio=document.createElement("div"), original=t.scrollTo, ordenes=[];
+      espacio.style.height="10240px";
+      lista.appendChild(espacio);
+      const paso=async (signo,horas=[])=>{
+        const desde=signo>0?287:72, origen=t.scrollLeft;
+        g.toca("touchstart",desde,1);
+        for(let i=0;i<6;i++)await g.pinta();
+        g.toca("touchmove",desde-signo*14,2);
+        await g.pinta();
+        g.toca("touchmove",desde-signo*26,2);
+        t.style.scrollSnapType="none";
+        for(let i=0;i<6;i++){
+          t.scrollLeft=origen+signo*(22+i*10);
+          await g.pinta();
+        }
+        g.toca("touchmove",desde-signo*88,2);
+        g.toca("touchend",null,3);
+        for(let i=0;i<44;i++) await g.pinta(horas[i]);
+      };
+      try{
+        await paso(1);
+        t.scrollTop=3331;
+        for(let i=0;i<4;i++)await g.pinta();
+        const y=t.scrollTop;
+        await paso(1);
+        const plan=g.activa(), guardada=lista.scrollTop;
+        t.scrollTo=function(arg){
+          ordenes.push([arg.left,arg.behavior,performance.now()]);
+          return original.apply(this,arguments);
+        };
+        // La vuelta del teléfono entregó el octavo aviso a los 89 ms,
+        // después de tres turnos seguidos con dos refrescos en cada uno.
+        await paso(-1,[5.2,7,8.4,8.9,8.8,16.5,16.5,17.4]);
+        return {ordenes,plan,y,guardada,recuperada:t.scrollTop,fin:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      }finally{ delete t.scrollTo; espacio.remove(); }
+    });
+    expect(r.plan).toBe(2);
+    expect(r.y).toBeGreaterThan(3300);
+    expect(Math.abs(r.guardada-r.y)).toBeLessThan(.5);
+    expect(r.ordenes.length).toBeGreaterThan(12);
+    expect(r.ordenes.every(([x,tipo],i,l)=>tipo==="instant"&&(!i||x<=l[i-1][0]))).toBe(true);
+    expect(r.ordenes.at(-1)[2]-r.ordenes[0][2]).toBeLessThan(330);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
+    expect(Math.abs(r.fin)).toBeLessThan(.5);
+    expect(Math.abs(r.recuperada-r.y)).toBeLessThan(.5);
+  });
+
   for(const letra of ["small","huge"]) test("una sola frenada tras bajar por Gastos con letra "+letra, async ({page})=>{
     await abre(page, letra);
     const r=await page.evaluate(async ()=>{

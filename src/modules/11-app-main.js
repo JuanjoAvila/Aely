@@ -206,16 +206,19 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     bloqueaX();
     descartar=true;
     let tiempo=0, anterior=0, pendiente=0, previo=0, resto=Infinity;
+    let dobles=0, pausa=false;
     lentos=0;
     viaje=requestAnimationFrame(function sigue(t){
-      const dt=t-anterior;
-      // En el segundo gesto del OnePlus faltaron cuatro dibujos tras
-      // catorce avances normales. Continuar con un solo paso, sin
-      // volver a partir desde parado. Ceder ante una tarea larga
-      // (50 ms) o si cambia el ritmo durante tres turnos seguidos.
-      if(anterior?dt>=50||dt>periodo*1.5&&++lentos>=3:t-fin>=50){
+      const dt=t-(anterior||fin);
+      // En frío faltaron hasta siete refrescos a mitad de camino. Un
+      // hueco aislado con la llegada ya en marcha no obliga a reiniciarla.
+      // Ceder si el hilo ya arranca bloqueado, se vuelve a bloquear, pierde
+      // un plazo de respuesta entero o entrega tres turnos de 24 ms o más.
+      lentos=dt>=2*TURNO?lentos+1:0;
+      if(dt>=PAUSA_DEDO||dt>=50&&(tiempo<50||pausa)||lentos>=3){
         viaje=0; rectifica(i); return;
       }
+      if(dt>=50) pausa=true;
       // Entre la suelta y este dibujo puede llegar el último avance nativo.
       // Recorrer la fracción que falta desde la posición recibida, nunca
       // regresar a la anterior. La cúbica sale con v y llega con velocidad 0.
@@ -231,11 +234,15 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       if(!anterior){
         pendiente=Math.min(2.7,v*dur/Math.max(1,resto));
       }else if(dt>3&&dt<periodo*1.35){
-        periodo+=(dt-periodo)*.18; lentos=0;
+        periodo+=(dt-periodo)*.18;
       }
+      // Al volver a Gastos la ventana seguía a 120, pero la web recibió
+      // varios turnos a 60. Otro smooth tardaba hasta 556 ms en llegar.
+      // Un dibujo tardío no dobla el avance. Si el ritmo se mantiene,
+      // acercar el paso al periodo nuevo sin abandonar la trayectoria.
+      dobles=anterior&&!lentos&&dt>periodo*1.5?dobles+1:0;
       anterior=t; ultima=performance.now();
-      // Un dibujo aislado que llega tarde no se recupera con un paso doble.
-      tiempo+=periodo;
+      tiempo+=dobles<2?periodo:Math.min(dt,periodo*(1+Math.min(4,dobles-1)/4));
       const u=Math.min(1,tiempo/dur);
       const pos=u*u*(3-2*u)+pendiente*u*(1-u)*(1-u);
       const llega=u===1||resto<.55;

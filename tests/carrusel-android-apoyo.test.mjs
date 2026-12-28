@@ -1775,12 +1775,16 @@ test("un ciclo de 25 ms aislado a mitad de camino no reinicia la frenada desde c
   }
 });
 
-test("si se mantiene el ritmo lento sí cede la frenada al navegador",t=>{
+// A 60 Hz se verificaba aquí un reinicio que costó hasta 556 ms en el
+// teléfono. Ahora se le exige continuar (abajo), y ceder si baja a 30.
+test("si el ritmo se mantiene en 30 Hz cede la frenada al navegador",t=>{
   const c=pantalla(t);
   c.traza(1);
   c.cuadro();
-  for(let i=0;i<3;i++) c.cuadro(1000/60);
+  for(let i=0;i<3;i++) c.cuadro(1000/30);
   assert.deepEqual(c.ordenes.at(-1),[c.ahora(),720,"smooth"]);
+  c.avanza(720);c.completa();
+  assert.deepEqual(c.fin,[2]);
 });
 
 // El primer apoyo del OnePlus autorizó al nativo a detener el impulso.
@@ -1898,3 +1902,73 @@ for(const signo of [-1,1]){
     assert.equal(c.el.children[1].scrollTop,1375);
   });
 }
+
+// El OnePlus seguía a 120 en la ventana. Al volver a una lista larga la
+// web recibió tres avisos seguidos cada dos refrescos. Volver a arrancar
+// desde cero con smooth costaba más que terminar el recorrido pendiente.
+for(const signo of [-1,1]) for(const previos of [3,7,16]){
+  test("al volver a la lista completa la llegada tras "+previos+" pasos y tres turnos dobles "+signo,t=>{
+    const w=360/.92, c=pantalla(t,{ancho:w,zoom:.92});
+    const destino=1+signo;
+    c.el.children[destino].scrollTop=3331;
+    c.traza(signo);
+    const suelta=c.ahora();
+    for(let i=0;i<previos;i++) c.cuadro();
+    for(const dt of [16.5,16.5,17.4]) c.cuadro(dt);
+    assert.ok(c.ordenes.every(x=>x[2]==="instant"),"no arranca otra vez desde reposo");
+    c.completa();
+    assert.deepEqual(c.fin,[destino]);
+    assert.ok(c.ordenes.at(-1)[0]-suelta<330);
+    assert.equal(c.el.scrollLeft,destino*w);
+    assert.equal(c.el.scrollTop,3331);
+    for(let i=1;i<c.ordenes.length;i++){
+      const delta=signo*(c.ordenes[i][1]-c.ordenes[i-1][1]);
+      assert.ok(delta>=0&&delta<28,"sin pasos dobles ni retrocesos");
+    }
+  });
+}
+
+// El paso cambia solo si se repite el ritmo. No se debe comprimir en
+// un solo dibujo el avance que habría tocado en los cuadros perdidos.
+for(const signo of [-1,1]){
+  test("si la pantalla pasa de 120 a 60 con el viaje en curso se adapta al periodo "+signo,t=>{
+    const c=pantalla(t);
+    c.traza(signo);
+    const suelta=c.ahora();
+    c.cuadro();
+    for(let i=0;i<32;i++) c.cuadro(1000/60);
+    assert.deepEqual(c.fin,[1+signo]);
+    assert.ok(c.ordenes.every(x=>x[2]==="instant"));
+    const dur=c.ordenes.at(-1)[0]-suelta;
+    assert.ok(dur<335&&dur>175,"sin duplicar la duración ni saltar directamente al centro");
+    const pasos=c.ordenes.slice(1).map((x,i)=>signo*(x[1]-c.ordenes[i][1]));
+    assert.ok(pasos[0]<16&&Math.max(...pasos)<32);
+    assert.ok(pasos.every(x=>x>=0));
+    assert.ok(pasos.at(-1)<6);
+  });
+  test("una pausa aislada de siete refrescos en una llegada estable no la reinicia "+signo,t=>{
+    const c=pantalla(t), ref=pantalla(t);
+    for(const p of [c,ref]){
+      p.traza(signo);
+      for(let i=0;i<17;i++) p.cuadro();
+    }
+    c.cuadro(58.1);ref.cuadro();
+    assert.equal(c.ordenes.at(-1)[2],"instant");
+    assert.ok(Math.abs(c.el.scrollLeft-ref.el.scrollLeft)<.01);
+    c.completa();ref.completa();
+    assert.deepEqual(c.fin,[1+signo]);
+    assert.equal(c.ordenes.length,ref.ordenes.length);
+  });
+}
+
+test("un segundo bloqueo o perder la respuesta de la página devuelve el resto al motor nativo",t=>{
+  for(const ms of [[58.1,50],[88]]){
+    const c=pantalla(t);
+    c.traza(1);
+    for(let i=0;i<12;i++)c.cuadro();
+    for(const dt of ms)c.cuadro(dt);
+    assert.deepEqual(c.ordenes.at(-1),[c.ahora(),720,"smooth"]);
+    c.avanza(720);c.completa();
+    assert.deepEqual(c.fin,[2]);
+  }
+});
