@@ -67,3 +67,21 @@ test("la tira de Meses no se centra sola con el dedo puesto, y después sí", as
   await expect(mes).toHaveAttribute("data-ym", "2026-06");
   await expect.poll(descentrado).toBeLessThanOrEqual(3);
 });
+
+test("tocar una subcategoría cortada desliza la fila, no la salta", async ({ page }) => {
+  await abre(page);
+  await page.locator(".botnav-fab").tap();
+  await page.getByTestId("ap-cat-bares").tap();
+  const chip = page.getByTestId("ap-sub-delivery");
+  await expect(chip).toBeVisible();
+  await page.waitForTimeout(600);
+  const pasos = await chip.evaluate((c) => new Promise((fin) => {
+    const f = c.parentElement, s = [f.scrollLeft], t0 = performance.now(); c.click();
+    const g = () => { s.push(f.scrollLeft); if (performance.now() - t0 < 1200) requestAnimationFrame(g); else fin(s); };
+    requestAnimationFrame(g);
+  }));
+  const final = pasos.at(-1);
+  expect(final).toBeGreaterThan(pasos[0] + 40);
+  expect(pasos.filter((v) => v > pasos[0] + 2 && v < final - 2).length, "fotogramas a medio camino").toBeGreaterThan(2);
+  expect(await chip.evaluate((c) => { const a = c.getBoundingClientRect(), b = c.parentElement.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1; })).toBe(true);
+});

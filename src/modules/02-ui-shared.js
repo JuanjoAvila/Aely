@@ -3452,12 +3452,15 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const teclado=useDespliegue(!!numpadOpen);
   const cols=useCatCols();
   const bodyRef=useRef(null), filaAltoRef=useRef(66);
-  // La subcategoría puede venir del buscador: si su chip cae fuera de la fila, se trae a la vista.
+  // La subcategoría puede venir del buscador: si su chip cae fuera de la fila, se trae a la vista. Si la fila ya estaba
+  // delante, se desliza: al tocar un chip cortado saltaba 192 px de un fotograma a otro (barrido del 28/12/2026).
+  const filaDeRef=useRef(null);
   useEffect(function(){
+    const estaba=filaDeRef.current===category; filaDeRef.current=category;
     const body=bodyRef.current, on=sub&&body&&body.querySelector(".v4-ficha-subs .v4-chip.on"), fila=on&&on.parentElement;
     if(!fila) return;
     const a=on.offsetLeft-fila.offsetLeft, b=a+on.offsetWidth;
-    if(a<fila.scrollLeft||b>fila.scrollLeft+fila.clientWidth) fila.scrollLeft=a-(fila.clientWidth-on.offsetWidth)/2;
+    if(a<fila.scrollLeft||b>fila.scrollLeft+fila.clientWidth) fila.scrollTo({left:a-(fila.clientWidth-on.offsetWidth)/2,behavior:estaba&&!mcReduced()?"smooth":"auto"});
   },[sub,category]);
   /* Con el teclado abierto, entre «CATEGORÍA» y el teclado solo van FILAS ENTERAS de baldosas (el
      crítico de la v3: asomaban medias filas «como una franja rota»). El hueco se mide con el alto
