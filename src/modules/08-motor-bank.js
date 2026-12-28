@@ -3945,7 +3945,7 @@ function reconcileBank(state, y, m, today){
 }
 
 function categoryOfBankTx(tx){
-  const m=tx.merchant||"", cat=categoryOfNewMerchant(m);
+  const m=tx.merchant||"", cat=categoryOfNewMerchant(m, true);
   // Los MCC nuevos solo completan marcas energéticas ambiguas; los anteriores no cambian.
   // Finalidad reconocida y overrides, incluso Otros, mandan antes del dato de tarjeta.
   const energyBrand=/^(repsol|cepsa|shell|bp|galp)$/;
@@ -3963,7 +3963,11 @@ function categoryOfBankTx(tx){
     case "5411": return "super";
     case "5462": return "pan";
     case "5812": case "5813": case "5814": return "bares";
-    default: return cat;
+    default:
+      // Nada por nombre ni por los MCC de siempre: el motor nuevo mira su tabla de MCC y, al final,
+      // las palabras. Lo enseñado como «otros» se respeta.
+      if(cat!=="otros" || USER_OVERRIDES[catKey(m)]==="otros" || aprendidoPorBase(USER_OVERRIDES,m,function(v){ return v; })==="otros") return cat;
+      return categoriaMotorNuevo(m, false, tx.card && tx.mcc ? String(tx.mcc) : null);
   }
 }
 // Aplana los movimientos enlazados conservando bancos; el diario aplica su ventana de fechas.

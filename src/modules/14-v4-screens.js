@@ -4674,7 +4674,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(bank) e.ent=bank;   // banco elegido → filtro por banco en Gastos (y viaja en source)
     // Rastro del importe original (informativo; la lista sigue en la moneda de visualización).
     if(entryCur!=="EUR"){ e.origAmount=amt; e.origCur=entryCur; }
-    const subE=!isIn&&resolveSub(e.category,sub);
+    const subE=!isIn&&(resolveSub(e.category,sub)||(globalThis.SUB_PAREJA?.[sub]?.split("/")[0]===e.category?sub:null));
     set(function(s){ return Object.assign({},s,{expenses:(s.expenses||[]).concat([e])},subE?{subcats:subPon(s.subcats,e,subE)}:null); });
     if(cloud.enabled()) subirGasto(e, "v4-apuntar");
     swipe.close();
