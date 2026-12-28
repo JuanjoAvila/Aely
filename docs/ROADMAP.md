@@ -713,7 +713,7 @@ Muestra gasto del mes vs presupuesto + saldo de la cuenta diaria.
 3. **Cada release:** alinear `VERSION` + `package.json` + `CHANGELOG` + `RELEASE_NOTES` + APK (`build.gradle` + `apk.json` + release GitHub) + `docs/ROADMAP.md`  
 4. Play Store: **siempre lo último**. Si se añade algo, va antes. Sideload/APK GitHub no esperan.
 
-Ver [CHANGELOG.md](../CHANGELOG.md) · [ARQUITECTURA.md](ARQUITECTURA.md) · [AMENAZAS.md](AMENAZAS.md) · [ADR](adr/) · [TESTING.md](TESTING.md) · [SENTRY.md](SENTRY.md) · [HOGAR.md](HOGAR.md) · [CATEGORIZE.md](CATEGORIZE.md) · [AGENTS.md](../AGENTS.md)
+Ver [CHANGELOG.md](../CHANGELOG.md) · [ARQUITECTURA.md](ARQUITECTURA.md) · [AMENAZAS.md](AMENAZAS.md) · [ADR](adr/) · [TESTING.md](TESTING.md) · [SENTRY.md](SENTRY.md) · [HOGAR.md](HOGAR.md) · [CATEGORIZE.md](CATEGORIZE.md) · [AGENTS.md](../AGENTS.md) y sus hojas: [PUBLICAR.md](PUBLICAR.md) · [RENDIMIENTO.md](RENDIMIENTO.md) · [DOCUMENTAR.md](DOCUMENTAR.md) · [LIMPIEZA.md](LIMPIEZA.md)
 
 ### Tableta a lo ancho (4.26.314)
 
