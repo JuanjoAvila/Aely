@@ -88,14 +88,6 @@ function entTint(c, pct){
   return /^(var|color-mix)\(/.test(String(c))?"color-mix(in srgb, "+c+" "+pct+"%, transparent)":c+(pct<20?"22":"44");
 }
 
-/* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
-   Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
-function inicialesDe(nombre, max){
-  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
-  return (trozos.length===1
-    ? trozos[0].slice(0,max)
-    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
-}
 /* LOGO DE UNA INVERSIÓN — la EMPRESA, no el banco que la custodia (2026-09-11).
    Pidió ver NVIDIA, Alphabet, Broadcom, Meta… con su logo, como los ve en Revolut y en Trade
    Republic. Eligió la opción C: los que se puedan, guardados en la app; el resto con su
@@ -120,30 +112,17 @@ function LogoInv({nombre, ent, size, kind}){
      TSM, MU, el oro y los dos fondos salían TODOS como «Rv», «TR» o «MI» — cinco filas distintas
      con la misma marca del custodio, que es justo lo que él llamó cutre (11/9). La fila es un
      activo: enseña lo que ES, no dónde está guardado. */
-  const ini=inicialesDe(nombre,4);
+  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
+  /* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
+     Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
+  const ini=(trozos.length===1
+    ? trozos[0].slice(0,4)
+    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
   return React.createElement("div",{className:"mono",title:nombre||"","aria-label":nombre||"",
     style:{width:size,height:size,borderRadius:Math.round(size*0.275),flex:"0 0 auto",
       display:"grid",placeItems:"center",background:"var(--sur2)",color:"var(--muted)",
       border:"1px solid var(--line-soft)",fontWeight:800,
       fontSize:Math.max(10,Math.round(size*0.32)),letterSpacing:"-0.02em"}}, ini);
-}
-/* EL ICONO DE UN COBRO POR SU NOMBRE (orden 173, 24/12/2026): el logo si la marca es segura; si no, el icono de lo que es; y en
-   «Otros», sus iniciales. La tabla y los trazos van aparte (src/lazy/marcas.js), en reposo: hasta que llegan, y sin ellos, el
-   icono de la categoría. Suscripciones, y luego Gastos y Recibos, llaman a esto y a nada más. */
-let _marcas=null;
-function marcasCarga(){ return _marcas=_marcas||trozoCarga("marcas.js","mcMarcaDe").catch(function(){ _marcas=null; }); }
-// Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega, aunque sea al volver la red.
-function useMarcas(){ return useTrozo("marcas.js","mcMarcaDe",true)[0]==="ok"; }
-function iconoDe(nombre, cat){
-  const m=window.mcMarcaDe?mcMarcaDe(nombre,cat):{}, c=catOf(cat);
-  return {marca:m.marca,icon:m.icon||c.icon,color:m.color||c.color,ini:!m.marca&&!m.icon&&c.id==="otros"?inicialesDe(nombre,2):""};
-}
-function IconoDe({nombre, cat, size}){
-  const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
-  return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
-    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.58),
-      background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
-    x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }
 /* Ayuda contextual: un «?» discreto que explica la tarjeta en cristiano (para no-técnicos). */
 function HelpTip({text}){
@@ -343,32 +322,7 @@ function BrokerSesionAvisos({dead, state}){
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
-// Se entera al momento de que la sesión se ha cerrado y de que se ha vuelto a entrar (`mcSesionVista`).
-function useSesionCerrada(dueno){
-  const [,mira]=useState(0);
-  useEffect(function(){
-    const h=function(){ mira(function(n){ return n+1; }); };
-    window.addEventListener("mc-sesion",h);
-    return function(){ window.removeEventListener("mc-sesion",h); };
-  },[]);
-  return mcSesionCerrada(dueno);
-}
-// Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
-function useFranjaSesion(dueno){
-  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&bankTexto("ses_cerrada");
-}
-// Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
-function GlobitoArdilla({dueno, onClick}){
-  if(useFranjaSesion(dueno)) return null;
-  return React.createElement("button",{className:"globito","aria-live":"polite",onClick:onClick}, t("help_globito"));
-}
-function AvisoBancoFranja({issues, dueno}){
-  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno.
-  const fuera=useFranjaSesion(dueno);
-  if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
-    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
-    React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
-    React.createElement("span",{className:"v4-bank-strip-cta ses"}, t("ses_entrar")+" ›"));
+function AvisoBancoFranja({issues}){
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",
@@ -467,17 +421,168 @@ function AvisoTrSordo({expenses}){
           React.createElement("p",null,React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:cerrar},t("trs_close")))))));
 }
 
-/* El informe del mes (la imagen, su vista previa y guardarlo) va en src/lazy/informe.js. Leído ya en reposo se dibuja en el
-   mismo toque; si aún no está, se pide y, si no llega, se dice. */
+/* ============================================================
+   INFORME DEL MES — imagen 1080×1350 (para compartir por WhatsApp/IG) con los
+   colores del tema activo. Todo en el dispositivo (canvas → share/descarga).
+   ============================================================ */
 function shareMonthReport(state, tt, showToast, opt){
-  trozoToque("informe.js","informeMes",function(yo,tarde){
-    /* Si hubo que esperar, lo de ahora, con la despensa al día como en la pantalla: puede haberse apuntado algo. Salvo que haya
-       cambiado el mes: el informe es del mes en que se tocó, y va entero con la foto de ese momento. */
-    const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
-    informeMes(vivo?MC_ASIST.vista:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
-  },function(yo,e){
-    if(e.medias) trozoFalta(e,function(){ shareMonthReport(state,tt,showToast,opt); }); else if(showToast) showToast(t("err_offline"));
-  });
+  try{
+    opt=opt||{};
+    // Paleta FIJA por tema (mismos hex que el CSS). No se lee getComputedStyle: en algunos
+    // móviles el "modo oscuro automático" del navegador reescribe/oscurece las variables CSS
+    // y el informe salía con textos negros ilegibles. Así los colores son deterministas.
+    const PAL={
+      green:{ bg:"#0B1410", surface:"#122319", line:"#1f3a2c", text:"#E8F0EA", muted:"#8FA89A", mint:"#5FD08A", coral:"#E2705F" },
+      dark: { bg:"#0A0A0C", surface:"#17171B", line:"#2B2B32", text:"#ECECEF", muted:"#9A9AA4", mint:"#5FD08A", coral:"#E2705F" },
+      light:{ bg:"#F3F6F3", surface:"#FFFFFF", line:"#DCE4DD", text:"#15201A", muted:"#566A5E", mint:"#2FA866", coral:"#D2563F" },
+      blue: { bg:"#0A1320", surface:"#13243B", line:"#213D5C", text:"#E6EEF8", muted:"#93A8C2", mint:"#5FD08A", coral:"#E2705F" },
+      cyber:{ bg:"#0A0612", surface:"#150D26", line:"#33235A", text:"#F4F0FF", muted:"#B9ACDC", mint:"#39F5A0", coral:"#FF4D7D" }
+    };
+    const P=PAL[(state.settings&&state.settings.theme)||"green"]||PAL.green;
+    const mint=P.mint, text=P.text, muted=P.muted, surface=P.surface, line=P.line, coral=P.coral, bg=P.bg;
+    const W=1080,H=1350;
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+    const g=cv.getContext("2d");
+    const round=function(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+    g.fillStyle=bg; g.fillRect(0,0,W,H);
+    const grad=g.createLinearGradient(0,0,0,H*0.5); grad.addColorStop(0,"rgba(95,208,138,.14)"); grad.addColorStop(1,"rgba(0,0,0,0)");
+    g.fillStyle=grad; g.fillRect(0,0,W,H*0.5);
+    g.textBaseline="top";
+    // Mes del informe: opt (mes cerrado) o el mes en curso. Nombre de fichero igual.
+    const winStart=opt.startMs!=null?opt.startMs:inicioDeMesMs(opt.nowMs!=null?opt.nowMs:Date.now());
+    const winEnd=opt.endMs!=null?opt.endMs:null;
+    const labelParts=typeof madridYmdParts==="function"?madridYmdParts(winStart+5*864e5):null;
+    const mesRaw=opt.ym
+      ? (monthLong((labelParts?labelParts.m:1)-1)+" "+(labelParts?labelParts.y:""))
+      : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
+    const mes=String(mesRaw).replace(/\s+$/,"");
+    const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
+    // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
+    let xNombre=72;
+    if(ARDILLA.d){
+      const caja=ARDILLA.caja.split(" "), k=52/caja[3];
+      g.save(); g.translate(72,64); g.scale(k,k); g.fillStyle=text; g.fill(new Path2D(ARDILLA.d)); g.restore();
+      xNombre+=Math.round(caja[2]*k)+14;
+    }
+    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("Fuvy", xNombre, 70);
+    g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
+    // tarjeta: gastado este mes + barra de presupuesto
+    g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
+    g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_spent").toUpperCase(), 116, 252);
+    // Misma cifra que Resumen/Gastos (`monthBudgetStats`), no thisMonthSpent.
+    const bs=winEnd!=null?closedMonthBudgetStats(state,winStart,winEnd)
+      :monthBudgetStats(state,winStart+12*864e5);
+    // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
+    if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
+    // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
+    const spentShown=bs.gastado;
+    g.fillStyle=text;  g.font="700 96px Manrope, sans-serif"; g.fillText(eur0(spentShown), 112, 300);
+    const bud=bs.budget!=null?bs.budget:0;
+    if(bud>0){
+      const ratio=Math.min(1, Math.max(0, bs.against||0)/bud);
+      g.fillStyle="rgba(128,128,128,.18)"; round(116,432,W-232,26,13); g.fill();
+      g.fillStyle=ratio<1?mint:coral; round(116,432,Math.max(20,(W-232)*ratio),26,13); g.fill();
+      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(tf("rp_of_budget",{b:eur0(bud),p:Math.round(ratio*100)}), 116, 480);
+    } else if(bs.budgetReason){
+      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(t(bs.budgetReason),116,480);
+    }
+    // top 3 categorías del mes (misma ventana que bs)
+    const byCat={};
+    const endCap=winEnd!=null?winEnd:Infinity;
+    (state.expenses||[]).forEach(function(e){
+      const ms=dateMs(e.date);
+      if(ms<winStart||ms>=endCap) return;
+      if(!(e.amount>0) || CAT_NEUTRAS[e.category]) return;
+      if(typeof expenseCountsBudget==="function" && !expenseCountsBudget(e, state)) return;
+      byCat[e.category||"otros"]=(byCat[e.category||"otros"]||0)+e.amount;
+    });
+    const top=Object.keys(byCat).map(function(k){ return [k,byCat[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3);
+    let y=610;
+    g.fillStyle=text; g.font="800 36px Manrope, sans-serif"; g.fillText(t("rp_top"), 72, y); y+=70;
+    const maxV=top.length?top[0][1]:1;
+    top.forEach(function(c){
+      const cat=catOf(c[0]);
+      g.font="600 44px Manrope, sans-serif"; g.fillStyle=text; g.fillText(cat.icon, 72, y-4);
+      g.font="700 34px Manrope, sans-serif"; g.fillText(catName(c[0]), 150, y);
+      g.textAlign="right"; g.fillText(eur0(c[1]), W-72, y); g.textAlign="left";
+      g.fillStyle="rgba(128,128,128,.18)"; round(150,y+48,W-222-72,16,8); g.fill();
+      g.fillStyle=cat.color||mint; round(150,y+48,Math.max(14,(W-222-72)*(c[1]/maxV)),16,8); g.fill();
+      y+=112;
+    });
+    if(!top.length){ g.fillStyle=muted; g.font="600 30px Manrope, sans-serif"; g.fillText("—", 72, y); y+=80; }
+    // Tarjeta de patrimonio. El delta mensual se retiró: sin foto real del día 1 era engañoso.
+    const py=Math.max(y+30, 1030);
+    g.fillStyle=surface; round(72,py,W-144,190,28); g.fill(); g.strokeStyle=line; round(72,py,W-144,190,28); g.stroke();
+    // Falta un saldo: se dice debajo si cabe en una línea; si no cabe, o no se conoce ninguno, no va la cifra.
+    const falta=saldosFaltaTexto(tt); g.font="600 26px Manrope, sans-serif";
+    const cabe=falta&&g.measureText(falta).width<=W-232, ty=cabe?py-14:py;
+    g.fillStyle=muted; if(cabe) g.fillText(falta, 116, ty+150);
+    g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
+    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
+    g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
+    cv.toBlob(function(b){
+      if(!b){ if(showToast) showToast(errTxt()); return; }
+      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
+      const fname="fuvy-informe-"+ymFile+".png";
+      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
+    },"image/png");
+  }catch(e){ if(showToast) showToast(errTxt(e)); }
+}
+/* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
+   lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
+   a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
+   del sistema. En el navegador es una alternativa si admite compartir ficheros. */
+function monthReportPreview(blob, fname, title, showToast){
+  const url=URL.createObjectURL(blob);
+  const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
+  askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
+    .then(function(v){
+      // La imagen ya se ha desmontado con la hoja: la URL sobra.
+      setTimeout(function(){ URL.revokeObjectURL(url); },0);
+      if(v===true) saveMonthReport(blob, fname, showToast);
+      else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
+        // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
+        if(err&&err.name==="AbortError") return;
+        saveMonthReport(blob, fname, showToast);
+      });
+    });
+}
+/* Guardar DE VERDAD. Hasta ahora era un `<a download>` con URL `blob:`, que en la WebView de la
+   APK no hace nada, y aun así se decía «guardado en Descargas» con notificación incluida: en la
+   carpeta no había nada. Desde la APK 65 los bytes cruzan al nativo (saveToDownloads → MediaStore)
+   y su notificación abre el fichero al tocarla. Una APK anterior no tiene cómo: se dice, no se
+   finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
+function saveMonthReport(blob, fname, showToast){
+  const say=function(m){ if(showToast) showToast(m); };
+  const nat=natPlugin();
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  if(nat&&typeof nat.saveToDownloads==="function"){
+    const rd=new FileReader();
+    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
+    rd.onload=function(){
+      // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
+      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+        .then(function(){
+          return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
+            title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
+        })
+        .then(function(r){
+          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
+          say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
+        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
+    };
+    rd.readAsDataURL(blob);
+    return;
+  }
+  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
+  const u=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
+  say(t("rp_saved"));
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
    (`saveToDownloads`); en navegador, `<a download>` con blob. */
@@ -511,6 +616,10 @@ function mcDownloadJsonFile(text,fname,showToast){
   say(t("st_export_data_done"));
 }
 
+/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
+   darlo por visto y vuelve a salir en el siguiente arranque. */
+function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
+
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
     if(storageKey){ const s=store.get("col_"+storageKey); if(s!=null) return s; }
@@ -537,9 +646,6 @@ function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storage
 function mcReduced(){
   try{ return document.documentElement.classList.contains("reduce-motion")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); }catch(e){ return false; }
 }
-/* Curva de una transición que sigue a un dedo: sale a la velocidad que llevaba y frena hasta parar (26/12/2026). `s`: esa
-   velocidad, en veces la justa para hacer lo que falta en lo que dura la transición. */
-function mcCurvaDedo(s){ return "cubic-bezier("+Math.min(.32,.72/s)+","+Math.min(.72,.32*s)+",0,1)"; }
 /* Espera a que la pestaña de `dameEl()` termine de entrar por el carrusel (su `.page` quieta en x=0
    dos frames seguidos) y entonces llama a `fn`. Al tocar algo de Inicio que abre una ficha en otra
    pestaña, la hoja subiendo a la vez que la página deslizándose eran dos movimientos cruzados
@@ -690,7 +796,7 @@ function mcHaptic(method, args){
 }
 // Un toque del borde con los valores de mcHapticTune. La APK 58 ignora fuerza y duración y sigue
 // dando su toque fijo; desde la 59 manda lo que pide la web.
-function mcEdgeHaptic(arrastre){
+function mcEdgeHaptic(){
   const v=mcHapticTune();
   /* Ronda 8: «da igual la fuerza que pongas, solo vibra suave». La fuerza sí llegaba, pero con
      uso «toque» OxygenOS cambia el toque por su efecto de serie y en un choque suelto (una vez
@@ -698,16 +804,12 @@ function mcEdgeHaptic(arrastre){
      la ristra lo disimulaba. Con uso «hardware» el motor toca nuestra fuerza y duración. */
   // Ronda 9: el cambio de segmento acaba de sonar; un borde ahora es el reflejo del mismo gesto
   // (el contenido nuevo es más corto y el scroll se recoloca solo), no una llegada de verdad.
-  // Un dedo que empieza a arrastrar DESPUÉS del cambio sí llega: bajar nada más entrar en
-  // Suscripciones tocaba fondo a los 330-440 ms y se quedaba mudo (26/12/2026).
-  if(!arrastre&&performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
+  if(performance.now()-(mcTickHaptic.at||-Infinity)<MC_SEG_HUSH_MS) return;
   return mcFeltHaptic(v.edgeAmp,v.edgeMs);
 }
 const MC_SEG_HUSH_MS=450;
 // Píxeles de vuelta atrás que convierten el siguiente empuje en otro gesto: menos es temblor.
 const MC_EDGE_REARM=12;
-// Recorrido del dedo desde el que un toque ya es un arrastre.
-const MC_EDGE_ARRASTRE=10;
 /* Cambiar de segmento (Recibos/Deudas/Metas y gasto/ingreso): UN toque con su propio par
    (seg*). Hasta la ronda 8 usaba el de la gráfica con uso «toque», que OxygenOS cambia por su
    efecto de serie: le gustaba, pero ningún deslizador lo movía («me gustaría un poquito más
@@ -774,7 +876,6 @@ function useTironSeccion(rootRef, o){
     // 2026-10-13, ver `onMove`). Así que el tirón se reclama solo con preventDefault, y el scroll
     // es del navegador.
     let sx=0, sy=0, t0=0, axis=null, mode=null, dir=0, dyRaw=0, raf=0, pend=null;
-    let previo=0, ancla=0, vuelve=0;   // desde dónde cuenta lo que se pinta, y la vuelta que aún no ha acabado
     let startAtTop=false, pageEl=null;
     const capaDe=function(){ return opts.current.capa(seg); };
     const paint=function(){
@@ -796,7 +897,7 @@ function useTironSeccion(rootRef, o){
       if(ign && e.target && e.target.closest && e.target.closest(ign)){ mode="x"; return; }
       const tt=e.touches[0];
       pageEl=root.closest(".page");
-      sx=tt.clientX; sy=previo=tt.clientY; t0=Date.now();
+      sx=tt.clientX; sy=tt.clientY; t0=Date.now();
       dir=0; dyRaw=0;
       startAtTop=atTopOf(pageEl);
       // Arriba del todo, tirar hacia abajo es cambiar de segmento: el vigía de bordes no debe
@@ -809,21 +910,10 @@ function useTironSeccion(rootRef, o){
       const tt=e.touches[0], ddx=tt.clientX-sx, ddy=tt.clientY-sy;
       if(axis===null){
         const eje=gestureAxis(ddx,ddy);
-        if(!eje){ previo=tt.clientY; return; }
+        if(!eje) return;
         axis=eje;
         if(axis==="x"){ mode="x"; return; }
-        if(ddy>0 && startAtTop && atTopOf(pageEl)){
-          dir=1; mode="seg";
-          /* Lo recorrido hasta saber que es un tirón no se pinta: la sección saltaba 7 px al empezar (26/12/2026). Y si aún
-             volvía del anterior, se coge donde se ve. Para cambiar de sección cuenta todo (`dyRaw`). */
-          ancla=previo;
-          const el=vuelve&&capaDe();
-          if(el){
-            clearTimeout(vuelve); vuelve=0;
-            ancla-=160*Math.pow(Math.max(0,Math.min(1,new DOMMatrixReadOnly(getComputedStyle(el).transform).m42/MAX_PULL)),1/0.72);
-            el.style.transition="";
-          }
-        }
+        if(ddy>0 && startAtTop && atTopOf(pageEl)){ dir=1; mode="seg"; }
         else { mode="scroll"; }
       }
       if(mode==="scroll"){
@@ -845,7 +935,7 @@ function useTironSeccion(rootRef, o){
       if((dir>0&&ddy<0)||(dir<0&&ddy>0)){ dyRaw=0; queue(0); return; }
       dyRaw=Math.abs(ddy);
       if(e.cancelable) e.preventDefault();
-      queue(mcReduced()?0:dir*resist(Math.max(0,dir*(tt.clientY-ancla))));
+      queue(mcReduced()?0:dir*resist(dyRaw));
     };
     const finish=function(allowCommit){
       if(raf){ cancelAnimationFrame(raf); raf=0; }
@@ -870,7 +960,7 @@ function useTironSeccion(rootRef, o){
       } else if(el && !mcReduced()){
         el.style.transition="transform .22s cubic-bezier(.32,.72,0,1)";
         el.style.transform="";
-        vuelve=setTimeout(function(){ vuelve=0; cleanup(el); }, 230);
+        setTimeout(function(){ cleanup(el); }, 230);
       } else cleanup(el);
       axis=null; mode=null; dir=0; dyRaw=0;
     };
@@ -910,18 +1000,7 @@ function useTironSeccion(rootRef, o){
 function mcBindEdgeHaptics(root, blocked){
   let g=null, states=new WeakMap(), lastAt=-Infinity;
   // Un toque por arrastre: también la llegada al borde con el dedo puesto cuenta como el de ese gesto.
-  const buzz=function(){ const a=vivo(); lastAt=performance.now(); if(g){ g.done=true; g.alto=g.el.scrollHeight; } mcEdgeHaptic(a); };
-  /* ¿Lo que se mueve lo mueve un arrastre? El dedo ya ha recorrido MC_EDGE_ARRASTRE en vertical, sigue
-     puesto o dura su inercia, y no ha habido un cambio de sección a mitad (ese recoloca la página él solo). */
-  const vivo=function(){ return !!g&&g.arrastra&&g.at>=(mcTickHaptic.at||-Infinity); };
-  // La inercia acaba tras 12 fotogramas sin scroll. En fotogramas y no en ms: con el móvil ocupado no se pinta, y el reloj la daría por muerta.
-  const suelta=function(){
-    stopPull();
-    if(!g||!g.arrastra){ g=null; return; }
-    const mio=g; mio.quieto=0;
-    const mira=function(){ if(g!==mio) return; if(++mio.quieto>12) g=null; else requestAnimationFrame(mira); };
-    requestAnimationFrame(mira);
-  };
+  const buzz=function(){ lastAt=performance.now(); if(g) g.done=true; mcEdgeHaptic(); };
   const stopPull=function(){ if(g) g.pulling=false; };
   const end=function(){ stopPull(); g=null; };
   const boundary=function(el){
@@ -929,12 +1008,10 @@ function mcBindEdgeHaptics(root, blocked){
     return max>1?(y<=1?"top":y>=max-1?"bottom":null):null;
   };
   const scroller=function(target){
-    // El calendario de Suscripciones solo se queda el dedo de lado (`data-cal`): de arriba abajo la página es la de siempre.
-    if(!target||!target.closest||target.closest("[data-noswipe]:not([data-cal])")) return;
+    if(!target||!target.closest||target.closest("[data-noswipe]")) return;
     for(let el=target;el&&el!==document.body;el=el.parentElement){
       const css=getComputedStyle(el);
-      // La página nunca es un carrusel: el dibujo del calendario le asoma 6 px de lado y dejaba sin borde a todo Suscripciones.
-      if(!el.classList.contains("page")&&el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
+      if(el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
       if(el.scrollHeight<=el.clientHeight+1||!/^(auto|scroll)$/.test(css.overflowY)) continue;
       // Un scroller interior sin ola no debe delegar su borde en la página exterior.
       if(css.overscrollBehaviorY==="none"||(el.classList.contains("page")&&!el.classList.contains("page-scroll-host"))) return;
@@ -956,21 +1033,13 @@ function mcBindEdgeHaptics(root, blocked){
   const scroll=function(e){
     const el=scroller(e.target);
     if(!el||el!==e.target) return;
-    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max,mueve=vivo()&&g.el===el;
-    s.max=max;
-    if(mueve) g.quieto=0;
-    // Si la lista se acorta sin arrastre (tocar un día), la página se queda al final sola: no ha llegado el dedo.
-    if(quiet()||(menos&&!mueve)){ s.edge=edge; s.latched=edge; s.armed=false; return; }
+    const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight;
+    if(quiet()){ s.edge=edge; s.latched=edge; s.armed=false; return; }
     // El rebote de unos píxeles y otro touchstart no son una nueva llegada al mismo borde.
     const gap=Math.min(12,max/2);
     if((s.latched==="top"&&el.scrollTop>=gap)||(s.latched==="bottom"&&max-el.scrollTop>=gap)) s.latched=null;
     if(!edge&&!s.latched) s.armed=true;
-    // Arrastrando no hace falta haber visto un punto intermedio: con el móvil ocupado, el primer aviso ya es el del borde.
-    if(edge&&edge!==s.edge&&(s.armed||mueve)){
-      // La lista ha crecido tras avisar y el mismo arrastre llega al final nuevo: sigue siendo un toque.
-      if(mueve&&g.done&&el.scrollHeight>g.alto){ s.latched=edge; s.armed=false; }
-      else pulse(el,edge);
-    }
+    if(edge&&edge!==s.edge&&s.armed) pulse(el,edge);
     s.edge=edge;
   };
   const start=function(e){
@@ -978,12 +1047,9 @@ function mcBindEdgeHaptics(root, blocked){
     if(!e.touches||e.touches.length!==1||quiet()) return;
     const el=scroller(e.target);
     if(!el) return;
-    const t=e.touches[0], s=stateOf(el), max=el.scrollHeight-el.clientHeight;
-    // La página es la misma en las tres secciones de Gastos: lo que quedó apuntado en la anterior no vale aquí.
-    s.max=max; s.edge=boundary(el);
-    if(s.latched&&(s.latched==="top"?el.scrollTop:max-el.scrollTop)>=Math.min(12,max/2)) s.latched=null;
+    const t=e.touches[0]; stateOf(el);
     // segPull: Plan reclama este tirón desde arriba para cambiar de segmento (marca el evento).
-    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:s.edge,at:performance.now(),arrastra:false,pulling:false,segPull:!!e.mcSegPull};
+    g={el:el,id:t.identifier,x:t.clientX,y:t.clientY,lastY:t.clientY,anchor:t.clientY,edge:boundary(el),pulling:false,segPull:!!e.mcSegPull};
   };
   const move=function(e){
     if(!g) return;
@@ -994,7 +1060,6 @@ function mcBindEdgeHaptics(root, blocked){
     const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y, step=t.clientY-g.lastY;
     g.lastY=t.clientY;
     if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){ end(); return; }
-    if(Math.abs(dy)>=MC_EDGE_ARRASTRE) g.arrastra=true;
     const edge=boundary(g.el);
     // Al aterrizar en el borde se empieza a contar desde allí: el recorrido de scroll no vale.
     if(!edge||edge!==g.edge){ stopPull(); g.edge=edge; g.anchor=t.clientY; g.peak=t.clientY; return; }
@@ -1027,26 +1092,17 @@ function mcBindEdgeHaptics(root, blocked){
      Plan corta la propagación de su touchmove (para que el swipe de pestañas no se lo quede) y
      el tirón contra el borde nunca llegaba aquí; la llegada sí, porque esa va por `scroll`. Lo
      que vive bajo [data-edge-capture] se mira en la fase de captura, antes de que Plan lo corte. */
-  /* Las hojas cortan sus toques igual (que el swipe de pestañas no se los quede): allí el arrastre no se veía y empujar abajo
-     no vibraba nunca; con poco recorrido («Nueva meta», 29 px), ni llegar (barrido del 26/12/2026). */
-  const HOJA=".v4-sheet,.bx-sheet,.mc-panel";
-  const cerca=function(e,sel){ return e.target&&e.target.closest?e.target.closest(sel):null; };
-  const startCapture=function(e){
-    const hoja=cerca(e,HOJA);
-    if(!hoja) return;
-    e.mcEdgeSeen=true; start(e);
-    if(g&&!hoja.contains(g.el)) g=null;                   // cabe entera: lo que se desliza es lo de detrás
-    // Tirar hacia abajo desde arriba del todo es bajar la hoja, no un choque.
-    if(g&&!hoja.matches(".mc-panel")) g.segPull=true;
+  const moveCapture=function(e){
+    if(!e.target||!e.target.closest||!e.target.closest("[data-edge-capture]")) return;
+    e.mcEdgeSeen=true; move(e);
   };
-  const startBubble=function(e){ if(!e.mcEdgeSeen) start(e); };
-  const moveCapture=function(e){ if(cerca(e,"[data-edge-capture],"+HOJA)){ e.mcEdgeSeen=true; move(e); } };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
+  root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
+  const listeners={touchstart:start,touchmove:moveBubble,touchend:end,touchcancel:end,visibilitychange:end};
+  Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
-  const captura={touchstart:startCapture,touchmove:moveCapture,touchend:suelta,touchcancel:suelta,scroll:scroll};
-  const burbuja={touchstart:startBubble,touchmove:moveBubble,visibilitychange:end};
-  [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.addEventListener(type,l[0][type],{passive:true,capture:l[1]}); }); });
-  return function(){ end(); states=new WeakMap(); [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.removeEventListener(type,l[0][type],l[1]); }); }); };
+  root.addEventListener("scroll",scroll,{passive:true,capture:true});
+  return function(){ end(); states=new WeakMap(); root.removeEventListener("scroll",scroll,true); root.removeEventListener("touchmove",moveCapture,true); Object.keys(listeners).forEach(function(type){ root.removeEventListener(type,listeners[type]); }); };
 }
 // Un solo objetivo: cambiar esta línea selecciona otra animación sin multiplicar disparos.
 const MC_INICIO_HAPTIC={selector:".v42-cycle-draw",animation:"v42-cycle-draw"};
@@ -1347,11 +1403,13 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
-   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cierreDesde","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaMano","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró.
+   `obBalAt` (26/12/2026): el saldo devuelve la cuota que resta dos veces según cuándo se leyó (`lecturaDeSuSaldo`).
+   `cuotaNo` (27/12/2026): lo que él marcó «no es una cuota» no prueba que la adelantada lo sea (`cuotaAdelantadaDeVerdad`). */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","cuotaMano","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -1569,7 +1627,7 @@ function netWorthSeries(state, options){
   entries.forEach(function(e){if(!first||e.day<first)first=e.day;});
   const investments=clean(state.invHistory,"d","v"),hasInv=(state.investments||[]).length>0;
   if((state.investments||[]).some(function(i){ return invValueEur(i,state)==null; })){gaps.push({kind:"investment",unknown:true});return done();}
-  const invested=options.invested!=null?options.invested:(state.investments||[]).reduce(function(n,i){ return n+(invValueEur(i,state)||0); },0)+(ins.roundup||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+  const invested=options.invested!=null?options.invested:(state.investments||[]).reduce(function(n,i){ return n+(invValueEur(i,state)||0); },0)+(ins.roundup||0)+planInversionEnCamino(state, ins.monthlyInvest)+(ins.rewardsPending||0);
   // Sin foto anterior, la inversión no recorta: se mantiene su primer valor conocido (la primera
   // foto, o el de hoy si no hay ninguna) menos las aportaciones propias entre medias, como un
   // bien heredado. Antes bastaba un bróker recién dado de alta para dejar Inicio sin gráfica.
@@ -1610,9 +1668,7 @@ function netWorthSeries(state, options){
       return;
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
-    // Casi ningún gasto es traspaso ni «otros», y para los demás nada de esto decide: buscar en su texto el titular
-    // y cada bróker era la mitad del coste de rehacer la gráfica al volver a la app (23/12/2026).
-    const matches=(transfer||e.category==="otros")&&!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
+    const matches=!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
       plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
@@ -1626,7 +1682,7 @@ function netWorthSeries(state, options){
       return !!flowBanks[ent]&&e.amount>0&&(byAmount[Math.abs(Math.round(e.amount*100))]||[]).some(function(b){
         return b.bank===ent&&b.expense.amount<0&&!b.ownTransfer&&Math.abs(b.civil-row.civil)<=3; });
     };
-    const linked=plan||transfer&&!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
+    const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
       return ((e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name)))&&!llegaA(i.ent);
     });
@@ -2049,8 +2105,7 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     if(open&&on) busy.current=false;
     return function(){ if(tm.current) clearTimeout(tm.current); };
   },[open,on]);
-  // `s`: la velocidad del dedo al soltar (ver `mcCurvaDedo`). Desde el botón llega el toque, y sale de parado.
-  const close=function(s){
+  const close=function(){
     if(busy.current) return;
     // Una hoja por pasos que solo vuelve un paso no se va: la página regresa a su sitio y el
     // carril de pasos hace la animación. Antes salía volando entera y reaparecía de golpe un paso
@@ -2062,12 +2117,8 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const el=ref.current;
     if(!el||mcReduced()){ cb.current&&cb.current(); return; }
     busy.current=true;
-    // Al soltar, la página sigue a la velocidad del dedo: frenaba a la mitad y volvía a acelerar (26/12/2026). Antes de poner
-    // la transición se pinta lo último que movió, y los -8 ms se saltan el fotograma parado con que empieza cualquiera.
-    const suelta=typeof s==="number";
-    if(suelta) void el.offsetWidth;
     el.classList.remove("mc-page-dragging");
-    el.style.transition="transform .42s "+(suelta?mcCurvaDedo(s)+" -8ms":"cubic-bezier(.32,.72,0,1)")+", opacity .34s ease";
+    el.style.transition="transform .42s cubic-bezier(.32,.72,0,1), opacity .34s ease";
     el.style.setProperty("transform","translate3d(104%,0,0) rotateY(-1.2deg)","important");
     /* `opaca`: la hija sale entera, sin fundido. Con el fundido, en Mis bancos (encima de Ajustes)
        se leían a través las filas de Ajustes durante ~120 ms: texto doble (filtro de diseño 19/11). */
@@ -2122,12 +2173,12 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const nat=natPlugin(), tog=function(v){
       if(nat&&nat.setEdgeBackEnabled){ try{ nat.setEdgeBackEnabled({enabled:v}).catch(function(){}); }catch(e){} }
     };
-    var ime=null, ra=[];
+    var ime=null;
     const back=function(e){
       const ph=e.phase;
       // Android puede ocultar el IME antes de invoke. La decisión pertenece al inicio del gesto,
       // sin temporizadores que absorban el siguiente atrás ni animar la página que queda debajo.
-      if(ph==="start"){ ime=_mcBackCloseNative("peek"); ra=[]; }
+      if(ph==="start") ime=_mcBackCloseNative("peek");
       if(ime||_mcBackCloseNative("peek")){
         if(ph==="invoke"){ _mcBackCloseNative("only",ime); ime=null; }
         if(ph==="cancel") ime=null;
@@ -2143,17 +2194,11 @@ function useEdgePageClose(open,onClose,on,ref,opts){
         }
         return;
       }
-      // Con el atrás de Android también sigue a la velocidad que traía (26/12/2026): se paraba un fotograma y pegaba un tirón.
-      if(ph==="invoke"){
-        const a=ra[0], b=ra[ra.length-1]; ra=[];
-        close(a?Math.max(0,b[1]-a[1])/Math.max(1,e.timeStamp-a[0])*420/Math.max(1,(ref.current?ref.current.offsetWidth:360)*1.04-b[1]):undefined);
-        return;
-      }
-      if(ph==="cancel"){ ra=[]; reset(); return; }
+      if(ph==="invoke"){ close(); return; }
+      if(ph==="cancel"){ reset(); return; }
       if(ph!=="start"&&ph!=="progress") return;
-      const p=Math.max(0,Math.min(1,Number(e.progress)||0)), x=p*(window.innerWidth||360);
-      ra=ra.slice(-4).concat([[e.timeStamp,x]]);
-      move(x,p);
+      const p=Math.max(0,Math.min(1,Number(e.progress)||0));
+      move(p*(window.innerWidth||360),p);
     };
     window.addEventListener("mcNativeEdgeBack",back);
     window.__mcNativeEdgeBackActive=true;
@@ -2177,41 +2222,32 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const target=e.target;
     if(target&&target.closest&&target.closest("input,textarea,select,[data-noswipe]")) return;
     const t=e.touches[0];
-    dr.current={x:t.clientX,a:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null,m:[[e.timeStamp,t.clientX]]};
+    dr.current={x:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null};
   };
   const motion=function(e){
     if(!dr.current||busy.current||!(e.touches&&e.touches[0])) return;
     const t=e.touches[0], dx=t.clientX-dr.current.x, dy=t.clientY-dr.current.y;
-    dr.current.m=dr.current.m.slice(-4).concat([[e.timeStamp,t.clientX]]);
     if(dr.current.axis===null){
       dr.current.axis=gestureAxis(dx,dy);
-      if(!dr.current.axis){ dr.current.a=t.clientX; return; }
+      if(!dr.current.axis) return;
       if(dr.current.axis!=="x"){ dr.current=null; return; }
-      /* `a`: desde donde cuenta lo que se pinta (26/12/2026). Lo recorrido hasta saber que va de lado no se pinta, o la
-         página daba un salto de 12 px al empezar; y si aún volvía de otro tirón, se coge donde se ve. Para irse cuenta todo. */
-      if(!opts.hoja&&ref.current) dr.current.a-=new DOMMatrixReadOnly(getComputedStyle(ref.current).transform).m41;
     }
     if(dx<=0) return;
     dr.current.d=dx;
-    const v=Math.max(0,t.clientX-dr.current.a);
-    move(v,Math.min(1,v/(window.innerWidth||360)));
+    move(dx,Math.min(1,dx/(window.innerWidth||360)));
     if(e.cancelable) e.preventDefault();
     if(e.stopPropagation) e.stopPropagation();
   };
-  const fin=function(no,ts){
+  const fin=function(no){
     const d=dr.current; dr.current=null;
     if(!d) return;
     // Un toque para abrir categoría no ha arrastrado nada: no imponer una matriz al scroller.
     if(opts.plainScroll&&(d.axis!=="x"||d.d<=0)) return;
     const w=mcAnchoGesto((ref.current&&ref.current.clientWidth)||window.innerWidth||360);
-    if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){
-      const u=d.m[d.m.length-1][1], v=Math.max(0,u-d.m[0][1])/Math.max(1,ts-d.m[0][0]);
-      close(v*420/Math.max(1,(ref.current?ref.current.offsetWidth:360)*1.04-(u-d.a)));
-      return;
-    }
+    if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){ close(); return; }
     reset();
   };
-  const end=function(e){ fin(false,e.timeStamp); }, cancel=function(){ fin(true); };
+  const end=function(){ fin(false); }, cancel=function(){ fin(true); };
   return {close:close};
 }
 
@@ -2264,55 +2300,40 @@ function mcCalentarCapa(el){
    deslizar de Plan a Cartera nada más entrar en Plan, tareas de 60-270 ms a ×6 en mitad del gesto
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
-   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo).
-   Recién abierta la app pide más calma (24/12/2026): quien entra y se mueve deja huecos de un segundo
-   entre toque y toque, y los ensayos caían todos ahí (150-250 ms seguidos con la CPU a ×4). La entrada
-   cuenta como movimiento: si no, uno se colaba antes del primer toque. Y van en cola, de uno en uno: al parar
-   caían todos de golpe.
-   Tampoco hay ya un tope de esperas: agotado, el ensayo se hacía igual, justo con el dedo puesto. */
+   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
 /* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
-let _mcDedos=-1, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
-const _mcEnsayos=[];
-let _mcEnsayoGen=0;
+let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
 function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
-    window.addEventListener("mc-splash-gone",function(){ _mcGestoMs=_mcEntradaMs=performance.now(); },{once:true});
-    // Inicio cuelga de este otro aviso: si al posarse ella él ya está deslizando, repinta cuando pare. La cifra ya es la buena.
-    addEventListener("mc-suelo",()=>mcEnCalma(()=>dispatchEvent(new Event("mc-posada"))));
+    window.addEventListener("mc-splash-gone",function(){ _mcEntradaMs=performance.now(); },{once:true});
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
     window.addEventListener("touchend",marca,o);
     window.addEventListener("touchcancel",marca,o);
     window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
-    document.addEventListener("visibilitychange",()=>{ while(document.hidden&&_mcCola[0]) _mcSale(); });
   }catch(e){}
 })();
-function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
-// Lo mismo para lo que repinta al abrir (`mcEnCalma`), pero solo si él ya ha tocado (`_mcDedos` nace en -1): el scroll que hace sola la app no cuenta.
-function mcMoviendo(quieto){ const ya=performance.now(); return _mcDedos>=0&&ya-_mcEntradaMs<12000&&(_mcDedos>0||ya-_mcGestoMs<quieto); }
-function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(_mcEnsayoGen); }
-// Cambia quien mira la app: la cola se vacía y el turno que quedara esperando ya no vale.
-function mcEnsayosFuera(){ _mcEnsayos.length=0; _mcEnsayoGen++; }
-function mcEnsayaUno(gen){
-  if(gen!==_mcEnsayoGen) return;
-  const h=document.documentElement.classList, luego=function(){ setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayaUno(gen); },1500); },700); };
-  if(mcGestoVivo()||h.contains("sheet-open")||h.contains("bills-open")){ luego(); return; }
+function mcGestoVivo(){ return _mcDedos>0||performance.now()-_mcGestoMs<600; }
+function mcEnsayar(el, aplazado){
+  const h=document.documentElement.classList;
+  if((aplazado|0)<20&&(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open"))))){
+    setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayar(el,(aplazado|0)+1); },1500); },700);
+    return;
+  }
   let host=null, root=null;
   try{
     host=document.createElement("div");
     host.setAttribute("aria-hidden","true");
     document.body.appendChild(host);
     root=ReactDOM.createRoot(host,{identifierPrefix:"ens"});
-    ReactDOM.flushSync(function(){ root.render(_mcEnsayos[0]); });
+    ReactDOM.flushSync(function(){ root.render(el); });
     void document.body.offsetHeight;
   }catch(e){}
   try{ if(root) root.unmount(); }catch(e){}
   if(host&&host.parentNode) host.parentNode.removeChild(host);
-  _mcEnsayos.shift();
-  if(_mcEnsayos.length) luego();
 }
 /* Un ensayo suelto (Apuntar, la ficha de un gasto) en el primer hueco libre pasada `espera`: con
    una hoja abierta o algo moviéndose se aplaza, que ocupa el hilo lo que la primera apertura de
@@ -2378,7 +2399,6 @@ function useSheetSwipe(open, onClose, opts){
   const closeTimer=useRef(null);
   const lockHeld=useRef(false);
   const startY=useRef(0), startX=useRef(0), dy=useRef(0), dragging=useRef(false), armed=useRef(false), axis=useRef(null), closing=useRef(false), scrollHost=useRef(null);
-  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null), muestras=useRef([]), tocada=useRef(false);
   /* El candado entra antes del primer paint de la hoja. Con useEffect había un fotograma en que
      el fondo aún podía desplazarse y el siguiente recalculaba todo al bloquearlo: en el vídeo
      real la ficha parecía recolocarse justo después de abrir (feedback 2026-09-17). */
@@ -2396,14 +2416,8 @@ function useSheetSwipe(open, onClose, opts){
       if(e.cancelable) e.preventDefault();
     };
     document.addEventListener("touchmove", block, {passive:false, capture:true});
-    /* Desde que se toca o se escribe algo dentro puede haber algo sin guardar: un tirón corto, que sale sin querer, ya no la
-       baja (26/12/2026). Las teclas cuentan estén donde estén: el importe se escribe sin foco en ningún campo. */
-    tocada.current=false;
-    const toca=function(e){ if(e.type==="keydown"||(sheetRef.current&&sheetRef.current.contains(e.target)&&e.target.closest("button,a,input,textarea,select,label,[role=button]"))) tocada.current=true; };
-    ["click","input","keydown"].forEach(function(k){ document.addEventListener(k,toca,true); });
     return function(){
       document.removeEventListener("touchmove", block, {capture:true});
-      ["click","input","keydown"].forEach(function(k){ document.removeEventListener(k,toca,true); });
       /* Hay hojas anidadas (Modificar > Todas las categorías). Solo la última devuelve el
          scroll: si la hija lo soltaba, la lista se movía detrás durante su salida animada. */
       if(closeTimer.current){ clearTimeout(closeTimer.current); closeTimer.current=null; }
@@ -2433,8 +2447,7 @@ function useSheetSwipe(open, onClose, opts){
     if(!(e.touches&&e.touches[0])) return;
     armed.current=true;
     dragging.current=true; dy.current=0; axis.current=null;
-    startY.current=previa.current=e.touches[0].clientY; startX.current=e.touches[0].clientX;
-    muestras.current=[[e.timeStamp,startY.current]];
+    startY.current=e.touches[0].clientY; startX.current=e.touches[0].clientX;
     /* En Apuntar/Modificar scrollea `.v4-sheet-body`, no la hoja exterior (esta lleva
        overflow:hidden para fijar la CTA). Mirar siempre `sheet.scrollTop` daba cero y convertía
        un scroll normal hacia arriba en un tirón de cierre de toda la ficha. */
@@ -2456,13 +2469,12 @@ function useSheetSwipe(open, onClose, opts){
     if(!dragging.current||!armed.current||closing.current) return;
     const el=sheetRef.current;
     const t=e.touches[0], ddy=t.clientY-startY.current, ddx=t.clientX-startX.current;
-    muestras.current=muestras.current.slice(-4).concat([[e.timeStamp,t.clientY]]);
     if(axis.current===null){
-      if(Math.abs(ddx)<8 && Math.abs(ddy)<8){ previa.current=t.clientY; return; }
+      if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return;
       if(Math.abs(ddx)>Math.abs(ddy)*1.1){
         dragging.current=false; armed.current=false; return;
       }
-      axis.current="y"; ancla.current=previa.current;
+      axis.current="y";
     }
     const scroller=scrollHost.current;
     if(scroller && scroller.scrollTop>0){
@@ -2473,8 +2485,7 @@ function useSheetSwipe(open, onClose, opts){
       return;
     }
     if(ddy<=0){
-      if(el&&dy.current>0) vuelve(el);
-      dy.current=0;
+      dy.current=0; if(el) el.style.transform="";
       // Dedo hacia arriba = bajar por el contenido. Queda en manos del scroller hasta soltar.
       dragging.current=false; armed.current=false;
       return;
@@ -2483,35 +2494,14 @@ function useSheetSwipe(open, onClose, opts){
     const resist=Math.min(ddy*0.92, ddy);
     dy.current=resist;
     if(el){
-      /* Si aún volvía del tirón anterior, o aún subía al abrirse, se coge donde se ve y no desde arriba. `sheetup` manda sobre
-         el transform inline: sin quitarla, la hoja no seguía al dedo hasta acabar de subir y entonces saltaba (26/12/2026). */
-      if(!el.classList.contains("dragging")){
-        ancla.current-=new DOMMatrixReadOnly(getComputedStyle(el).transform).m42/0.92;
-        clearTimeout(vuelta.current); vuelta.current=null; el.style.transition=""; el.style.animation="none";
-      }
       el.classList.add("dragging");
-      /* Se pinta lo que anda el dedo desde que se sabe que baja. Los 8 px que hacen falta para saberlo salían de golpe al
-         empezar (26/12/2026; la regla del carrusel). Para cerrar sigue contando todo el recorrido (`dy`). */
-      el.style.transform="translate3d(0,"+Math.max(0,(t.clientY-ancla.current)*0.92)+"px,0)";
+      el.style.transform="translate3d(0,"+resist+"px,0)";
     }
     // Sin preventDefault: React escucha touchmove como pasivo, así que no paraba nada y solo dejaba
     // «Unable to preventDefault inside passive event listener» en la consola (P2-11). Lo que
     // impide el scroll mientras se arrastra la hoja es su `touch-action`.
   };
-  const vuelve=function(el){
-    el.classList.remove("dragging");
-    if(mcReduced()){ el.style.transition=""; el.style.transform=""; return; }
-    const snapMs=opts.snapMs||280;
-    // Los -8 ms: una transición nueva enseña su salida en el primer fotograma, y la hoja se quedaba clavada uno al soltar.
-    el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)")+" -8ms";
-    el.style.transform="translate3d(0,0,0)";
-    // Un toque en ✕ o Guardar también pasa por aquí (touchend antes del click que cierra). Si la
-    // hoja ya está saliendo, borrar su transform la devolvía arriba antes de desmontarse: en su
-    // móvil, la hoja de Deudas reaparecía de golpe al final del cierre (medido 2026-10-17).
-    clearTimeout(vuelta.current);
-    vuelta.current=setTimeout(function(){ vuelta.current=null; if(closing.current) return; try{ el.style.transition=""; el.style.transform=""; }catch(err){} },snapMs);
-  };
-  const runClose=function(done,fromDrag,vel){
+  const runClose=function(done,fromDrag){
     if(closing.current) return;
     const finish=typeof done==="function"?done:onClose;
     const el=sheetRef.current;
@@ -2529,16 +2519,14 @@ function useSheetSwipe(open, onClose, opts){
     // El fondo se libera al empezar la salida, no al desmontar: esperar esos 200–320 ms
     // recupera el tirón que ya se había eliminado (revisión independiente 2026-09-24).
     if(lockHeld.current){ lockHeld.current=false; mcSheetUnlock(opts.soloVelo); }
-    /* Y sale justo a la del dedo (`vel`: parte de lo que falta por bajar, por ms). Con una curva fija, las hojas bajas (un
-       recibo, un banco) frenaban de 20 px por fotograma a 3 y volvían a acelerar, y las altas pegaban un tirón (26/12/2026). */
-    const ease=fromDrag?(opts.closeEase||mcCurvaDedo((vel||0)*ms)):"cubic-bezier(.3,0,.2,1)";
+    const ease=fromDrag?(opts.closeEase||"cubic-bezier(.32,.72,0,1)"):"cubic-bezier(.3,0,.2,1)";
     // `sheetup` sigue mandando sobre el transform inline mientras la entrada no ha terminado:
     // cerrar a medias devolvía la hoja hacia arriba y luego saltaba abajo (1/11/2026).
     const sheetNow=getComputedStyle(el).transform;
     el.style.animation="none";
     el.style.transform=sheetNow;
     void el.offsetWidth;
-    el.style.transition="transform "+ms+"ms "+ease+(fromDrag?" -8ms":"");
+    el.style.transition="transform "+ms+"ms "+ease;
     el.style.transform="translate3d(0,110%,0)";
     // El velo se va con la hoja, mismo tiempo y curva. Antes solo bajaba la hoja y el velo se
     // quedaba al 28 % hasta desmontarse: la pantalla entera se aclaraba de golpe en el último
@@ -2599,11 +2587,20 @@ function useSheetSwipe(open, onClose, opts){
     const dist=dy.current; dy.current=0; scrollHost.current=null;
     const el=sheetRef.current;
     if(!el){ if(dist>80) onClose(); return; }
-    // Lo último que bajó el dedo llega con el toque de soltar: se pinta antes de que la hoja recupere su transición.
-    void el.offsetWidth;
-    const m=muestras.current, y=m[m.length-1][1], v=Math.max(0,y-m[0][1])*0.92/Math.max(1,e.timeStamp-m[0][0]);
-    // Un tirón corto pero rápido también la baja, como en las páginas y el perfil (antes rebotaba, 26/12/2026), si no se ha tocado nada.
-    if(dist>80||(dist>52&&v>.45&&!tocada.current)) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
+    el.classList.remove("dragging");
+    if(dist>80){
+      runClose(null,true);
+    } else if(mcReduced()){
+      el.style.transition=""; el.style.transform="";
+    } else {
+      const snapMs=opts.snapMs||280;
+      el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)");
+      el.style.transform="translate3d(0,0,0)";
+      // Un toque en ✕ o Guardar también pasa por aquí (touchend antes del click que cierra). Si la
+      // hoja ya está saliendo, borrar su transform la devolvía arriba antes de desmontarse: en su
+      // móvil, la hoja de Deudas reaparecía de golpe al final del cierre (medido 2026-10-17).
+      setTimeout(function(){ if(closing.current) return; try{ el.style.transition=""; el.style.transform=""; }catch(err){} },snapMs);
+    }
   };
   const onTouchCancel=function(e){
     if(e&&e.stopPropagation) e.stopPropagation();
@@ -2612,10 +2609,9 @@ function useSheetSwipe(open, onClose, opts){
     if(closing.current) return;
     // Android puede cancelar un toque al entregar el scroll al WebView. No es un `touchend`:
     // confirmar aquí el cierre hacía que una ficha desapareciera o rebotara sin que él la soltara.
-    const bajaba=dy.current>0, el=sheetRef.current;
     dragging.current=false; armed.current=false; axis.current=null; dy.current=0; scrollHost.current=null;
-    // Vuelve como al soltar: la del bróker, que no lleva transición en su CSS, saltaba arriba de golpe (26/12/2026).
-    if(el&&bajaba) vuelve(el);
+    const el=sheetRef.current;
+    if(el){ el.classList.remove("dragging"); el.style.transition=""; el.style.transform=""; }
   };
   return { sheetRef:sheetRef, close:closeAnimated,
     sheetTouch:{ onTouchStart:onTouchStart, onTouchMove:onTouchMove, onTouchEnd:onTouchEnd, onTouchCancel:onTouchCancel } };
@@ -2630,26 +2626,6 @@ function useListLongPress(selector, attribute, enabled, onMove){
   const dragRef=React.useRef(null);
   const suppressClickRef=React.useRef(0);
   const [drag,setDrag]=React.useState(null);
-  /* Al soltar, cada fila va andando a su sitio: cambiaban de orden de golpe, 68-83 px en un fotograma (26/12/2026). `antes`: dónde
-     se veía el centro de cada bloque (la fila levantada va algo más grande, y su borde mentiría). */
-  const antesRef=React.useRef(null);
-  const bloques=function(node){
-    const m=new Map(); let lista=node.querySelector(selector); if(lista) lista=lista.parentNode;
-    // En la pantalla de Inversiones cada fila va dentro de su tarjeta, y se mueve la tarjeta entera.
-    if(lista&&lista!==node) lista=lista.parentNode;
-    if(lista) Array.prototype.forEach.call(lista.children,function(el){ const r=el.getBoundingClientRect(); m.set(el,r.top+r.height/2); });
-    return m;
-  };
-  React.useLayoutEffect(function(){
-    const a=antesRef.current; if(!a) return;
-    const zoom=a.node.getBoundingClientRect().width/(a.node.offsetWidth||1)||1; let movidas=0;
-    bloques(a.node).forEach(function(y,el){
-      const d=a.y.has(el)?(a.y.get(el)-y)/zoom:0; if(Math.abs(d)<1) return;
-      movidas++;
-      if(el.animate) el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
-    });
-    if(movidas) antesRef.current=null;
-  });
   const bindListDrag=React.useCallback(function(node){
     if(listCleanRef.current){ listCleanRef.current(); listCleanRef.current=null; }
     if(!node || !enabled) return;
@@ -2688,18 +2664,13 @@ function useListLongPress(selector, attribute, enabled, onMove){
       if(!to||to===d.to) return;
       d.to=to; setDrag({from:d.from,to:d.to});
     };
-    // Si el sistema corta el gesto (una llamada, el borde del móvil), nadie ha soltado: el orden se queda como estaba.
-    const onTE=function(e){
+    const onTE=function(){
       const d=dragRef.current; if(!d) return;
       clearTimeout(d.timer);
       if(d.active){
         node.classList.remove("reordering");
         suppressClickRef.current=Date.now()+450;
-        if(d.from!==d.to&&e.type==="touchend"){
-          antesRef.current=mcReduced()?null:{node:node,y:bloques(node)};
-          setTimeout(function(){ antesRef.current=null; },300); // si al final no se movió nada, que no lo estrene otro repintado
-          moveRef.current(d.from,d.to);
-        }
+        if(d.from!==d.to) moveRef.current(d.from,d.to);
         setDrag(null);
       }
       dragRef.current=null;
@@ -2909,9 +2880,7 @@ function AeSwipe(p){
   const root=useRef(null), fg=useRef(null), g=useRef(null), ult=useRef(0);
   const pinta=function(x, anim){
     const el=fg.current, r=root.current; if(!el||!r) return;
-    // Al soltar: primero lo último que movió el dedo, y sin el fotograma parado con que empieza toda transición (26/12/2026).
-    if(anim) void el.offsetWidth;
-    el.style.transition=anim?"transform .26s var(--ease) -8ms":"none";
+    el.style.transition=anim?"transform .26s var(--ease)":"none";
     el.style.transform=x?"translate3d("+x+"px,0,0)":"";
     r.setAttribute("data-lado", x<0?"izq":x>0?"der":"");
     const bi=r.querySelector(".ae-sw-bg.izq"), bd=r.querySelector(".ae-sw-bg.der");
@@ -2923,22 +2892,20 @@ function AeSwipe(p){
     onPointerDown:function(e){
       if(p.off||(e.button!=null&&e.button!==0)) return;
       if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
-      g.current={x:e.clientX,a:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
+      g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
     },
     onPointerMove:function(e){
       const s=g.current; if(!s||s.id!==e.pointerId) return;
       const mx=e.clientX-s.x, my=e.clientY-s.y;
       if(!s.h){
-        if(Math.abs(mx)<8&&Math.abs(my)<8){ s.a=e.clientX; return; }
+        if(Math.abs(mx)<8&&Math.abs(my)<8) return;
         if(Math.abs(mx)>Math.abs(my)*1.2){ s.h=true; try{ fg.current.setPointerCapture(e.pointerId); }catch(_){} }
         else { g.current=null; return; }
-        /* `a`: desde donde cuenta lo que se pinta. Los 8 px que hacen falta para saber que va de lado salían de golpe; y si la
-           fila aún volvía, se coge donde se ve. Para la acción sigue contando todo el recorrido (`dx`). */
-        const ya=new DOMMatrixReadOnly(getComputedStyle(fg.current).transform).m41;
-        s.a-=(ya<0&&!p.izq)||(ya>0&&!p.der)?ya*5:ya;
       }
-      const tope=function(x){ return Math.max(-s.w,Math.min(s.w,(x<0&&!p.izq)||(x>0&&!p.der)?x/5:x)); };
-      s.dx=tope(mx); pinta(tope(e.clientX-s.a),false);
+      let x=mx;
+      if((x<0&&!p.izq)||(x>0&&!p.der)) x=x/5;
+      x=Math.max(-s.w,Math.min(s.w,x));
+      s.dx=x; pinta(x,false);
     },
     onPointerUp:function(){
       const s=fin(); if(!s||!s.h) return;
@@ -2947,8 +2914,7 @@ function AeSwipe(p){
       if(act&&Math.abs(s.dx)>mcAnchoGesto(s.w)*0.35){
         pinta(s.dx<0?-s.w:s.w,true);
         try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
-        // Si la fila sigue ahí después (un pago marcado en Viaje), vuelve andando: reaparecía en su sitio de golpe (26/12/2026).
-        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,!mcReduced()); }, mcReduced()?0:200);
+        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
       } else pinta(0,true);
     },
     onPointerCancel:function(){ const s=fin(); if(s&&s.h) pinta(0,true); },
@@ -3373,49 +3339,6 @@ function useDespliegue(open){
   },[open]);
   return {vivo:vivo, dentro:dentro};
 }
-/* Lo que aparece o se va con la pantalla ya quieta (un calendario, un campo más). A pelo, la hoja entera saltaba su alto de un
-   fotograma a otro (218 px al abrir la fecha de Apuntar; barrido del 26/12/2026): así crece y se encoge, y mientras se va sigue
-   pintando lo último que hubo. Leer el alto fija el punto de partida y arranca en este mismo fotograma: esperando dos, como
-   `useDespliegue`, lo que se cierra a la vez ya se había movido y la hoja bajaba para volver a subir. */
-function Pliega(p){
-  const open=p.open!=null?!!p.open:!!p.children, ref=useRef(null), ultimo=useRef(null);
-  const [vivo,setVivo]=useState(open), [dentro,setDentro]=useState(open);
-  if(p.children) ultimo.current=p.children;
-  useLayoutEffect(function(){
-    if(open){ if(ref.current) void ref.current.offsetHeight; setVivo(true); setDentro(true); return undefined; }
-    setDentro(false);
-    const tm=setTimeout(function(){ setVivo(false); },mcReduced()?0:300);
-    return function(){ clearTimeout(tm); };
-  },[open]);
-  // `hueco`: el `gap` de la lista donde va, que también se pliega.
-  const hueco=p.hueco||0, que=hueco?React.createElement("div",{style:{paddingTop:hueco}},ultimo.current):ultimo.current;
-  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
-    React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
-}
-/* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en
-   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. No
-   vale para lo que anima su alto por dentro. */
-function Acomoda(p){
-  const ref=useRef(null);
-  useLayoutEffect(function(){
-    const el=ref.current, dentro=el.firstElementChild, alto=function(x){ return parseFloat(getComputedStyle(x).height)||0; };
-    if(!window.ResizeObserver||!el.animate) return undefined;
-    let ultimo=null, anima=null;
-    const ro=new ResizeObserver(function(){
-      const hoy=alto(dentro), antes=anima?alto(el):ultimo;
-      if(hoy===ultimo) return;
-      ultimo=el.getClientRects().length?hoy:null; // escondida no cuenta: al volver a verse no se despliega
-      if(antes===null||ultimo===null||mcReduced()) return;
-      if(anima) anima.cancel();
-      el.className="acomoda"; // recorta por abajo mientras dura (shell.html)
-      anima=el.animate([{height:antes+"px"},{height:hoy+"px"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
-      anima.onfinish=function(){ anima=null; el.className=""; };
-    });
-    ro.observe(dentro);
-    return function(){ ro.disconnect(); };
-  },[]);
-  return React.createElement("div",{ref:ref},React.createElement("div",{style:{display:"flow-root"}},p.children));
-}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
@@ -3614,14 +3537,12 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     if(desliza) programa(); else ajusta();
     // Y otra vez cuando la hoja termina de entrar: mientras sube, Gastos aún se está colocando debajo.
     const tm=desliza?0:setTimeout(ajusta,480);
-    // Solo la suya: las animaciones de dentro también avisan aquí, y la primera vez que se pasaba de mes la hoja se corría 9 px (26/12/2026).
-    const alEntrar=function(e){ if(e.target===hoja) ajusta(); };
-    hoja.addEventListener("animationend",alEntrar);
+    hoja.addEventListener("animationend",ajusta);
     window.addEventListener("resize",kb?programa:ajusta);
     if(vv) vv.addEventListener("resize",programa);
     return function(){
       clearTimeout(tm); clearTimeout(tmKb); clearTimeout(tmBorde); hoja.style.transition="";
-      hoja.removeEventListener("animationend",alEntrar); window.removeEventListener("resize",kb?programa:ajusta);
+      hoja.removeEventListener("animationend",ajusta); window.removeEventListener("resize",kb?programa:ajusta);
       if(vv) vv.removeEventListener("resize",programa);
     };
   // Escribiendo, el concepto que pasa a dos renglones vuelve a medir el borde: el relleno de arriba
@@ -3647,7 +3568,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   };
   /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
      que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
-  const catsBlock=React.createElement(Acomoda,{key:"cats"},(!isIn||catsIngreso) && React.createElement(React.Fragment,null,
+  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */
@@ -3672,7 +3593,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
             onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
-      }))));
+      })));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,

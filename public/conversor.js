@@ -32,7 +32,7 @@ function CurConverterHoja({state, onClose, refreshFx}){
           (CUR_SYM[c]||c)+" "+c);
       }));
   };
-  const raw=parseFloat(String(amt).replace(",","."))||0;
+  const raw=importeLeido(amt)||0;
   const needFrom=from!=="EUR" && !(tbl[from]>0);
   const needTo=to!=="EUR" && !(tbl[to]>0);
   // Redondear EUR a mitad de camino perdería unidades pequeñas de IDR/JPY/KRW.

@@ -13,12 +13,13 @@ function HogarMesCard({state, set, showToast, uid:userId}){
   const abrirForm=function(){
     const mm=cfg.matcher||{};
     const fl=convivenciaFlujo(state);
-    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
+    setForm({persona:cfg.persona||"", importe:ahorroEditable(+(cfg.importe||CONVIVENCIA_DEF.importe)), desde:cfg.desde||convYm(y,m)+"-01",
       texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
       banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
   };
   const guardar=function(){
-    const imp=parseFloat(String(form.importe).replace(",","."));
+    const imp=importeLeido(form.importe);
+    if(importeMalEscrito(form.importe)&&showToast) showToast("⚠ "+t("g_invalid"));
     if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
     set(function(s){
       let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
@@ -127,7 +128,9 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const addPerson=function(g){ const nm=(newPerson||"").trim(); if(!nm||g.people.indexOf(nm)>=0) return; upd(g.id,function(x){ return Object.assign({},x,{people:x.people.concat([nm])}); }); setNewPerson(""); };
   const startAddE=function(g){ setEForm({desc:"",amount:"",payer:g.people[0]||"",parts:g.people.slice()}); setAddingE(true); };
   const addExpense=function(g){
-    const amt=parseFloat(String(eForm.amount).replace(',','.'))||0; if(amt<=0) return;
+    const amt=importeLeido(eForm.amount);
+    if(importeMalEscrito(eForm.amount)&&showToast) showToast("⚠ "+t("g_invalid"));
+    if(!(amt>0)) return;
     const parts=(eForm.parts&&eForm.parts.length)?eForm.parts:g.people.slice();
     const ex={id:uid(),desc:eForm.desc||t("sh_exp"),amount:+amt.toFixed(2),payer:eForm.payer||g.people[0],parts:parts,date:new Date().toISOString()};
     upd(g.id,function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
@@ -205,12 +208,11 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
       React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
     groups.map(function(g){
       // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
-      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g), sinConc=!!(g.viaje&&typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"v",g.id).length>0); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
+      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
       React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
       React.createElement("div",{style:{flex:1,minWidth:0}},
         React.createElement("div",{className:"sh-name"}, g.name),
         g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
-        sinConc&&React.createElement("div",{className:"sh-sub","data-testid":"viaje-sin-conciliar",style:{color:"var(--coral)",fontWeight:600}}, t("pg_sin_conciliar")),
         React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
       React.createElement("span",{className:"sh-arrow"}, "›")
     ); }),
@@ -344,8 +346,7 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
   if(!uid){
     return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
       React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint",style:{marginBottom:10}}, t("hh_need_login")),
-      React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"hh-entrar",onClick:function(){ mcPideEntrar(showToast); }}, mcSesTxt("ses_entrar"))
+      React.createElement("div",{className:"hint"}, t("hh_need_login"))
     );
   }
 

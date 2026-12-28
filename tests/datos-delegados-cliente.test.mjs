@@ -215,6 +215,7 @@ test('menor: la copia diaria de la invitada no falla si el titular ya la hizo ho
 /* P3 de la cartera compartida (lo que P5 dejó al cliente, 03/12/2026). */
 const APP=fs.readFileSync(new URL('../src/modules/11-app-main.js',import.meta.url),'utf8');
 const COMP=fs.readFileSync(new URL('../src/modules/10-app-components.js',import.meta.url),'utf8');
+const AJUSTES=fs.readFileSync(new URL('../src/lazy/ajustes.js',import.meta.url),'utf8');   // el cajón de Ajustes va aparte del index (26/12/2026)
 const conCodigo=(st,code)=>({data:null,error:Object.assign(new Error('Edge Function returned a non-2xx status code'),{context:new Response(JSON.stringify({ok:false,error:code}),{status:st})})});
 
 test('P3: la lectura sola de banco manda auto:true (el cupo compartido solo cuenta si lo lleva)',()=>{
@@ -236,7 +237,7 @@ test('P3: borrar la cuenta del titular con miembros (409) avisa con texto propio
   const m=montar({yo:TIT,dueno:TIT,invoke:()=>conCodigo(409,'titular_con_miembros')});
   await assert.rejects(m.cloud.deleteAccount('x'),/titular_con_miembros/);
   assert.equal(m.salidas.length,0,'sin borrar no se sale');
-  assert.match(COMP,/titular_con_miembros"\?t\("st_delete_acc_members"\)/,'Ajustes pinta el texto, no el código');
+  assert.match(AJUSTES,/titular_con_miembros"\?t\("st_delete_acc_members"\)/,'Ajustes pinta el texto, no el código');
 });
 
 test('P3: la fila «Atajo de iPhone» tiene su icono de trazo como las demás (el emoji iba descolocado)',()=>{

@@ -104,7 +104,7 @@ test("prueba gratis y permanencia: avisan solo con fecha y por prioridad; la pru
   await expect(hub.locator("[data-bills-total]")).toHaveText(await page.evaluate(() => eur(55 + 12.99 + 30 + 20 + 40)));
   await expect(hub.locator('[data-bill-id="gym"] .am')).toHaveText(await page.evaluate(() => eur(40)));
   await hub.locator("[data-bills-hero]").click();
-  await expect(hub.locator("[data-bills-hero] .v4-micro")).toHaveText("Se te van al año");
+  await expect(hub.locator("[data-bills-hero] .v4-micro")).toHaveText("SE TE VAN AL AÑO");
   await expect(hub.locator('[data-bill-id="gym"] .am')).toHaveText(await page.evaluate(() => eur(400)));
   await expect(hub.locator("[data-bills-total]")).toHaveText(await page.evaluate(() => eur((55 + 12.99 + 30 + 20) * 12 + 400)));
 });
