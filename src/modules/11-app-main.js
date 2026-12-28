@@ -158,7 +158,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // Para una pantalla rápida medir su reloj en este apoyo, sin bucle en
   // reposo. Si el hilo va ocupado o la pantalla trabaja a 60 Hz se conserva
   // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
-  let sonda=0, pulso=0, periodo=0, seguidos=0, lentos=0, apoyo=-1, escala=1;
+  let sonda=0, pulso=0, aviso=0, periodo=0, seguidos=0, lentos=0, apoyo=-1, escala=1;
   let muestras=[], inicioVisible=false, filtroX=false;
   const mide=function(t){
     sonda=0;
@@ -173,6 +173,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // lentos seguidos o una tarea larga sí invalidan la medida.
     }else if(dt>=50||seguidos<2||++lentos>=3) seguidos=0;
     pulso=t;
+    // La hora de dibujo puede preceder a la entrega del aviso. Con casi
+    // 13 ms de diferencia se podía descartar un reloj aún reciente al
+    // soltar. Contar la demora real hasta un solo periodo. No ampliar
+    // el plazo de touchend ni la autorización previa de la WebView.
+    aviso=Math.min(performance.now(),t+periodo);
     sonda=requestAnimationFrame(mide);
   };
   const bloqueaX=function(){
@@ -183,7 +188,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     const signo=-Math.sign(dx), i=limita(base+signo), meta=i*ancho;
     // Un segundo impulso en el extremo puede completar el trayecto que
     // queda hasta Inicio. La distancia con signo cubre el extremo ya centrado.
-    if(seguidos<2||fin-pulso>2*TURNO||performance.now()-fin>2*TURNO||
+    if(seguidos<2||fin-aviso>2*TURNO||performance.now()-fin>2*TURNO||
         (meta-el.scrollLeft)*signo<1||mcReduced()) return false;
     // En el OnePlus la última posición suele repetirse en touchend, 8 o
     // 16 ms después de tomarla. Incluir la espera bajaba la velocidad a la

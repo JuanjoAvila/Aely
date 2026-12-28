@@ -1342,13 +1342,17 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
   });
   const control=crea(el,inicial,nada,(i,ligera)=>marca.push([i,!!ligera]),i=>fin.push(i),nada);
   t.after(()=>control.cerrar());
-  function cuadro(ms=1000/hz){
+  function pasa(ms){
     const hasta=ahora+ms;
     for(const [id,[hora,fn]] of [...alarmas]){
       if(hora<=hasta&&alarmas.delete(id)){ ahora=hora; pausas++; fn(); }
     }
     ahora=hasta;
-    for(const [i,f] of [...cuadros]) if(cuadros.delete(i)) f(ahora);
+  }
+  function cuadro(ms=1000/hz,retraso=0){
+    const sello=ahora+ms;
+    pasa(ms+retraso);
+    for(const [i,f] of [...cuadros]) if(cuadros.delete(i)) f(sello);
   }
   function dedo(tipo,x,y=200,edad=0){
     const p={clientX:x,clientY:y};
@@ -1370,7 +1374,7 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
     dedo("touchmove",px(84),200,16);
     dedo(cancela?"touchcancel":"touchend",px(84));
   }
-  return {el,control,cuadro,dedo,avanza,traza,ordenes,marca,fin,eventos,pausas:()=>pausas,
+  return {el,control,cuadro,pasa,dedo,avanza,traza,ordenes,marca,fin,eventos,pausas:()=>pausas,
     gira(x){w=x;giro();},ahora:()=>ahora,completa(){for(let i=0;i<55;i++){cuadro();eventos.scroll();eventos.scrollend();}}};
 }
 
@@ -1970,5 +1974,54 @@ test("un segundo bloqueo o perder la respuesta de la página devuelve el resto a
     assert.deepEqual(c.ordenes.at(-1),[c.ahora(),720,"smooth"]);
     c.avanza(720);c.completa();
     assert.deepEqual(c.fin,[2]);
+  }
+});
+
+// El sello de rAF puede ser anterior a la entrega. En el teléfono la
+// devolución llegó 12,7 y 12,9 ms después. Distinguir esa espera de un
+// reloj parado o de un touchend que se queda en la cola del hilo.
+function sueltaConDesfase(t,signo,edad,retraso,cola=3.1){
+  const w=360/.92, corta=edad<26, inicio=corta&&signo>0?0:1;
+  const c=pantalla(t,{ancho:w,zoom:.92,inicial:inicio,temporizadores:true});
+  const x=d=>180-signo*d;
+  c.dedo("touchstart",x(0));
+  for(let i=0;i<6;i++) c.cuadro(8.3);
+  c.dedo("touchmove",x(17.15),200,8);
+  c.cuadro(8.3);
+  c.dedo("touchmove",x(corta?30.34:33.01),200,8);
+  c.avanza(inicio*w+signo*(corta?24.46:27.18));
+  assert.ok(c.el.mcImpulso()&(signo>0?2:1));
+  c.cuadro(8.3,retraso);
+  c.pasa(edad-retraso+cola);
+  assert.equal(c.el.mcImpulso(),0,"el permiso previo de Android sigue caducando a los 24 ms");
+  const fin=x(corta?68.76:90.76);
+  c.dedo("touchmove",fin,200,cola+(corta?7.9:15.8));
+  c.dedo("touchend",fin,200,cola);
+  c.avanza(inicio*w+signo*(corta?67.39:118.75));
+  return {c,w,inicio};
+}
+
+for(const signo of [-1,1]){
+  // A ambos lados de los 24 ms que dio la lectura redondeada.
+  for(const [edad,retraso] of [[23.99,12.7],[24.01,12.7],[31.8,12.9]]){
+    test("frena al siguiente dibujo con un aviso entregado tarde, edad "+edad+" ms y sentido "+signo,t=>{
+      const {c,w,inicio}=sueltaConDesfase(t,signo,edad,retraso);
+      const antes=c.el.scrollLeft, alarmas=c.pausas();
+      c.cuadro();
+      assert.equal(c.ordenes[0]?.[2],"instant");
+      assert.ok(signo*(c.el.scrollLeft-antes)>1);
+      c.completa();
+      assert.equal(c.pausas(),alarmas,"no agota la espera de rescate tras soltar");
+      assert.ok(c.ordenes.every(([,x,tipo],i,l)=>tipo==="instant"&&(!i||signo*(x-l[i-1][1])>=0)));
+      assert.deepEqual(c.fin,[inicio+signo]);
+      assert.equal(c.el.scrollLeft,w*(inicio+signo));
+    });
+  }
+}
+test("el margen solo cubre la entrega del reloj, como mucho un periodo y sin retrasar la suelta",t=>{
+  for(const args of [[24.2,0],[31.8,2],[33,12.9],[31.8,12.9,25]]){
+    const {c}=sueltaConDesfase(t,1,...args);
+    c.cuadro();
+    assert.ok(!c.marca.some(([,ligera])=>ligera),args.join("/"));
   }
 });

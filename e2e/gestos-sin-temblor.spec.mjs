@@ -42,8 +42,9 @@ async function abre(page, letra, estado = {}) {
         el.dispatchEvent(e); T = antes;
       },
       // Un fotograma: rAF y, con el mismo reloj, la transición CSS del cajón (nace parada, como en el navegador).
-      async pinta(intervalo = F) {
-        T += intervalo; const c = cola; cola = new Map(); c.forEach((f) => f(T));
+      async pinta(intervalo = F, retraso = 0) {
+        // El sello de la animación puede preceder a la entrega de rAF.
+        T += intervalo; const sello=T, c=cola; T+=retraso; cola=new Map(); c.forEach((f)=>f(sello));
         await respira(); await respira();
         document.querySelector(".aj-cajon").getAnimations().forEach((a) => {
           if (!css.has(a)) { a.pause(); css.set(a, T); }
@@ -428,6 +429,47 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.salida.slice(0,-1)).toEqual(Array(7).fill([0,0,0]));
     expect(r.salida.at(-1)).toEqual([0,2,0]);
     expect(r.x).toBe(0);
+  });
+
+  for(const [edad,retraso] of [[24.01,12.7],[31.8,12.9]]) test("con aviso de "+edad+" ms entregado tarde, Inicio sale sin esperar el rescate",async ({page})=>{
+    await abre(page,"small");
+    const r=await page.evaluate(async ({edad,retraso})=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), ordenes=[];
+      const original=t.scrollTo;
+      t.scrollTo=function(arg){
+        ordenes.push([arg.left,arg.behavior,performance.now()]);
+        return original.apply(this,arguments);
+      };
+      try{
+        g.toca("touchstart",280,1);
+        for(let i=0;i<6;i++)await g.pinta(8.3);
+        g.toca("touchmove",263,1);
+        await g.pinta(8.3);
+        g.toca("touchmove",250,1);
+        t.style.scrollSnapType="none";
+        t.scrollLeft=24.46;
+        const corte=t.mcImpulso();
+        await g.pinta(8.3,retraso);
+        const hastaFin=edad-retraso;
+        g.toca("touchmove",211,hastaFin-7.9);
+        g.toca("touchend",null,hastaFin);
+        t.scrollLeft=67.39;
+        const x=t.scrollLeft;
+        const fin=performance.now()+hastaFin;
+        await g.pinta(hastaFin+8.3);
+        const primero=t.scrollLeft;
+        for(let i=0;i<50;i++)await g.pinta();
+        return {ordenes,corte,x,primero,fin,final:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      }finally{ delete t.scrollTo; }
+    },{edad,retraso});
+    expect(r.corte).toBe(2);
+    expect(r.x).toBeGreaterThan(65);
+    expect(r.primero).toBeGreaterThan(r.x+1);
+    expect(r.ordenes[0][2]-r.fin).toBeLessThan(9);
+    expect(r.ordenes.every(([x,tipo],i,l)=>tipo==="instant"&&(!i||x>=l[i-1][0]))).toBe(true);
+    expect(Math.abs(r.final)).toBeLessThan(.5);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
   });
 
   for(const letra of ["small","huge"]) test("de Plan a Gastos con tres turnos dobles se llega sin reiniciar con letra "+letra,async ({page})=>{
