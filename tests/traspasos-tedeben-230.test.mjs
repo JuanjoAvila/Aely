@@ -272,7 +272,7 @@ const MUTANTES=[
   ["C · la entrada no enseña el pago que casó «Te deben»",'  if(pago) return fila(pago,true);\n',''],
   ["C · gemela con cualquier importe",'(quien[0].c===c||quien[0].partes.indexOf(c)>=0)','true'],
   ["C · lo enlazado de otro mes paga también este",'if(x){ if(delMes(x)) forz','if(x){ if(true) forz'],
-  ["C · la gemela se queda el adelanto del mes anterior",'&&(!gem||String(x.date).slice(0,7)===ym)',''],
+  ["C · la gemela se queda el adelanto del mes anterior",'&&(!gem||diaMadrid(x.date).slice(0,7)===ym)',''],
   ["C · dos gemelas comparten un pago",'&&!usados.has(String(x.id))&&','&&'],
   ["A · pareja sin mirar que sea la única",'return salidas.length===1&&salidas[0]===e&&','return salidas.length>=1&&'],
   ["A · basta un traspaso previsto, aunque no vaya a su nombre",'if(tuyo&&previsto(e,null,true)) return true;','if(previsto(e,null,true)) return true;'],

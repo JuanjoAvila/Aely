@@ -15,6 +15,7 @@ function setup(stored){
   const window={__mcSplashGone:true,matchMedia:()=>({matches:false}),Capacitor:{Plugins:{AelyHaptics:{fill:record('fill'),edge:record('edge')}}}};
     const timers=[];
   const context={document,window,localStorage,performance:{now:()=>0},Promise,WeakSet,WeakMap,Number,Math,JSON,Object,getComputedStyle:()=>({}),console,
+    requestAnimationFrame:()=>0,
     setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{}};
   vm.createContext(context);vm.runInContext(block+'\n;globalThis.__DEF=MC_HAPTIC_DEF;',context);
   // Dispara los temporizadores pendientes en orden de reloj (la ristra del anillo).

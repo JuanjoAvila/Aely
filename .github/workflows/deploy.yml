@@ -110,7 +110,8 @@ jobs:
           OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
           VERSION=$(cat VERSION | tr -d '[:space:]')
-          (cd public && zip -qr ../bundle.zip .)
+          # Sin las posturas de la despensa (1,4 MB): se quedan en Pages y las baja quien las necesita, una vez.
+          (cd public && zip -qr ../bundle.zip . -x '*despensa-*.bin')
           mv bundle.zip public/bundle.zip
           node scripts/ota-manifiesto.mjs --zip public/bundle.zip --out public/version.json --version "$VERSION" --url "https://juanjoavila.github.io/Aely/bundle.zip"
           echo "OTA $VERSION → $(du -h public/bundle.zip | cut -f1)"

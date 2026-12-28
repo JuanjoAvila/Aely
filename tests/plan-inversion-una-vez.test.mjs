@@ -67,8 +67,8 @@ t("no se puede saber: posiciones de otro mes, a mano o en otro bróker, como est
   assert.equal(cartera(Object.assign({},s,{lastTrSync:AHORA-3600e3})),1050,"efectivo leído después que las posiciones");
 });
 
-// Las dos puertas de la app: «Sincronizar» (11) y «Aplicar» en la tarjeta de Trade Republic (06), con su texto.
-const fuente=["06-sync-brokers.js","11-app-main.js"].map(f=>fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n"));
+// Las dos puertas de la app: «Sincronizar» (11) y «Aplicar» en la tarjeta de Trade Republic (lazy/brokers), con su texto.
+const fuente=["lazy/brokers.js","modules/11-app-main.js"].map(f=>fs.readFileSync(new URL("../src/"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n"));
 const trozo=(js,de,hasta)=>{ const i=js.indexOf(de), f=js.indexOf(hasta,i); assert.ok(i>0&&f>i,de); return js.slice(i,f); };
 const deLaApp=(args,cuerpo)=>vm.runInNewContext("(function("+args+"){let out=state;const set=function(f){out=f(out);},setDoneN=function(){},setPositions=setDoneN,setStep=setDoneN;"+cuerpo+"return out;})",c);
 const sincroniza=deLaApp("state,totals,pos,cash",trozo(fuente[1],"const applyBrokerPositions=","\n\n  // opts.manual = botón")+";applyBrokerPositions(pos,'lastTrSync',cash);");

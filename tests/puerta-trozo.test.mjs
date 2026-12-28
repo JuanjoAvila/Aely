@@ -40,7 +40,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
       documentElement:{dataset:{mc:sello}}, addEventListener:oye, removeEventListener:calla, body:"body",
       createElement:()=>{ const s={ownerDocument:c.document,remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
       if(M.cuelga){ M.colgados.push(s); return; }
-      // Como public/sw.js: contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
+      // Como el worker de la web publicada (hasta PESO 3): contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
     }}},
@@ -107,7 +107,7 @@ test("sin red y sin copia avisa y cierra; al volver la red abre",async()=>{
 });
 
 test("están todas las pantallas que van aparte, y cada una en su fichero",()=>{
-  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TourGuiado"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
+  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TutorialesHoja"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
   for(const [src,comp] of PUERTAS) assert.match(lee("src/lazy/"+src),new RegExp("^function "+comp+"\\(","m"),src);
 });
 for(const [src,comp] of PUERTAS) test("red colgada con "+comp+" ("+src+"): avisa y cierra, y al volver a tocar abre; lo que llega tarde no pisa",async()=>{
@@ -230,9 +230,9 @@ test("nunca en blanco: a los 300 ms sin llegar dice que está abriendo; con el h
 });
 test("con la ardilla de la carga en el aire no se pinta nada, ni el aviso ni la pantalla: entra al posarse",async()=>{
   for(const cuelga of [true,false]){
-    const M=movil({}); M.c.__mcVuelo=1; M.c.requestAnimationFrame=f=>M.c.setTimeout(f,16); M.cuelga=cuelga;
+    const M=movil({}); M.c.__mcVuelo=1; M.c.mcMoviendo=()=>false; M.c.requestAnimationFrame=f=>M.c.setTimeout(f,16); M.cuelga=cuelga;
     M.abre("ActividadHoja",0); await M.pasa(900); assert.equal(M.pinta(),null,"en el aire");
-    M.c.__mcVuelo=2; M.avisa("mc-posada"); await M.pasa(300); assert.equal(M.pinta(),cuelga?"AbriendoTrozo":"ActividadHoja","posada");
+    M.c.__mcVuelo=2; M.avisa("mc-suelo"); await M.pasa(300); assert.equal(M.pinta(),cuelga?"AbriendoTrozo":"ActividadHoja","posada");
   }
 });
 test("a medias, «Reintentar» la completa; con otra versión esperando, entra en ella",async()=>{

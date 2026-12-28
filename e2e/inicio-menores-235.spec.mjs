@@ -122,11 +122,10 @@ test("con cuentas y sin deudas, «Deudas 0 €» no sale en coral", async ({ pag
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   const tarjeta = page.locator(".page-scroll-host .v4-card-hero");
   await expect(tarjeta.locator(".cartera-hero-amt")).toBeVisible();
-  const cero = tarjeta.locator("span", { hasText: /^\s*-?0\s*€\s*$/ });
-  await expect(cero).toHaveCount(1);
-  const [color, coral] = await cero.evaluate((el) => {
-    const p = document.createElement("i"); p.style.color = "var(--coral)"; document.body.appendChild(p);
-    const c = getComputedStyle(p).color; p.remove(); return [getComputedStyle(el).color, c];
-  });
-  expect(color).not.toBe(coral);
+  // Desde el 25/12/2026 las deudas van en su propia línea bajo la barra, y sin deuda esa línea no
+  // sale: tampoco puede salir un «0 €» de deudas, en coral ni de otro color.
+  await expect(tarjeta.locator(".v4-legend > .v4-legend-btn")).toHaveCount(3);
+  await expect(tarjeta.getByTestId("cartera-deudas-linea")).toHaveCount(0);
+  await expect(tarjeta).not.toContainText(/Deudas/);
+  await expect(tarjeta.locator("span", { hasText: /^\s*-?0\s*€\s*$/ })).toHaveCount(0);
 });

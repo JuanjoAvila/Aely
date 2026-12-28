@@ -1,0 +1,19 @@
+{
+  "que": "Suscripciones vibra al pasar de mes, al tocar un día, en las pastillas y al llegar al borde",
+  "e2e": [
+    "gastos-calendario-subs",
+    "ux16-haptics",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "i18n-keys",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura"
+  ]
+}

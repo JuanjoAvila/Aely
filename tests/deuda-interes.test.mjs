@@ -5,7 +5,7 @@ import {loadPureLogic} from "../scripts/load-pure-logic.mjs";
 const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const js=JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n");
 
-/* CON INTERÉS, CADA CUOTA BAJA SOLO SU CAPITAL (26/12/2026). A una hipoteca con el interés puesto
+/* CON INTERÉS, CADA CUOTA BAJA SOLO SU CAPITAL (pieza 308, 26/12/2026). A una hipoteca con el interés puesto
    se le restaba la cuota entera cada mes: la app enseñaba menos deuda y más patrimonio del real, y el error
    crecía. El cuadro de referencia se calcula aquí con la fórmula cerrada, no con el código de la app.
    Préstamo e importes inventados; reloj fijo el 15/11/2026. */
@@ -69,6 +69,10 @@ test("editar cuota, día o saldo parte del saldo que se veía",()=>{
   const n=edita(d,{balance:"80000,5"}); assert.equal(c.debtBalance(n),80000.5);
   const l=prestamo({apr:0}),nl=edita(l,{monthly:"450"}); assert.equal(nl.asOf,l.asOf,"sin interés el ancla sigue quieta"); assert.equal(c.debtBalance(nl),B0-6*Q);
 });
+test("la hoja enseña el pendiente con dos decimales",()=>{
+  assert.equal(c.debtEditDraft(prestamo({value:1300.5,asOf:NOV})).balance,"1300,50");
+  assert.equal(c.debtEditDraft(prestamo({value:1300,asOf:NOV})).balance,"1300");
+});
 test("amortizar baja justo lo amortizado y el mes siguiente sigue el cuadro",()=>{
   const d=prestamo(),s=c.debtBalance(d),n=c.deudaAmortizada(d,s,1000);
   assert.equal(cts(c.debtBalance(n)),cts(s-1000));assert.equal(n.asOf,NOV);
@@ -83,6 +87,15 @@ test("editar la cuota desde Fijos tampoco mueve el saldo",()=>{
   let s={debts:[prestamo()]};const set=f=>{s=f(s);},antes=c.debtBalance(s.debts[0]);
   c.patchDebtFields(set,"p",{monthly:450});assert.equal(cts(c.debtBalance(s.debts[0])),cts(antes));assert.equal(s.debts[0].asOf,NOV);
   s={debts:[prestamo()]};c.patchDebtFields(set,"p",{account:"caixa"});assert.equal(s.debts[0].asOf,NOV-6,"cambiar la cuenta no toca el ancla");
+});
+test("deshacer un pago devuelve lo pagado, también si la deuda cambió después",()=>{
+  const d=prestamo(),s=c.debtBalance(d),pasa=c.deudaPagoPasa(d,1000);
+  assert.equal(cts(pasa.a),cts(s-1000));
+  assert.equal(cts(c.debtBalance(c.deudaDevuelve(pasa.upd,100000))),cts(s));
+  const u={debtId:"p",bankId:"b1",antes:d,despues:pasa.upd,conf:null},marca=c.DEUDA_PAGO_OK+"|b1";
+  if(c.DEUDA_PAGO_OK){ const st=x=>({debts:[x],reciboNo:[marca],reciboNoAt:{[marca]:AHORA},expenses:[]});
+    assert.deepEqual(plain(c.deudaDeshacerPago(st(pasa.upd),u).debts[0]),plain(d));
+    assert.equal(cts(c.debtBalance(c.deudaDeshacerPago(st({...pasa.upd,name:"Otro"}),u).debts[0])),cts(s)); }
 });
 // EL GASTO MEDIO NO SE MUEVE AL TOCAR LA DEUDA (26/12/2026): contarla desde hoy borraba su cuota de los meses cerrados y
 // amortizar bajaba la meta del colchón. Día a día inventado: 300 al mes de mayo a octubre.
@@ -162,8 +175,13 @@ test("reabrir una deuda cerrada la deja debiendo lo que se escribe, y tocar solo
     for(const cambio of [{name:"Otro nombre"},{apr:"4"},{apr:"0"}]) assert.equal(c.debtBalance(edita(d,cambio)),0,nombre+JSON.stringify(cambio));
   }
 });
-test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",()=>{
-  for(const apr of [3,0]) assert.equal(c.amortRecorte(prestamo({apr}),5000),null);
+test("«¿Cuándo amortizar?»: cuotas e intereses que quita, contra dos cuadros enteros",()=>{
+  const d=prestamo(),s=c.debtBalance(d),rc=c.amortRecorte(d,5000);
+  const cuadro=b=>{ let i=0,n=0;while(b>0.005){ const it=b*0.0025;i+=it;b=Math.max(0,b+it-Q);n++; }return {i,n}; };
+  const a=cuadro(s),z=cuadro(+(s-5000).toFixed(2));
+  assert.deepEqual([rc.leftNow,rc.leftNew,rc.cut],[a.n,z.n,a.n-z.n]);
+  assert.ok(Math.abs(rc.ahorro-(a.i-z.i))<0.01,rc.ahorro+" frente a "+(a.i-z.i));
+  assert.equal(c.amortRecorte(prestamo({apr:0}),5000),null,"sin interés ni plazo, como siempre");
 });
 {
   // `reservadoDeudas` no da el saldo, pero sí si la deuda sigue viva: en la cuota en que la lineal ya la daba por
@@ -191,5 +209,9 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     const viva=edita(d,{balance:"2500",monthly:"150"});assert.equal(cts(c.debtBalance(viva)),250000);assert.ok(c.debtTipoMes(viva)>0);
   });
 }
+test("los textos piden el tipo nominal, no la TAE",()=>{
+  assert.match(js,/da_rate:"Interés anual \(TIN %\)"/);assert.match(js,/da_rate:"Interès anual \(TIN %\)"/);
+  assert.ok(!/da_rate:"[^"]*(TAE|APR)/.test(js));assert.ok(!/db_extend_unknown:"[^"]*(TAE|APR)/.test(js));
+});
 console.log("deuda-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);

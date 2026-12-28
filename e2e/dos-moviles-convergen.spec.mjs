@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
-import {dismissNews,ponValorBien} from './fixtures.mjs';
+import {dismissNews,ponValorBien,gastosAbreGasto,padTeclea} from './fixtures.mjs';
+import {nubeFalsa} from './helpers/nube-falsa.mjs';
+import {UNO,alta,cierraAvisos,entrar,idDe,lista,pestana,recarga} from './helpers/sesion.mjs';
 import {writeFile} from 'node:fs/promises';
 /* DOS MÓVILES, MISMA CUENTA (03/12/2026). Antes B no veía lo que cambiaba A hasta reiniciar la app:
  * al volver a primer plano solo se releían los gastos. Ahora, con la app visible, B mira cada poco
@@ -190,4 +192,40 @@ test('(e) una bajada del sondeo no cierra ni vacía un formulario abierto',async
   expect(h.requests.filter(r=>r.actor==='B'&&r.conflict)).toHaveLength(0);
   expect(h.errors).toEqual([]);
  }finally{await h.cerrar();}
+});
+
+/* 26/12/2026: B recargaba entre la fila corregida y el estado que retira la vieja, y enseñaba los dos importes, sumados, hasta el
+ * sondeo de los 45 s. Aquí ese hueco no se espera a que salga: el estado de A se RETIENE hasta que B ha leído. El sondeo va a su
+ * paso real: acortado, como en las de arriba, esta prueba pasaba también con el fallo. */
+test('(f) A corrige el importe de un gasto y B lee a medias: los dos importes no se quedan hasta el sondeo',async({browser,baseURL})=>{
+ test.setTimeout(180_000);
+ const MOVIL={baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'es-ES'};
+ const id='00000000-0000-4000-8000-00000000b001',ctxs=[];
+ const vivos=page=>page.evaluate(()=>{const s=loadState(),del=expenseDeletedSet(s);return s.expenses.filter(e=>e.merchant==='Panaderia'&&!expenseIsTombstoned(e,del)).map(e=>e.amount).sort((a,b)=>a-b);});
+ try{
+  const ca=await browser.newContext(MOVIL);ctxs.push(ca);const nube=await nubeFalsa(ca),A=await ca.newPage();
+  await alta(A,UNO);
+  await expect.poll(()=>(nube.tablas.app_state||[]).length).toBe(1);
+  nube.tablas.expenses=[{id,user_id:idDe(nube,UNO),fecha:new Date(Date.now()-60000).toISOString(),importe:10,comercio:'Panaderia',cat:'salud',source:'manual',no_card:false,created_at:new Date(Date.now()-3600000).toISOString()}];
+  await recarga(A);
+  await expect.poll(()=>vivos(A),{timeout:20_000}).toEqual([10]);
+  const cb=await browser.newContext(MOVIL);ctxs.push(cb);await nubeFalsa(cb,nube);const B=await cb.newPage();
+  await B.goto('/');await lista(B);await entrar(B,UNO);
+  await expect.poll(()=>vivos(B),{timeout:20_000}).toEqual([10]);
+  let suelta;const retenido=new Promise(r=>{suelta=r;});
+  await ca.route(/rest\/v1\/app_state/,async route=>{if(route.request().method()==='PATCH')await retenido;await route.fallback();});
+  const hoja=A.locator('.v4-exp-sheet');
+  await cierraAvisos(A);await pestana(A,'gastos');await gastosAbreGasto(A,'Panaderia');
+  await hoja.locator('.v4-ficha-amount').click();
+  for(let n=0;n<5;n++)await hoja.locator('.v4-keys button').nth(11).click();
+  await padTeclea(hoja,'12');
+  await hoja.locator('.v4-ficha-done').click();await expect(hoja).toHaveCount(0);
+  await expect.poll(()=>nube.tablas.expenses.map(r=>Number(r.importe)),{timeout:20_000}).toEqual([12]);
+  await B.reload();await lista(B);
+  // Mientras no se sabe cuál vale no se tira ninguna: B enseña las dos.
+  await expect.poll(()=>vivos(B),{timeout:20_000}).toEqual([10,12]);
+  suelta();
+  await expect.poll(()=>vivos(B),{timeout:15_000}).toEqual([12]);
+  await expect.poll(()=>vivos(A)).toEqual([12]);
+ }finally{for(const c of ctxs)await c.close();}
 });

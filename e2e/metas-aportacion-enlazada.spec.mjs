@@ -41,7 +41,7 @@ test("colchón: avanza con el «Fondo de emergencia» de la aportación mensual"
   const f = ficha(page);
   await expect(f).toBeVisible();
   await expect(f.locator(".rpt-kv", { hasText: "Al mes" })).toContainText("1.000 €");
-  await expect(f).not.toContainText("Sin ritmo");
+  await expect(f).not.toContainText("Sin aportación");
   await foto(page, f, "f991-colchon-ficha");
 });
 
