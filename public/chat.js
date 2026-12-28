@@ -189,8 +189,9 @@ var chatElla=(function(){
       salto.animate([K(0,1,1,0,"ease-out"),K(0,1.07,.91,.14,"cubic-bezier(.2,.7,.4,1)"),K(-19,.97,1.05,.38,"cubic-bezier(.6,0,.8,.4)"),K(0,1.02,.99,.58,"ease-out"),
         K(0,1.07,.92,.68,"ease-in-out"),K(0,.985,1.02,.84,"ease-in-out"),K(0,1,1,1)],{duration:940});
     }
+    // Desde donde tiene la cola ahora (`g`, lo que dejó el último gesto): desde el 0 de siempre, el primer cuadro saltaba (vídeo del 28/12/2026).
     function menea(){
-      if(cola.animate) cola.animate([0,12,-4,12,-4,9,0].map(function(x){ return {transform:"rotate("+x+"deg)",easing:"ease-in-out"}; }),{duration:1250});
+      if(cola.animate) cola.animate([0,12,-4,12,-4,9,0].map(function(x){ return {transform:"rotate("+(g+x).toFixed(2)+"deg)",easing:"ease-in-out"}; }),{duration:1250});
     }
     // Quieta entre gesto y gesto: nada en bucle, como en Inicio.
     (function vive(){
@@ -203,26 +204,58 @@ var chatElla=(function(){
 
     function tr(x,y,w){ return "translate("+x.toFixed(2)+"px,"+y.toFixed(2)+"px) scale("+(w/LADO).toFixed(4)+")"; }
     // s = {e, a, x, y, hoja}: el sitio, su tamaño, su margen dentro de él y la hoja que lo lleva, si se está moviendo.
-    function pon(s){ if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); } nv++; sitio=s; s.e.appendChild(caja); caja.style.transform=tr(s.x,s.y,s.a); }
+    function pon(s){ if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); } nv++; rumbo=null; sitio=s; s.e.appendChild(caja); caja.classList.toggle("ch-asomada",!!s.asoma); caja.style.opacity=""; caja.style.transform=tr(s.x,s.y,s.a); }
     /* Vuela por `capa` hasta el sitio, salga de donde salga. Se mide en proporciones de la propia capa: con el `zoom` de la letra los
        px de `getBoundingClientRect` no son los del CSS. Si la hoja aún está subiendo, se apunta a donde va a quedar. */
     function ve(s,capa,llega){
       var R=capa.getBoundingClientRect(), z=R.width/capa.offsetWidth||1, a=caja.getBoundingClientRect(), b=s.e.getBoundingClientRect(), id=++nv;
-      var baja=s.hoja?new DOMMatrix(getComputedStyle(s.hoja).transform).m42*z:0, fondo=s.asoma?30:0;
+      var baja=s.hoja?new DOMMatrix(getComputedStyle(s.hoja).transform).m42*z:0;
       a=[(a.left-R.left)/z,(a.top-R.top)/z,a.width/z]; b=[(b.left-R.left)/z+s.x,(b.top-baja-R.top)/z+s.y,s.a];
       if(mcReduced()||!caja.animate||!a[2]){ pon(s); if(llega) llega(); return; }
       if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); }
-      capa.appendChild(caja); sitio=s;
-      var D=b[1]-a[1], X=b[0]-a[0], y=arco(D+fondo,14), T=Math.round(Math.min(480,360+.3*Math.hypot(X,D))), sube=fondo?190:0, K=[], i, u;
-      for(i=0;i<=16;i++){ u=i/16; K.push({transform:tr(a[0]+X*u,a[1]+y(u),a[2]+(b[2]-a[2])*u),offset:u*T/(T+sube)}); }
-      if(fondo){ K[16].easing="cubic-bezier(.22,.61,.36,1)"; K.push({transform:tr(b[0],b[1],b[2]),offset:1}); }
+      capa.appendChild(caja); sitio=s; rumbo=null; caja.classList.remove("ch-asomada"); caja.style.opacity="";
+      var D=b[1]-a[1], X=b[0]-a[0], y=arco(D,14), T=Math.round(Math.min(480,360+.3*Math.hypot(X,D))), K=[], i, u;
+      for(i=0;i<=16;i++){ u=i/16; K.push({transform:tr(a[0]+X*u,a[1]+y(u),a[2]+(b[2]-a[2])*u),offset:u}); }
       caja.style.transform=tr(b[0],b[1],b[2]);
-      var suyo=vuelo=caja.animate(K,{duration:T+sube,delay:60,fill:"backwards"}), L=60+T+(fondo?0:230);
+      var suyo=vuelo=caja.animate(K,{duration:T,delay:60,fill:"backwards"}), L=290+T;
       var E=function(x,y,ms,c){ return {transform:"scale("+x+","+y+")",offset:Math.min(1,ms/L),easing:c||"ease-in-out"}; };
-      salto.animate(fondo?[E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.35),E(1,1,L)]:
-        [E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.4),E(.98,1.03,60+T*.94,"ease-out"),E(1.09,.9,130+T),E(.985,1.02,210+T),E(1,1,L)],{duration:L});
+      salto.animate([E(1,1,0,"ease-out"),E(1.07,.9,60),E(.95,1.06,60+T*.4),E(.98,1.03,60+T*.94,"ease-out"),E(1.09,.9,130+T),E(.985,1.02,210+T),E(1,1,L)],{duration:L});
       suyo.onfinish=function(){ if(id!==nv||vuelo!==suyo) return; vuelo=null; pon(s); if(llega) llega(); };
     }
+    /* Entre la cabecera del chat y el borde de la hoja de encima no vuela (vídeo de su móvil, 28/12/2026): cruzando pasaba por encima de lo
+       que se lee, caía encima del título y la X, y al meterse en la hoja había un cuadro sin fondo de hoja y sin cola. Se agacha donde está
+       y asoma en el otro sitio. En el borde de la hoja se esconde detrás de él (la hoja la tapa); en la cabecera no hay nada delante, así
+       que baja un poco y se apaga. Cambia de padre escondida y quieta, y lo que se mueve después arranca dos cuadros más tarde, con todo
+       ya pintado: en ese cuadro no nace ni muere ninguna animación (las capas, fijas desde el CSS de chat.js). */
+    var rumbo=null;
+    function hondo(s){ return s.asoma?{y:s.e.offsetHeight+2+s.a*.14,o:1}:{y:s.y+s.a*.28,o:0}; }
+    function cambia(s,llega){
+      var de=sitio, ahora=vuelo&&getComputedStyle(caja), id=++nv;
+      if(vuelo){ var v=vuelo; vuelo=null; v.cancel(); }
+      rumbo=null;
+      if(mcReduced()||!caja.animate||!de||!caja.isConnected){ pon(s); if(llega) llega(); return; }
+      rumbo={s:s,llega:llega};
+      var a=hondo(de), b=hondo(s);
+      caja.style.opacity=String(a.o); caja.style.transform=tr(de.x,a.y,de.a);
+      var abajo=vuelo=caja.animate([{transform:ahora?ahora.transform:tr(de.x,de.y,de.a),opacity:ahora?ahora.opacity:1,easing:"cubic-bezier(.55,0,.8,.3)"},{transform:tr(de.x,a.y,de.a),opacity:a.o}],{duration:190});
+      abajo.onfinish=function(){
+        if(id!==nv||vuelo!==abajo) return;
+        vuelo=null; caja.style.opacity="0"; s.e.appendChild(caja); sitio=s; caja.classList.toggle("ch-asomada",!!s.asoma); caja.style.transform=tr(s.x,b.y,s.a);
+        requestAnimationFrame(function(){
+          if(id!==nv||!viva) return;
+          caja.style.opacity=String(b.o);
+          requestAnimationFrame(function(){
+            if(id!==nv||!viva) return;
+            rumbo=null; caja.style.opacity=""; caja.style.transform=tr(s.x,s.y,s.a);
+            var arriba=vuelo=caja.animate([{transform:tr(s.x,b.y,s.a),opacity:b.o,easing:"cubic-bezier(.22,.61,.36,1)"},{transform:tr(s.x,s.y,s.a),opacity:1}],{duration:320});
+            arriba.onfinish=function(){ if(vuelo===arriba) vuelo=null; };
+            if(llega) llega();
+          });
+        });
+      };
+    }
+    // Su sitio se va a desmontar a mitad de camino: llega ya, sin animación, para no irse con él.
+    function ya(){ var r=rumbo; if(!r) return; pon(r.s); if(r.llega) r.llega(); }
     // Nace encima de la de Inicio, y esa se esconde. Si no está a la vista (el chat abierto desde otro sitio), sale ya colocada.
     function sale(s,capa){
       if(enCasa) enCasa();
@@ -249,7 +282,7 @@ var chatElla=(function(){
       trata=trata||new Promise(function(ok){ trae("guarda",ok); setTimeout(ok,600); });
       return trata.then(function(){ return tiras.guarda&&viva?pose("guarda",q,ms):undefined; });
     }
-    return {caja:caja,pon:pon,ve:ve,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,guarda:guarda,menea:menea,
+    return {caja:caja,pon:pon,ve:ve,cambia:cambia,ya:ya,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,guarda:guarda,menea:menea,
       // La hoja se ha desmontado: si va de camino a casa, acaba sola.
       fuera:function(){ if(!enCasa||!caja.closest(".ch-fuera")) fin(); },
       gesto:function(cual,x,y){
@@ -312,6 +345,12 @@ var chatElla=(function(){
     ".ch-hoja .aely-help-x,.ch-panel>.aely-help-x{position:absolute;right:12px;top:14px;z-index:2;}"+
     ".ch-cabina{position:absolute;right:50px;bottom:0;width:98px;height:98px;}"+
     ".ch-ella{position:absolute;left:0;top:0;width:156px;height:156px;transform-origin:0 0;z-index:1;display:block;pointer-events:none;}.ch-ella *{pointer-events:none;}"+
+    /* Las capas de lo que se mueve, fijas desde que nace: si nacían con la animación y morían al acabar, en su Android había un cuadro con la
+       hoja sin fondo y la ardilla sin cola, y la cola saltaba al menearse (vídeo del 28/12/2026; lo mismo que el velo de .v4-sheet-back). */
+    ".ch-ella,.ch-ella .ard-salto,.ch-ella .ard-cola,.ch-ella .ard-ojo,.ch-mira,.ch-sube>.ch-panel{will-change:transform;}.ch-patas i{will-change:transform,opacity;}"+
+    // Asomada, solo se ve de los hombros arriba y entre cabeza y cola se veía lo de detrás: la cola se arrima al lomo y es un solo cuerpo.
+    // El % es de la caja del hueco, 1,9 veces la ardilla (shell.html): aquí no se le cambia el tamaño, que la cola sale a la mitad.
+    ".ch-asomada .ard-hueco{transform:translateX(-9.5%);}"+
     ".ch-ella .ard{width:156px;height:156px;}"+
     ".ch-cab,.ch-cv,.ch-mira{position:absolute;inset:0;width:100%;height:100%;display:block;}.ch-cab{transform-origin:37.1% 49.4%;}.ch-mira{transition:transform .14s ease-out;}"+
     ".ch-pelo{position:absolute;left:46.83%;top:21%;width:31.57%;height:55.29%;}.ch-cv,.ch-pelo{opacity:0;}"+
@@ -426,8 +465,9 @@ var chatElla=(function(){
     React.useLayoutEffect(function(){
       var ella=p.ella(), ido=false, antes=document.activeElement;
       var baja=function(){ if(ido) return; ido=true; s[1](false); p.vuelve(); };
-      if(ella) ella.ve(en?{e:panel.current.querySelector(en.en),a:156,x:0,y:0,hoja:swipe.sheetRef.current}:{e:asoma.current,a:126,x:0,y:14,asoma:true,hoja:swipe.sheetRef.current},p.capa(),
-        function(){ if(ido) return; if(en) en.llega(ella,p.capa()); else s[1](true); });
+      // Las patas se agarran al borde a la vez que ella asoma, y se sueltan a la vez que se agacha (`baja`).
+      if(ella&&en) ella.ve({e:panel.current.querySelector(en.en),a:156,x:0,y:0,hoja:swipe.sheetRef.current},p.capa(),function(){ if(!ido) en.llega(ella,p.capa()); });
+      else if(ella) ella.cambia({e:asoma.current,a:126,x:0,y:14,asoma:true},function(){ if(!ido) s[1](true); });
       var ojo=new MutationObserver(function(){ if(atras.current&&atras.current.classList.contains("v4-sheet-out")) baja(); });
       ojo.observe(atras.current,{attributes:true,attributeFilter:["class"]});
       var x=panel.current.querySelector(".aely-help-x"); if(x) x.focus({preventScroll:true});
@@ -438,7 +478,7 @@ var chatElla=(function(){
         if(e.key==="Escape"){ e.preventDefault(); cierra(); } else if(!mcTabTrap(e,panel.current)) e.preventDefault();
       };
       document.addEventListener("keydown",tecla,true);
-      return function(){ ojo.disconnect(); document.removeEventListener("keydown",tecla,true); baja(); if(antes&&antes.focus) antes.focus({preventScroll:true}); };
+      return function(){ ojo.disconnect(); document.removeEventListener("keydown",tecla,true); baja(); if(ella) ella.ya(); if(antes&&antes.focus) antes.focus({preventScroll:true}); };
     },[]);
     return h("div",{ref:atras,className:"v4-sheet-back ch-encima",
       // El segundo toque de un doble toque cae ya en el velo: la hoja se iba nada más salir.
@@ -564,7 +604,7 @@ var chatElla=(function(){
           h("button",{type:"submit",className:"btn btn-primary aely-help-send",disabled:p.busy},t(p.busy?"help_wait":"help_send")))),
       h("div",{ref:capa,className:"ch-vuelo","aria-hidden":"true"}),
       en[0]&&h(Encima,{key:en[0].id,o:en[0],ella:function(){ return ella.current; },capa:function(){ return capa.current; },fuera:function(){ sobre.current=null; en[1](null); },
-        vuelve:function(){ if(ella.current&&cabina.current&&!atras.current.classList.contains("v4-sheet-out")) ella.current.ve(sitio(),capa.current); }}));
+        vuelve:function(){ if(ella.current&&cabina.current&&!atras.current.classList.contains("v4-sheet-out")) ella.current.cambia(sitio()); }}));
   };
   function greet(){
     var m=String(window.__mcEmail||"").split("@")[0].replace(/[._]/g," ").trim().split(/\s+/)[0]||"";
@@ -650,7 +690,9 @@ var chatElla=(function(){
     var trae=Promise.all([trozoCarga("calendario-subs.js","CalendarioSubs"),trozoCarga("chat-bajas.js","cbBotones")]).then(function(){ return window.cbBotones(); }).catch(function(){ return []; });
     return Promise.all([antes?antes():null,trae]).then(function(x){
       var r=x[0], b=x[1];
-      if(r&&b.length){ if(b[0].puntos) b[0].puntos(r); if(r.tarjeta) r.tarjeta.botones=(r.tarjeta.botones||[]).concat(b); else r.botones=(r.botones||[]).concat(b); }
+      // `puntos` dice si el botón es de esta tarjeta: `false`, y no se pone.
+      if(r) b=b.filter(function(x){ return !x.puntos||x.puntos(r)!==false; });
+      if(r&&b.length){ if(r.tarjeta) r.tarjeta.botones=(r.tarjeta.botones||[]).concat(b); else r.botones=(r.botones||[]).concat(b); }
       return r;
     });
   });

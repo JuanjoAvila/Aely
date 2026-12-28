@@ -52,7 +52,8 @@
        hoja sin fondo y la ardilla sin cola, y la cola saltaba al menearse (vídeo del 28/12/2026; lo mismo que el velo de .v4-sheet-back). */
     ".ch-ella,.ch-ella .ard-salto,.ch-ella .ard-cola,.ch-ella .ard-ojo,.ch-mira,.ch-sube>.ch-panel{will-change:transform;}.ch-patas i{will-change:transform,opacity;}"+
     // Asomada, solo se ve de los hombros arriba y entre cabeza y cola se veía lo de detrás: la cola se arrima al lomo y es un solo cuerpo.
-    ".ch-ella .ard-hueco{position:absolute;inset:0;display:block;transform-origin:55.263% 70%;}.ch-asomada .ard-hueco{transform:translateX(-6%) rotate(-5deg);}"+
+    // El % es de la caja del hueco, 1,9 veces la ardilla (shell.html): aquí no se le cambia el tamaño, que la cola sale a la mitad.
+    ".ch-asomada .ard-hueco{transform:translateX(-9.5%);}"+
     ".ch-ella .ard{width:156px;height:156px;}"+
     ".ch-cab,.ch-cv,.ch-mira{position:absolute;inset:0;width:100%;height:100%;display:block;}.ch-cab{transform-origin:37.1% 49.4%;}.ch-mira{transition:transform .14s ease-out;}"+
     ".ch-pelo{position:absolute;left:46.83%;top:21%;width:31.57%;height:55.29%;}.ch-cv,.ch-pelo{opacity:0;}"+

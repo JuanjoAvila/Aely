@@ -279,7 +279,10 @@ function cbAvisa(state,o){
     '.cb-h{padding-right:40px;}.cb-h h2{font-size:22px;font-weight:560;line-height:1.25;letter-spacing:-.2px;margin:0;}'+
     '.cb-h p{font-size:14px;line-height:1.4;color:var(--muted);margin:3px 0 0;text-wrap:pretty;}'+
     '.cb-l{margin:8px 0 12px;}'+
-    '.cb-f{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 0;border-top:1px solid var(--line);text-align:left;transition:transform .15s cubic-bezier(.3,.9,.3,1);}'+
+    /* Lo que se anima al marcar tiene su capa desde que se pinta: si nacía con la animación y moría al acabar, en Android podía faltar un
+       cuadro (lo mismo que el velo de las hojas). La fila ya no se encoge con animación al tocarla: lo hace sin ella. */
+    '.cb-f{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 0;border-top:1px solid var(--line);text-align:left;}'+
+    '.cb-t svg,.cb-i::before,.cb-i::after{will-change:transform,opacity;}'+
     '.cb-f:first-child{border-top:0;}.cb-f:active{transform:scale(.99);}'+
     '.cb-mas{width:42px;height:42px;border-radius:11.5px;display:grid;place-items:center;font-size:14px;font-weight:750;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}'+
     '.cb-n{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;}'+
@@ -288,7 +291,7 @@ function cbAvisa(state,o){
     '.cb-t svg{width:17px;height:17px;fill:none;stroke:var(--on-mint);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:transform .2s cubic-bezier(.3,.9,.3,1),opacity .12s;}'+
     '[aria-checked=true]>.cb-t{background:var(--mint);border-color:var(--mint);}[aria-checked=true]>.cb-t svg{opacity:1;transform:none;}'+
     '.cb .btn{width:100%;min-height:50px;font-size:15px;font-weight:750;line-height:1.25;margin:0;text-align:center;}'+
-    '.cb .btn.cb-off{background:var(--surface-2);color:var(--muted);box-shadow:none;}'+
+    '.cb-q{min-height:50px;display:flex;flex-direction:column;justify-content:center;}.cb-nada{margin:0;text-align:center;font-size:15px;font-weight:600;line-height:1.25;color:var(--muted);}'+
     '.cb-pie{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:550;line-height:1.35;color:var(--muted);margin-top:10px;}'+
     '.cb-pie svg{width:11px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}'+
     '.cb-b{padding:14px;border-radius:20px;border:1px solid var(--line);background:var(--surface);margin-top:10px;}.cb-b+.btn{margin-top:14px;}'+
@@ -339,7 +342,7 @@ function cbAvisa(state,o){
   function HojaVigila(){ return h("div",{className:"cb","data-testid":"cb-vigila"},cabeza(t("cb_vt"),t("cb_vsub")),h(Vigiladas)); }
 
   function Hoja(p){
-    var l=p.subidas, a=React.useState([]), sel=a[0], ponSel=a[1], b=React.useState(false), baja=b[0], ponBaja=b[1], c=React.useState([]), sin=c[0], ponSin=c[1], d=React.useState(false), falta=d[0], ponFalta=d[1], raiz=React.useRef(null);
+    var l=p.subidas, a=React.useState([]), sel=a[0], ponSel=a[1], b=React.useState(false), baja=b[0], ponBaja=b[1], c=React.useState([]), sin=c[0], ponSin=c[1], raiz=React.useRef(null);
     var marcadas=l.filter(function(x){ return sel.indexOf(x.key)>=0; }), n=marcadas.length;
     var alterna=function(v,k){ return v.indexOf(k)>=0?v.filter(function(o){ return o!==k; }):v.concat([k]); };
     // El segundo paso empieza por arriba, y el lector de pantalla con él.
@@ -355,8 +358,10 @@ function cbAvisa(state,o){
         }},icono(x),h("span",{className:"cb-n"},x.nombre,h("span",{className:"num"},fuerte(tf("cb_fila",{a:eur(x.de),b:eur(x.a),p:periodo(x),m:monthLong(csAM(x.desde).m-1)}).replace(/des de (?=[ao])/,"des d'")))),
           h("span",{className:"cb-t","aria-hidden":true},h("svg",{viewBox:"0 0 24 24"},h("path",{d:"M5 12.5l4.5 4.5L19 7.5"}))));
       })),
-      h("button",{type:"button",className:"btn btn-primary"+(n?"":" cb-off"),"data-testid":"cb-quitar","aria-live":"polite",onClick:function(){ if(n){ MC_CHAT.gesto(""); ponBaja(true); } else ponFalta(true); }},
-        n?tf("cb_quitar",{n:n,x:eur(cbSuma(marcadas,"mes"))}):t(falta?"cb_una":"cb_nada")),
+      /* Sin nada marcado es una frase y no un botón: parecía pulsable y tocarlo no hacía nada (vídeo del 28/12/2026). Mide lo mismo que el
+         botón que la sustituye, así que marcar no mueve nada. `aria-live` en la caja: el lector dice el botón cuando aparece. */
+      h("div",{className:"cb-q","aria-live":"polite"},n?h("button",{type:"button",className:"btn btn-primary","data-testid":"cb-quitar",onClick:function(){ MC_CHAT.gesto(""); ponBaja(true); }},
+        tf("cb_quitar",{n:n,x:eur(cbSuma(marcadas,"mes"))})):h("p",{className:"cb-nada","data-testid":"cb-nada"},t(l.length===1?"cb_nada1":"cb_nada"))),
       h("div",{className:"cb-pie"},h("svg",{viewBox:"0 0 11 13","aria-hidden":true},h("rect",{x:1,y:1,width:9,height:11,rx:2}),h("path",{d:"M4.4 9.8h2.2"})),t("cb_calc")),
       p.vigila&&h("div",{className:"cb-otra"},t("cb_vt")),p.vigila&&h(Vigiladas));
 
@@ -404,8 +409,12 @@ function cbAvisa(state,o){
     var s=MC_CHAT.estado(); if(!s) return [];
     var l=cbSubidas(modelo(s),s.subsVigila);
     return l.length?[{texto:t("cb_ver"),fn:abre,principal:true,puntos:function(r){
-      // En una tarjeta de otra cosa, «cuáles» parecería hablar de lo que enseña ella.
-      if(!cbDeAqui(l,r.datos&&r.datos.id).length) this.texto=t("cb_ver_s");
+      var cat=r.datos&&r.datos.id;
+      /* En la tarjeta de una categoría, solo si ha subido alguna de ella: en la del súper abría una suscripción de otra categoría que subía
+         céntimos y no explicaba nada (vídeo del 28/12/2026). A los gastos de esa categoría y ese mes no lleva ninguna puerta todavía, así
+         que sin botón (`false`: la puerta no lo pone). Sin categoría, «cuáles» parecería hablar de la tarjeta: dice «suscripciones». */
+      if(cat!=null&&!cbDeAqui(l,cat).length) return false;
+      if(cat==null) this.texto=t("cb_ver_s");
       cbPuntos(r.tarjeta,r.datos,l);
     }}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
   };

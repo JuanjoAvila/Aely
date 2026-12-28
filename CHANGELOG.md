@@ -1,3 +1,12 @@
+## [4.26.400] — 2026-12-30 · Candidata de beta: la ardilla de «Pregúntame» sin parpadeo y el botón donde toca
+
+- **La ardilla de la hoja de encima** (`src/lazy/chat.js`, `chat-ardilla.js`): ya no vuela de la cabecera al borde de la hoja, porque al llegar cambiaba de capa con la animación muriendo en ese mismo cuadro. Se agacha en un sitio y asoma en el otro, desde detrás del borde; las patas se agarran y se sueltan con ella. La cola se menea desde el ángulo que tenía y, asomada, se arrima al lomo.
+- **El parpadeo del fondo no se reproduce en Chromium de escritorio**, ni antes ni después: la prueba (`e2e/ardilla-hoja-cuadros.spec.mjs`) vigila la causa, cuadro a cuadro. Falta verlo en un Android.
+- **«Ver suscripciones que han subido»** (`chat-bajas-puerta.js`) sale en la tarjeta de una categoría solo si ha subido alguna de esa categoría. Sin nada marcado, «Marca las que quieras quitar» es una frase y no un botón, y con una sola va en singular.
+- **La nómina adelantada se vuelve a preguntar tras un «no»** (`adelantoPreguntas`), como en la candidata de producción: callarla podía dejar un sueldo contado de más, con dos nóminas iguales y dos «no» verdaderos (`tests/nomina-pregunta-viva.test.mjs`).
+- **Guía para las IAs**: `AGENTS.md` se queda en lo de siempre y un índice, y lo demás pasa a hojas (`docs/PUBLICAR.md`, `RENDIMIENTO.md`, `DOCUMENTAR.md` y `LIMPIEZA.md`), sin perder ninguna norma.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.398] — 2026-12-30 · Candidata de beta: más comercios con su categoría, con la 4.26.397 de producción dentro
 
 - **Motor de categorías de comercios** (`supabase/functions/_shared/categorias_motor.js` y `categorias_catalogo.js`): en un gasto nuevo, una marca o una palabra de negocio reconocida entera va antes que las listas de siempre. Lo que la persona enseñó sigue mandando. Va aparte del index, en `public/categorias-motor.js`, y sin él todo se comporta como antes.

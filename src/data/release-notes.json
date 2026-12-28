@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.400",
+  "d": "2026-12-30",
+  "t": {
+   "es": "«Pregúntame», más fino",
+   "en": "“Ask me”, smoother",
+   "ca": "«Pregunta’m», més fi"
+  },
+  "items": {
+   "es": [
+    "En «Pregúntame», la ardilla asoma detrás de la hoja y se esconde con ella, sin saltos ni parpadeos.",
+    "El botón para ver las suscripciones que han subido sale solo cuando tiene que ver con lo que estás mirando.",
+    "Si dices que un ingreso no es tu nómina, Fuvy puede volver a preguntarte más adelante, para no contar un sueldo de más."
+   ],
+   "en": [
+    "In “Ask me”, the squirrel peeks from behind the sheet and hides with it, with no jumps or flicker.",
+    "The button to see which subscriptions went up only shows when it relates to what you are looking at.",
+    "If you say an income is not your salary, Fuvy may ask again later, so no salary is counted twice."
+   ],
+   "ca": [
+    "A «Pregunta’m», l'esquirol treu el cap darrere del full i s'amaga amb ell, sense salts ni parpelleigs.",
+    "El botó per veure les subscripcions que han pujat surt només quan té a veure amb el que estàs mirant.",
+    "Si dius que un ingrés no és la teva nòmina, Fuvy et pot tornar a preguntar més endavant, per no comptar un sou de més."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre «Pregúntame», toca «¿En qué se me va el dinero?» y, si sale, el botón de las que han subido. BIEN: la ardilla asoma desde detrás de la hoja, entera y con las patas en el borde. MAL: algo parpadea, se ve el chat a través o la cola pega un salto.",
+    "Marca y desmarca una, y cierra la hoja tirando hacia abajo. BIEN: la ardilla se esconde con ella. MAL: se quedan las patas solas."
+   ],
+   "en": [
+    "Open “Ask me”, tap “Where is my money going?” and, if it shows, the button for the ones that went up. RIGHT: the squirrel peeks from behind the sheet, whole and with its paws on the edge. WRONG: something flickers, the chat shows through or the tail jumps.",
+    "Tick and untick one, then close the sheet by pulling down. RIGHT: the squirrel hides with it. WRONG: the paws stay behind."
+   ],
+   "ca": [
+    "Obre «Pregunta’m», toca «En què se me'n van els diners?» i, si surt, el botó de les que han pujat. BÉ: l'esquirol treu el cap darrere del full, sencer i amb les potes a la vora. MALAMENT: alguna cosa parpelleja, es veu el xat a través o la cua fa un salt.",
+    "Marca'n i desmarca'n una, i tanca el full estirant cap avall. BÉ: l'esquirol s'amaga amb ell. MALAMENT: es queden les potes soles."
+   ]
+  }
+ },
+ {
   "v": "4.26.398",
   "d": "2026-12-30",
   "t": {

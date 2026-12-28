@@ -57,6 +57,12 @@ Ninguna IA recorta esta norma ni le añade puertas; solo una frase literal suya.
 - **PROD no cambia: suite ENTERA en verde sobre ese mismo SHA y su OK.** Un verde de la vía rápida no
   cuenta (`scripts/suite-verificada.mjs`); lo vigila `tests/beta-rapida.test.mjs`.
 
+### Las hojas y pantallas nuevas, cuadro a cuadro (29/12/2026)
+
+Cada hoja o pantalla nueva o cambiada se graba al abrirla y al cerrarla, sin ventana, y se mira cuadro a cuadro (Juanjo vio
+parpadeos en la hoja de «Pregúntame» que ninguna prueba había visto). Un cuadro raro frena esa pieza, no la beta. La
+grabación mira en Chromium: lo que solo pase en un Android se dice como «sin comprobar».
+
 ### El canal `beta` no es opcional
 
 **Todo cambio que el usuario vaya a NOTAR se publica primero en `beta` y lo prueba él.** El canal

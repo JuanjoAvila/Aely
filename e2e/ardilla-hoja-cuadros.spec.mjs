@@ -166,3 +166,38 @@ for (const cpu of [1, 6]) test(`abrir, marcar, cerrar tirando y volver a abrir, 
   expect.soft(fallos(L), "al abrir otra vez").toEqual([]);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 });
+
+/* La cola sale entera en la cabecera y asomada (29/12/2026): una regla del chat le ponía el hueco del tamaño del cuerpo y se dibujaba a la
+   mitad, con todo lo de arriba en verde. El dibujo de la cola está hecho para una caja 1,9 veces la ardilla. offsetWidth no ve los giros. */
+for (const width of [320, 393]) test(`su cola, del tamaño de la ardilla, en la cabecera y asomada (${width} px)`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  await installFixtureClock(page);
+  await seedLoggedInDashboard(page, base);
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await dismissNews(page);
+  const cola = (donde) => page.locator(donde + " .ch-ella .ard").evaluate((ard) => {
+    const h = ard.querySelector(".ard-hueco"), img = h.querySelector("img"), w = ard.offsetWidth;
+    return { lado: w, hueco: +(h.offsetWidth / w).toFixed(2), alto: +(h.offsetHeight / w).toFixed(2), izq: +(h.offsetLeft / w).toFixed(2), arriba: +(h.offsetTop / w).toFixed(2), dibujo: +(img.offsetWidth / w).toFixed(2) };
+  });
+  await page.evaluate(() => { Math.random = () => 0.99; }); // sin meneo: se mide en reposo (al menearse, la cola sí se despega un instante)
+  const entera = { lado: 156, hueco: 1.9, alto: 1.9, izq: -0.45, arriba: -0.45, dibujo: 1.9 };
+  await page.locator(".ardilla").first().click();
+  const chat = page.locator(".ch-hoja");
+  await chat.locator('[data-pregunta="dinero"]').click();
+  await expect(page.locator(".ch-cabina .ch-ella")).toHaveCount(1);
+  expect(await cola(".ch-cabina"), "en la cabecera").toEqual(entera);
+  await chat.getByRole("button", { name: /han subido/ }).last().click();
+  await expect(page.locator(".ch-sube .ch-ella.ch-asomada")).toHaveCount(1);
+  expect(await cola(".ch-sube"), "asomada").toEqual(entera);
+  // Y de un solo cuerpo: por debajo de la punta de la cola y por encima de las patas, cada fila es un único trazo claro (ahí se veía la gráfica).
+  await page.waitForTimeout(900);
+  const c = await page.locator(".ch-sube .ch-ella").boundingBox(), borde = (await page.locator(".ch-sube .ch-panel").boundingBox()).y;
+  const p = PNG.sync.read(await page.screenshot({ clip: { x: c.x, y: c.y, width: Math.min(c.width, width - c.x), height: borde - c.y } }));
+  const claro = (x, y) => { const i = (y * p.width + x) * 4; return Math.min(p.data[i], p.data[i + 1], p.data[i + 2]) > 130; };
+  const trazos = [];
+  for (let y = Math.round(p.height * 0.72); y < p.height * 0.86; y++) { let n = 0; for (let x = 0; x < p.width; x++) if (claro(x, y) && !(x && claro(x - 1, y))) n++; trazos.push(n); }
+  expect(trazos.length).toBeGreaterThan(8);
+  expect([...new Set(trazos)], "trazos por fila, asomada").toEqual([1]);
+});
