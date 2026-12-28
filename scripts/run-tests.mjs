@@ -242,6 +242,8 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   ["nomina-adelantada-pregunta", ["node", "tests/nomina-adelantada-pregunta.test.mjs"]],
+  // La nómina que llega antes, con otro nombre y otro importe, no se suma dos veces (28/12).
+  ["nomina-nombre-aprendido", ["node", "tests/nomina-nombre-aprendido.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],

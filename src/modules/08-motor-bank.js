@@ -7059,7 +7059,7 @@ function nominaDeshace(s,e,ahora){
    inmediato, dos móviles dan lo mismo, y si cambia el día, el importe o el banco de la previsión se recalcula solo. */
 const ADELANTO_DICHO=TRASPASO_NO+"|adelanto|", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
 // Ni un anticipo, ni la extra, ni lo que manda una persona es la nómina del mes, aunque el importe se parezca.
-const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion)\b/;
+const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion|diet[ae]s)\b/;
 function adelantoDichos(s){
   const no=s&&s.reciboNo;
   if(!no||!no.length) return [];

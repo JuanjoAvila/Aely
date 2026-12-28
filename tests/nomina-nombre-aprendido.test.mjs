@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+/**
+ * LA NÓMINA QUE LLEGA ANTES, CON OTRO NOMBRE Y OTRO IMPORTE, NO SE SUMA DOS VECES (28/12/2026).
+ * «Sueldo», 2.000 el 31, llegó el 30 con 2.160 de «ROBLE INDUSTRIAL»: ni el nombre ni el importe casaban y del 31 a la siguiente
+ * lectura sobraban 2.000. El nombre se aprende de los meses anteriores; si no hay de dónde y queda duda, no se suma y se pregunta.
+ * La verdad es un banco inventado: el saldo inicial más sus movimientos. Cada cifra es la distancia a él, sin volver a leer.
+ */
+import assert from "node:assert/strict";
+import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+
+const x = loadPureLogicFromFile();
+let ahora = 0;
+x.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
+
+const copia = (o) => JSON.parse(JSON.stringify(o)), dos = (n) => String(n).padStart(2, "0");
+const at = (d, h) => Date.parse(d + "T" + dos(h) + ":00:00");
+const ultimo = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const mesMas = (ym, k) => { const [y, m] = ym.split("-").map(Number), d = new Date(y, m - 1 + k, 1); return d.getFullYear() + "-" + dos(d.getMonth() + 1); };
+const enMes = (ym, dia) => ym + "-" + dos(Math.min(dia, ultimo(ym)));
+const suma = (d, n) => { const [y, m, q] = d.split("-").map(Number), e = new Date(y, m - 1, q + n); return e.getFullYear() + "-" + dos(e.getMonth() + 1) + "-" + dos(e.getDate()); };
+const entrada = (id, name, amount, day) => ({ id, kind: "income", name, amount, to: "sabadell", day });
+const mov = (id, d, eur, m, cta) => ({ id, d, eur, m, cta: cta || "s" });
+
+// Los tres repartos de cuentas: solo fijos; todo en una; y los fijos en un banco con el gasto diario en otro.
+const ROLES = {
+  fijos: [{ id: "s", ent: "sabadell", role: "fijos" }],
+  ambos: [{ id: "s", ent: "sabadell", role: "ambos", spendFrom: true }],
+  "fijos y diario aparte": [{ id: "s", ent: "sabadell", role: "fijos" }, { id: "z", ent: "revolut", role: "diario", spendFrom: true }],
+};
+const INI = 3000;
+function casa({ rol, flows, tx, desde, extracto = true }) {
+  const cuentas = ROLES[rol];
+  let s = {
+    accounts: cuentas.map((a) => ({ name: a.id, value: INI, balSaldo: INI, bankIban: "I" + a.id, spendFrom: false, ...a })), flows,
+    fixed: [], debts: [], oneoffs: [], expenses: [], deleted: [], investments: [], assets: [], obAccounts: [], bankTx: [], gemelos: [],
+    settings: { expenseBanks: ["sabadell", "revolut"], profile: { fullName: "Carlos Prueba Ejemplo" } },
+    _netoUnaCuenta: true, trAnchor: desde, cierreSinDiaria: desde, trasAbonoDesde: 20261101,
+  };
+  const banco = (cta, t) => +tx.filter((m) => m.cta === cta && at(m.d, 6) <= t).reduce((n, m) => n + m.eur, INI).toFixed(2);
+  const yo = {
+    abre(d, h = 9) {
+      ahora = at(d, h); const q = d.split("-").map(Number);
+      s = copia(x.reconcileEarlyIncomeAnchors(x.reconcileTR(copia(s)), q[0], q[1], q[2])); return yo;
+    },
+    lee(d, h = 20) {
+      yo.abre(d, h);
+      const hoy = new Date(ahora).toISOString();
+      const nuevas = tx.filter((m) => at(m.d, 6) <= ahora && !s.expenses.some((e) => e.id === m.id)).map((m) => {
+        const a = cuentas.find((c) => c.id === m.cta);
+        return { id: m.id, ent: a.ent, date: m.d + "T06:00:00.000Z", amount: -m.eur, merchant: m.m, obName: m.m, category: m.eur > 0 ? "ingreso" : "super", source: "ob", status: "BOOK", obAcc: "I" + a.id, extId: "X" + m.id };
+      });
+      s.expenses = s.expenses.concat(nuevas);
+      if (extracto) s.bankTx = s.bankTx.concat(nuevas.map((e) => ({ id: "b" + e.id, ent: e.ent, date: e.date.slice(0, 10), amount: e.amount, merchant: e.merchant, status: "BOOK" })));
+      s = copia(x.applyBankBalances(s, cuentas.map((a) => ({
+        aspsp: a.ent === "sabadell" ? "Sabadell" : a.ent, ok: true, accountPhases: 1, balanceAt: hoy,
+        accounts: [{ uid: "I" + a.id, iban: "I" + a.id, balanceOk: true, balanceAt: hoy, balances: [{ type: "CLBD", amount: banco(a.id, ahora) }] }],
+      }))).state);
+      return yo.abre(d, h);
+    },
+    preguntas: () => x.adelantoPreguntas(s, ahora),
+    dice(id, r, f, ym) { const [y, m] = ym.split("-").map(Number); s = copia({ ...s, ...x.adelantoDice(s, s.expenses.find((e) => e.id === id), r, f, y * 12 + m, ahora) }); return yo; },
+    // Lo que enseña la cuenta de fijos menos lo que tiene en el banco, cada uno de esos días, sin volver a leer.
+    lejos: (dias) => dias.map((d) => { yo.abre(d); return +(x.saldoCuentaMostrada(s.accounts[0], x.insumosSaldoGasto(s)) - banco("s", ahora)).toFixed(2); }),
+  };
+  return yo;
+}
+let n = 0, fallos = 0;
+const igual = (a, b, q) => { n++; try { assert.deepEqual(a, b, q); } catch { fallos++; console.error("  ✗ " + q + ": " + JSON.stringify(a) + ", y tenía que ser " + JSON.stringify(b)); } };
+const bloque = (q, f) => { const antes = fallos; f(); console.log((fallos > antes ? "  ✗ " : "  ✓ ") + q); };
+
+console.log("nomina-nombre-aprendido");
+
+// «Sueldo» el último día; tres meses cobrado de Roble en su día, y este llega `antes` días antes con `eur`.
+function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE INDUSTRIAL SL", viejo = m, previsto = 31 }) {
+  const desde = mesMas(ym, -Math.max(meses, 1)), dia = suma(enMes(ym, previsto), -antes), tx = [mov("n", dia, eur, m)];
+  for (let k = 1; k <= meses; k++) tx.push(mov("h" + k, enMes(mesMas(ym, -k), previsto), 2000, viejo));
+  const c = casa({ rol, flows: [entrada("f", "Sueldo", 2000, previsto)], tx, desde, extracto });
+  for (let k = meses; k >= 1; k--) c.lee(enMes(mesMas(ym, -k), 3)).lee(enMes(mesMas(ym, -k), 31));
+  return { c: c.lee(dia), dias: [enMes(ym, 31), mesMas(ym, 1) + "-01", mesMas(ym, 1) + "-02"] };
+}
+
+bloque("lo que llega antes con el nombre de otros meses es ella, venga lo que venga, y no se pregunta", () => {
+  for (const rol of Object.keys(ROLES)) for (const ym of ["2026-12", "2026-11", "2027-02"]) for (const eur of [2000, 2160, 2360])
+    for (const antes of [1, 7, 8, 9, 14]) for (const extracto of [true, false]) {
+      const { c, dias } = sueldo({ rol, ym, antes, eur, extracto }), q = [rol, ym, eur, antes + " días antes", extracto ? "" : "sin extracto"].join(" ");
+      // A 13 días o más ya cabe una segunda paga: tampoco se suma, pero se pregunta.
+      igual(c.preguntas().length, antes > 12 ? 1 : 0, q + ", preguntas");
+      igual(c.lejos(dias), [0, 0, 0], q);
+    }
+});
+
+bloque("un «no» se respeta siempre, y lo de otra empresa se suma como antes", () => {
+  for (const rol of Object.keys(ROLES)) for (const antes of [1, 8, 9, 14]) {
+    const { c, dias } = sueldo({ rol, ym: "2026-12", antes, eur: 2160 });
+    igual(c.dice("n", "no", "f", "2026-12").lejos(dias), [2000, 2000, 2000], rol + " «no» a " + antes + " días");
+    const o = sueldo({ rol, ym: "2026-12", antes, eur: 2160, m: "PINARES DEL SUR SL", viejo: "ROBLE INDUSTRIAL SL" });
+    igual(o.c.lejos(o.dias), [2000, 2000, 2000], rol + " de otra empresa, " + antes + " días antes");
+  }
+});
+
+bloque("sin meses de donde aprenderlo se pregunta, y manda lo que conteste", () => {
+  for (const rol of Object.keys(ROLES)) for (const [r, d] of [["si", 0], ["no", 2000]]) {
+    const { c, dias } = sueldo({ rol, ym: "2026-12", antes: 1, eur: 2160, meses: 0 });
+    const q = c.preguntas();
+    igual(copia(q.map((p) => p.f.id)), ["f"], rol + " sin historia, pregunta");
+    igual(c.dice("n", r, "f", "2026-12").lejos(dias), [d, d, d], rol + " sin historia, contesta " + r);
+  }
+});
+
+// La del día 1 que ya entró en diciembre: con su nombre y de otro importe no se suma otra; se enseña lo del banco y se pregunta.
+bloque("ante la duda no se suma y se pregunta: la de enero cobrada en diciembre de menos", () => {
+  for (const rol of ["fijos", "fijos y diario aparte"]) for (const eur of [1200, 1237.49, 1237.5]) for (const antes of [1, 3, 7, 8, 12]) {
+    const nueva = (m) => casa({ rol, flows: [entrada("f", "Nomina Roble", 1650, 1)], desde: "2026-12",
+      tx: [mov("d", "2026-12-01", 1650, "NOMINA ROBLE SL"), mov("n", suma("2027-01-01", -antes), eur, m)] }).lee("2026-12-02").lee("2026-12-31");
+    const dias = ["2026-12-31", "2027-01-01", "2027-01-05", "2027-01-12"], c = nueva("NOMINA ROBLE SL"), q = [rol, eur, antes + " días antes"].join(" ");
+    if (eur !== 1237.5) igual(c.preguntas().length, 1, q + ", pregunta");
+    igual(c.lejos(dias), [0, 0, 0, 0], q);
+    const no = nueva("NOMINA ROBLE SL"); no.dice("n", "no", "f", "2027-01");
+    igual(no.lejos(dias), [0, 1650, 1650, 1650], q + ", contesta no");
+    for (const texto of ["ANTICIPO NOMINA ROBLE SL", "PAGA EXTRA NOMINA ROBLE SL", "DIETAS ROBLE SL"])
+      igual(nueva(texto).lejos(dias), [0, 1650, 1650, 1650], q + " " + texto);
+  }
+});
+
+bloque("dos nóminas: cada una, la suya", () => {
+  const dias = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-05"];
+  const flows = [entrada("r", "Nomina Roble", 1500, 31), entrada("a", "Nomina Acme Dos", 1480, 2)];
+  const pasado = [mov("r0", "2026-11-30", 1500, "NOMINA ROBLE SL"), mov("a0", "2026-12-02", 1480, "NOMINA ACME DOS SL")];
+  // La de enero de Acme entra el 22, antes que la de Roble: el 31 falta la de Roble y el 2 no falta nada más.
+  const una = casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("a1", "2026-12-22", 1480, "NOMINA ACME DOS SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
+  igual(una.lejos(dias), [1500, 1500, 1500, 1500], "la de Acme el 22");
+  // Y al revés: la de Roble entra el 22, y solo falta la de Acme desde el 2.
+  const otra = casa({ rol: "fijos", flows, desde: "2026-11", tx: [...pasado, mov("r1", "2026-12-22", 1500, "NOMINA ROBLE SL")] }).lee("2026-11-02").lee("2026-12-03").lee("2026-12-23");
+  igual(otra.lejos(dias), [0, 0, 1480, 1480], "la de Roble el 22");
+  // Dos entradas del mismo pagador, cobradas las dos el 30: ninguna se suma otra vez.
+  for (const rol of Object.keys(ROLES)) {
+    const h = ["2026-10-31", "2026-11-30"].flatMap((d, i) => [mov("p" + i, d, 2000, "ROBLE INDUSTRIAL SL"), mov("q" + i, d, 900, "ROBLE INDUSTRIAL SL")]);
+    const par = casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
+      tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL"), mov("m", "2026-12-30", 940, "ROBLE INDUSTRIAL SL")] }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
+    igual(par.lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [0, 0, 0], rol + ", dos del mismo pagador");
+    const sola = casa({ rol, desde: "2026-10", flows: [entrada("f", "Sueldo", 2000, 31), entrada("g", "Complemento", 900, 31)],
+      tx: [...h, mov("n", "2026-12-30", 2160, "ROBLE INDUSTRIAL SL")] }).lee("2026-10-02").lee("2026-11-02").lee("2026-12-02").lee("2026-12-30");
+    igual(sola.lejos(["2026-12-31", "2027-01-01", "2027-01-02"]), [900, 900, 900], rol + ", la segunda aún no ha llegado");
+  }
+});
+
+// Prevista el 5 y cobrada el 31: la lectura del 4 de enero ya la lleva, y al cerrar enero se sumaba otra (7.500 en vez de 6.000).
+bloque("la del 5 que entró el 31 del mes anterior la mira también el cierre de enero", () => {
+  const c = casa({ rol: "fijos", desde: "2026-12", flows: [entrada("f", "Nomina", 1500, 5)], tx: [mov("d", "2026-12-05", 1500, "NOMINA ACME SL"), mov("n", "2026-12-31", 1500, "NOMINA ACME SL")] });
+  igual(c.lee("2026-12-01", 7).lee("2027-01-04").lejos(["2027-01-05", "2027-01-31", "2027-02-01", "2027-02-20"]), [0, 0, 0, 1500], "del 5 de enero al 20 de febrero");
+});
+
+if (fallos) { console.error("\nnomina-nombre-aprendido: " + fallos + " de " + n + " no cuadran con el banco"); process.exit(1); }
+console.log("nomina-nombre-aprendido: " + n + " comprobaciones contra el banco");
