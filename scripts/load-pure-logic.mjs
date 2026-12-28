@@ -28,6 +28,8 @@ export function extractPureLogicSource(html) {
   // recorte-303: el importador de hojas llega en el navegador con hojaCarga(); aquí va detrás. Solo si
   // el bundle trae esa puerta: las pruebas que cargan uno antiguo (git show) ya lo llevan dentro.
   if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
+  // recorte-312: lo mismo con el histórico del banco, que se llevó las cuentas que solo usa su pantalla.
+  if (src.includes('src:"import-banco.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-banco.js"), "utf8");
   return src;
 }
 

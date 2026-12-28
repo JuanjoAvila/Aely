@@ -493,14 +493,32 @@ export const CATS_DE_GASTO = [
   "comisiones", "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo",
 ];
 export const DEVOLUCION_COMERCIO_RE = /\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal)\b/;
+/** Vuelve dinero, pero no de una compra (Hacienda, un recibo o una transferencia devueltos, una fianza…): espejo del cliente. */
+export const DEVOLUCION_AJENA_RE = /\b(aeat|agencia tributaria|hacienda|irpf)\b|\b(devolucion|devoluciones|reembolso|retrocesion|anulacion)( (de|del|la|el|los|las|su|tu|un|una))* (renta|iva|impuestos?|recibos?|adeudos?|domiciliacion|transferencias?|transf|traspasos?|fianzas?|depositos?|prestamos?|hipoteca|fondos?|participaciones|nomina)\b|\b(recibo|adeudo|transferencia|traspaso) devuelt[oa]\b/;
 /**
  * ¿Es la devolución de una compra? Espejo de `esDevolucionDeCompra()` del cliente: baja lo gastado; un
  * Bizum u otro ingreso, no (da margen al límite y nada más). El cliente mira además la nota y el
- * concepto, así que manda en `widgetPeriod.devoluciones` las que solo él puede reconocer.
+ * concepto, y si el cargo que deshace contó como gasto: manda en `widgetPeriod.devoluciones` las que solo él
+ * puede reconocer, y con «!» delante las que aquí lo parecerían y no lo son.
  */
 export function esDevolucionDeCompra(fila: FilaGasto): boolean {
-  if (!(Number(fila.importe) < 0)) return false;
+  if (!(Number(fila.importe) < 0) || esDevolucionAjena(fila)) return false;
   return CATS_DE_GASTO.includes(String(fila.cat || "")) || DEVOLUCION_COMERCIO_RE.test(comercioLimpio(fila.comercio));
+}
+
+export function esDevolucionAjena(fila: FilaGasto): boolean {
+  return DEVOLUCION_AJENA_RE.test(comercioLimpio(fila.comercio));
+}
+/**
+ * Un recibo, una transferencia o Hacienda que vuelven solo bajan lo gastado si deshacen un cargo que sí contó.
+ * Espejo de `deshaceUnGasto()`: mismo banco e importe, y no después. `gastos` son los cargos del periodo que han
+ * contado: nunca pasa de 45 días, así que su tope de días sobra aquí. Si el cargo es de un periodo anterior, lo dice
+ * la app al abrirse (`widgetPeriod.devoluciones`).
+ */
+export function deshaceUnGasto(fila: FilaGasto, gastos: FilaGasto[]): boolean {
+  const banco = bancoDeSource(fila.source), importe = Math.round(-Number(fila.importe) * 100), dia = String(fila.fecha || "").slice(0, 10);
+  return importe > 0 && gastos.some((g) => Math.round(Number(g.importe) * 100) === importe && bancoDeSource(g.source) === banco
+    && String(g.fecha || "").slice(0, 10) <= dia);
 }
 
 /** Lo apartado para metas desde `desdeMs`. Espejo de `reservedSince()`: se resta del presupuesto. */
@@ -543,7 +561,7 @@ function chargeMonthsTs(e: any): number[] {
   return [];
 }
 // deno-lint-ignore no-explicit-any
-export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Date.now()): number {
+export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Date.now(), cicloAbierto = false): number {
   // deno-lint-ignore no-explicit-any
   const debts: any[] = (data?.debts || []).filter((d: any) => d && d.restarPres === true);
   if (!debts.length) return 0;
@@ -634,13 +652,15 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     return c;
   };
   // El periodo: el mes natural que empieza en `desdeMs`, o un ciclo (día de cobro → mismo día del mes siguiente).
-  const ini = ymdMadrid(desdeMs + 12 * 3600000), natural = desdeMs === inicioDeMesMs(desdeMs);
+  // Un ciclo que abre el día 1 empieza donde el mes: solo quien llama sabe que es un ciclo.
+  const ini = ymdMadrid(desdeMs + 12 * 3600000), natural = !cicloAbierto && desdeMs === inicioDeMesMs(desdeMs);
   const meses: { y: number; m: number }[] = [{ y: ini.y, m: ini.m }];
   const fin = { y: ini.y + (ini.m === 12 ? 1 : 0), m: ini.m % 12 + 1, d: Math.min(ini.d, new Date(ini.y + (ini.m === 12 ? 1 : 0), ini.m % 12 + 1, 0).getDate()) };
   if (!natural) meses.push({ y: fin.y, m: fin.m });
   const k = (y: number, m: number, d: number) => (y * 12 + m - 1) * 32 + d;
   // Solo el periodo en curso o futuro: uno ya cerrado no cambia por las deudas de hoy (espejo del cliente).
-  if (natural ? ini.y * 12 + ini.m < hoy.y * 12 + hoy.m : k(hoy.y, hoy.m, hoy.d) >= k(fin.y, fin.m, fin.d)) return 0;
+  // `cicloAbierto`: si la nómina se retrasa el ciclo sigue, y la cuota sigue bajando el límite (22/12/2026).
+  if (natural ? ini.y * 12 + ini.m < hoy.y * 12 + hoy.m : !cicloAbierto && k(hoy.y, hoy.m, hoy.d) >= k(fin.y, fin.m, fin.d)) return 0;
   const dentro = (y: number, m: number, day: number | null) => {
     if (natural) return true;
     const v = k(y, m, day == null ? 1 : Math.min(day, new Date(y, m, 0).getDate()));
@@ -715,7 +735,7 @@ export type StatsMes = {
  *   · resto   → gasto bruto
  */
 // deno-lint-ignore no-explicit-any
-export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number): StatsMes {
+export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number, cicloAbierto = false): StatsMes {
   const ents = bancosDeGastoDiario(data);
   // Los traspasos entre cuentas propias los reconoce la app (conoce Plan y al titular) y deja sus claves.
   const lista = data?.widgetPeriod?.traspasos;
@@ -727,7 +747,7 @@ export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number): Sta
     const n = Number(f.importe) || 0;
     if (n > 0) spent += n; else if (n < 0) income += Math.abs(n);
   }
-  const reserved = reservadoDesde(data, desdeMs) + reservadoDeudas(data, desdeMs);
+  const reserved = reservadoDesde(data, desdeMs) + reservadoDeudas(data, desdeMs, Date.now(), cicloAbierto);
   const bruto = Number(data?.budget) || 0;
   const budget = bruto > 0 ? Math.max(0, +(bruto - reserved).toFixed(2)) : 0;
   const modo = data?.settings?.gTotalMode || "split";

@@ -26,7 +26,7 @@ function buildHouseholdSnapshot(state, totals, email){
   const accounts=(state.accounts||[]).map(function(a){
     const ent=entOf(a.ent);
     const val=saldoCuentaMostrada(a, ins);
-    return { name:a.name||ent.label, ent:a.ent, label:ent.label, value:+Number(val).toFixed(2) };
+    return { name:a.name||ent.label, ent:a.ent, label:ent.label, value:+Number(val).toFixed(2), sinLeer:cuentaSinLeer(a)||undefined };
   });
   // Gastos del mes por categoría (sin comercios: privacidad)
   const byCat={};
@@ -72,6 +72,11 @@ function buildHouseholdSnapshot(state, totals, email){
     debtTotal:+Number(totals.debtTotal||0).toFixed(2),
     invested:+Number(totals.invested||0).toFixed(2),
     liquid:+Number((totals.liquid)||0).toFixed(2),
+    /* Falta el saldo de alguna cuenta conectada (22/12/2026): los totales de arriba van a medias, y con
+       `ningunSaldo` no hay total que dar. Solo el aviso, sin banco ni importe: esta foto no nombra las
+       cuentas sin uso. Con todo leído no viaja (`undefined`), y la versión de antes no lo mira. */
+    sinLeer:(totals.sinLeer||[]).length?true:undefined,
+    ningunSaldo:totals.ningunSaldo||undefined,
     thisMonthSpent:+Number(gastadoHogar).toFixed(2),
     budget:state.budget||0,
     accounts:accounts,
@@ -104,6 +109,8 @@ function mergeHouseholdSnapshots(snaps){
       userId:row.user_id,
       name:p.displayName||"?",
       netWorth:Number(p.netWorth)||0,
+      sinLeer:p.sinLeer===true,
+      ningunSaldo:p.ningunSaldo===true,
       thisMonthSpent:Number(p.thisMonthSpent)||0,
       fixedMonthly:Number(p.fixedMonthly)||0,
       accounts:p.accounts||[],
@@ -117,6 +124,9 @@ function mergeHouseholdSnapshots(snaps){
   }).sort(function(a,b){ return b.spent-a.spent; });
   return {
     netWorth:+net.toFixed(2),
+    sinLeer:byMember.some(function(m){ return m.sinLeer; }),
+    // Con un solo saldo conocido en toda la casa el total vale, y se dice que le falta algo.
+    ningunSaldo:byMember.length>0&&byMember.every(function(m){ return m.ningunSaldo; }),
     activos:+activos.toFixed(2),
     debtTotal:+debts.toFixed(2),
     invested:+invested.toFixed(2),
@@ -292,7 +302,8 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
     React.createElement("div",{className:"total-bar",style:{marginTop:12,marginBottom:0}},
       React.createElement("div",null,
         React.createElement("div",{className:"tl"}, t("hh_fused_net")),
-        React.createElement("div",{className:"tn num"}, eur(merged.netWorth)),
+        React.createElement("div",{className:"tn num"}, merged.ningunSaldo?"—":eur(merged.netWorth)),
+        merged.sinLeer&&React.createElement("div",{className:"hint","data-hogar-falta":"total"}, t("hh_falta")),
         React.createElement("div",{className:"hint"}, merged.members.length===1?t("hh_members_one"):tf("hh_members_n",{n:merged.members.length}))
       )
     ),
@@ -323,13 +334,15 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
       return React.createElement("div",{key:m.userId||i,style:{marginTop:12,paddingTop:12,borderTop:"1px solid var(--line-soft)"}},
         React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
           React.createElement("span",{style:{fontWeight:700}}, m.name),
-          React.createElement("span",{className:"num",style:{fontWeight:700}}, eur(m.netWorth))),
+          React.createElement("span",{className:"num",style:{fontWeight:700}}, m.ningunSaldo?"—":eur(m.netWorth))),
+        m.sinLeer&&React.createElement("div",{className:"hint","data-hogar-falta":"persona",style:{marginTop:4}}, t("hh_falta")),
         React.createElement("div",{className:"hint",style:{marginTop:4}},
           t("hh_spent_m")+": "+eur0(m.thisMonthSpent)+" · "+t("hh_fixed_m")+": "+eur0(m.fixedMonthly)),
         (m.accounts||[]).slice(0,6).map(function(a,j){
           return React.createElement("div",{key:j,className:"liqrow",style:{fontSize:12.5,marginTop:4}},
             React.createElement("span",{className:"muted"}, (a.label||a.name)),
-            React.createElement("span",{className:"num"}, eur0(a.value)));
+            // La que su banco aún no ha dado no vale cero.
+            React.createElement("span",{className:"num"}, a.sinLeer&&!DISP.oculto?"—":eur0(a.value)));
         }),
         (m.fixedTop||[]).length>0 && React.createElement("div",{style:{marginTop:6}},
           React.createElement("div",{className:"hint",style:{fontSize:11}}, t("hh_fixed_top")),

@@ -35,7 +35,7 @@ const state={budget:100,accounts:[{ent:'trade_republic',role:'diario'}],reservaL
     {date:new Date(nowMs-86400000).toISOString(),amount:-140,category:'ingreso',source:'macrodroid',merchant:'ABONO SINTETICO'}]};
 // Se evalúa el constructor REAL del payload web después de cambiar la preferencia real.
 const main=fs.readFileSync(path.join(root,'src/modules/11-app-main.js'),'utf8');
-const payload=main.match(/    const data=\{[^]*?    if\(wV2\)\{ data.contract=2;[^\n]+/)[0];
+const payload=main.match(/    const data=\{[^]*?    if\(wV2\)\{ data.contract=2;[^]*?(?=\n    if\(wRead)/)[0];
 const make=new Function('budW','state','wC','wV2','CURLANG','wScope','widgetCoveredEvents','Date',payload+'\nreturn data;');
 const snapshots=[false,true].map(cycle=>{
   state.settings.budgetCycle=cycle;
@@ -220,7 +220,7 @@ ${transport}
   static void render(Listener c){MiCarteraWidget.refreshAll(c);}
   static void legacyApp(Context c,long period,double spent,double budget,Double left,Double safe,Double cash,
     String bank,String label,String covered,String deleted,int contract,String kind,String magnitude,String lang,String scope){
-    MiCarteraWidget.saveApp(c,period,spent,budget,left,safe,cash,bank,label,covered,deleted,contract,kind,magnitude,lang,scope,null,null);
+    MiCarteraWidget.saveApp(c,period,spent,null,budget,left,safe,cash,bank,label,covered,deleted,contract,kind,magnitude,lang,scope,null,null);
   }
   static String[] startRead(Listener c){
     final String[] mark=new String[2];
@@ -228,7 +228,7 @@ ${transport}
     return mark;
   }
   static void photo(Listener c,long period,double spent,String covered,String[] mark){
-    MiCarteraWidget.saveApp(c,period,spent,100,100-spent,200-spent,250-spent,"trade_republic","Cuenta",covered,"",
+    MiCarteraWidget.saveApp(c,period,spent,null,100,100-spent,200-spent,250-spent,"trade_republic","Cuenta",covered,"",
       2,"mes","gasto","es",monthlyScope(period),mark[0],mark[1]);render(c);
   }
   static void freshRecovery(){
@@ -261,7 +261,7 @@ ${transport}
     for(int field=0;field<5;field++)for(double invalid:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}){
       Listener bad=production52(m);bad.prefs.edit().putBoolean("identityLost",true).putBoolean("unknownLoss",true).commit();
       String[] proof=startRead(bad);int commits=bad.prefs.commits;
-      MiCarteraWidget.saveApp(bad,m,field==0?invalid:50,field==1?invalid:100,field==2?invalid:50.0,
+      MiCarteraWidget.saveApp(bad,m,field==0?invalid:50,null,field==1?invalid:100,field==2?invalid:50.0,
         field==3?invalid:150.0,field==4?invalid:200.0,"trade_republic","Cuenta","","",
         2,"mes","gasto","es",monthlyScope(m),proof[0],proof[1]);render(bad);
       ok(bad.prefs.getBoolean("identityLost",false)&&bad.prefs.commits==commits,"GUARD cifra no finita campo "+field+" no limpia ni guarda");
@@ -273,7 +273,7 @@ ${transport}
       String scope=invalid==0?"{}":invalid==1?monthlyScope(m).replaceFirst("2,","1,"):
         invalid==2?monthlyScope(m).replace(Long.toString(m),Long.toString(m-86400000L)):
         invalid==3?monthlyScope(m).replace("mes","ciclo"):monthlyScope(m);
-      MiCarteraWidget.saveApp(bad,m,50,100,50.0,150.0,200.0,"trade_republic","Cuenta","","",
+      MiCarteraWidget.saveApp(bad,m,50,null,100,50.0,150.0,200.0,"trade_republic","Cuenta","","",
         2,"mes",invalid==4?"neto":"gasto","es",scope,proof[0],proof[1]);render(bad);
       ok(bad.prefs.getBoolean("identityLost",false)&&bad.prefs.commits==commits,"GUARD alcance de foto con marca "+invalid+" no acredita pérdida");
       photo(bad,m,50,"",proof);ok(!bad.prefs.getBoolean("identityLost",true),"alcance válido reutiliza marca rechazada");
@@ -288,7 +288,7 @@ ${transport}
       Listener c=production52(m);String[] proof=startRead(c);long ticket=MiCarteraWidget.beginIngest(c);
       ok(MiCarteraWidget.saveLegacyPayment(c,ticket,now,"large-income","income-key",-200,category,true),"abono durante lectura admite ventana Mes anterior");
       MiCarteraWidget.finishIngest(c,ticket);
-      MiCarteraWidget.saveApp(c,cycle,20,100,80.0,150.0,200.0,"trade_republic","Cuenta","","",
+      MiCarteraWidget.saveApp(c,cycle,20,null,100,80.0,150.0,200.0,"trade_republic","Cuenta","","",
         2,"ciclo","neto","es",monthlyScope(cycle).replace("mes","ciclo"),proof[0],proof[1]);render(c);
       ok(c.prefs.getBoolean("unknownPending",false)==category.equals("ingreso"),"GUARD abono grande Mes a Ciclo pide ancla nueva sin afectar Bizum ni neutras");
       ok(!category.equals("ingreso")||MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"abono sin ancla no pinta cifra de ciclo confirmada");
@@ -478,14 +478,17 @@ ${transport}
     JSONObject uncertainCycle=notification(month,false).put("ack","uncertain-cycle").put("fecha","2000-01-01T00:00:00.000Z");
     uncertainCycle.optJSONObject("month").put("eventKey","uncertain-cycle").put("expenseKey","uncertain-key");
     persistedCycle.handleResponse(uncertainCycle.toString(),MiCarteraWidget.beginIngest(persistedCycle),"raw"); render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—")&&MiCarteraWidget.last.text.get(R.id.w_sub).equals("Abre la app para actualizar"),"fecha realmente incierta mantiene aviso visible");
+    // Decidido el 22/12/2026 (#1106): un pago de otra ventana no se suma, y la cifra guardada, si es de
+    // este ciclo, se queda. Antes se tapaba con «—» y «Abre la app para actualizar».
+    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €")&&!MiCarteraWidget.last.text.get(R.id.w_sub).equals("Abre la app para actualizar"),"pago de otra ventana ni se suma ni tapa la cifra del ciclo");
     legacyApp(persistedCycle,cycle,${snapshots[1].spent+5},100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|","",2,"ciclo","neto","es",${JSON.stringify(snapshots[1].scope)}); render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"abrir sin cobertura del evento incierto no inventa ACK");
+    // Decidido el 22/12/2026 (#1106): ese pago no dejó nada pendiente, así que manda la foto de la app.
+    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"abrir sin cobertura del pago de otra ventana enseña la foto de la app");
     legacyApp(persistedCycle,cycle,${snapshots[1].spent+5},100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|uncertain-cycle|","",2,"ciclo","neto","es",${JSON.stringify(snapshots[1].scope)}); render(persistedCycle);
     ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO")&&MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"cobertura real recupera cifra y cabecera ciclo");
-    System.out.println("PASS suplemento móvil: foto ciclo APK52 persistida, legacy cerrado, incertidumbre y recuperación sólo con cobertura exacta");
+    System.out.println("PASS suplemento móvil: foto ciclo APK52 persistida, legacy cerrado, y un pago de otra ventana ni se suma ni tapa la cifra, la cubra o no la foto siguiente");
     Listener c=production52(month); render(c);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("50 €"),"foto APK52 inicial");
     long ticket=MiCarteraWidget.beginIngest(c);
@@ -517,7 +520,8 @@ ${transport}
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("55 €")&&MiCarteraWidget.last.text.get(R.id.w_foot).contains("185 €"),"legacy idempotente");
     Listener changed=production52(month);
     changed.handleResponse(notification(month,false).put("widget",null).toString(),MiCarteraWidget.beginIngest(changed),"raw"); render(changed);
-    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"servidor v2 sin scope acreditado no se disfraza de legacy");
+    // Decidido el 22/12/2026 (#1106): sin saber el banco no se suma (serían 55 €), pero la cifra que había se queda.
+    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("50 €"),"servidor v2 sin scope acreditado no se disfraza de legacy");
     legacyApp(legacy,month,55,100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|","",2,"mes","gasto","es",monthlyScope(month)); render(legacy);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("55 €"),"abrir app con ACK elimina aviso");
@@ -562,7 +566,8 @@ ${transport}
     Listener uncertain=production52(month); JSONObject old=notification(month,false);
     old.put("fecha","2000-01-01T00:00:00.000Z");
     uncertain.handleResponse(old.toString(),MiCarteraWidget.beginIngest(uncertain),"raw"); render(uncertain);
-    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"fecha fuera de ventana mantiene incertidumbre real");
+    // Decidido el 22/12/2026 (#1106): un pago de otro mes no se suma, y la cifra guardada, si es de este mes, se queda.
+    ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("50 €"),"pago de otro mes ni se suma ni tapa la cifra de este mes");
     legacyApp(uncertain,month,55,100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|","",2,"mes","gasto","es",monthlyScope(month)); render(uncertain);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("55 €"),"ACK fresco limpia pago de periodo incierto");

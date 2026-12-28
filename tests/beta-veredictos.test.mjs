@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
-import { betaRevision, betaNotes } from "../scripts/beta-revisions.mjs";
+import { betaRevision, betaNotes, betaCompatible } from "../scripts/beta-revisions.mjs";
 import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const mutation = process.argv.find(x => x.startsWith("--mutation="))?.split("=")[1];
@@ -392,6 +392,17 @@ t("la clasificación bancaria conserva su Edge histórico y exige revisión al c
   assert.notEqual(mutant.edge,old.edge,"el mutante toca la dependencia Edge real");
   assert.throws(()=>assert.deepEqual(Array.from(mutant.cambio),["web","native"]),"declarar Edge cambiado como intacto debe fallar");
   assert.deepEqual(Array.from(mutant.cambio),["web","native","edge"],"no se debilita la guarda Edge del histórico");
+});
+
+t("una unidad en un fichero que nació después no hereda ni aborta; con Git roto, sí aborta",()=>{
+  const id="tr-descripcion-clasificacion",scope=registered[id],g=historicalNotes.flatMap(n=>n.tandas||[]).find(x=>x.id===id);
+  assert.ok(scope.web.some(x=>(x.file||x)==="src/lazy/import-banco.js"),"el alcance cita un fichero que no estaba en los commits compatibles");
+  assert.deepEqual(betaCompatible(g,betaRevision(id),scope),{},"de un commit sin esa unidad no se hereda ningún OK");
+  const guion=`import {betaCompatible,betaRevision} from "./scripts/beta-revisions.mjs";import fs from "node:fs";
+    const id=${JSON.stringify(id)},scope=JSON.parse(fs.readFileSync("scripts/beta-sources.json","utf8"))[id];
+    try{betaCompatible(${JSON.stringify(g)},betaRevision(id),scope);console.log("sigue");}catch(e){console.log(e.code||e.message.slice(0,35));}`;
+  const sale=execFileSync(process.execPath,["--input-type=module","-e",guion],{cwd:new URL("..",import.meta.url),encoding:"utf8",env:{...process.env,GIT_DIR:"no-hay-git-aqui"}}).trim();
+  assert.equal(sale,"Fuente histórica beta no disponible","sin poder leer el commit no se da por ausente la unidad");
 });
 
 t("★ cada alias `desde` del repo lleva la huella del contenido y apunta a la MISMA tanda", () => {

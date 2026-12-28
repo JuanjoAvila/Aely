@@ -93,7 +93,7 @@ public class ListenerOfflineTest {
     URL.setURLStreamHandlerFactory(protocol->new URLStreamHandler(){protected URLConnection openConnection(URL u){return new Connection(u);}});
     ListenerOfflineTest app=new ListenerOfflineTest();
     long period=WidgetPeriod.monthStart(System.currentTimeMillis());
-    WidgetSnapshotArbiter.app(state,period,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","","");
+    WidgetSnapshotArbiter.app(state,period,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","","");
     String id=stableEventId("tr","fixture.package","fixture.key",12345);
     ok(id.equals(stableEventId("tr","fixture.package","fixture.key",12345)));
     ok(!id.equals(stableEventId("tr","fixture.package","fixture.key",12346)));

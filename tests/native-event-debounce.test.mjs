@@ -64,7 +64,50 @@ const tail = text => {
     // #754-6 paso 4b: la noti propia enseña el alias del comercio (`comercio_visto`); solo cambia
     // el texto mostrado, el id y el deep-link siguen con el código.
     .replace("            // #754-6: el nombre que él le puso a un comercio con código; ids y deep-link siguen con el código.\n            String visto = r.optString(\"comercio_visto\", comercio);\n", "")
-    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,");
+    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,")
+    // i313: `saveMonth` recibe también lo gastado y su parte. Son estas dos líneas, justo detrás de
+    // `againstDelta`, y solo leen la respuesta: no tocan hash, transporte, cola ni ACK.
+    .replace("                        month.has(\"againstDelta\") ? month.optDouble(\"againstDelta\", Double.NaN) : Double.NaN,\n"
+      + "                        // Un servidor anterior no los manda: el widget vuelve a pintar `spent`.\n"
+      + "                        month.optDouble(\"gastado\", Double.NaN), month.optDouble(\"gastadoDelta\", Double.NaN),\n",
+      "                        month.has(\"againstDelta\") ? month.optDouble(\"againstDelta\", Double.NaN) : Double.NaN,\n")
+    // #1106 (22/12/2026): al pagar, el widget ya no se queda en «—», y para sumar el pago a la foto
+    // del móvil `saveMonth` necesita también su fecha y su categoría. Por eso `eventAt` y `cat` se
+    // leen antes del `if`. Literal: ni hash, ni transporte, ni cola, ni ACK.
+    .replace(`                // Sin fecha legible no se sabe de qué ventana es el pago: el widget no lo suma.
+                long eventAt = 0;
+                try {
+                    java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+                    fmt.setLenient(false); fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                    eventAt = fmt.parse(r.optString("fecha", "")).getTime();
+                } catch (Exception ignored) {}
+                String cat = r.optString("cat", "");
+`, "")
+    .replace(`                if (!r.has("widget") && month.optInt("contract", 0) < WidgetPeriod.CONTRACT
+                        && MiCarteraWidget.saveLegacyPayment(this, widgetTicket, eventAt, widgetEvent,
+                            month.optString("expenseKey", ""), importe, cat, cashCounts)) return;
+                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart, month.optLong("readAt", 0), eventAt,
+`, `                if (!r.has("widget") && month.optInt("contract", 0) < WidgetPeriod.CONTRACT) {
+                    long eventAt = 0;
+                    try {
+                        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+                        fmt.setLenient(false); fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                        eventAt = fmt.parse(r.optString("fecha", "")).getTime();
+                    } catch (Exception ignored) {}
+                    if (MiCarteraWidget.saveLegacyPayment(this, widgetTicket, eventAt, widgetEvent,
+                            month.optString("expenseKey", ""), importe, r.optString("cat", ""), cashCounts)) return;
+                }
+                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart, month.optLong("readAt", 0),
+`)
+    .replace("                        importe, cat,\n                        counts, cashCounts,\n",
+      "                        importe,\n                        counts, cashCounts,\n")
+    // #1106 (22/12/2026): y por qué no hay foto, para no sumar el pago a la cifra de otro ciclo.
+    // Literal: solo lee la respuesta; ni hash, ni transporte, ni cola, ni ACK.
+    .replace(`month.optString("scope", ""),
+                        // Por qué no hay foto: con ella el campo no viene, y un servidor anterior no lo manda.
+                        r.optString("widgetMotivo", ""));
+`, `month.optString("scope", ""));
+`);
 };
 assert.equal(tail(listener.toString("utf8")), tail(baseline.stdout), "hash/transporte/cola/ACK deben conservarse");
 

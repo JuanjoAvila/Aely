@@ -73,6 +73,7 @@ for(const lang of ["es","en","ca"]){
   });
   test(lang+": R3 recibo creado sin categoría acredita comercio clasificado de otro banco",async({page})=>{
     await open(page,lang,{fixed:[]});
+    await page.evaluate(()=>trozoCarga("import-banco.js","BankHistoryImport"));   // va aparte del index (recorte-312)
     const seeded=await page.evaluate(()=>{
       let s=mcLoadRaw(mcStateKey());
       const bills=histFijosFromSelection([{merchant:"Netflix",amount:42,ent:"sabadell",date:"2026-09-25"}],[0]);

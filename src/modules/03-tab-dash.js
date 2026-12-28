@@ -111,7 +111,34 @@ function NetWorthInfoSheet({open, rows, onClose}){
       )
     ), document.body);
 }
-function NetWorthNow({tt, simple, series, splashGone, vacio, set}){
+/* DE QUÉ SALE EL TOTAL: «Cuentas 15.200,50 € − deudas 24.400,00 €» (22/12/2026). Un total negativo asustaba
+   sin decir que era una deuda apuntada sin su bien. Se suma en los céntimos que se pintan: cada parte se
+   redondea por su lado y el céntimo que baile va a la que más perdió, así cuadra siempre con el total. */
+function netWorthSum(tt){
+  const cts=function(n){ return Math.sign(n)*Number(NF.format(Math.abs(n)*DISP.k).replace(/\D/g,"")); };
+  const ps=[["v42_net_i_accounts",tt.liquid],["v42_net_i_kept_inv",tt.invested],["v42_net_i_kept_assets",tt.assetsTotal],["v42_net_i_debts",-tt.debtTotal]]
+    .map(function(x){ const n=x[1]||0, c=cts(n); return {k:x[0],c:c,d:n*DISP.k*100-c}; });
+  const total=cts(tt.netWorth), deuda=ps[3];
+  let r=total-ps.reduce(function(a,p){ return a+p.c; },0);
+  for(let i=0;r&&i<4;i++){
+    const g=Math.sign(r), p=ps.reduce(function(a,b){ return (b.d-a.d)*g>0?b:a; });
+    p.c+=g; p.d-=g; r-=g;
+  }
+  return {total:total,debt:-deuda.c,txt:ps.filter(function(p){ return p.c; }).map(function(p,i){
+    const l=t(p.k);
+    return (i?(p===deuda?" −\u00a0":" +\u00a0")+l.toLowerCase():l)+"\u00a0"+eur((p===deuda?-p.c:p.c)/100/DISP.k).replace(" ","\u00a0");
+  }).join("")};
+}
+/* «Falta el saldo de X», o vacía si no falta ninguno. Una sola frase para todos los sitios donde sale el
+   total (Inicio, Cartera, la imagen de compartir y el asistente). `tt.sinLeer` viene de `saldosSinLeer`. */
+function saldosFaltaTexto(tt){
+  const bancos=((tt&&tt.sinLeer)||[]).map(function(b){ return b.ent?entOf(b.ent).label:b.aspsp; });
+  return bancos.length?tf("v42_net_falta",{bank:bancos.length>2?tf("v42_net_falta_n",{n:bancos.length})
+    :bancos.join(CURLANG==="es"&&/^i/i.test(bancos[1])?" e ":t("v42_net_i_and"))}):"";
+}
+const NET_ENLACE={minHeight:44,padding:"0 4px",font:"inherit",textDecoration:"underline",textUnderlineOffset:3};
+// «ofrece»: no hay ningún bien apuntado y no ha dicho «No tengo».
+function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrece}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
   const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
@@ -122,9 +149,12 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set}){
   const svgRef=useRef(null), frameRef=useRef(0), fingerRef=useRef(null), hapticRef=useRef({day:null,at:-Infinity});
   const range=ranges.find(function(r){ return r.id===picked; })||ranges[0];
   const points=range?range.points:[], active=touch!=null?points[touch]:null;
+  // FALTA UN SALDO (22/12/2026): el total no lo lleva, así que se dice de qué banco es y ese día no se
+  // compara con el mes pasado, tampoco si la serie trae puntos.
+  const falta=saldosFaltaTexto(tt);
   // El veredicto compara los dos extremos de la gráfica elegida (hoy y el mismo día de hace N
   // meses); el rojo se queda solo para ir peor de verdad (feedback 13/10: «yo no voy mal»).
-  const compare=useMemo(function(){ return range?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested]);
+  const compare=useMemo(function(){ return range&&!falta?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested,falta]);
   const verdict=compare?compare.verdict:"none";
   const color=verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--blue)";
   const chart=useMemo(function(){ return netWorthChartGeometry(points); },[points]);
@@ -138,8 +168,9 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set}){
   const infoRows=useMemo(function(){ return netWorthInfoRows(series,shortFmt,compare?range.id:null); },[series,shortFmt,language,compare?range.id:null]);
   useEffect(function(){ setTouch(null); },[range&&range.id]);
   useEffect(function(){ return function(){ cancelAnimationFrame(frameRef.current); }; },[]);
-  const valid=typeof value==="number" && Number.isFinite(value)&&!(series.coverage||[]).some(function(g){return g.unknown;});
+  const valid=typeof value==="number" && Number.isFinite(value)&&!(falta&&tt.fxMissing>0)&&!(series.coverage||[]).some(function(g){return g.unknown;});
   const p=valid?eurParts(active?active.value:typeof shown==="number" && Number.isFinite(shown)?shown:value):null;
+  const sum=valid&&netWorthSum(tt), suma=sum&&(sum.total<0||ofrece&&sum.debt>0)?sum.txt:"";
   const gestureRef=useRef(null),holdRef=useRef(0);
   useEffect(function(){return function(){clearTimeout(holdRef.current);cancelAnimationFrame(frameRef.current);};},[]);
   const pointAt=function(x,rect){
@@ -195,15 +226,30 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set}){
     // Tocar el total tapa o enseña los importes (dueño, 22/12/2026). El nombre para el lector lleva la
     // cifra de verdad, no la que va contando; con los importes tapados no la dice.
     React.createElement("button",{type:"button",className:"v4-hero-amt num","data-tour":"hero-amt",onClick:alterna,
-      "aria-label":toca?t("pr6_ojo_ver"):(valid?eur(value)+". ":"")+t("pr6_ojo_ocultar")},
+      "aria-label":(valid&&!toca?eur(value)+". ":"")+(falta?falta+" ":"")+t(toca?"pr6_ojo_ver":"pr6_ojo_ocultar")},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
-    !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown"), toca),
-    valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing"), toca),
-    valid&&points.length>1&&React.createElement("div",{className:"v42-net-delta","data-testid":"inicio-net-delta","data-verdict":verdict,style:{color:verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--muted)"}},
+    // Con la franja de aviso arriba, la frase es solo texto: el camino al arreglo ya está en ella.
+    falta&&React.createElement("div",{className:"hint",role:"status","data-testid":"inicio-net-falta"}, avisado?falta:React.createElement("button",{type:"button",
+      style:{padding:"13px 8px",margin:"-13px -8px",font:"inherit",color:"inherit",textDecoration:"underline",textUnderlineOffset:3},
+      onClick:function(){ window.dispatchEvent(new CustomEvent("mc-go-bank-issues")); }},falta), toca),
+    !valid&&!falta&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown"), toca),
+    valid&&!falta&&!suma&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing"), toca),
+    valid&&!falta&&points.length>1&&React.createElement("div",{className:"v42-net-delta","data-testid":"inicio-net-delta","data-verdict":verdict,style:{color:verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--muted)"}},
       // El importe se enseña siempre; el margen solo apaga el color. «Hace N meses» son meses de
       // calendario de verdad (días entre las dos ventanas), no ciclos de nómina.
       compare?tf(compare.delta===0?"v42_net_cmp_same":compare.delta>0?"v42_net_cmp_up":"v42_net_cmp_down",{x:netWorthDeltaMoney(compare.delta),
         when:compare.months<=1?t("v42_net_when_1"):compare.months>=12?t("v42_net_when_12"):tf("v42_net_when_n",{n:compare.months})}):t("v42_net_cmp_none"), toca),
+    // Con el dedo en la gráfica el total es el de otro día, y la suma de hoy no le cuadraría.
+    suma&&React.createElement("div",{className:"hint num","data-testid":"inicio-net-suma",style:active?{visibility:"hidden"}:null}, suma, !falta&&series.length<2&&toca),
+    // El enlace no lleva cifras: con los importes tapados sigue a la vista.
+    suma&&ofrece&&React.createElement("div",{className:"hint","data-testid":"inicio-net-bien",style:{visibility:"visible",display:"flex",flexWrap:"wrap",justifyContent:"center",columnGap:20,margin:0}},
+      React.createElement("button",{type:"button",style:Object.assign({color:"var(--text)"},NET_ENLACE),onClick:function(){
+        window.__mcAltaBien=true;
+        ["mc-go-bank-issues","mc-alta-bien"].forEach(function(n){ window.dispatchEvent(new CustomEvent(n)); });
+      }},t("v42_net_bien")),
+      React.createElement("button",{type:"button",style:Object.assign({color:"inherit"},NET_ENLACE),onClick:function(){
+        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{sinBienes:true})}); });
+      }},t("v42_net_nobien"))),
     valid&&chart&&React.createElement("div",{className:"v42-net-chart","data-noswipe":"1",onTouchStart:begin,onTouchMove:move,onTouchEnd:release,onTouchCancel:release},
       React.createElement("svg",{ref:svgRef,key:range.id,viewBox:"0 0 320 80",preserveAspectRatio:"none",role:"img","aria-label":t("v42_net_chart"),style:{color:color}},
         React.createElement("defs",null,React.createElement("linearGradient",{id:id,x1:"0",x2:"0",y1:"0",y2:"1"},
@@ -478,7 +524,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       }}, t("mr_share"))
     ),
 
-    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada, set:set}),
+    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada, set:set, avisado:(state.bankIssues||[]).length>0,
+      ofrece:!(state.assets||[]).length&&!(state.settings||{}).sinBienes}),
 
     // Sin presupuesto, Inicio escondia su tarjeta estrella y te quedabas sin la mitad de la app
     // sin saber por que (P3). En vez de esconderla, la misma tarjeta en vacio y con salida: abre
@@ -522,7 +569,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         )
       )
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,reserved:bud.reserved,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,reserved:bud.reserved,state:state,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});

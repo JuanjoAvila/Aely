@@ -521,8 +521,12 @@ function shareMonthReport(state, tt, showToast, opt){
     // Tarjeta de patrimonio. El delta mensual se retiró: sin foto real del día 1 era engañoso.
     const py=Math.max(y+30, 1030);
     g.fillStyle=surface; round(72,py,W-144,190,28); g.fill(); g.strokeStyle=line; round(72,py,W-144,190,28); g.stroke();
-    g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, py+38);
-    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(eur0(tt.netWorth), 112, py+80);
+    // Falta un saldo: se dice debajo si cabe en una línea; si no cabe, o no se conoce ninguno, no va la cifra.
+    const falta=saldosFaltaTexto(tt); g.font="600 26px Manrope, sans-serif";
+    const cabe=falta&&g.measureText(falta).width<=W-232, ty=cabe?py-14:py;
+    g.fillStyle=muted; if(cabe) g.fillText(falta, 116, ty+150);
+    g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
+    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
     g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
     cv.toBlob(function(b){
       if(!b){ if(showToast) showToast(errTxt()); return; }
@@ -1391,10 +1395,11 @@ function avatarIniciales(nombre, email){
 /* Sin una sola cuenta, inversión, bien ni deuda, «0,00 €» en grande no es una cifra:
    es una pantalla vacía que parece un saldo (auditoría de diseño 15/11/2026). Inicio y Cartera
    cambian la cifra por la salida: añadir la primera cuenta. Los gastos no cuentan: apuntar el primero
-   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). */
+   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). Con un banco
+   conectado que aún no ha dado su saldo, la primera cuenta ya está: Inicio dice qué falta (22/12/2026). */
 function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
-  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
+  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts")&&!saldosSinLeer(s).length;
 }
 function abrirBancos(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }
 function PrimeraCuentaHero(){
@@ -1462,7 +1467,8 @@ function useCountUp(target, ready){
    - Cuenta sin identificador: no deja cierre. No se sabría de quién es ni se podría leer luego.
    - Dos cuentas con la misma clave: no deja cierre NINGUNA. Elegir una sería guardar el saldo
      de la otra a su nombre; lo que ya hubiera bajo esa clave se queda como estaba.
-   - Saldo que no se sabe (sin número, o divisa sin cambio): no se apunta un cero en su lugar.
+   - Saldo que no se sabe (sin número, divisa sin cambio, o que el banco nunca ha dado): no se
+     apunta un cero en su lugar.
    En los tres casos la cuenta sigue contando HOY con su saldo vivo; solo deja de tener pasado. */
 function accountBalanceRows(state, shownAcc){
   const veces={}, rows=[];
@@ -1472,7 +1478,7 @@ function accountBalanceRows(state, shownAcc){
     if(key==="ob:"||key==="acc:"||typeof value!=="number"||!Number.isFinite(value)) return;
     rows.push({key:key,value:value});
   };
-  ((state&&state.accounts)||[]).forEach(function(a){ add(a,"account",+Number(shownAcc(a)).toFixed(2)); });
+  ((state&&state.accounts)||[]).forEach(function(a){ add(a,"account",cuentaSinLeer(a)?null:+Number(shownAcc(a)).toFixed(2)); });
   ((state&&state.obAccounts)||[]).forEach(function(o){
     add(o,"ob",typeof o.value==="number"?toEurAmt(o.value,o.cur||"EUR",state):null);
   });
@@ -1629,7 +1635,7 @@ function netWorthDebtPolicy(state, today, current){
    que leen ellas y sus auxiliares. ⚠ Si una de ellas (o algo a lo que llamen) empieza a leer otro
    ajuste, va aquí o la cifra se quedará vieja: lo vigila `tests/inicio-deps-ajustes.test.mjs`,
    que recorre el código y además ejecuta las dos con los ajustes espiados. */
-const NET_WORTH_SETTINGS=["accountListOrder","accountShare","accountShareLegacy","expenseBanks","profile"];
+const NET_WORTH_SETTINGS=["accountListOrder","accountShare","accountShareLegacy","brokersOn","expenseBanks","obHidden","profile"];
 const BUDGET_SETTINGS=["budgetCycle","expenseBanks","gTotalMode","profile"];
 function settingsDeps(settings, keys){
   const s=settings||{};
@@ -1645,7 +1651,7 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
@@ -1694,6 +1700,14 @@ function netWorthSeries(state, options){
   if(hit) return hit.series;
   const gaps=[], out=[];
   const done=function(){ out.coverage=gaps;out.fresh=!(state.expenses||[]).length&&!Object.values(state.accountBalanceHistory||{}).some(function(a){return a.length>1;})&&(state.invHistory||[]).length<2;cache.unshift({deps:deps,series:out});cache.length=Math.min(cache.length,4);return out; };
+  /* FALTA EL SALDO DE UNA CUENTA CONECTADA (22/12/2026): el hueco se dice siempre, y con él la
+     pantalla no compara con el mes pasado. `unknown` (tampoco hay total) si no se conoce ninguno.
+     La serie se vacía si no se conoce ninguno o si falta el de una cuenta CON uso: a ese cero se le
+     sumaban sus gastos hacia atrás y salía una caída que no hubo. La que aún no tiene uso no está en
+     las filas de abajo ni mueve sus días: la gráfica de las demás es la de siempre. */
+  const ninguno=ningunSaldoLeido(state);
+  if(saldosSinLeer(state).length) gaps.push({kind:"balance",sinLeer:true,unknown:ninguno});
+  if(ninguno||(state.accounts||[]).some(cuentaSinLeer)) return done();
   const utcFmt=netWorthSeries.utcFmt||(netWorthSeries.utcFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}));
   const fmt=netWorthSeries.fmt||(netWorthSeries.fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}));
   const clean=function(list,day,value){

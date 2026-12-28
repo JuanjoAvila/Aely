@@ -416,12 +416,24 @@
     return decide(pares);
   }
 
+  /* PATRIMONIO O TOTAL DE LAS CUENTAS (22/12/2026): si un banco no ha dado su saldo, se dice con la misma
+     frase que Inicio y no se da cifra. Con todo leído contesta la ayuda, como siempre. «Cuánto tengo»
+     solo vale si la frase acaba ahí o en «total», «cuentas» o «banco»: «cuánto tengo que pagar» es otra cosa. */
+  const TOTAL=/\b(?:patrimonio?|net worth|total balance|(?:saldo|balance) total)\b|\b(?:saldos?|balances?|total|suma|sum)\b.*\b(?:cuentas|comptes|accounts)\b/;
+  const CUANTO=/\b(?:cuanto(?: dinero)? (?:tengo|hay)|quants?(?: diners)? (?:tinc|hi ha)|how much(?: money)? (?:do i have|have i got|is there))(?: ahora| ara| now)?(?: (?:en|in|a|al|als|entre)(?: (?:el|la|los|las|els|les|mi|mis|meus|the|my|all|todos|todas|tots|totes))*(?: (?:total|todo|tot|bancos?|bancs?|banks?|cuentas?|comptes?|accounts?))){0,2}[\s?!.]*$/;
+  function faltaSaldo(q, f, estado){
+    if(f.nums.length||!(TOTAL.test(q)||CUANTO.test(q))||/\b(?:impuestos?|impost(?:os)?|tax(?:es)?)\b/.test(q)) return null;
+    const falta=saldosFaltaTexto({sinLeer:saldosSinLeer(estado)});
+    return falta?{frase:{s:falta}}:null;
+  }
+
   /* → null (no es una orden: que conteste la ayuda) | {frase} | {frase,filas,total} |
        {frase,opciones:[{etiqueta,respuesta}]} | {propuesta}. Solo lee: nunca cambia `estado`. */
   function interpreta(texto, estado, ahora){
     ahora=ahora==null?Date.now():Number(ahora);
     if(!estado||!String(texto||"").trim()||String(texto).length>300) return null;
     const f=lee(texto,ahora), q=normal(texto);
+    const falta=faltaSaldo(q,f,estado); if(falta) return falta;
     if(POR_QUE.test(q)) return CONTAR.test(q)?porQue(estado,f,ahora):null;
     const b=BUSCAR.exec(q); if(b) return f.mala?dice("as_no_fecha"):buscar(estado,f,ahora,b[1]);
     if(PREGUNTA_AYUDA.test(q)) return null;

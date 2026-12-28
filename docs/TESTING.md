@@ -254,6 +254,18 @@ Deudas, mes de Madrid: `deudas-mes-madrid.test.mjs` (12 contratos Node, en el ru
 
 Deudas: `deudas-alargar-plazo.test.mjs` está en el runner Node; `deudas-alargar-plazo.spec.mjs` está en el mapa de `09-tab-debts-goals.js`. Cubre elección explícita, guardado, datos conservados y tres idiomas. [Casos y límites](briefs/deudas-alargar-plazo-20261019.md).
 
+## Saldos que faltan y total en negativo (4.26.312, 23/12/2026)
+
+Una cuenta conectada cuyo banco nunca ha dado su saldo no vale 0 €: su cifra es «—» y se dice qué banco falta.
+
+- `tests/saldos-sin-leer.test.mjs` (Node) ejecuta el motor real: qué apunte de `obSinSaldo` sigue valiendo, qué se lleva quitar el banco, y que el total, la gráfica, el hogar y el widget no cuentan ese hueco.
+- `e2e/total-explicado.spec.mjs` (412 px, y 320 con letra grande): en negativo, «Cuentas X − deudas Y» cuadra al céntimo con el total; el enlace del piso o el coche no vuelve con «No tengo»; si falta un saldo no se compara con el mes pasado; tapado, no sale ninguna cifra.
+- `e2e/patrimonio-otros-sitios.spec.mjs`: los demás sitios que enseñan un saldo. Cartera, hogar, la imagen de compartir, «Pregúntame», «¿Te llega?» de Plan, su portada en modo sencillo, el banco al añadir un recibo y la ficha de la cuenta.
+- `tests/gastado-paridad.test.mjs`: lo gastado es la misma cifra en Gastos, Inicio y Plan, también con dinero que vuelve, en otro banco y con la nómina retrasada.
+- `tests/limite-sugerido.test.mjs`: el límite que propone la hoja del presupuesto (sueldos − recibos − deudas) con una y dos nóminas, paga extra, nómina que salta de mes, «Restar del presupuesto», recibo compartido y «Mi ciclo»; y cuándo no propone nada. En pantalla, al final de `e2e/presupuesto-fluido.spec.mjs`.
+
+Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectura (`balSaldo`, `bankIban`, `bankUid`, `balanceAt`, `saldoLeidoAt`). Con una sola de ellas es una cuenta leída con el saldo viejo, que sí cuenta.
+
 ## Tapar los importes: el ojo de Ajustes y el total de Inicio (22/12/2026)
 
 `e2e/importes-tapados.spec.mjs` abre Inicio y Ajustes a 360 px (y a 320 con «Enorme») con datos inventados. Fija que:

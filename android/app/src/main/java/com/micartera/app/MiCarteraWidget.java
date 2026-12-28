@@ -68,7 +68,10 @@ public class MiCarteraWidget extends AppWidgetProvider {
         s.appFence = p.getLong("appFence", 0);
         s.serverReadAt = p.getLong("serverReadAt", 0);
         s.serverTicket = p.getLong("serverTicket", 0);
+        s.serverIssued = p.getLong("serverIssued", 0);
         s.spent = p.getFloat("spent", 0);
+        s.hasGastado = p.contains("gastado");
+        s.gastado = p.getFloat("gastado", 0);
         s.budget = p.getFloat("budget", 0);
         s.hasBudgetLeft = p.contains("budgetLeft");
         s.budgetLeft = p.getFloat("budgetLeft", 0);
@@ -100,8 +103,9 @@ public class MiCarteraWidget extends AppWidgetProvider {
     private static void write(SharedPreferences.Editor ed, WidgetSnapshotArbiter.State s) {
         ed.putLong("periodStart", s.periodStart).putLong("issued", s.issued)
           .putLong("appFence", s.appFence).putLong("serverReadAt", s.serverReadAt)
-          .putLong("serverTicket", s.serverTicket);
+          .putLong("serverTicket", s.serverTicket).putLong("serverIssued", s.serverIssued);
         ed.putFloat("spent", (float) s.spent).putFloat("budget", (float) s.budget);
+        if (s.hasGastado) ed.putFloat("gastado", (float) s.gastado); else ed.remove("gastado");
         if (s.hasBudgetLeft) ed.putFloat("budgetLeft", (float) s.budgetLeft); else ed.remove("budgetLeft");
         if (s.hasSafeLiq) ed.putFloat("safeLiq", (float) s.safeLiq()); else ed.remove("safeLiq");
         if (s.hasCash) ed.putFloat("cash", (float) s.cash()); else ed.remove("cash");
@@ -184,7 +188,7 @@ public class MiCarteraWidget extends AppWidgetProvider {
         if (r != null && ticket > r.cut) r.later.add(payment);
     }
 
-    static synchronized void saveApp(Context ctx, long periodStart, double spent, double budget,
+    static synchronized void saveApp(Context ctx, long periodStart, double spent, Double gastado, double budget,
                                       Double budgetLeft, Double safeLiq, Double cash,
                                       String cashEnt, String cashLabel, String coveredEvents, String deletedKeys,
                                       int contract, String kind, String magnitude, String lang, String scope,
@@ -224,7 +228,7 @@ public class MiCarteraWidget extends AppWidgetProvider {
             refreshAll(ctx);
             return;
         }
-        if (!WidgetSnapshotArbiter.app(s, periodStart, spent, budget, budgetLeft, safeLiq, cash,
+        if (!WidgetSnapshotArbiter.app(s, periodStart, spent, gastado, budget, budgetLeft, safeLiq, cash,
                 cashEnt, cashLabel, coveredEvents, deletedKeys)) {
             if (s.journalFull) {
                 SharedPreferences.Editor blocked = p.edit();
@@ -254,9 +258,20 @@ public class MiCarteraWidget extends AppWidgetProvider {
         refreshAll(ctx);
     }
 
+    // La app tarda en contestar al abrirse. Una foto v2 de este mes o ciclo no deja de ser buena por
+    // eso: taparla dejaba «—», y el pago siguiente tampoco la devolvía (#1106, 22/12/2026).
     static synchronized void waiting(Context ctx) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("negotiating", true).commit();
+        SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int contract = p.getInt("contract", 0);
+        boolean vigente = contract >= WidgetPeriod.CONTRACT && WidgetPeriod.acceptApp(contract,
+                p.getString("periodKind", WidgetPeriod.MES), p.getLong("periodStart", 0), System.currentTimeMillis());
+        p.edit().putBoolean("negotiating", !vigente).commit();
         refreshAll(ctx);
+    }
+
+    /** Un pago aceptado sobre la foto v2 vigente enseña la cifra aunque la app siga sin contestar. */
+    private static void stopWaiting(SharedPreferences.Editor ed, WidgetSnapshotArbiter.State s, int contract) {
+        if (contract >= WidgetPeriod.CONTRACT && !s.unknownPending) ed.putBoolean("negotiating", false);
     }
 
     private static boolean sameWindow(SharedPreferences p, int contract, String kind) {
@@ -271,20 +286,23 @@ public class MiCarteraWidget extends AppWidgetProvider {
         duringRead(p, ticket, (s, contract, kind, scope) -> {
             // La foto puede pasar de Mes a Ciclo: un cobro grande posterior al corte
             // requiere releer su ancla, aunque en la ventana anterior no abriera nómina.
-            if (applyLegacyPayment(s, contract, kind, scope, ticket, eventAt, event, key, amount, category, cashCounts) == -1)
+            if (applyLegacyPayment(s, contract, kind, scope, ticket, eventAt, event, key, amount, category, cashCounts, false) == -1)
                 WidgetSnapshotArbiter.pendingUnknown(s, event, key);
         });
         WidgetSnapshotArbiter.State s = read(p);
-        int accepted = applyLegacyPayment(s, p.getInt("contract", 0), p.getString("periodKind", WidgetPeriod.MES),
-                p.getString("scope", ""), ticket, eventAt, event, key, amount, category, cashCounts);
+        int contract = p.getInt("contract", 0);
+        int accepted = applyLegacyPayment(s, contract, p.getString("periodKind", WidgetPeriod.MES),
+                p.getString("scope", ""), ticket, eventAt, event, key, amount, category, cashCounts, false);
         if (accepted == 2) {
-            SharedPreferences.Editor ed = p.edit(); write(ed, s); ed.commit(); refreshAll(ctx);
+            SharedPreferences.Editor ed = p.edit(); write(ed, s); stopWaiting(ed, s, contract); ed.commit(); refreshAll(ctx);
         }
         return accepted > 0;
     }
 
+    /** 2 sumado, 1 ya estaba, 0 no se sabe cuánto cuenta (se queda la cifra), -1 puede abrir otro ciclo. */
     private static int applyLegacyPayment(WidgetSnapshotArbiter.State s, int contract, String kind, String savedScope,
-                          long ticket, long eventAt, String event, String key, double amount, String category, boolean cashCounts) {
+                          long ticket, long eventAt, String event, String key, double amount, String category, boolean cashCounts,
+                          boolean widgetServer) {
         long start = s.periodStart, now = System.currentTimeMillis();
         if (contract < WidgetPeriod.CONTRACT || event == null || event.isEmpty()
                 || !WidgetPeriod.acceptApp(contract, kind, start, now)
@@ -303,24 +321,33 @@ public class MiCarteraWidget extends AppWidgetProvider {
                     || !kind.equals(scope.optString(2, ""))) return 0;
             org.json.JSONArray banks = scope.optJSONArray(6);
             if (banks == null) return 0;
+            // Un servidor sin el campo `widget` solo conocía Trade Republic. Con él, el banco va en la
+            // clave del aviso: un Wallet sin tarjeta reconocida o MyInvestor no se suman a ciegas.
+            if (widgetServer && !event.startsWith("tr:trade_republic:") && !event.startsWith("wallet:trade_republic:")) return 0;
             boolean daily = false;
             for (int i = 0; i < banks.length(); i++)
                 if ("trade_republic".equals(banks.optString(i, ""))) daily = true;
             boolean counts = !neutral && (daily || (cycle && amount < 0));
             double cents = Math.round(amount * 100) / 100.0;
             double delta = counts && (cycle || cents > 0) ? cents : 0;
-            return WidgetSnapshotArbiter.knownPayment(s, ticket, event, key, delta, cents, counts, cashCounts) ? 2 : 1;
+            if (!widgetServer) return WidgetSnapshotArbiter.knownPayment(s, ticket, event, key, delta, cents, counts, cashCounts) ? 2 : 1;
+            // Lo gastado lo mueve la compra que cuenta; un Bizum recibido entra aparte. De otro ingreso no se
+            // sabe si es una devolución, y sin esa parte la cifra grande ya no sería la de Inicio.
+            double gastadoDelta = !counts || "bizum".equals(category) ? Math.max(0, delta) : cents > 0 ? cents : Double.NaN;
+            if (s.hasGastado && Double.isNaN(gastadoDelta)) return 0;
+            return WidgetSnapshotArbiter.addPayment(s, ticket, event, key, delta, delta, gastadoDelta, cents, counts, cashCounts) ? 2 : 1;
         } catch (Exception invalid) { return 0; }
     }
 
-    static synchronized void saveMonth(Context ctx, long ticket, long periodStart, long readAt,
+    static synchronized void saveMonth(Context ctx, long ticket, long periodStart, long readAt, long eventAt,
                           String event, String expenseKey, double spent, double budget, double budgetLeft,
-                          double shownDelta, double againstDelta, double importe,
-                          boolean counts, boolean cashCounts, int respContract, String respKind, String respScope) {
+                          double shownDelta, double againstDelta, double gastado, double gastadoDelta, double importe,
+                          String category, boolean counts, boolean cashCounts, int respContract, String respKind, String respScope,
+                          String motivo) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        duringRead(p, ticket, (s, contract, kind, scope) -> applyMonth(s, contract, kind, scope, ticket, periodStart, readAt, event, expenseKey,
-                spent, budget, budgetLeft, shownDelta, againstDelta, importe, counts, cashCounts,
-                respContract, respKind, respScope));
+        duringRead(p, ticket, (s, contract, kind, scope) -> applyMonth(s, contract, kind, scope, ticket, periodStart, readAt, eventAt,
+                event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta, gastado, gastadoDelta, importe, category,
+                counts, cashCounts, respContract, respKind, respScope, motivo));
         WidgetSnapshotArbiter.State s = read(p);
         int contract = p.getInt("contract", 0);
         String kind = p.getString("periodKind", WidgetPeriod.MES), savedScope = p.getString("scope", "");
@@ -329,9 +356,9 @@ public class MiCarteraWidget extends AppWidgetProvider {
                 WidgetPeriod.current(contract, kind, s.periodStart, now), periodStart, event, expenseKey,
                 respContract, respKind, now);
         if (applyMonth(s, contract, kind, savedScope,
-                ticket, periodStart, readAt, event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta,
-                importe, counts, cashCounts, respContract, respKind, respScope)) {
-            SharedPreferences.Editor ed = p.edit(); write(ed, s); ed.commit(); refreshAll(ctx);
+                ticket, periodStart, readAt, eventAt, event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta,
+                gastado, gastadoDelta, importe, category, counts, cashCounts, respContract, respKind, respScope, motivo)) {
+            SharedPreferences.Editor ed = p.edit(); write(ed, s); stopWaiting(ed, s, contract); ed.commit(); refreshAll(ctx);
         }
         logWhy(ctx, p, why);
     }
@@ -366,20 +393,42 @@ public class MiCarteraWidget extends AppWidgetProvider {
         } catch (Exception invalid) { return null; }
     }
 
+    /** ¿Las dos fotos cuentan lo mismo y solo las separa el límite? Entonces la parte del pago vale tal cual. */
+    private static boolean onlyBudgetDiffers(String saved, String resp) {
+        String[] a = parts(saved), b = parts(resp);
+        if (a == null || b == null || a.length != 8 || b.length != 8) return false;
+        for (int i = 0; i < a.length; i++) if (i != 5 && !a[i].equals(b[i])) return false;
+        return true;
+    }
+
     private static boolean applyMonth(WidgetSnapshotArbiter.State s, int contract, String kind, String savedScope,
-                          long ticket, long periodStart, long readAt, String event, String expenseKey,
-                          double spent, double budget, double budgetLeft, double shownDelta, double againstDelta, double importe,
-                          boolean counts, boolean cashCounts, int respContract, String respKind, String respScope) {
+                          long ticket, long periodStart, long readAt, long eventAt, String event, String expenseKey,
+                          double spent, double budget, double budgetLeft, double shownDelta, double againstDelta,
+                          double gastado, double gastadoDelta, double importe, String category,
+                          boolean counts, boolean cashCounts, int respContract, String respKind, String respScope,
+                          String motivo) {
         long now = System.currentTimeMillis();
-        if (!WidgetPeriod.acceptServer(contract, kind, s.periodStart, respContract, respKind, periodStart, now)
-                || (contract >= WidgetPeriod.CONTRACT && !WidgetPeriod.sameScope(savedScope, respScope))) {
-            // Un servidor de otra ventana o de la regla vieja no puede pisar la foto de la app.
-            // Pero hubo un pago que la foto no incluye: se dice «abre la app», no se finge al día.
-            return contract >= WidgetPeriod.CONTRACT && WidgetSnapshotArbiter.pendingUnknown(s, event, expenseKey);
-        }
-        return WidgetSnapshotArbiter.ingest(s, ticket, WidgetPeriod.current(contract, kind, s.periodStart, now),
-                periodStart, readAt, event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta,
-                importe, counts, cashCounts);
+        boolean sameWindow = WidgetPeriod.acceptServer(contract, kind, s.periodStart, respContract, respKind, periodStart, now);
+        if (sameWindow && (contract < WidgetPeriod.CONTRACT || WidgetPeriod.sameScope(savedScope, respScope)))
+            return WidgetSnapshotArbiter.ingest(s, ticket, WidgetPeriod.current(contract, kind, s.periodStart, now),
+                    periodStart, readAt, event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta,
+                    gastado, gastadoDelta, importe, counts, cashCounts);
+        if (contract < WidgetPeriod.CONTRACT) return false;
+        // La foto guardada caducó, la nube ya está en otra ventana, o tiene una nómina que la app aún no ha
+        // visto y puede haber abierto otro ciclo: no hay cifra de este mes o ciclo a la que sumar. Se dice
+        // «abre la app», no se finge al día. Sin foto por otro motivo, la guardada vale (#1106, 22/12/2026).
+        if (!WidgetPeriod.acceptApp(contract, kind, s.periodStart, now) || (respContract >= WidgetPeriod.CONTRACT && !sameWindow)
+                || "ancla-posterior".equals(motivo))
+            return WidgetSnapshotArbiter.pendingUnknown(s, event, expenseKey);
+        // El total de la nube no puede pisar la foto del móvil (límite o bancos sin subir) o no ha venido,
+        // pero esa foto sigue siendo buena: se queda y se le suma la parte de este pago (#1106, 22/12/2026).
+        if (sameWindow && onlyBudgetDiffers(savedScope, respScope) && Double.isFinite(shownDelta)
+                && Double.isFinite(againstDelta) && (Double.isFinite(gastadoDelta) || !s.hasGastado))
+            return WidgetSnapshotArbiter.addPayment(s, ticket, event, expenseKey, shownDelta, againstDelta, gastadoDelta,
+                    importe, counts, cashCounts);
+        int sumado = applyLegacyPayment(s, contract, kind, savedScope, ticket, eventAt, event, expenseKey, importe,
+                category, cashCounts, true);
+        return sumado == -1 ? WidgetSnapshotArbiter.pendingUnknown(s, event, expenseKey) : sumado == 2;
     }
 
     private static String eur0(double n) {
@@ -391,6 +440,11 @@ public class MiCarteraWidget extends AppWidgetProvider {
     private static RemoteViews build(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         double spent = p.getFloat("spent", 0f);
+        // Compra 100, devolución 20 y Bizum recibido 30 con límite 800: «80 €» y «te quedan 750 €»
+        // (regla del dueño, 21/12/2026). Solo la cifra grande es lo gastado; la barra, «quedan» y
+        // «de más» siguen saliendo de `spent`, que es lo que se compara con el límite.
+        boolean hasGastado = p.contains("gastado");
+        double grande = hasGastado ? p.getFloat("gastado", 0f) : spent;
         double budget = p.getFloat("budget", 0f);
         boolean hasCash = p.contains("cash");
         double cash = p.getFloat("cash", 0f);
@@ -406,7 +460,12 @@ public class MiCarteraWidget extends AppWidgetProvider {
            Es la misma cuenta que hace la app en 11-app-main.js (`widgetAfford`). */
         boolean hasBudgetLeft = p.contains("budgetLeft");
         boolean hasSafeLiq = p.contains("safeLiq");
-        double budgetLeft = Math.max(0, p.getFloat("budgetLeft", 0f));
+        // En el contrato 2 `spent` ya es lo que se compara con el límite: lo que queda sale de él,
+        // la misma resta que «te quedan», llegue el pago en vuelo o al conciliar con la foto. El
+        // `budgetLeft` guardado se recorta a 0 en cada paso: 900 € de 800 y luego 150 € de Bizums
+        // daban «Puedes gastar 150 €» encima de «te quedan 50 €» (22/12/2026).
+        int contract = p.getInt("contract", 0);
+        double budgetLeft = Math.max(0, WidgetPeriod.clientV2(contract) ? budget - spent : p.getFloat("budgetLeft", 0f));
         double safeLiq = Math.max(0, p.getFloat("safeLiq", 0f));
         boolean hasAfford = hasBudgetLeft || hasSafeLiq;
         double afford = hasBudgetLeft && hasSafeLiq ? Math.min(budgetLeft, safeLiq)
@@ -429,9 +488,10 @@ public class MiCarteraWidget extends AppWidgetProvider {
         boolean sinDato = p.getBoolean("journalFull", false) || p.getBoolean("unknownPending", false)
                 || p.getBoolean("negotiating", false);
         // Con Mi ciclo la ventana no acaba el día 1: caduca cuando el cobro queda fuera de plazo.
-        int contract = p.getInt("contract", 0);
         String kind = p.getString("periodKind", WidgetPeriod.MES);
-        String[] t = WidgetPeriod.labels(contract, p.getString("lang", ""), kind, p.getString("magnitude", ""));
+        // Lo gastado no es un neto, tampoco en Mi ciclo: la etiqueta acompaña a la cifra.
+        String[] t = WidgetPeriod.labels(contract, p.getString("lang", ""), kind,
+                hasGastado ? "gasto" : p.getString("magnitude", ""));
         boolean mesDistinto = WidgetPeriod.stale(contract, kind, p.getLong("periodStart", 0), System.currentTimeMillis());
         if (!mesDistinto && p.getLong("periodStart", 0) == 0 && updated > 0) {
             Calendar cUpd = Calendar.getInstance(); cUpd.setTimeInMillis(updated);
@@ -443,7 +503,7 @@ public class MiCarteraWidget extends AppWidgetProvider {
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_micartera);
         rv.setTextViewText(R.id.w_title, t[WidgetPeriod.TITULO]);
-        rv.setTextViewText(R.id.w_amount, mesDistinto || sinDato ? "—" : eur0(spent));
+        rv.setTextViewText(R.id.w_amount, mesDistinto || sinDato ? "—" : eur0(grande));
         boolean over = budget > 0 && spent > budget;
         rv.setTextColor(R.id.w_amount, over ? CORAL : MINT);
 

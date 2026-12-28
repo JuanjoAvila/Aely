@@ -659,29 +659,34 @@ public class TrExpenseListener extends NotificationListenerService {
                 // cubre el pull. El evento crudo carece del prefijo guardado por la Edge (FIN-05).
                 if (widgetEvent.isEmpty()) widgetEvent = r.optString("ack", "");
                 if (widgetEvent.isEmpty()) widgetEvent = event;
+                // Sin fecha legible no se sabe de qué ventana es el pago: el widget no lo suma.
+                long eventAt = 0;
+                try {
+                    java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
+                    fmt.setLenient(false); fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                    eventAt = fmt.parse(r.optString("fecha", "")).getTime();
+                } catch (Exception ignored) {}
+                String cat = r.optString("cat", "");
                 // widget=null de un servidor nuevo declara ventana/scope no acreditados;
                 // sólo la ausencia del campo identifica el servidor legacy compatible.
-                if (!r.has("widget") && month.optInt("contract", 0) < WidgetPeriod.CONTRACT) {
-                    long eventAt = 0;
-                    try {
-                        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
-                        fmt.setLenient(false); fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-                        eventAt = fmt.parse(r.optString("fecha", "")).getTime();
-                    } catch (Exception ignored) {}
-                    if (MiCarteraWidget.saveLegacyPayment(this, widgetTicket, eventAt, widgetEvent,
-                            month.optString("expenseKey", ""), importe, r.optString("cat", ""), cashCounts)) return;
-                }
-                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart, month.optLong("readAt", 0),
+                if (!r.has("widget") && month.optInt("contract", 0) < WidgetPeriod.CONTRACT
+                        && MiCarteraWidget.saveLegacyPayment(this, widgetTicket, eventAt, widgetEvent,
+                            month.optString("expenseKey", ""), importe, cat, cashCounts)) return;
+                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart, month.optLong("readAt", 0), eventAt,
                         widgetEvent, month.optString("expenseKey", ""),
                         month.optDouble("spent", 0),
                         month.optDouble("budget", 0),
                         month.optDouble("budgetLeft", -1),   // −1 = ingest viejo, no lo manda
                         month.has("shownDelta") ? month.optDouble("shownDelta", Double.NaN) : Double.NaN,
                         month.has("againstDelta") ? month.optDouble("againstDelta", Double.NaN) : Double.NaN,
-                        importe,
+                        // Un servidor anterior no los manda: el widget vuelve a pintar `spent`.
+                        month.optDouble("gastado", Double.NaN), month.optDouble("gastadoDelta", Double.NaN),
+                        importe, cat,
                         counts, cashCounts,
                         // `contract`/`periodKind` solo los manda un ingest v2 (INC-2909-01 E2).
-                        month.optInt("contract", 0), month.optString("periodKind", ""), month.optString("scope", ""));
+                        month.optInt("contract", 0), month.optString("periodKind", ""), month.optString("scope", ""),
+                        // Por qué no hay foto: con ella el campo no viene, y un servidor anterior no lo manda.
+                        r.optString("widgetMotivo", ""));
             }
         } catch (Exception ignored) {}
     }

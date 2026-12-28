@@ -3,9 +3,13 @@ package com.micartera.app;
 /** Ordena los dos escritores del widget sin depender del reloj del teléfono. */
 final class WidgetSnapshotArbiter {
     static final class State {
-        long periodStart, issued, appFence, serverReadAt, serverTicket;
-        double spent, budget, budgetLeft, baseSafeLiq, baseCash, spendDelta, cashDelta;
-        boolean hasBudgetLeft, hasSafeLiq, hasCash;
+        // `serverIssued`: envíos ya pedidos cuando llegó el último total de la nube. Puede llevarlos
+        // dentro, así que la parte de esos pagos no se le suma encima (0 = manda la foto de la app).
+        long periodStart, issued, appFence, serverReadAt, serverTicket, serverIssued;
+        // `spent` es lo que se compara con el límite; `gastado`, la cifra de Inicio. Solo la
+        // enciende una foto de la app que la traiga: sin ella manda `spent`, como siempre.
+        double spent, gastado, budget, budgetLeft, baseSafeLiq, baseCash, spendDelta, cashDelta;
+        boolean hasGastado, hasBudgetLeft, hasSafeLiq, hasCash;
         String cashEnt = "", cashLabel = "", events = "", journal = "";
         String coveredEvents = "", deletedKeys = "", unknownJournal = "", recoveryJournal = "";
         boolean journalFull, unknownPending, unknownLoss, identityLost;
@@ -28,8 +32,20 @@ final class WidgetSnapshotArbiter {
         // Reutilizar la rama de contribución exacta evita introducir otro escritor absoluto.
         // Sellar también este pago evita que un absoluto v2 iniciado antes lo deshaga.
         s.appFence = Math.max(s.appFence, Math.max(ticket, s.issued));
+        // Tampoco dice lo gastado: esa cifra se apaga y se vuelve a pintar `spent`.
         return ingest(s, ticket, s.periodStart, s.periodStart, 0, event, key,
-                0, s.budget, -1, delta, delta, amount, counts, cashCounts);
+                0, s.budget, -1, delta, delta, Double.NaN, Double.NaN, amount, counts, cashCounts);
+    }
+
+    /** El total de la nube no vale para esta foto, pero la parte de este pago sí se sabe: se suma
+        a la cifra del móvil en vez de taparla con «—» (#1106, 22/12/2026). */
+    static boolean addPayment(State s, long ticket, String event, String key, double shownDelta,
+                              double againstDelta, double gastadoDelta, double amount, boolean counts, boolean cashCounts) {
+        if (has(s.coveredEvents, event) || has(s.events, event) || has(s.deletedKeys, key)) return false;
+        // Sellar solo si suma: apuntado nada más, el total de otro envío en vuelo aún puede ponerlo al día.
+        if (ticket > s.serverIssued) s.appFence = Math.max(s.appFence, Math.max(ticket, s.issued));
+        return ingest(s, ticket, s.periodStart, s.periodStart, 0, event, key,
+                s.spent, s.budget, -1, shownDelta, againstDelta, s.gastado, gastadoDelta, amount, counts, cashCounts);
     }
 
     /** ¿Este pago falta en la foto de la app? Si ya lo cubre o se borró, no hay nada pendiente. */
@@ -104,7 +120,7 @@ final class WidgetSnapshotArbiter {
         for (String line : s.journal.split("\\n")) {
             if (line.trim().isEmpty()) continue;
             String[] p = entry(line);
-            if (p.length != 7) return lost(s);
+            if (p.length != 7 && p.length != 8) return lost(s);
             p[0] = p[0].trim();
             if (p[0].isEmpty()) return lost(s);
             if (has(covered, p[0]) || has(deleted, p[6]) || (s.periodStart > 0 && s.periodStart < nextPeriod)) continue;
@@ -128,7 +144,7 @@ final class WidgetSnapshotArbiter {
         return true;
     }
 
-    static boolean app(State s, long periodStart, double spent, double budget, Double budgetLeft,
+    static boolean app(State s, long periodStart, double spent, Double gastado, double budget, Double budgetLeft,
                     Double safeLiq, Double cash, String cashEnt, String cashLabel,
                     String coveredEvents, String deletedKeys) {
         // El XML de preferencias puede añadir indentación al salto final del journal. Una foto
@@ -138,7 +154,7 @@ final class WidgetSnapshotArbiter {
         if (s.periodStart != periodStart && !s.journal.isEmpty()
                 && !invalidateScope(s, coveredEvents, deletedKeys, periodStart)) return false;
         StringBuilder keep = new StringBuilder(), ids = new StringBuilder();
-        double shown = 0, against = 0, cashPart = 0, spendPart = 0;
+        double shown = 0, against = 0, gastadoPart = 0, cashPart = 0, spendPart = 0;
         StringBuilder unknownKeep = new StringBuilder();
         for (String line : s.unknownJournal.split("\\n")) {
             // Una línea blanca sin TAB es indentación; con TAB sigue siendo una entrada que
@@ -180,7 +196,7 @@ final class WidgetSnapshotArbiter {
             for (String line : s.journal.split("\\n")) {
                 if (line.trim().isEmpty()) continue;
                 String[] p = entry(line);
-                if (p.length != 7) return lost(s);
+                if (p.length != 7 && p.length != 8) return lost(s);
                 p[0] = p[0].trim();
                 if (p[0].isEmpty()) return lost(s);
                 if (has(coveredEvents, p[0]) || has(deletedKeys, p[6])) continue;
@@ -195,6 +211,9 @@ final class WidgetSnapshotArbiter {
                     double sd = Double.parseDouble(p[1]), ad = Double.parseDouble(p[2]);
                     if (Double.isNaN(sd) || Double.isNaN(ad)) unknown = true;
                     else { shown += sd; against += ad; }
+                    // Una línea de la APK anterior, o de un servidor que no lo dice, no trae cuánto
+                    // de lo gastado es suyo: con un solo hueco no se mezcla, se apaga.
+                    gastadoPart += p.length == 8 ? Double.parseDouble(p[7]) : Double.NaN;
                     if ("trade_republic".equals(cashEnt)) {
                         if ("1".equals(p[5])) cashPart += amount;
                         if ("1".equals(p[4])) spendPart += amount;
@@ -206,6 +225,9 @@ final class WidgetSnapshotArbiter {
         s.appFence = s.issued;
         s.periodStart = periodStart;
         s.spent = spent + shown;
+        double total = gastado != null ? gastado + gastadoPart : Double.NaN;
+        s.hasGastado = Double.isFinite(total);
+        s.gastado = s.hasGastado ? Math.max(0, total) : 0;
         s.budget = budget;
         s.hasBudgetLeft = budgetLeft != null;
         s.budgetLeft = budgetLeft != null ? Math.max(0, budgetLeft - against) : 0;
@@ -229,12 +251,14 @@ final class WidgetSnapshotArbiter {
         s.deletedKeys = deletedKeys != null ? deletedKeys : "";
         s.serverReadAt = 0;
         s.serverTicket = 0;
+        s.serverIssued = 0;
         return true;
     }
 
     static boolean ingest(State s, long ticket, long currentPeriod, long responsePeriod,
                           long readAt, String event, String expenseKey, double spent, double budget,
                           double budgetLeft, double shownDelta, double againstDelta,
+                          double gastado, double gastadoDelta,
                           double amount, boolean counts, boolean cashCounts) {
         if (responsePeriod != currentPeriod || ticket <= 0 || has(s.coveredEvents, event)
                 || has(s.deletedKeys, expenseKey)) return false;
@@ -245,6 +269,7 @@ final class WidgetSnapshotArbiter {
                 lost(s); // Este reset sí retirará identidades que no se pudieron migrar.
             s.periodStart = responsePeriod;
             s.spent = 0;
+            s.hasGastado = false;
             s.hasBudgetLeft = false;
             s.hasSafeLiq = false;
             s.hasCash = false;
@@ -258,16 +283,19 @@ final class WidgetSnapshotArbiter {
             s.deletedKeys = "";
             s.serverReadAt = 0;
             s.serverTicket = 0;
+            s.serverIssued = 0;
         }
         if (s.journalFull) {
             // El bloqueo de otra entrada tampoco autoriza a olvidar un pago nuevo.
             return pendingUnknown(s, event, expenseKey);
         }
+        // Sin los dos datos no se mezcla lo gastado de la app con la cuenta de otro servidor.
+        if (!Double.isFinite(gastado) || !Double.isFinite(gastadoDelta)) s.hasGastado = false;
         boolean newEvent = event != null && !event.isEmpty() && !has(s.events, event);
         if (newEvent) {
             String line = event + "\t" + shownDelta + "\t" + againstDelta + "\t" + amount
                     + "\t" + (counts ? "1" : "0") + "\t" + (cashCounts ? "1" : "0")
-                    + "\t" + (expenseKey != null ? expenseKey : "");
+                    + "\t" + (expenseKey != null ? expenseKey : "") + "\t" + gastadoDelta;
             int separator = s.journal.isEmpty() ? 0 : 1;
             if (s.journal.length() + separator + line.length() > JOURNAL_MAX) {
                 s.journalFull = true;
@@ -287,8 +315,9 @@ final class WidgetSnapshotArbiter {
         if (ticket <= s.appFence) {
             if (newEvent) {
                 if (Double.isNaN(shownDelta) || Double.isNaN(againstDelta)) s.unknownPending = true;
-                else {
+                else if (ticket > s.serverIssued) {
                     s.spent += shownDelta;
+                    if (s.hasGastado) s.gastado = Math.max(0, s.gastado + gastadoDelta);
                     if (s.hasBudgetLeft) s.budgetLeft = Math.max(0, s.budgetLeft - againstDelta);
                     else if (budget > 0) s.hasSafeLiq = false;
                 }
@@ -301,10 +330,12 @@ final class WidgetSnapshotArbiter {
                 : s.serverReadAt == 0 && ticket > s.serverTicket;
         if (newer) {
             s.spent = spent;
+            if (s.hasGastado) s.gastado = Math.max(0, gastado);
             if (budget > 0) s.budget = budget;
             if (budgetLeft >= 0) { s.budgetLeft = budgetLeft; s.hasBudgetLeft = true; }
             s.serverReadAt = readAt;
             s.serverTicket = ticket;
+            s.serverIssued = s.issued;
         }
         return newer || newEvent;
     }

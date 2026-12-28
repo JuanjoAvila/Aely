@@ -47,7 +47,13 @@ function historicalSource(sha,file){
   const key=sha+":"+file;
   if(!historicalFiles.has(key)){
     try { historicalFiles.set(key,execFileSync("git",["show",key],{cwd:root,encoding:"utf8",maxBuffer:5*1024*1024,stdio:["ignore","pipe","ignore"]})); }
-    catch { throw new Error("Fuente histórica beta no disponible: "+key); }
+    catch {
+      const error=new Error("Fuente histórica beta no disponible: "+key);
+      // Un fichero que nació después de ese commit (src/lazy/import-banco.js, 22/12) no es un Git roto: aquella unidad
+      // no existía y esa prueba no hereda nada de allí. `ls-tree` solo sale con 0 y vacío si el commit está; si no, aborta.
+      try { if(!execFileSync("git",["ls-tree",sha,"--",file],{cwd:root,encoding:"utf8",stdio:["ignore","pipe","ignore"]})) error.code="BETA_SCOPE_ABSENT"; } catch {}
+      throw error;
+    }
   }
   return historicalFiles.get(key);
 }

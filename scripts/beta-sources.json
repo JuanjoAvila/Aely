@@ -2330,6 +2330,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -4641,6 +4649,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -6782,6 +6802,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -7007,59 +7039,59 @@
         "function": "sinComercioReal"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandDupKey"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandExisting"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandCercanos"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFlattenHistoryLinks"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDate"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDupProbe"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histMatchesModeled"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histSignSuspectByBank"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCuotasDeDeuda"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histClassifyCandidates"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFijosFromSelection"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histKeepAmbiguity"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histApplyBatchAck"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histUndoBatch"
       },
       {
@@ -7107,11 +7139,11 @@
         "function": "cuotaCasa"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histParesCashback"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histReciboDupKey"
       },
       {
@@ -7179,7 +7211,7 @@
         "function": "fechaConOrdinal"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandLapidas"
       },
       {
@@ -7632,23 +7664,23 @@
         "function": "autoCategoryKw"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDistinctBookRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDifferentBankRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histNumberBookRefs"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedBookRefs"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedRefHit"
       },
       {
@@ -7668,7 +7700,7 @@
         "data": "_AC_KW"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "data": "histBookResponses"
       },
       {
@@ -9968,6 +10000,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -12109,6 +12153,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -14926,6 +14982,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_CONCEPTO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -16040,15 +16112,15 @@
         "function": "sinComercioReal"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandDupKey"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandExisting"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandCercanos"
       },
       {
@@ -17416,11 +17488,11 @@
         "data": "obConfirmedReadCache"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDistinctBookRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDifferentBankRef"
       },
       {
@@ -17464,7 +17536,7 @@
         "data": "_AC_KW"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "data": "histBookResponses"
       },
       {
@@ -18910,6 +18982,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_CONCEPTO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -20917,6 +21009,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -23043,6 +23151,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -24038,6 +24158,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ]
   },
@@ -26148,6 +26272,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -29855,6 +29991,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "KW"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -32313,6 +32457,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "edge": [
@@ -35224,6 +35380,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -37551,6 +37719,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -42360,6 +42540,11 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/07-tab-patri-fijos.js",
+        "from": "    const abre=function(){ if(window.__mcAltaBien)",
+        "to": "  },[parte]);"
       }
     ]
   },
@@ -44389,6 +44574,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -46530,6 +46747,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -48486,6 +48715,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "unidades": true
@@ -50612,6 +50857,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "native": [
@@ -52732,6 +52989,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -54681,6 +54946,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "edge": [
@@ -54784,15 +55065,15 @@
         "function": "reservaKeyOf"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandCercanos"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandLapidas"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histClassifyCandidates"
       },
       {
@@ -54800,7 +55081,7 @@
         "function": "enrichNotesFromBankTx"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/import-banco.js",
         "function": "BankHistoryImport"
       },
       {
@@ -54905,27 +55186,27 @@
         "function": "categoryOfBankTx"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDate"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandExisting"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histParesCashback"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCuotasDeDeuda"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histMatchesModeled"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histSignSuspectByBank"
       },
       {
@@ -54933,11 +55214,11 @@
         "function": "entOf"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "bankRateUntil"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histReadBanksSerial"
       },
       {
@@ -54949,11 +55230,11 @@
         "function": "bankRateRemember"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFlattenHistoryLinks"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDupProbe"
       },
       {
@@ -54961,7 +55242,7 @@
         "function": "monthShort"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histKeepAmbiguity"
       },
       {
@@ -54969,19 +55250,19 @@
         "function": "categoryOfNewMerchant"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFijosFromSelection"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histApplyBatchAck"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histUndoBatch"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCanUndo"
       },
       {
@@ -55153,7 +55434,7 @@
         "function": "catKey"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandDupKey"
       },
       {
@@ -55189,7 +55470,7 @@
         "function": "mobilityCategoryOfNewMerchant"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histReciboDupKey"
       },
       {
@@ -55657,7 +55938,7 @@
         "function": "cargoDeReciboFirme"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFilaGasto"
       },
       {
@@ -56069,23 +56350,23 @@
         "data": "OB_CONFIRMED_AGE"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDistinctBookRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDifferentBankRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedBookRefs"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedRefHit"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histNumberBookRefs"
       },
       {
@@ -56125,7 +56406,7 @@
         "function": "fixedPaymentContract"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "data": "histBookResponses"
       },
       {
@@ -57423,6 +57704,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "edge": [
@@ -59310,6 +59599,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CATEGORIES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/03-tab-dash.js",
+        "function": "saldosFaltaTexto"
+      },
+      {
+        "file": "src/modules/03-tab-dash.js",
+        "function": "netWorthSum"
       }
     ],
     "unidades": true
@@ -59485,15 +59810,15 @@
         "function": "marcarCuotaAMano"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histMatchesModeled"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFilaGasto"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histClassifyCandidates"
       },
       {
@@ -59604,7 +59929,7 @@
         "function": "InvestmentRewards"
       },
       {
-        "file": "src/modules/10-app-components.js",
+        "file": "src/lazy/import-banco.js",
         "function": "BankHistoryImport"
       },
       {
@@ -59896,31 +60221,31 @@
         "function": "cuotaCargoCercano"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDate"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandExisting"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandLapidas"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandCercanos"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histParesCashback"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCuotasDeDeuda"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histSignSuspectByBank"
       },
       {
@@ -60096,11 +60421,11 @@
         "function": "expenseNote"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "bankRateUntil"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histReadBanksSerial"
       },
       {
@@ -60112,15 +60437,15 @@
         "function": "bankRateRemember"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFlattenHistoryLinks"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDupProbe"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histKeepAmbiguity"
       },
       {
@@ -60128,11 +60453,11 @@
         "function": "categoryOfNewMerchant"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histFijosFromSelection"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histApplyBatchAck"
       },
       {
@@ -60140,11 +60465,11 @@
         "function": "gemelosDeImportacion"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histUndoBatch"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCanUndo"
       },
       {
@@ -60268,7 +60593,7 @@
         "function": "saldoCuentaGasto"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCandDupKey"
       },
       {
@@ -60344,7 +60669,7 @@
         "function": "mobilityCategoryOfNewMerchant"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histReciboDupKey"
       },
       {
@@ -60960,15 +61285,15 @@
         "function": "fixedPaymentModelMatches"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedBookRefs"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histNumberBookRefs"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDifferentBankRef"
       },
       {
@@ -60984,11 +61309,11 @@
         "function": "fixedPaymentBind"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDistinctBookRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedRefHit"
       },
       {
@@ -61012,7 +61337,7 @@
         "data": "_AC_KW"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "data": "histBookResponses"
       },
       {
@@ -62578,6 +62903,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "edge": [
@@ -64678,6 +65019,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CATEGORIES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -66720,6 +67089,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -69715,6 +70088,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "unidades": true
@@ -71348,6 +71729,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "unidades": true
@@ -71749,6 +72146,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REC_NORM"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -72265,6 +72666,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REC_NORM"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -74867,6 +75292,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
       }
     ],
     "edge": [
@@ -79463,6 +79896,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -87700,6 +88145,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -90502,6 +90951,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -90565,6 +91018,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
       }
     ],
     "native": [
@@ -92420,6 +92877,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -94843,6 +95304,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -97927,6 +98400,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -99776,6 +100253,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -101424,6 +101905,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
       }
     ],
     "native": [
@@ -103425,6 +103910,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -105943,6 +106436,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -107974,6 +108479,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -109626,6 +110139,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
       }
     ],
     "native": [
@@ -111591,6 +112108,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -112576,6 +113101,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -117280,6 +117809,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -120738,6 +121291,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -122948,6 +123529,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -124608,6 +125201,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
       }
     ],
     "native": [
@@ -126283,6 +126880,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
       }
     ],
     "unidades": true
@@ -129330,6 +129931,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -129417,11 +130022,11 @@
         "function": "importObExpenses"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDistinctBookRef"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDeletedBookRefs"
       },
       {
@@ -129651,7 +130256,7 @@
         "function": "reconcileGemelosAutomaticos"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histDifferentBankRef"
       },
       {
@@ -130371,7 +130976,7 @@
         "data": "INGRESO_CAT"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "data": "histBookResponses"
       },
       {
@@ -131725,6 +132330,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "edge": [
@@ -138636,6 +139253,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -141271,6 +141900,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -143522,6 +144167,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -145768,6 +146425,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -148010,6 +148679,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -149979,6 +150660,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -152274,6 +152959,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -154588,6 +155285,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -156853,6 +157554,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -159206,6 +159919,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -160942,6 +161667,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -163576,6 +164305,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -166182,6 +166927,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -168472,6 +169233,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -170521,6 +171290,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -172744,6 +173521,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -176859,6 +177644,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -178647,6 +179440,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -181131,6 +181932,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -183275,6 +184080,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -185533,6 +186346,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "KW"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -187785,6 +188606,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -190191,6 +191020,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -192455,6 +193292,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -193308,6 +194153,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "native": [
@@ -195379,6 +196228,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -199017,6 +199874,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -201182,6 +202047,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -202932,6 +203809,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -205254,6 +206135,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -208399,6 +209288,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -210519,6 +211416,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -212908,6 +213817,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -215170,6 +216087,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -217444,6 +218369,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -220405,6 +221338,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -223390,6 +224339,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -226422,6 +227387,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -226525,7 +227518,7 @@
         "function": "cuotasDeDeudaPorMarcar"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
+        "file": "src/lazy/import-banco.js",
         "function": "histCuotasDeDeuda"
       },
       {
@@ -229168,6 +230161,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -232219,6 +233228,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -234434,6 +235459,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -237242,6 +238271,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -239119,6 +240164,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -241150,6 +242199,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
       }
     ],
     "unidades": true
@@ -248378,6 +249443,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
       }
     ],
     "unidades": true
@@ -250247,6 +251324,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -254942,6 +256031,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -255864,6 +256977,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -257060,6 +258185,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuentaDeBancoQuitado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
       }
     ],
     "unidades": true
@@ -259458,6 +260595,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -261501,6 +262654,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -263569,6 +264734,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ningunSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldosSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -265804,6 +267001,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -267847,6 +269060,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true
@@ -270253,6 +271478,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "deshaceUnGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEVOLUCION_AJENA_RE"
       }
     ],
     "unidades": true

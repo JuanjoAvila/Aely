@@ -4602,12 +4602,20 @@ function gastoDeCuenta(a, spentMap){
   if(!v||!m||!isEfectivoEnt(a)) return v;
   return (m.id!=null ? m.id===a.id : m===a) ? v : 0;
 }
+/* CUENTA CONECTADA CUYO BANCO NUNCA HA DADO SU SALDO (22/12/2026). Su `value` no es un saldo sino un
+   hueco: restarle los gastos y los recibos del mes pintaba miles de euros en negativo como si fueran
+   ciertos. Vale 0 y falta hasta la primera lectura buena. Leída alguna vez = `balSaldo`, o IBAN, uid o
+   `balanceAt` (las de antes de ese rastro y las que eran extra del banco, que pasan a rancias sin él);
+   tecleada, o del puente de TR = `saldoLeidoAt`. Cambiar su uso no toca ninguna de esas marcas. */
+function cuentaSinLeer(a){
+  return !!a&&a.balanceStale===true&&a.balSaldo==null&&!a.bankIban&&!a.bankUid&&!a.balanceAt&&!a.saldoLeidoAt;
+}
 /* Saldo que se PINTA de una cuenta. Diaria → fórmula TR. Efectivo → value − gastos propios
    (nadie re-ancla el sobre). Resto → value + paidNet, SIN restar gastos: las manuales sin OB
    las ajusta él a mano (decisión pendiente del dueño; NO ensanchar a «sin bankIban»). */
 function saldoCuentaMostrada(a, o){
   o=o||{};
-  if(!a) return 0;
+  if(!a||cuentaSinLeer(a)) return 0;
   const spentMap=o.spentByBank||{};
   const paidMap=o.paidNetByBank||{};
   const pn=paidNetDeCuenta(a, paidMap);
@@ -5562,6 +5570,7 @@ function fusionarEstado3(base, local, nube, opts){
   const todas=new Set(Object.keys(local).concat(Object.keys(nube),Object.keys(base)));
   todas.forEach(function(k){
     if(ESTADO3_FUERA.has(k)||ESTADO3_MARCAS[k]&&todas.has(ESTADO3_MARCAS[k]))return;
+    if(k==="obSinSaldo"&&todas.has("obAccounts"))return;   // la decide `obAccounts`, abajo
     const marca=ESTADO3_GRUPOS[k];
     if(marca){
       const g=function(o,otro){return [lista(o,otro,k),val(o,marca)];},gl=g(local,nube),gn=g(nube,local),gb=g(base);
@@ -5581,7 +5590,15 @@ function fusionarEstado3(base, local, nube, opts){
       if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
       pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
     }
-    pon(k,elegir(k,val(base,k),lista(local,nube,k),lista(nube,local,k)));
+    const l=lista(local,nube,k),n=lista(nube,local,k),r=elegir(k,val(base,k),l,n);
+    pon(k,r);
+    /* Los saldos que faltan salen de la misma lectura del banco que `obAccounts`: van con el lado que
+       gane ahí. Cada lista por su cuenta, una cuenta podía quedarse fuera de las dos y el total iba
+       sin ella y sin decirlo (22/12/2026). Con las cuentas iguales en los dos, como cualquier clave. */
+    if(k==="obAccounts"&&todas.has("obSinSaldo")){
+      const f="obSinSaldo",fl=lista(local,nube,f),fn=lista(nube,local,f);
+      pon(f,eq(l,n)?elegir(f,val(base,f),fl,fn):r===l?fl:fn);
+    }
   });
   return {estado:estado,conflictos:conflictos,claves:claves};
 }
@@ -6048,7 +6065,7 @@ function validateBackupSnapshot(s){
   if(!object(s)) return bad("root");
   const required=["accounts","investments","debts","fixed","expenses"];
   for(const key of required){ if(!Array.isArray(s[key])) return bad("arrays"); }
-  const arrays=required.concat(["assets","goals","flows","oneoffs","aportaciones","shared","obAccounts"]);
+  const arrays=required.concat(["assets","goals","flows","oneoffs","aportaciones","shared","obAccounts","obSinSaldo"]);
   for(const key of arrays){
     if(s[key]==null && required.indexOf(key)<0) continue;
     if(!Array.isArray(s[key]) || s[key].some(function(v){ return !object(v); })) return bad("rows");
@@ -6344,7 +6361,8 @@ function manualBalanceWrite(s,readings){
     editable=true;
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
-    if(Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
+    // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
     const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});

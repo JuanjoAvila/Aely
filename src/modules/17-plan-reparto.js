@@ -11,7 +11,9 @@ const repCts=function(x){ return Math.round((Number(x)||0)*100); };
 const repDiasDe=function(y,m){ return new Date(y,m,0).getDate(); };
 /* La ventana del periodo. Mes natural: día 1 de Madrid → día 1 siguiente. «Mi ciclo»: del cobro de la
    nómina al mismo día del mes siguiente. `meses` son los meses de calendario que toca: los recibos y
-   las cuotas son de calendario, y en un ciclo caen en dos. */
+   las cuotas son de calendario, y en un ciclo caen en dos.
+   Lo gastado y lo reservado llegan hasta hoy (`gastoEndMs`), no hasta ese fin: si la nómina se retrasa, el ciclo sigue
+   abierto en Gastos e Inicio, y cortarlo aquí daba 100 € en el Plan y 150 en Gastos (22/12/2026). */
 function repPeriodoDe(startMs, cycleStart, nowMs){
   const now=nowMs!=null?nowMs:Date.now(), hoy=madridYmdParts(now);
   if(cycleStart){
@@ -19,7 +21,7 @@ function repPeriodoDe(startMs, cycleStart, nowMs){
     const em0=sm%12, ey=sy+(sm===12?1:0), em=em0+1, ed=Math.min(sd,repDiasDe(ey,em));
     const endMs=new Date(ey,em-1,ed).getTime();
     const tomorrow=new Date(now); tomorrow.setHours(24,0,0,0);
-    return {cycle:true,startMs:startMs,endMs:endMs,gastoEndMs:Math.min(endMs,tomorrow.getTime()),hoy:hoy,
+    return {cycle:true,startMs:startMs,endMs:endMs,gastoEndMs:tomorrow.getTime(),hoy:hoy,
       meses:[{y:sy,m:sm},{y:ey,m:em}],ini:{y:sy,m:sm,d:sd},fin:{y:ey,m:em,d:ed}};
   }
   const p=madridYmdParts(startMs+12*3600000), endMs=inicioDeMesMs(startMs+35*864e5);
@@ -105,16 +107,19 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0};
+  // Un ciclo es siempre el abierto: pasado su fin sin nómina nueva, el límite subía lo que cuesta la cuota (22/12/2026).
+  if(!P.cycle&&P.endMs<=Date.now()) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
   return {euros:r.total>0?r.total/100:0};
 }
 
 const REP_DEVOLUCION_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal|rechazo)\b/;
-// Una devolución, o un Bizum recibido: el dinero vuelve a lo que gastaste, no es ingreso (misma idea que el límite de Gastos).
+const REP_CARGO_RE=/\b(recibos?|adeudos?|domiciliacion|transferencias?|transf|traspasos?)\b/;
+/* La devolución de algo que Gastos no cuenta (una compra de otro banco, un recibo): el Plan tampoco lo sumó, así que ni baja
+   lo gastado ni es dinero nuevo. Lo que devuelve Hacienda, una fianza o un Bizum recibido, sí entra. */
 function repEsDevolucion(e){
-  if(e.category==="bizum") return true;
-  return REP_DEVOLUCION_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].join(" ")));
+  const x=recNorm([e.merchant,e.note,e.concept,e.obName].join(" "));
+  return e.category!=="bizum"&&REP_DEVOLUCION_RE.test(x)&&(!DEVOLUCION_AJENA_RE.test(x)||REP_CARGO_RE.test(x));
 }
 /* Los porcentajes del reparto: enteros que SIEMPRE suman 100, repartiendo los restos a los trozos con más
    decimales. La base es lo que entra; si falta dinero, la base es lo que hay que pagar (el total asignado):
@@ -132,12 +137,14 @@ function repPorcentajes(trozos, entra, total, falta){
 /* EL REPARTO. `o.saldo` (euros) es lo que hay en tus cuentas; sin él no se dice si «lo cubre».
    Devuelve céntimos en todo menos `saldo`/`queda`, que también lo son (`*C`). Invariante, probada en
    test: trozos + libre = entra, al céntimo, en todos los estados. */
+// Un movimiento que cuenta: ni borrado, ni gemelo, ni posible duplicado. La misma regla para el reparto y para el límite sugerido.
+const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
 function planReparto(state, o){
   o=o||{};
   state=state||{};
   const P=o.periodo||repPeriodo(state,o.nowMs), now=o.nowMs!=null?o.nowMs:Date.now();
   const delSet=expenseDeletedSet(state), flows=nominaFlowsOf(state);
-  const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
+  const viva=function(e){ return repViva(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
   let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[];
@@ -162,13 +169,13 @@ function planReparto(state, o){
          «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
          `gastadoDeSumas`): así la fila Gastos es el número de Gastos e Inicio (directiva del dueño, 21/12/2026). */
       if(esOtroIngresoDeGastos(e,state,flows,P.cycle?cicloInc:null,P.cycle?(cicloPay||true):false)){
-        if(esDevolucionDeCompra(e)){ devolucion+=c; return; }
+        if(esDevolucionDeCompra(e,state)){ devolucion+=c; return; }
         otrosDia+=c;
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
-      }else if(repEsDevolucion(e)) devolucion+=c;
-      else{
-        entra+=c;
-        if(e.amount<=-200&&esNomina(e,flows)) nominaLlego=true;
+      }else{
+        const nom=e.amount<=-200&&esNomina(e,flows);
+        if(nom||!repEsDevolucion(e)) entra+=c;
+        if(nom) nominaLlego=true;
       }
       return;
     }
@@ -246,7 +253,7 @@ function planReparto(state, o){
   let reservasC=0;
   (state.reservaLog||[]).forEach(function(x){
     const ms=new Date(x&&x.date).getTime();
-    if(!isFinite(ms)||ms<P.startMs||ms>=P.endMs) return;
+    if(!isFinite(ms)||ms<P.startMs||ms>=P.gastoEndMs) return;
     const c=repCts(x.amount);
     reservasC+=c;
     const id=x.goalId||"?"; hecho[id]=(hecho[id]||0)+c;
@@ -321,6 +328,41 @@ function planReparto(state, o){
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
     nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+}
+
+/* LO QUE SE COBRA UN MES CORRIENTE, en céntimos: las nóminas de cada mes natural, y de los tres últimos meses cerrados el valor
+   del medio. Así ni la paga extra ni la nómina que se adelanta (un mes con dos y el siguiente con ninguna) mueven la cifra. Con
+   dos meses no hay medio: el menor que no sea 0, por lo mismo. Un mes que el histórico no cubre entero no vota, que su nómina
+   puede ser de antes de la primera fila (el mismo criterio con el que Gastos compara meses). */
+function repSueldoHabitual(state, now){
+  const delSet=expenseDeletedSet(state), flows=nominaFlowsOf(state), desde=[inicioDeMesMs(now)];
+  for(let i=0;i<3;i++) desde.push(inicioDeMesMs(desde[i]-1)); // desde[0] es este mes; 1, 2 y 3, los cerrados
+  const fin=inicioDeMesMs(desde[0]+35*864e5), suma=[0,0,0,0];
+  let earliest=Infinity;
+  (state.expenses||[]).forEach(function(e){
+    if(!e) return;
+    const ms=dateMs(e.date);
+    if(ms<earliest) earliest=ms;
+    if(!(ms>=desde[3]&&ms<fin)||!(e.amount<=-200)||!repViva(e,delSet)||!esNomina(e,flows)) return;
+    suma[ms>=desde[0]?0:ms>=desde[1]?1:ms>=desde[2]?2:3]+=repCts(-e.amount);
+  });
+  const cerrados=[1,2,3].filter(function(i){ return earliest<desde[i]; }).map(function(i){ return suma[i]; });
+  const conNomina=cerrados.filter(function(c){ return c>0; });
+  // Sin ninguna nómina cerrada: la de este mes y, si aún no ha llegado, la que el Plan espera TODOS los meses (la extra de junio no).
+  if(!conNomina.length) return suma[0]||flows.filter(function(f){ return flowMonths(f).length===12; }).reduce(function(a,f){ return a+repCts(f.amount); },0);
+  return cerrados.length===3?cerrados.sort(function(a,b){ return a-b; })[1]:Math.min.apply(null,conNomina);
+}
+/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
+   `planReparto`, para que la cuenta sea la misma que enseña el Plan. Las cuotas de «Restar del presupuesto» ya bajan el límite en
+   Inicio y en Gastos: restarlas también aquí las contaría dos veces.
+   null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. */
+function limiteSugerido(state, nowMs){
+  state=state||{};
+  const now=nowMs!=null?nowMs:Date.now(), r=planReparto(state,{nowMs:now});
+  if(!(r.rec>0)&&!(r.deu>0)) return null;
+  const sueldos=repSueldoHabitual(state,now), deudas=Math.max(0,r.deu-r.reservaDeudas);
+  const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
+  return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
 }
 
 /* MES DE LA ÚLTIMA CUOTA de una deuda (año*12+mes0), o null sin plazo ni saldo. UNA sola fuente: la usan la

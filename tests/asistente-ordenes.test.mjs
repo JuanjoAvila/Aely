@@ -46,6 +46,16 @@ const propone=(frase,s)=>{const r=pide(frase,s);assert(r&&r.propuesta,'sin propu
 const dice=(frase,k,s)=>{const r=pide(frase,s);assert(r&&!r.propuesta&&!r.opciones,'no debía proponer: '+frase+' → '+JSON.stringify(r));assert.equal(r.frase.k,k,frase);return r;};
 const claves=p=>p.puntos.map(x=>x[0].k);
 
+check('patrimonio o total de las cuentas: si falta un saldo lo dice, sin cifra; con todo leído, la ayuda (es/en/ca)',()=>{
+  const falta=estado();falta.accounts[1]={id:'cx',ent:'caixabank',name:'Otra',value:0,role:'fijos',balanceStale:true};
+  for(const [l,frase,...preguntas] of [['es','Falta el saldo de CaixaBank.','¿Cuál es mi patrimonio?','¿Cuánto tengo en total?','¿Cuánto dinero tengo?','¿Cuánto hay en mis cuentas?','¿Cuál es el saldo de mis cuentas?','¿Por qué mi patrimonio es negativo?'],
+    ['en','Missing the balance from CaixaBank.',"What's my net worth?",'How much money do I have?','How much do I have in my accounts?'],
+    ['ca','Falta el saldo de CaixaBank.','Quin és el meu patrimoni?','Quant tinc en total?','Quants diners hi ha als comptes?']]){
+    habla(l);for(const f of preguntas){assert.deepEqual(pide(f,falta),{frase:{s:frase}},f);assert.equal(pide(f),null,f+', con todo leído');}}
+  habla('es');
+  for(const f of ['¿Cuánto tengo que pagar?','¿Cuánto tengo en Revolut?','¿Cuánto me queda este mes?','¿Cuánto tengo ahorrado?','¿Cuánto he gastado en total?','pon el impuesto de patrimonio en otros'])
+    assert.ok(!JSON.stringify(pide(f,falta)||'').includes('Falta el saldo'),f);
+});
 check('piscina: el cargo de 25 va al homónimo de su importe (es/en/ca)',()=>{
   for(const [l,f] of [['es','El cargo de 25 es la piscina'],['es','el de 25,00 € del 7/12 es la piscina'],['es','enlaza el cargo de 25 con la piscina'],['es','ya ha llegado la piscina de 25'],
     ['en','The 25 charge is the pool'],['en','link the charge of €25 to the pool'],['ca','El càrrec de 25 és la piscina'],['ca',"enllaça el càrrec d'ahir amb la piscina"]]){

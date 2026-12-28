@@ -121,9 +121,9 @@ t("fuente: addExpense manda id cuando es uuid", () => {
 t("altas de gasto usan mcExpenseId; uid() global intacto", () => {
   const files = [
     "src/modules/08-motor-bank.js",
-    "src/modules/10-app-components.js",
     "src/modules/14-v4-screens.js",
     "src/lazy/import-hoja.js",
+    "src/lazy/import-banco.js",
   ];
   for (const f of files) {
     const src = readFileSync(join(root, f), "utf8");

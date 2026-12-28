@@ -495,7 +495,7 @@ t("un vínculo en `gemelos` sin su lápida (la lápida va por último-que-escrib
   assert.equal(h.rows[0].status, "dup"); assert.equal(h.rows[0].reason, "existing");
 });
 t("la pantalla del histórico (el bloque REAL de BankHistoryImport) guarda los vínculos de los «puede que ya lo tengas» marcados", () => {
-  const compSrc = H.read("public/index.html");
+  const compSrc = H.read("public/import-banco.js");
   const m = compSrc.match(/const vinculos=gemelosDeImportacion\(keepLocal, s\.expenses\);\s*if\(vinculos\.length\) next\.gemelos=pushGemelos\(s\.gemelos, vinculos\);/);
   assert.ok(m, "no se encuentra el bloque de vínculos en BankHistoryImport");
   const guarda = new Function("keepLocal", "s", "next", "gemelosDeImportacion", "pushGemelos", m[0] + "\nreturn next;");

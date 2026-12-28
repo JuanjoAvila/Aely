@@ -35,6 +35,12 @@ const cases=[
   ['devolucion-otros',-5.45,'otros','macrodroid'],
   ['reembolso',-5.45,'otros','macrodroid'],
   ['devolucion-grande',-300,'super','macrodroid'],
+  // La que el banco manda como ingreso y solo se reconoce por el comercio (22/12/2026).
+  ['devolucion-ingreso',-300,'ingreso','macrodroid','DEVOLUCION COMPRA SINTETICA'],
+  // Vuelven sin deshacer una compra: ninguno de los dos lados las resta de lo gastado.
+  ['hacienda',-300,'tasas','macrodroid','AEAT DEVOLUCION IRPF'],
+  ['recibo-devuelto',-5.45,'luz','macrodroid','DEVOLUCION RECIBO SINTETICO'],
+  ['transferencia-devuelta',-5.45,'otros','macrodroid','DEVOLUCION TRANSFERENCIA'],
   ['inversion',5.45,'inversion','macrodroid'],
   ['traspaso',-300,'traspaso','macrodroid'],
   ['deudas',5.45,'deudas','ob:trade_republic~deuda.synthetic'],
@@ -53,12 +59,12 @@ const pauseOnly=process.argv.includes('--widget-pause-only');
 if(!pauseOnly){
 try{
 for(const cycle of [false,true])for(const budgetCase of ['ausente','cero','positivo','todo-reservado'])
-for(const bank of ['trade_republic','sabadell'])for(const anchorCase of ['actual','mes-anterior','sin-cobro'])for(const [name,amount,cat,source] of cases)
+for(const bank of ['trade_republic','sabadell'])for(const anchorCase of ['actual','mes-anterior','sin-cobro'])for(const [name,amount,cat,source,texto] of cases)
 for(const window of ['actual','futuro','anterior']){
   const label=[cycle?'ciclo':'mes',budgetCase,bank,anchorCase,name,window].join('/');
   try{
     const fecha=window==='actual'?'2026-10-10T10:00:00Z':window==='futuro'?'2026-10-11T10:00:00Z':'2026-09-20T10:00:00Z';
-    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':name==='devolucion-otros'?'Tienda sintetica':'Compra sintetica '+name};
+    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':name==='devolucion-otros'?'Tienda sintetica':texto?texto:'Compra sintetica '+name};
     const rows=[{id:'salary',fecha:anchorCase==='mes-anterior'?'2026-09-27T10:00:00Z':'2026-10-05T10:00:00Z',importe:-1000,cat:'ingreso',source:'ob:sabadell',comercio:'NOMINA SINTETICA ANTERIOR'},
       {id:'buy',fecha:'2026-10-06T10:00:00Z',importe:30,cat:'super',source:'macrodroid',comercio:'Compra anterior'},
       {id:'return',fecha:'2026-10-09T10:00:00Z',importe:-20,cat:'bizum',source:'ob:sabadell',comercio:'Abono sintetico'},payment];
@@ -106,6 +112,7 @@ for(const window of ['actual','futuro','anterior']){
   const deApp=ids.concat('ingreso','inversion','traspaso','deudas','hogar_aporte').filter(id=>cli.esDevolucionDeCompra({amount:-1,category:id}));
   assert.deepEqual([...serverBudget.CATS_DE_GASTO].sort(),deApp.sort(),'las categorías de una devolución son las mismas en la app y en el servidor');
   assert.equal(serverBudget.DEVOLUCION_COMERCIO_RE.source,src('08-motor-bank.js').match(/const DEVOLUCION_CONCEPTO_RE=\/(.*)\/;/)[1]);
+  assert.equal(serverBudget.DEVOLUCION_AJENA_RE.source,src('08-motor-bank.js').match(/const DEVOLUCION_AJENA_RE=\/(.*)\/;/)[1]);
 }
 /* SU MES DE HOY POR EL SERVIDOR (decisión del dueño, 26/10/2026). Mes natural: 1.922,19 € de gasto,
    485,72 € recibidos, límite 1.500 € → el widget dice lo que Inicio, 63,53 € por debajo. El 30/10
@@ -210,6 +217,51 @@ if(!pauseOnly){
       'ingreso grande sin ver: sin foto');
     checked++;
   }catch(err){failed++;console.error('FAIL #996 ciclo con ingreso grande visto: '+err.message);}
+  finally{cli.Date=RealDate;}
+}
+/* DOS SUELDOS EN CASA Y NÓMINA RETRASADA, CON LA APP CERRADA (22/12/2026). La web dice qué reglas sigue y el servidor le responde
+   con esas: la foto es lo que dice Inicio al abrir, o no hay foto. Sin la marca, como hasta ahora. Importes sintéticos. */
+if(!pauseOnly){
+  const base={budget:1000,settings:{budgetCycle:true,expenseBanks:['trade_republic'],widgetBank:'trade_republic'},
+    accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],deleted:[],reservaLog:[],flows:[]};
+  const fila=(id,fecha,importe,cat,comercio)=>({id,fecha,importe,cat,source:'macrodroid',comercio});
+  const nomina=fila('nom','2026-11-30T08:00:00Z',-1500,'ingreso','NOMINA EMPRESA SINTETICA'),compra=fila('c1','2026-12-01T10:00:00Z',120,'super','Compra sintetica');
+  const reloj=t=>class extends RealDate{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}};
+  const abre=(filas,debts,t)=>{
+    cli.Date=reloj(t);
+    const s={...base,debts,expenses:cli.mergeExpenses([],filas.map(cli.expenseFromRow)).list},st=cli.dashboardBudgetStats(s),per=cli.budgetPeriodOf(s);
+    const ancla=cli.keyOfExpense(per.cycle.inc);
+    return {desde:per.startMs,cifra:[st.gastado,st.otrosIngresos,st.budget,cents(Math.max(0,st.remaining))],
+      nube:{...base,debts,widgetPeriod:cli.widgetPeriodOf(st,ancla,cli.widgetScopeOf(s,st,ancla,'trade_republic'))}};
+  };
+  // La app se abrió con `vistas`; `nuevas` y el pago entran después, con ella cerrada.
+  const cerrada=(vistas,nuevas,hoy,{debts=[],marca=true}={})=>{
+    const t=Date.parse(hoy),pago=fila('pay',new RealDate(t-60000).toISOString(),2.64,'super','Consum'),filas=[...vistas,...nuevas,pago],diag={};
+    const antes=abre(vistas,debts,Date.parse('2026-12-02T12:00:00Z')),ahora=abre(filas,debts,t);
+    if(!marca) delete antes.nube.widgetPeriod.reglas;
+    // La cuota restada mira el reloj del servidor, no el `now` que se le pasa.
+    globalThis.Date=reloj(t);
+    let w; try{ w=server.widgetSnapshot(antes.nube,filas,t,{id:'pay',event:'e-reglas',key:'k-reglas'},undefined,diag); }finally{ globalThis.Date=RealDate; }
+    return {mismo:antes.desde===ahora.desde,inicio:ahora.cifra,foto:w&&[w.gastado,w.entrado,w.budget,w.budgetLeft],motivo:diag.motivo};
+  };
+  const deuda=[{id:'d1',name:'Prestamo sintetico',value:900,monthly:95,months:12,day:11,asOf:2026*12+10,account:'trade_republic',restarPres:true}];
+  const otra=(fecha,comercio='NOMINA OTRA EMPRESA')=>[fila('nom2',fecha,-900,'ingreso',comercio)];
+  try{
+    for(const [nombre,nuevas,hoy,debts] of [['otro sueldo a los tres días',otra('2026-12-03T08:00:00Z'),'2026-12-12T12:00:00Z'],
+      ['otro sueldo a los diez justos',otra('2026-12-10T08:00:00Z'),'2026-12-12T12:00:00Z'],
+      ['nómina retrasada con la cuota restada',[],'2027-01-05T12:00:00Z',deuda],['las dos cosas',otra('2026-12-04T08:00:00Z'),'2027-01-05T12:00:00Z',deuda]]){
+      const r=cerrada([nomina,compra],nuevas,hoy,{debts});
+      assert.ok(r.mismo,nombre+': para la app sigue siendo el mismo ciclo');
+      assert.deepEqual(r.foto,r.inicio,nombre+': lo que dice Inicio al abrir');
+      assert.equal(r.foto[0],122.64,nombre);assert.equal(cerrada([nomina,compra],nuevas,hoy,{debts,marca:false}).foto,null,nombre+': una web sin la marca, como hasta ahora');
+      checked++;
+    }
+    const tarde=cerrada([nomina,compra],otra('2026-12-10T09:00:00Z'),'2026-12-12T12:00:00Z');
+    assert.deepEqual([tarde.mismo,tarde.foto,tarde.motivo],[false,null,'ancla-posterior'],'pasados los diez días la app abre otro ciclo');
+    const duda=cerrada([nomina,compra],otra('2026-12-03T08:00:00Z','Empresa sintetica'),'2026-12-12T12:00:00Z');
+    assert.deepEqual([duda.mismo,duda.foto,duda.motivo],[true,null,'ingreso-sin-decidir'],'un ingreso grande que no dice qué es');
+    checked+=2;
+  }catch(err){failed++;console.error('FAIL reglas del ciclo: '+err.message);}
   finally{cli.Date=RealDate;}
 }
 /* La pausa vive en la liquidez que manda la app, no en widgetSnapshot. Ejecutar los lectores
@@ -349,6 +401,10 @@ if(!pauseOnly){
             es(ver(responde({...s,widgetPeriod:sinLista},filas)),[200,25,625,175],'nota: sin la lista, ingest no la reconoce');
           }
         }
+        // La ventana de una web anterior no lleva la marca: se escribe una vez. La de otro móvil con una web más nueva se respeta.
+        const {reglas,...sinMarca}=nube.widgetPeriod,vieja=movil(r),puesta=vieja.pinta({...nube,widgetPeriod:sinMarca});vieja.pinta(puesta);
+        es([vieja.escrituras,puesta.widgetPeriod.reglas],[1,313],'marca: se pone sola y una vez');
+        const nueva=movil(r);nueva.pinta({...nube,widgetPeriod:{...nube.widgetPeriod,reglas:314}});es(nueva.escrituras,0,'marca: no se pisa la de una web más nueva');
         // Otro móvil suyo con los mismos gastos en otro orden: si reescribiera la ventana, los dos se la pisarían sin fin.
         const otro=movil(r);otro.pinta({...nube,expenses:nube.expenses.slice().reverse()});
         es(otro.escrituras,0,'otro orden: la misma lista no se vuelve a escribir en la nube');
@@ -371,6 +427,9 @@ if(!pauseOnly){
       return n+1;
     };
     const reglas=[
+      {name:'la ventana va sin marca',rompe:'marca',file:'08-motor-bank.js',from:'{v:2,reglas:WIDGET_REGLAS,kind',to:'{v:2,kind'},
+      {name:'la marca que falta no se echa de menos',rompe:'marca',file:'11-app-main.js',from:'w.reglas>=WIDGET_REGLAS && ',to:''},
+      {name:'cada web pone la suya',rompe:'marca',file:'11-app-main.js',from:'w.reglas>=WIDGET_REGLAS',to:'w.reglas===WIDGET_REGLAS'},
       {name:'la app no dice cuáles son',rompe:'nota: lo que ingest',file:'08-motor-bank.js',from:'devol-=v; devs.push(keyOfExpense(e));',to:'devol-=v;'},
       {name:'la ventana no lleva la lista',rompe:'nota: lo que ingest',file:'08-motor-bank.js',from:'w.devoluciones=stats.devoluciones.slice();',to:';'},
       {name:'la lista entra en el alcance',rompe:'congelado',file:'08-motor-bank.js',from:'const tras=(stats.traspasos||[]).slice().sort();',to:'const tras=(stats.traspasos||[]).concat(stats.devoluciones||[]).sort();'},
