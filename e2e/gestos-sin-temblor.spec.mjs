@@ -42,8 +42,8 @@ async function abre(page, letra) {
         el.dispatchEvent(e); T = antes;
       },
       // Un fotograma: rAF y, con el mismo reloj, la transición CSS del cajón (nace parada, como en el navegador).
-      async pinta() {
-        T += F; const c = cola; cola = new Map(); c.forEach((f) => f(T));
+      async pinta(intervalo = F) {
+        T += intervalo; const c = cola; cola = new Map(); c.forEach((f) => f(T));
         await respira(); await respira();
         document.querySelector(".aj-cajon").getAnimations().forEach((a) => {
           if (!css.has(a)) { a.pause(); css.set(a, T); }
@@ -211,6 +211,54 @@ test.describe("WebView Android con reloj rápido", () => {
       window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
     });
   });
+  for(const letra of ["small","huge"]) test("una pausa al tomar ritmo no reinicia la llegada ya confiada al carril con letra "+letra, async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), ordenes=[];
+      const antes=t.scrollTo;
+      t.scrollTo=function(arg){
+        ordenes.push([arg.left,arg.behavior]);
+        return antes.apply(this,arguments);
+      };
+      try {
+        g.toca("touchstart",280,1);
+        for(let i=0;i<8;i++)await g.pinta();
+        g.toca("touchmove",269,2);
+        await g.pinta();
+        g.toca("touchmove",262,2);
+        const corte=t.mcImpulso();
+        // Imponer solo las posiciones del compositor, sin que el anclaje
+        // real de este navegador recoloque las escrituras sintéticas.
+        t.style.scrollSnapType="none";
+        t.scrollLeft=11;
+        await g.pinta(25);
+        t.scrollLeft=38;
+        await g.pinta(1000/60);
+        t.scrollLeft=55;
+        g.toca("touchmove",207,2);
+        g.toca("touchend",null,3);
+        t.style.scrollSnapType="none";
+        t.scrollLeft=70;
+        const x1=t.scrollLeft;
+        t.dispatchEvent(new Event("scroll"));
+        t.scrollLeft=68;
+        const x2=t.scrollLeft;
+        t.dispatchEvent(new Event("scroll"));
+        for(let i=0;i<50;i++)await g.pinta();
+        return {corte,x1,x2,ordenes,fin:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      } finally {delete t.scrollTo;}
+    });
+    expect(r.corte).toBe(2);
+    expect(r.x1-r.x2).toBeGreaterThan(1);
+    expect(r.ordenes[0]?.[1]).toBe("instant");
+    expect(r.ordenes[0][0]).toBeGreaterThan(70);
+    expect(r.ordenes.length).toBeGreaterThan(10);
+    expect(r.ordenes.every(([x,tipo],i,l)=>tipo==="instant"&&(!i||x>=l[i-1][0]))).toBe(true);
+    expect(Math.abs(r.fin)).toBeLessThan(.5);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
+  });
+
   for(const letra of ["small","huge"]) test("una primera posición atrasada no devuelve la página al origen con letra "+letra, async ({page})=>{
     await abre(page,letra);
     const r=await page.evaluate(async ()=>{
@@ -329,6 +377,82 @@ test.describe("WebView Android con reloj rápido", () => {
     expect(r.parcial).toBeLessThan(2*r.x-15);
     expect(r.alTocar).toBe(r.parcial);
     expect(r.libre).toBe("auto");
+  });
+
+  for(const letra of ["small","huge"]) test("reabrir Ajustes en plena salida conserva la parte visible con letra "+letra, async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), aj=document.querySelector(".aj-cajon");
+      const borde=()=>aj.getBoundingClientRect().right;
+      const mueve=async(x,s)=>{
+        g.toca("touchstart",x,1);
+        for(const a of [12,24,43,61,79,96]){
+          await g.pinta();
+          g.toca("touchmove",x+a*s,2);
+        }
+        g.toca("touchend",null,3);
+      };
+      await mueve(68,1);
+      for(let j=0;j<52;j++)await g.pinta();
+      const abre=borde();
+      await mueve(143,-1);
+      for(let j=0;j<7;j++)await g.pinta();
+      // Nuevo contacto en la franja de Inicio, antes de ocultarse el cajón.
+      const origen=242;
+      const tocaInicio=!!document.elementFromPoint(origen,200).closest(".track-nativo");
+      g.toca("touchstart",origen,1);
+      for(const d of [12,25]){g.toca("touchmove",origen+d,2);await g.pinta();}
+      const antes=borde();
+      g.toca("touchmove",origen+43,2);
+      const alCoger=borde();
+      await g.pinta();
+      g.toca("touchmove",origen+62,2);
+      const sigue=borde();
+      await g.pinta();
+      g.toca("touchmove",origen+91,2);
+      g.toca("touchend",null,3);
+      for(let j=0;j<55;j++)await g.pinta();
+      return {abre,tocaInicio,antes,alCoger,sigue,fin:borde(),fondo:t.scrollLeft};
+    });
+    expect(r.abre).toBeCloseTo(360,0);
+    expect(r.tocaInicio).toBe(true);
+    expect(r.antes).toBeGreaterThan(30);
+    expect(Math.abs(r.alCoger-r.antes)).toBeLessThan(2);
+    expect(r.sigue-r.alCoger).toBeCloseTo(19,0);
+    expect(r.fin).toBeCloseTo(360,0);
+    expect(r.fondo).toBe(0);
+  });
+
+  test("el velo de Perfil no cambia de filtro al soltar en un móvil Android",async ({page})=>{
+    await abre(page,"small");
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo"), velo=document.querySelector(".profile-dim-layer");
+      const el=document.elementFromPoint(140,200);
+      const filtro=()=>getComputedStyle(velo).backdropFilter;
+      const tira=(tipo,d)=>{
+        const p=new Touch({identifier:1,target:el,clientX:140+d*.15,clientY:200+d});
+        const e=new TouchEvent(tipo,{bubbles:true,cancelable:true,touches:tipo==="touchend"?[]:[p],changedTouches:[p]});
+        Object.defineProperty(e,"timeStamp",{value:performance.now()+1});
+        el.dispatchEvent(e);
+      };
+      tira("touchstart",0);
+      for(const d of [14,31,49,68,88,113]){
+        await g.pinta();
+        tira("touchmove",d);
+      }
+      await g.pinta();
+      const antes=filtro();
+      tira("touchend",113);
+      const estado=[filtro()];
+      for(let i=0;i<5;i++){await g.pinta();estado.push(filtro());}
+      return {antes,estado,velo:velo.classList.contains("on"),
+        abierto:!!document.querySelector(".profile-pull.open"),fondo:[t.scrollLeft,t.scrollTop]};
+    });
+    expect(r.abierto).toBe(true);
+    expect(r.velo).toBe(true);
+    expect(r.antes).toBe("none");
+    expect(r.estado.every(x=>x===r.antes)).toBe(true);
+    expect(r.fondo).toEqual([0,0]);
   });
 
   // En el teléfono llegó un toque al carril con Ajustes aún entrando.

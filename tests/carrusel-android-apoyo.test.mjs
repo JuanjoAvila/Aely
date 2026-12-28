@@ -1782,3 +1782,49 @@ test("si se mantiene el ritmo lento sí cede la frenada al navegador",t=>{
   for(let i=0;i<3;i++) c.cuadro(1000/60);
   assert.deepEqual(c.ordenes.at(-1),[c.ahora(),720,"smooth"]);
 });
+
+// El primer apoyo del OnePlus autorizó al nativo a detener el impulso.
+// Después llegaron 10,6 → 37,5 → 55,4 → 70,1 → 69 px. Si entre dos
+// avisos se pierde el reloj ya medido, ese último píxel de vuelta lanza
+// un recorrido smooth desde reposo. El hueco se inyecta antes de soltar.
+for(const signo of [-1,1]) for(const hueco of [25,1000/30,50]){
+  test("intervalo de "+Math.round(hueco)+" ms tras autorizar el corte y antes de soltar "+signo,t=>{
+    const c=pantalla(t,{ancho:391,zoom:.92});
+    const x=d=>180-signo*d;
+    c.dedo("touchstart",x(0));
+    for(let i=0;i<8;i++) c.cuadro();
+    c.dedo("touchmove",x(11));
+    c.cuadro(); c.dedo("touchmove",x(18)); c.avanza(391+signo*10.6);
+    assert.equal(c.el.mcImpulso(),3);
+    c.cuadro(hueco); c.avanza(391+signo*37.5);
+    c.cuadro(1000/60); c.avanza(391+signo*55.4);
+    c.dedo("touchmove",x(73),200,16);
+    c.dedo("touchend",x(73));
+    c.avanza(391+signo*70.1);
+    c.cuadro(); c.avanza(391+signo*69); c.cuadro();
+    if(hueco===50){
+      assert.ok(!c.marca.some(([,ligera])=>ligera));
+      return;
+    }
+    assert.ok(c.ordenes.length>=2);
+    assert.ok(c.ordenes.every(([,,tipo])=>tipo==="instant"));
+    assert.ok(signo*(c.ordenes[0][1]-391)>70);
+    assert.ok(signo*(c.ordenes[1][1]-c.ordenes[0][1])>1);
+    c.completa();
+    assert.deepEqual(c.fin,[1+signo]);
+  });
+}
+
+test("tres ciclos a 60 Hz antes de levantar anulan la autorización rápida anterior",t=>{
+  const c=pantalla(t);
+  c.dedo("touchstart",230);
+  for(let i=0;i<7;i++) c.cuadro();
+  c.dedo("touchmove",205); c.avanza(376);
+  assert.equal(c.el.mcImpulso(),3);
+  for(let i=0;i<3;i++) c.cuadro(1000/60);
+  c.dedo("touchmove",141); c.avanza(425);
+  assert.equal(c.el.mcImpulso(),0);
+  c.dedo("touchend",141);
+  c.cuadro();
+  assert.ok(!c.marca.some(([,ligera])=>ligera));
+});

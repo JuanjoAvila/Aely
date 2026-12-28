@@ -149,7 +149,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // Para una pantalla rápida medir su reloj en este apoyo, sin bucle en
   // reposo. Si el hilo va ocupado o la pantalla trabaja a 60 Hz se conserva
   // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
-  let sonda=0, pulso=0, periodo=0, seguidos=0, apoyo=-1, escala=1;
+  let sonda=0, pulso=0, periodo=0, seguidos=0, lentos=0, apoyo=-1, escala=1;
   let muestras=[], inicioVisible=false, filtroX=false;
   const mide=function(t){
     sonda=0;
@@ -157,8 +157,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     const dt=t-pulso;
     if(pulso&&dt>=4&&dt<TURNO){
       periodo=seguidos?periodo+(dt-periodo)*.2:dt;
-      seguidos++;
-    }else if(dt>2*TURNO||seguidos<2) seguidos=0;
+      seguidos++; lentos=0;
+    // Un intervalo de 25 o 33 ms no cambia por sí solo el reloj que ya
+    // midió este dedo. Con el impulso detenido por Android, descartarlo
+    // al levantar obligaba a salir de nuevo desde reposo. Tres avisos
+    // lentos seguidos o una tarea larga sí invalidan la medida.
+    }else if(dt>3*TURNO||seguidos<2||++lentos>=3) seguidos=0;
     pulso=t;
     sonda=requestAnimationFrame(mide);
   };
@@ -192,7 +196,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // del dedo. Se retira el anclaje descartado antes de volver a abrirla.
     bloqueaX();
     descartar=true;
-    let tiempo=0, anterior=0, pendiente=0, previo=0, lentos=0, resto=Infinity;
+    let tiempo=0, anterior=0, pendiente=0, previo=0, resto=Infinity;
+    lentos=0;
     viaje=requestAnimationFrame(function sigue(t){
       const dt=t-anterior;
       // Al salir del reposo puede faltar un solo aviso de 25 o 33 ms.
@@ -3717,7 +3722,10 @@ function App(){
       // Opacidad fija al abrir/cerrar — NUNCA interpolar frame a frame (re-pintaba el fondo).
       dim.style.opacity=v>0.02?"1":"0";
       if(v>0.02) dim.classList.add("on"); else dim.classList.remove("on");
-      if(v>0.5) dim.classList.add("blurred"); else dim.classList.remove("blurred");
+      // En Android móvil Perfil cubre toda la pantalla. Aplicar el filtro
+      // al soltar cambiaba bruscamente el fondo mientras el panel aún era
+      // pequeño. Mantener el mismo velo del arrastre y el fundido.
+      if(v>0.5&&(!nativo||window.innerWidth>520)) dim.classList.add("blurred"); else dim.classList.remove("blurred");
     }
     try{
       const av=document.querySelector(".v4-avatar");
@@ -5663,6 +5671,12 @@ function App(){
           gestureMode.current="drawer";
           drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
+          // Al reabrir mientras se cierra, el borde aún visible no
+          // debe desaparecer al reclamar el eje. El umbral al soltar
+          // sigue dependiendo solo del movimiento del nuevo dedo.
+          if(nativo&&cajonAnim.current&&!drawerRec.current&&drawerRef.current){
+            ancla.current-=drawerRef.current.getBoundingClientRect().right;
+          }
           cortarCajon();
           if(drawerRef.current) drawerRef.current.classList.add("dragging");
           freezeShell(true,"drawer");
