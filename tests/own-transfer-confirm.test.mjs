@@ -298,7 +298,7 @@ function sourceWriter(name){
   return vm.runInContext("(async function("+found[1]+") {const sb=globalThis.__ownTransferSb;const obConfirmedCanUpload=globalThis.__sourceUploadGuard;const expenseSourcePatch=globalThis.__ownTransferSourcePatch;"+found[2]+"\n})",ctx);
 }
 const bankSource=fs.readFileSync("src/modules/08-motor-bank.js","utf8");
-vm.runInContext(bankSource.match(/function expenseSourceActionSnapshot\(s,id\)\{[\s\S]*?\n\}/)[0],ctx);
+vm.runInContext(bankSource.match(/function expenseSourceActionSnapshot\([^)]*\)\{[\s\S]*?\n\}/)[0],ctx);
 function duplicateCaller(s,c){
   ctx.__ownTransferSb=c.sb;ctx.__realDupWriter=sourceWriter("setExpenseDup");ctx.__callerState=s;ctx.__callerToasts=[];ctx.__callerStatus=null;ctx.__callerStatuses={};
   const ui=fs.readFileSync("src/modules/04-tab-gastos.js","utf8"),body=ui.match(/const resolveDup=function\(e, same\)\{[\s\S]*?\n  \};/)[0];

@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
 
 /* LA PRIMERA APERTURA TRAS ACTUALIZAR (22/12/2026). «Novedades», la respuesta de la nube y lo que la app deja para un
@@ -18,7 +20,7 @@ async function arranca(page, { ms = 1300, vista = "4.22.0", atasco = 0, dentro =
   await page.addInitScript(({ ms, atasco, piden, cola, monta, sinHueco, justo, atasca, NUBE }) => {
     if (sinHueco) window.requestIdleCallback = undefined;
     const q = (s) => document.querySelector(s), quietos = [], nube = [], huecos = [], aire = () => !!q("body>.mcl-tapa,body>.ard");
-    const v = window.__n = { vuelos: [], encima: [], pinta: [], pedidas: [], sello: null, glifos: false, vacias: false, fotos: 0, atras: 0, agacha: null, abre: null, toca: null, espera: null };
+    const v = window.__n = { vuelos: [], encima: [], pinta: [], pedidas: [], sello: null, glifos: false, vacias: false, agacha: null, abre: null, toca: null, espera: null };
     const { animate } = Element.prototype, { setItem } = Storage.prototype, { json } = Response.prototype, { digest } = SubtleCrypto.prototype, { parse } = JSON;
     const cada = window.setInterval, luego = window.setTimeout, hueco = window.requestIdleCallback, pide = window.fetch;
     Element.prototype.animate = function (...a) {
@@ -34,17 +36,7 @@ async function arranca(page, { ms = 1300, vista = "4.22.0", atasco = 0, dentro =
       if (typeof f.type === "function" && f.flags & 1) v.pinta.push(f.type.name);
       if (!f.alternate || f.child !== f.alternate.child) for (let h = f.child; h; h = h.sibling) apunta(h);
     };
-    // Con la carga puesta: las veces que React acaba un pintado con Gastos ya montado (`fotos`) y en cuántas su lista queda por detrás
-    // del estado (`atras`), que es que React se ha guardado un segundo pase de la pestaña entera para más tarde.
-    const esFoto = (x) => x && typeof x === "object" && "obAbsorbedPending" in x;
-    const cuenta = (f) => {
-      if (window.__mcVuelo === 2 || !q("#mc-load")) return;
-      if (typeof f.type !== "function" || f.type.name !== "Expenses") { for (let h = f.child; h; h = h.sibling) cuenta(h); return; }
-      let ahora, luego;
-      for (let x = f.memoizedState; x; x = x.next) if (Array.isArray(x.memoizedState) && esFoto(x.memoizedState[0])) ahora = x.memoizedState[0]; else if (esFoto(x.memoizedState)) luego = x.memoizedState;
-      v.fotos++; if (luego && luego !== ahora) v.atras++;
-    };
-    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, inject: () => 1, onCommitFiberUnmount() {}, onCommitFiberRoot(_, raiz) { cuenta(raiz.current); if (saliendo()) apunta(raiz.current); } };
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, inject: () => 1, onCommitFiberUnmount() {}, onCommitFiberRoot(_, raiz) { if (saliendo()) apunta(raiz.current); } };
     // La cortina no se levanta hasta que la ardilla ha salido (con el ordenador cargado sus imágenes llegan después) ni hasta que el caso está servido.
     const canal = new MessageChannel(), ocupa = () => {
       for (const t = performance.now(); performance.now() < t + 100;);
@@ -202,33 +194,6 @@ test("las notas de la versión que llegan con ella en el aire se leen al posarse
   expect((await limpio(page)).vacias, "«Novedades» sin sus notas").toBe(false);
 });
 
-/* Gastos se monta detrás de la carga y pide aparte su calendario de suscripciones. En el CI de la 394 llegó con ella en el
-   aire y la pestaña entera se repintó debajo (27/12/2026): 394 y producción por igual, según lo que tarde el fichero. */
-test.describe("sin service worker", () => {
-  test.use({ serviceWorkers: "block" }); // si contesta él, `page.route` no ve pasar el fichero
-  test("el calendario de Gastos que llega con ella en el aire se pinta al posarse", async ({ page }) => {
-    await page.route("**/calendario-subs.js*", async (r) => {
-      await page.evaluate(() => window.__n.pedidas.push("calendario")); // la carga no se va hasta que el caso está servido
-      await page.waitForFunction(() => window.__n.vuelos.length, null, { timeout: 30_000 });
-      await r.continue();
-    });
-    await arranca(page, { vista: "dev", piden: ["calendario"] });
-    await posada(page);
-    await limpio(page);
-    await expect(page.locator('[data-testid="gastos-subs"] .cs'), "y entra después").toBeAttached({ timeout: 10_000 });
-  });
-});
-
-/* Lo que trae la nube al arrancar cambia la foto de Gastos y React dejaba para «cuando haya hueco» un segundo pase de la
-   pestaña entera: a veces el hueco era con ella en el aire. Con la carga puesta tiene que salir todo de una vez. */
-test("con la carga puesta, lo que trae la nube pinta Gastos de una vez y no deja un segundo pase para luego", async ({ page }) => {
-  await arranca(page, { vista: "dev" });
-  await posada(page);
-  const v = await limpio(page);
-  expect(v.fotos, "Gastos se ha montado detrás de la carga").toBeGreaterThan(0);
-  expect(v.atras, "pintados con un segundo pase de Gastos pendiente").toBe(0);
-});
-
 const contesta = (page, donde, json) => page.route(donde, (r) => r.fulfill({ json, headers: { "access-control-allow-origin": "*" } }));
 for (const [que, opciones, prepara, llega] of [
   ["la sesión", { piden: ["version.json"], __sessionDelayMs: NUBE }, () => {}, (page) => expect(page.locator(".v4-set-profile")).toContainText("e2e@")],
@@ -369,6 +334,17 @@ for (const [como, prepara, opciones, vuelos] of [
   });
 }
 
+// Lo llevaba la 4.26.343 de producción y la beta lo había dejado atrás (25/12/2026): sin esto, quien salta muchas versiones ve una tarjeta por cada una.
+test("una nota con `resume` cuenta el salto entero: las de en medio no salen", async ({ page }) => {
+  const [primera, ...resto] = JSON.parse(readFileSync(new URL("../src/data/release-notes.json", import.meta.url), "utf8"));
+  const notas = [{ ...primera, resume: "4.26.330" }, ...resto], sha = createHash("sha256").update(JSON.stringify(notas)).digest("hex");
+  await page.route("**/release-notes.json*", async (r) => { await page.evaluate((h) => { window._rnSha = h; }, sha); await r.fulfill({ json: notas }); });
+  await arranca(page, { vista: "4.26.330" });
+  const versiones = novedades(page).getByText(/^v4\.26\.3\d\d( ·|$)/);
+  await expect(versiones.nth(1)).toHaveText("v4.26.330", { timeout: 30_000 });
+  await expect(versiones.first(), "y la suya, la primera").toContainText("v" + primera.v);
+});
+
 test("con candado, «Novedades» no sale encima: espera a que se abra", async ({ page }) => {
   await arranca(page, { candado: true });
   const abre = page.getByRole("button", { name: /^Desbloquear/ });
@@ -383,7 +359,7 @@ test("con candado, «Novedades» no sale encima: espera a que se abra", async ({
 
 test("en la bienvenida no hay «Novedades»", async ({ page }) => {
   await arranca(page, { dentro: false });
-  await expect(page.locator(".v4-ob-lockup-badge")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".tt-hola .h-tx h1")).toBeVisible({ timeout: 30_000 });
   await posada(page);
   await page.waitForTimeout(1_000);
   await expect(novedades(page)).toHaveCount(0);

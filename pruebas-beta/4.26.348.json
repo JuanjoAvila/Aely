@@ -1,0 +1,27 @@
+{
+  "que": "en Suscripciones, cada cobro lleva el logo de su marca; si no se reconoce con seguridad, el icono de lo que es o sus iniciales",
+  "e2e": [
+    "gastos-subs-logos",
+    "gastos-calendario-subs",
+    "gastos-subs-hueco",
+    "gastos-subs-tiron",
+    "gastos-v5-subs",
+    "gastos-suscripciones-deteccion",
+    "dos-moviles-suscripciones",
+    "gastos-seccion-queda"
+  ],
+  "node": [
+    "marcas-logos",
+    "calendario-subs",
+    "sw-trozos-sin-red",
+    "puerta-trozo",
+    "presupuesto-rendimiento",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "ci-reparto-e2e",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

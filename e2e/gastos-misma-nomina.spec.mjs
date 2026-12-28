@@ -17,7 +17,7 @@ const NOMINA = fila(1, "caixabank", "01", -2100, "NOMINA ACME SL", "ingreso");
 const CAFE = fila(2, "trade_republic", 20, 100, "Panaderia Ejemplo", "super");
 const SALE = fila(3, "caixabank", "03", 1500, "TRANSFERENCIA A " + ANA, "otros");
 const LLEGA = fila(4, "trade_republic", "04", -1500, ANA, "ingreso", { concept: "NOMINA" });
-const ANTES = "entra 3.600,00 € − sale 1.600,00 €", UNA = "entra 2.100,00 € − sale 100,00 €";
+const ANTES = "entran 3.600,00 € − salen 1.600,00 €", UNA = "entran 2.100,00 € − salen 100,00 €";
 const limpio = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const cuenta = (page, txt) => expect.poll(async () => limpio(await gastosRoot(page).getByTestId("gastos-desglose").textContent())).toBe(txt);
 
@@ -108,7 +108,7 @@ test("★ la salida que llega después del SÍ se pregunta, y hasta entonces cue
   await expect(q).toHaveAttribute("data-tipo", "salida");
   await expect(q).toContainText("¿Salió de aquí esa nómina?");
   await expect(q.locator("[data-nq]")).toHaveCount(3);
-  await cuenta(page, "entra 2.100,00 € − sale 1.600,00 €");
+  await cuenta(page, "entran 2.100,00 € − salen 1.600,00 €");
   await q.getByTestId("nomina-si").click();
   await expect(q).toHaveCount(0);
   await cuenta(page, UNA);
@@ -120,10 +120,10 @@ test("★ si el banco corrige el importe después del SÍ, vuelve a contar como 
   await cuenta(page, UNA);
   await expect.poll(() => guardadas(page)).toBe(1);
   await recargaCon(page, "micartera_v3_exp", [{ ...SALE, amount: 1800 }]);
-  await cuenta(page, "entra 3.600,00 € − sale 1.900,00 €");
+  await cuenta(page, "entran 3.600,00 € − salen 1.900,00 €");
   await expect(q).toHaveAttribute("data-tipo", "llegada");
   await recargaCon(page, "micartera_v3_exp", [{ ...LLEGA, amount: -1800 }]);
-  await cuenta(page, "entra 3.900,00 € − sale 1.900,00 €");
+  await cuenta(page, "entran 3.900,00 € − salen 1.900,00 €");
   await expect(q.locator("[data-nq]")).toHaveCount(3);
   await q.getByTestId("nomina-si").click();
   await expect(q).toHaveCount(0);
@@ -133,7 +133,7 @@ test("★ si el banco corrige el importe después del SÍ, vuelve a contar como 
 test("con varias, no elige por él: el SÍ espera a que marque cuál, y vale «Ninguna de estas»", async ({ page }) => {
   const otra = fila(5, "caixabank", "02", -1900, "NOMINA BETA SL", "ingreso"), sale2 = fila(6, "caixabank", "05", 1500, "TRANSFERENCIA A CASA", "otros");
   const q = await abre(page, [NOMINA, otra, CAFE, SALE, sale2, LLEGA]), si = q.getByTestId("nomina-si");
-  await cuenta(page, "entra 5.500,00 € − sale 3.100,00 €");
+  await cuenta(page, "entran 5.500,00 € − salen 3.100,00 €");
   await expect(si).toBeDisabled();
   await q.locator(`[data-nq="${otra.id}"]`).click();
   await expect(q.locator(`[data-nq="${otra.id}"]`)).toHaveAttribute("aria-checked", "true");
@@ -141,7 +141,7 @@ test("con varias, no elige por él: el SÍ espera a que marque cuál, y vale «N
   await q.getByTestId("nomina-ninguna").click();
   await si.click();
   await expect(q).toHaveCount(0);
-  await cuenta(page, "entra 4.000,00 € − sale 3.100,00 €");
+  await cuenta(page, "entran 4.000,00 € − salen 3.100,00 €");
 });
 
 test("★ dos móviles con respuestas distintas: se enseña y cuenta como antes hasta que contesta", async ({ page }) => {
