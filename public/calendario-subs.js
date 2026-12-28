@@ -528,10 +528,12 @@ function calMotor(cv, o){
     limpio=false;
     const pc=lim(p/.86), c=V+1-pc*(2*V+1), R=16+(RADIO-16)*suave(p/.4), e=lim((p-.72)/.28);
     const fondo=2*RADIO+26, dyO=-58*Math.sin(Math.PI*Math.min(1,e*1.02))*(1-e*e*.4)+130*Math.pow(e,6), dzO=-fondo*suave(e/.8), giro=INC*suave(e/.7);
+    // Enrollada en diagonal es más ancha que el taco: al meterse detrás se estrecha, o los dos cabos se quedan asomando hasta que se posa.
+    const ancho=1-(1-W/2/U)*suave((e-.62)/.27);
     // incl gira −INC y el vuelo gira +giro: juntos, un solo ángulo sobre el centro de la hoja.
     const an=giro-INC, ca=Math.cos(an), sa=Math.sin(an);
     let y=-V, z=.8, f=0, k=0;
-    const punto=function(x,yy,zz,uv,vv,s){ vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
+    const punto=function(x,yy,zz,uv,vv,s){ x*=ancho; vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
     const fila=function(v0,s){ [-U,U].forEach(function(x){ punto(x,y,z,(x*CO+v0*SI+W/2)/W,(-x*SI+v0*CO+H/2)/H,s); }); };
     fila(-V,1);
     for(let i=0;i<N;i++){
@@ -709,15 +711,30 @@ function calHoja(o){
      3,4 = la hoja del mes 3 enrollada un 40 % sobre la del 4. Adelante, atrás, dedo y toques seguidos son lo mismo: llevar
      `pos` hasta `meta`. */
   const pos={k:o.hoy.ym,seg:null,v:0};
-  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false;
+  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false, muelle=null, vistas=[], puesta=pos.k;
   // Un solo reloj por cuadro para la flecha, el dedo y varios toques seguidos.
   function late(ts){
     cuadro=0; if(pos.seg==null||!motor) return;
-    if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
-    if(sucio){ sucio=false; motor.pinta(avance(x0),pos.seg,pos.seg+1); }
-    if(pos.v) cuadro=requestAnimationFrame(late);
+    if(muelle){
+      const m=muelle; m.t+=antesT?Math.min(50,ts-antesT):8; antesT=ts;
+      const f=(m.d+(m.v+m.w*m.d)*m.t)*Math.exp(-m.w*m.t);
+      if(Math.abs(f)*W*.92*DPR<1){ aterriza(meta); return sigue(); }
+      x0=reloj(lim(meta+f-pos.seg)); sucio=true;
+    }
+    else if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
+    if(sucio){ sucio=false; vistas=vistas.slice(-2).concat([[ts,pos.seg+avance(x0)]]); motor.pinta(avance(x0),pos.seg,pos.seg+1); }
+    if(pos.v||muelle) cuadro=requestAnimationFrame(late);
   }
-  function mueve(x,v){ pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  function mueve(x,v){ muelle=null; pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  /* Al soltar, la hoja sigue a la velocidad que llevaba y frena hasta posarse. A ritmo fijo pasaba de 22 a 8 px por cuadro de
+     golpe, o se daba la vuelta de uno al siguiente, y llegaba a 8 puntos por cuadro para pararse en seco (28/12/2026). Posición y
+     velocidad salen de lo pintado, que es lo que se ve. La misma cuenta que el carrusel: cuanto más deprisa venga, antes se
+     posa; y si iba al revés, no se aleja más de unos 20 px. */
+  function suelto(ts){
+    if(pos.seg==null) return; const a=vistas[0], b=vistas[vistas.length-1], px=W*.92, hay=b&&b[1]>=pos.seg&&b[1]<=pos.seg+1;
+    const d=(hay?b[1]:pos.seg+avance(x0))-meta, v=hay&&b[0]>a[0]&&ts-b[0]<60?(b[1]-a[1])/(b[0]-a[0]):0;
+    mueve(x0,0); muelle={d:d,v:v,t:0,w:Math.min(.06,Math.max(.015,v*d<0?-3*v/d:Math.abs(v)*px/54))};
+  }
   function lista(k){ if(!motor.tiene(k)) motor.carga(k,hoja(k)); }
   function abre(seg,x){
     if(pos.seg!==seg){ lista(seg); lista(seg+1); pos.seg=seg; clearTimeout(vuelve); o.ardilla.classList.add("agachada"); }
@@ -725,7 +742,7 @@ function calHoja(o){
   }
   function posa(k){
     clearTimeout(vuelve); vuelve=setTimeout(function(){ if(pos.seg==null) o.ardilla.classList.remove("agachada"); },90);
-    pos.k=k; pos.seg=null; pos.v=0; pinta(k); o.cal.dataset.mes=k;
+    pos.k=k; pos.seg=null; pos.v=0; muelle=null; vistas=[]; pinta(k); o.cal.dataset.mes=k;
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
   /* La hoja la mueve el hilo principal: lo de React nunca cae en pleno vuelo, que es donde se notaba el tirón. Con la flecha la
@@ -734,7 +751,7 @@ function calHoja(o){
   let dicha=null;
   function di(k){ dicha=k; o.linea(k,1); }
   function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
-    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; o.posada(k); },40); };
+    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; if(dia==null){ puesta=k; o.posada(k); } },40); };
     if(debe) refresca(); if(!otra) return lista();
     o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
   },0); }
@@ -764,9 +781,9 @@ function calHoja(o){
     if(k!==meta) mcTickHaptic();
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
-    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
+    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); puesta=k; o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
     // Con otra hoja aún en el aire (varios toques seguidos), la cifra espera a la última.
-    if(!conDedo){ if(pos.seg==null) di(k); o.fuera(); }
+    if(!conDedo){ if(pos.seg==null) di(k); puesta=null; o.fuera(); }
     sigue();
   }
 
@@ -784,7 +801,7 @@ function calHoja(o){
       if(!motor&&W) monta();
       dedo.plano=plano(); dedo.p0=pos.seg==null?pos.k:pos.seg+avance(x0); dedo.base=Math.round(dedo.p0);
       if(!dedo.plano&&pos.seg!=null) mueve(x0,0);
-      if(dia!=null){ elige(null); o.elige(null); }
+      if(dia!=null){ dedo.quita=true; elige(null); o.elige(null); }
     }
     dedo.r.push([e.timeStamp,e.clientX]); if(dedo.r.length>6) dedo.r.shift();
     dx/=dedo.z;
@@ -800,6 +817,9 @@ function calHoja(o){
     let m=e.type==="pointercancel"?q.base:Math.abs(v)>.35?(v<0?Math.floor(p)+1:Math.ceil(p)-1):Math.abs(p-q.base)>.3?(p>q.base?q.base+1:q.base-1):q.base;
     m=Math.max(q.base-1,Math.min(q.base+1,m));
     if(m!==meta) ve(m,true); else if(!plano()) sigue();
+    suelto(e.timeStamp);
+    // Si la hoja no ha llegado a moverse no hay nada que posar, y la lista se quedaba en el día que el dedo acaba de quitar.
+    if(q.quita&&pos.seg==null&&!tras) o.posada(meta);
   };
   // Con la hoja ya en el dedo, si este se tuerce hacia abajo no es además el tirón de sección.
   const suyo=function(e){ if(dedo&&dedo.on) e.stopPropagation(); };
@@ -838,8 +858,9 @@ function calHoja(o){
     paso:function(n){ ve(meta+n); },
     comido:function(e){ if(comeClic&&e.detail){ comeClic=false; return true; } return false; },
     mes:function(){ return meta; },
-    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior.
-    volando:function(){ return pos.seg!=null||!!tras; },
+    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior. Si la hoja solo vuelve a su sitio son los
+    // suyos, y se pueden tocar mientras se posa.
+    volando:function(){ return (pos.seg!=null||!!tras)&&(debe||puesta!==meta||pos.seg!=null&&!muelle); },
     // A la vista se monta el motor en reposo; lejos, se devuelve su memoria de vídeo.
     aLaVista:function(si){
       visto_=si; clearTimeout(ocio);

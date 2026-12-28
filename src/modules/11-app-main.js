@@ -621,6 +621,9 @@ function App(){
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      /* Los «no es este» también: `reciboNoUnion` pone delante lo de cada móvil, y uno que dice sí y otro que no a la
+         nómina adelantada se reescribían la misma lista sin parar (26/12/2026). */
+      if(value.reciboNo) value.reciboNo=value.reciboNo.slice().sort();
       return obStateCanonical(goalFirmaClave(value));
     };
     const sentKey=payloadKey(sent);
@@ -831,10 +834,12 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
+      // La retención que soltó el banco sigue escondida, pero restando en el saldo de su mes (`obRetiradaKey`): hasta cerrarlo, baja y sube como las demás.
+      const tapada=function(e){ return expenseIsTombstoned(e, delSet, String(e.date).slice(0,7)>=(stateRef.current.trAnchor||"")); };
       const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
       // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
       const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
-      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !tapada(e); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
@@ -867,7 +872,7 @@ function App(){
         if(e.amount===0) return;
         const id=tableKeys[claveDe(e)];
         // La que ya está tal cual en la tabla, que son casi todas, no necesita mirar lápidas ni nombres viejos.
-        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || tapada(e)) return;
         if(!id) backfill.push(e); else tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
@@ -903,7 +908,7 @@ function App(){
         &&incoming.every(function(e,i){ return e===preparada.incoming[i]; })?preparada:null;
       if(lista) incoming=lista.incoming;
       const identityScope=lista?lista.scope:expenseIdentityScopes(previousExpenses,incoming);
-      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope);
+      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope,delSet);
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
         x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
@@ -1432,6 +1437,8 @@ function App(){
         altas.forEach(function(e){ subirGasto(e, "ob-import"); });
         if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
         subirRecatObDupes(recat);
+        // Solo las retenciones soltadas de un mes ya pasado: los demás borrados tienen su propio reintento.
+        borradosPorSubir(s).forEach(function(b){ if(b.lapida.indexOf("expense-id|")===0) subirBorrado(b,set); });
         // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
         // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
         // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
@@ -1439,7 +1446,7 @@ function App(){
       };
       obAckPend.current=pend;
       set(function(prev){
-        const txs=flattenBankTx(links, prev.bankTx);
+        const txs=flattenBankTx(links, prev.bankTx, prev);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
@@ -1489,8 +1496,9 @@ function App(){
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
-        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
-        const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
+        const ret={del:expenseDeletedSet(invState),fuera:new Map(),vuelve:new Map(),fin:new Map()};
+        const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs, ret), txs);
+        const withExp=obAplicaRetiradas((withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState, ret, at);
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
         const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
@@ -1675,7 +1683,7 @@ function App(){
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
       if(stampKey==="lastTrSync"){
-        const antes=next; next=applyTrCash(antes,cash,totals);
+        const antes=marcaTrSinCasar(next,positions,function(p){ return m[keyOf(p)]; }); next=applyTrCash(antes,cash,totals);
         if(recibo&&typeof cash==="number"&&next!==antes) recibo.trLeido=huellaTr(next,uid);   // `filasSinAvisoTr`
       }
       return next;
@@ -3426,7 +3434,7 @@ function App(){
     const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);
     const investedCost=state.investments.reduce((a,i)=>a+(invCostEur(i, state)||0),0);
     const rewardsPending=ins.rewardsPending;
-    const invested=investedBase + roundupThisMonth + savebackThisMonth + monthlyInvestThisMonth + rewardsPending;
+    const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;
     const assetsTotal=state.assets.reduce((a,i)=>a+i.value,0);
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
@@ -3437,7 +3445,7 @@ function App(){
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
     const fijosVar=state.fixed.reduce((a,e)=>a+fixedMonthlyOf(e),0);
-    const cuotas=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d,curYear,curMonth):0),0);
+    const cuotas=state.debts.reduce((a,d)=>a+(debtCuentaEnMes(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0),0);
     const fijosMensual=fijosVar+cuotas;
     const ahorroMensual=state.aportaciones.reduce((a,x)=>a+x.amount,0);
     // --- MOTOR DINÁMICO: cargos de fijos que tocan ESTE mes, por banco ---
@@ -3482,7 +3490,7 @@ function App(){
     // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
     // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
     state.debts.forEach(d=>{
-      if(!debtActive(d)) return;
+      if(!debtCuentaEnMes(d,curYear,curMonth)) return;
       const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
       if(cp.paid) acc(cp.pagado+bl,b,true);
       else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
@@ -3538,6 +3546,7 @@ function App(){
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
        toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
+       la cuota adelantada (`cuotaAdelantadaDeVerdad`, 07) → cuotaAlias y cuotaNo;
        `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn; quién da el efectivo de TR → lastTrCash o, antes, lastTrSync). */
     return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
@@ -3548,7 +3557,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,state.cierreDesde,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,state.cierreDesde,state.cuotaAlias,state.cuotaNo,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
@@ -3925,7 +3934,7 @@ function App(){
         charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm)||!(d.monthly>0)) return;
         // Sin día se avisa la víspera del 1, como siempre; pasado el 1 no hay fecha de la que avisar.
         if(!sig&&debtSinDia(d)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
@@ -4007,7 +4016,7 @@ function App(){
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d) || !(d.monthly>0)) return;
+        if(!debtCuentaEnMes(d,cy,cm) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm,state)-today!==1) return;
@@ -4037,7 +4046,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
+        if(!debtCuentaEnMes(d,ny,nm)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;
@@ -5516,7 +5525,7 @@ function App(){
   // Ajustes, ya montado y cerrado, se repintaba entero con cada cambio de pestaña y cada barra que se esconde (24/12/2026).
   // Cerrado solo sigue a sus datos; abierto se rehace siempre, como antes, y así ningún toque usa un cierre viejo.
   const ajustes=useMemo(function(){
-    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
+    return drawerMounted && React.createElement(SettingsPanel,{abierto:drawerOpen,state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
       goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }});
     // eslint-disable-next-line
   },[drawerMounted,state,vista,totals,uid,langLoaded,drawerOpen?{}:0]);

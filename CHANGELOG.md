@@ -12,6 +12,31 @@
 - **Pruebas**: `despensa-ardillas` (unitaria, con mutantes), `despensa-dibujos` y `e2e/despensa-ardillas.spec.mjs`.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
+## [4.26.394] — 2026-12-27 · Producción: deudas, compras en otra moneda, retenciones y nómina adelantada
+
+- **Última cuota de una deuda con plazo**: `debtFin` y `debtCuentaEnMes` (07) dan el mes de la última. Recibos, el presupuesto y la previsión la cuentan una vez, en su mes, también pasado su día. Sin plazo no se anuncia: el ancla no dice si la cuota de su mes ya estaba cobrada. El saldo del banco no cambia.
+- **La cuota que restaba dos veces**: en una cuenta de gasto y recibos a la vez, la cuota resta como gasto y por calendario, y solo una lectura posterior del banco lo compensaba. En descubierto, o con el saldo leído por el puente de Trade Republic o tecleado, se veía una cuota de menos. `cuotasRestadasDosVeces` devuelve una de las dos al pintar y al cerrar el mes; `netoAlLeer` ancla sin ella.
+- **La cuota del día 1 cobrada a fin de mes**: el cierre la restaba como gasto y el calendario del mes siguiente otra vez. `cuotaAdelantadaDeVerdad` reparte los cargos por orden y solo la devuelve si consta que es la del mes que viene; en la duda, como antes. La gráfica de patrimonio recalcula cuando cambia la hora de lectura.
+- **Corregir el saldo de una deuda sin interés** ya no borra su cuota de los meses cerrados, que bajaba el gasto medio. Confirmar la cifra que ya se ve también cuenta la deuda desde hoy.
+- **Un trozo de cuota no es cualquier compra**: compartir una palabra con el nombre de la deuda bastaba para atarle un cargo, y una compra en tienda dejaba de sumar. Por el nombre hace falta algo más: que diga préstamo, cuota o recibo, una financiera conocida, dos palabras en común o un comercio que ya cobró una cuota entera (`cuotaNombreSeguro`). Vale para las compras nuevas: las ya marcadas como cuota se quedan igual.
+- **Compras en otra moneda**: el importe pasa a euros al leer el extracto, con el cambio conocido, y se guarda al lado el original. Sin cambio no se inventa: «—» en Gastos, y la compra espera en el extracto hasta tenerlo. Dos móviles con distinto cambio no la cuentan dos veces (`mismoCargoOriginal`).
+- **Retenciones**: la que el banco deja de enseñar, o cobra por otro importe, deja de contar si la respuesta es completa y cubre su día. Se esconde con su categoría y su nota; si el banco la confirma, vuelve.
+- **Nómina adelantada**: la prevista que llega de 8 a 15 días antes, dentro del mismo mes que su día, se pregunta una vez en Gastos; con 16 días o más, o el mes anterior, no se pregunta. Con el sí, o enlazándola a mano en Plan, su día no la vuelve a sumar (`flowAdelantado`). Borrar el ingreso enlazado por error quita su efecto.
+- **Sin cuenta de gasto diario** el mes también se cierra: el efectivo y los recibos dejaban de restar el día 1 y los saldos subían solos. Cierra así desde el primer cambio de mes con la app ya actualizada; un recibo o traspaso que sale antes del día 1 en una cuenta de recibos sigue pudiendo descuadrar hasta leer el banco.
+- **Nómina del día 1 cobrada el 30 o el 31**: el saldo leído ya la traía y al cerrar el mes el calendario la sumaba otra vez (5.000 con 3.500 en el banco). El cierre la saca del valor y la marca como llegada el día 1 (`entradasAdelantadasAlCerrar`), y lo que leyó un móvil viaja en la marca del ancla para el que cierra sin los movimientos (`adelantosLeidos`). Con dos nóminas casi iguales manda la del nombre entero. La cuenta «Todo» que no es la elegida cierra además sus compras. Quedan: dos nóminas del mismo importe con un movimiento sin nombre, y un móvil recién instalado junto a otro sin actualizar que abre el mes.
+- **Sin cuenta de gasto diario, la adelantada vale hasta doce días antes**: al empezar a cerrar el mes en esas casas, el margen de siete días sumaba otra vez la nómina de Navidad cobrada el 24 (7.675 con 6.025 en el banco), que en la 4.26.373 cuadraba. Lo que trae su nombre es la de ese día si le queda más cerca que la de otro mes y no es la que otra entrada parecida cobró en el suyo. No hace falta contestar nada, y si se dijo que no es ella, se respeta. Quedan: con trece días o más se suma dos veces hasta leer; una extra que no lo diga se toma por la nómina y enseña de menos hasta leer el banco; y con cuenta de gasto diario el margen sigue en siete días, como en la 4.26.373.
+- **Retención soltada en el otro móvil**: el que no llegó a verla enseñaba de más en el saldo. La fila se queda en la nube hasta pasado su mes (32 días): escondida en Gastos, fuera del presupuesto y restando en el saldo (`expenseIsTombstoned`, `obAplicaRetiradas`).
+- **«12.500» al añadir una cuenta a mano**: se rechazaba; ahora vale como en los demás campos, y por lo mismo «1,234» es 1234.
+- **Carga**: Gastos ya no se repinta con la ardilla en el aire. `useTrozo` espera a que se pose y la lista de retiradas no se difiere durante el vuelo.
+- **Importes tecleados**: un punto seguido de tres cifras son miles en presupuesto por categoría, efectivo, amortizar, inversiones, recompensas, compartidos, viaje y conversor (`importeLeido`). Lo que no se entiende no se guarda y se dice.
+- **Suscripciones**: una compra suelta de importe parecido en el mismo comercio ya no deshace el grupo de la suscripción.
+- **Límites conocidos**: un móvil sin actualizar puede contar dos veces una compra en otra moneda. El «—» sale solo en Gastos; las demás pantallas omiten la compra. Una retención confirmada otro día con otra referencia cuenta una vez, pero pierde categoría y nota; con el mismo importe y nombre siguen contando las dos (FIN-15). Quien paga siempre un mes tarde, o hace un pago aparte idéntico a la cuota, puede ver una cuota de más desde el día 1 hasta leer el banco. Los trozos de una cuota cuyo nombre no dice que es un préstamo cuentan como gasto hasta marcarlos. Un ingreso enlazado por error como nómina no se corrige con el mes ya cerrado hasta la siguiente lectura, y si está repetido casi igual hay que borrar los dos.
+- **Servidor**: `presupuesto.ts` e `ingest` llevan la misma cuenta de la última cuota y la retención soltada; se despliegan aparte.
+- **Peso**: el cajón de Ajustes sale del index a `public/ajustes.js`, y lo pedido caduca si se cierra antes de que llegue. Topes a 2188 y 624 KB, lo medido más dos.
+- **Pruebas**: `deuda-ultima-cuota-mes`, `deuda-medio-corregir`, `deuda-trozo-nombre`, `cuota-dos-veces`, `cuenta-otra-moneda`, `retencion-soltada`, `nomina-adelantada-pregunta`, `efectivo-cierre`, `importe-tecleado` y `detector-compra-suelta`; en el navegador, `ajustes-perezoso` y `gastos-nomina-adelantada`.
+- **Rama**: sale de la 4.26.373 de producción y no trae nada más de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.393] — 2026-12-27 · Candidata de beta: dos móviles cambian la misma meta a la vez y no se pierde nada
 
 - **Juntar** (metas-nube, 00): si el otro móvil escribió encima de algo de aquí ya confirmado, las dos escrituras salen de la misma cifra y se sabe cuánto puso cada una, así que valen las dos. Antes mandaba la nube y lo de aquí se quedaba fuera. Dos totales puestos a mano a la vez siguen sin sumarse: manda la nube y queda copia.
@@ -176,6 +201,21 @@ Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo qu
 - **Sin cambios de cálculo.** La leyenda de Inversiones (06) comparte `.v4-legend` y se queda igual.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
+## [4.26.373] — 2026-12-26 · Hotfix de producción: cifras que no cuadraban con el banco
+
+- **Cuenta de los dos**: el banco la nombra por sus dos titulares y lo que se pasaba a ella salía como gasto. Es tuya si uno de los nombres es el de Perfil, entero, los demás son personas y a tu otro banco llega a tu nombre. En la duda, como antes.
+- **Paga extra y atrasos de convenio**: en el mes natural contaban como dinero que vuelve y «te quedan» subía al límite entero. Se apartan como la nómina si lo dice el concepto y no lo manda un particular; no abren otro ciclo.
+- **Comisión del cajero**: «COMISION REINTEGRO CAJERO» se guardaba como retirada y no como gasto. Lo que ya estaba guardado no cambia. El mismo arreglo del servidor (`ingest_logic.ts`) se despliega aparte.
+- **Mes cerrado**: suma lo que cobró el banco, igual que «Ya pagados»; antes, lo previsto.
+- **Plan de inversión**: con el efectivo de Trade Republic leído, el plan del mes se sumaba dos veces en el patrimonio (`planInversionEnCamino`). Inicio, Cartera, la meta de libertad y la gráfica usan la misma regla. En la siguiente lectura la gráfica baja una vez ese importe.
+- **Deudas con interés**: a una deuda con interés y sin plazo se le pregunta una vez cuánto falta según el banco (`DebtSaldoBanco`), porque antes de la 4.26.369 se le restó la cuota entera. «Ahora no» no toca ninguna cifra. El alta pide el interés y propone la cuota que lo lleva. Editar una deuda cerrada ya no borra su pasado.
+- **Permiso del banco**: los textos ya no dicen «cada 3 meses»; se pide lo que deja cada banco, casi siempre seis (`bank-connect`, ya desplegado).
+- **Límite conocido**: si alguien escribe el saldo de una deuda y después otro móvil que sigue en la 4.26.365 o anterior cambia su tipo o su cuota, queda la cifra del móvil sin actualizar. Los dos enseñan siempre lo mismo.
+- **Peso**: tope de minificado a 2193 KB, temporal hasta el recorte de Ajustes.
+- **Pruebas**: `traspaso-conjunta`, `paga-extra-mes`, `comision-cajero`, `mes-cerrado-cobrado`, `plan-inversion-una-vez`, `deuda-saldo-banco`, `deuda-alta-interes` y `bank-permiso-largo`.
+- **Rama**: sale de la 4.26.369 de producción y no trae nada más de la beta. El número es uno que la beta se saltó.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
+
 ## [4.26.372] — 2026-12-26 · Candidata de beta: la cuota de una deuda sin día no se da por pagada hasta que se cobra
 
 - **Cuota sin día** (`cuotasSinDiaEnElSaldo`, 07): `monthNetForAccount` la restaba desde el día 1; lo que aún no ha salido se suma al pintar, sin guardarlo, así que un móvil con la versión anterior lee lo mismo. Inicio la daba por pagada y Recibos no.
@@ -203,6 +243,19 @@ Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo qu
 - **`scripts/sync-memoria.mjs`** conserva horas, duraciones y recuentos sin aflojar el filtro de importes, y también corta un teléfono separado con puntos o guiones (PR 373).
 - **Fuera seis scripts** que ya no usaba nadie (PR 370).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.369] — 2026-12-26 · Hotfix de producción: una deuda con intereses baja lo que de verdad se amortiza
+
+- **Causa**: con el interés puesto y sin plazo, el pendiente restaba la cuota entera cada mes, intereses incluidos. Lo que debías, las cuotas que quedan y la fecha de fin salían mejores que en el banco, y el patrimonio también.
+- **Arreglo**: `debtInteres`, `debtTipoMes` y `debtCuadro` (07) llevan el cuadro mes a mes: primero el interés del mes y el resto de la cuota baja la deuda. Lo usan el saldo, la gráfica, las cuotas que quedan, la fecha de fin, los 12 meses de Recibos y el patrimonio.
+- **Editar y amortizar**: cambiar saldo, cuota, día o interés, y amortizar, cuentan desde hoy con el saldo que se veía (`debtReancla`). `cuotaDesde` guarda desde cuándo se paga, para que el gasto medio no pierda los meses anteriores.
+- **No cambia**: las deudas sin interés, al 0 %, las que tienen plazo y las ya liquidadas o archivadas, que siguen a cero.
+- **Límites conocidos**: con plazo e interés a la vez, el pendiente sigue bajando en línea recta. Poner el interés después no recupera lo que ya se había restado de más: hay que escribir el pendiente que dice el banco. Un móvil con la versión anterior sigue restando la cuota entera hasta que se actualiza.
+- **Teclado**: el teclado de importes admite los céntimos de una cifra de seis enteros (176.328,11); antes cortaba el último.
+- **Servidor**: `presupuesto.ts` lleva la misma cuenta y se despliega aparte.
+- **Pruebas**: `deuda-interes` en Node y en el navegador (roja en la 4.26.365).
+- **Rama**: sale de la 4.26.365 de producción y no trae nada más de la beta.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
 
 ## [4.26.368] — 2026-12-26 · Candidata de beta: Bizum enviados, su concepto y a qué pagan
 
@@ -236,6 +289,18 @@ Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo qu
 - **Solo lee**: no escribe gastos, recibos ni saldos. Cambia lo que se propone en Suscripciones, en el calendario y en «Visto en tu banco».
 - **Límites conocidos**: cuatro compras iguales en meses seguidos y con el mismo día parecen una suscripción, como antes (se puede descartar); con solo tres cobros, o si la compra suelta cuesta exactamente lo mismo, la serie sigue sin salir.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.365] — 2026-12-26 · Hotfix de producción: lo que el banco devuelve de un cargo que no cuenta tampoco da margen, y un gasto corregido no sale doble 45 segundos
+
+- **Devolución, causa**: en «Mi ciclo», una comisión cobrada en el banco de los recibos no cuenta como gasto, pero su devolución sí entraba como ingreso y subía «Te queda». El cobro no restaba y la devolución sumaba.
+- **Devolución, arreglo**: `deshaceCargoQueNoCuenta` (08) reconoce la entrada que dice ser una devolución y que tiene su cargo delante: mismo banco, mismo importe, hasta 45 días y que no cuenta. Solo comisiones: los dos textos tienen que decirlo, la entrada no puede nombrar nada ajeno al cargo y no puede haber una compra igual que sí contó. Un recibo devuelto y todo lo demás, como antes. Cada cargo explica una sola devolución. Lo usan `budgetRowSigned`, `esOtroIngresoDeGastos` y `monthBudgetStats`; el widget lo recibe con los traspasos. El Plan (`planReparto`, 17) usa la misma función, y con él la despensa: llevaba su propia lista de palabras y seguía sumando la devolución en «Entran». Si el Plan resta ese cargo como recibo, pago suelto o cuota (`repRestaCargo`), la devolución sí entra: sin ella «Libre» salía 45 € de menos. Se mira el importe y el banco además del enlace, porque al llegar la devolución el recibo vuelve a «pendiente».
+- **No cambia**: un ingreso de verdad en otro banco sigue dando margen, la devolución de una compra que sí contó sigue restando y el mes natural queda igual.
+- **Gasto doble, causa**: al corregir un importe se sube primero la fila y después el estado con la retirada de la versión vieja. Quien leía entre medias sumaba las dos hasta el sondeo de los 45 s.
+- **Gasto doble, arreglo**: `gastoSinExplicar` (00) detecta otra versión del mismo id que nadie explica aún, y el sondeo (11) mira a los 1,5, 3 y 6 s. No decide cuál vale ni borra nada. Si la retirada tarda más de unos 10 s, sigue doble hasta el sondeo de siempre.
+- **Pruebas**: `sondeo-estado`, `devolucion-de-cargo-que-no-cuenta` (roja en la 4.26.343).
+- **Novedades**: la nota resumen de la 4.26.343 sigue tapando las de la 331 a la 342 aunque haya una más nueva encima; antes solo si era la primera.
+- **Rama**: sale de la 4.26.343 de producción y no trae nada más de la beta. El número es uno que la beta se saltó.
+- **Nativo**: solo web, sin APK nueva; sigue anunciada la 4.26.314 (73).
 
 ## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
 
@@ -475,6 +540,21 @@ Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo qu
 - **Peso**: la descarga principal queda en 630.796 B con gzip y 2.226.578 B minificada; no se toca ningún tope. `calendario-subs.js`, que baja aparte, suma 4.378 B con gzip.
 - **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse. Pruebas: `sw-red-cortada` con el worker de la 4.26.330 y `sw-trozos-sin-red`.
+- **Actualización cortada, cuando ya no queda la anterior entera**: el worker de la 4.26.330 puede pisar sus dos portadas con la nueva y dejar guardadas solo las piezas viejas. No hay versión que reponer, y Suscripciones o Compartido salían vacías, como si se hubieran borrado los datos. Ahora cada pieza lleva el sello de su versión y se mira antes de ejecutarla: la de otra cuenta como que falta, la pantalla dice «Actualización incompleta» con Reintentar, y no se escribe nada.
+- **El paquete entra entero o no entra** (`sw.js`): se baja a memoria, se comprueba que todo es de la versión de la portada y solo entonces se guarda y se activa. Un 404, una página HTML o una pieza de otra versión no borran lo anterior.
+- **Se completa sola al volver la red** (`_mcLlena`, `_mcEntra`): Chromium deja al worker nuevo hasta 5 minutos en espera si el viejo recibe una petición justo al pararse, y esas peticiones eran las de nuestras propias piezas. Lo ya bajado se copia a la caché que contesta, solo con el mismo sello, y la orden de entrar se da cuando ninguna pieza está en camino.
+- **Si el almacén no contesta** al completarla (ni acaba ni da error), a los 8 segundos sale el botón «Actualizar» de siempre, como en la 4.26.330. Antes ni entraba ni salía. Lo prueba `sw-red-cortada`, colgando la copia y la consulta de la versión.
+- **La 4.26.330 repuesta, sin claves a la vista**: su service worker pisa los textos con los nuevos antes de que vuelva su portada, y Suscripciones y la hoja del presupuesto enseñaban «gv5_subs_none» hasta terminar de actualizar. Los 37 textos que aún usa se quedan en los tres idiomas; lo vigila `textos-version-prod`.
+- **Corregir un gasto no borra su fila de la nube** si otro gasto ya ocupa su sitio (`versiones-gasto`): la nube ignoraba la corrección por repetida y la fila vieja ya se había quitado, así que el gasto se perdía allí. Ahora no se toca nada.
+- **Límites conocidos de la actualización**: hasta reabrir, los textos generales pueden ser los de la versión anterior; el botón «Actualizar» puede tardar esos 5 minutos; y con dos ventanas abiertas a la vez, la vieja podría ejecutar una pieza nueva hasta recargarla (leído, no probado).
+- **Enlace del correo perdido** (`_mcEnlace`): con la versión anterior abierta y la nueva ya bajada, `mcVueltaCorreo` quitaba la sesión de la dirección, `mcVersionEntera` ya no veía ningún enlace, reponía la anterior y recargaba. «Nueva contraseña» no salía, y el enlace solo vale una vez. Lo apunta quien lo lee. Lo prueba `sw-red-cortada`, con las dos piezas juntas.
+- **Recargar con el enlace a medias** (`mc_enlace_medias`): si la ventana se recargaba, o se tocaba «Actualizar», antes de que la nube contestase, del enlace ya no quedaba nada y se seguía dentro sin decirlo. Una marca sin datos en `sessionStorage` lo recuerda hasta la respuesta, y al arrancar sale una vez el aviso de pedir otro. Límite conocido: recargar ya validado, con la anterior aún al mando, no pide la contraseña hasta cerrar y reabrir.
+- **Recibos, mes a mes como en la 4.26.330**: qué cargo paga cada mes, también el de la madrugada del día 1, el enlazado a mano y lo que ella dejó guardado. Lo fija `mes-como-la-330` con sus resultados reales.
+- **Límite conocido, igual que en la 4.26.330**: lo cobrado en la primera hora o dos del día 1 cuenta en el mes anterior, en Recibos y también en el calendario de suscripciones.
+- **Dos dedos en Suscripciones** (`Suelo`): la escucha del fin del toque se gastaba con el primer dedo que se iba; si el otro seguía en el mismo sitio, la página se quedaba con el alto del mes largo hasta volver a tocar. Ahora se quita cuando de ese sitio se va el último, también si el sistema cancela el toque.
+- **Buscar «medicinas» en castellano**: con los idiomas sin bajar todavía no encontraba Farmacia; va en `cat_sinonimos`.
+- **Límite conocido, sin fecha de arreglo**: si una suscripción que no está en Recibos cambia de precio, aunque sea poco, ese mes sigue saliendo por pagar con el importe de antes. Con el segundo cobro igual ya sale el nuevo.
 
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 

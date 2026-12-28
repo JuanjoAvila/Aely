@@ -356,3 +356,25 @@ test("dos planes del mismo comercio, 12,99 el día 10 y 13,49 el día 20: dos su
   igual(lee(mod,NOV),[`${D} 10 12.99 pendiente`,`${D} 20 13.49 pendiente`]);
   assert.equal(mod.mes(NOV).total,26.48);
 });
+
+// Los bordes de cada condición del rescate: quitar o mover cualquiera de ellas cambia una de estas filas.
+test("bordes del rescate: días a 3 y a 4, fin de mes y de año, un mes saltado, y lo que ya cuadraba entero",()=>{
+  const A=12.99, B=13.49;
+  const lee=l=>c.detectSubscriptions(l.map(([d,a])=>fila(M,`${d.length===5?"2026-"+d:d}T10:00:00Z`,a))).map(s=>[s.amount,s.per,s.cada,s.months].join(" "));
+  const casos=[
+    ["anual con 3 días de diferencia",[["2025-06-10",A],["2026-06-13",A],["09-02",B]],["12.99 anio 1 2"]],
+    ["anual con 4 días",[["2025-06-10",A],["2026-06-14",A],["09-02",B]],[]],
+    ["anual del 31/12 al 1/1",[["2024-12-31",A],["2026-01-01",A],["09-02",B]],["12.99 anio 1 2"]],
+    ["mensual con 3 días",[["06-10",A],["07-13",A],["08-10",A],["09-10",A],["09-25",B]],["12.99 mes 1 4"]],
+    ["mensual con 4 días",[["06-10",A],["07-14",A],["08-10",A],["09-10",A],["09-25",B]],[]],
+    ["mensual entre el 31 y el 1",[["05-31",A],["07-01",A],["07-31",A],["08-31",A],["09-15",B]],["12.99 mes 1 4"]],
+    ["mensual con un mes saltado",[["05-10",A],["06-10",A],["08-10",A],["09-10",A],["09-25",B]],[]],
+    ["dos precios repetidos y uno suelto",[["05-10",A],["06-10",A],["07-10",13.1],["08-10",13.1],["08-25",B]],[]],
+    ["bimestral con la compra en medio",[["03-10",A],["05-10",A],["06-12",B],["07-10",A],["09-10",A]],["12.99 mes 2 4"]],
+    ["bimestral que ya cuadraba entera",[["02-10",B],["04-10",A],["06-10",A],["08-10",A],["10-10",A]],["12.99 mes 2 5"]],
+    ["bimestral con dos compras en medio: como antes",[["02-10",A],["03-10",B],["04-10",A],["06-10",A],["07-10",13.1],["08-10",A],["10-10",A]],["12.99 mes 1 7"]],
+    ["mensual con un cobro lejano: como antes",[["02-10",B],["05-10",A],["06-10",A],["07-10",A],["08-10",A]],["12.99 mes 1 5"]],
+    ["tres precios a la vez: como antes",[6,7,8,9].flatMap(m=>[["0"+m+"-05",A],["0"+m+"-15",B],["0"+m+"-25",13.79]]),[]],
+  ];
+  for(const [que,l,sale] of casos) assert.deepEqual(Array.from(lee(l)),sale,que);
+});

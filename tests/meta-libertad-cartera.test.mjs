@@ -39,7 +39,7 @@ t("con `totals` es EXACTAMENTE totals.invested (la cifra de Cartera)", ()=>{
 t("la fórmula de respaldo es la misma que la de totals (11-app-main)", ()=>{
   const src=fs.readFileSync(new URL("../src/modules/11-app-main.js",import.meta.url),"utf8");
   assert.ok(src.includes("const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);"),"investedBase cambió: revisar carteraInvertidaEur");
-  assert.ok(src.includes("const invested=investedBase + roundupThisMonth + savebackThisMonth + monthlyInvestThisMonth + rewardsPending;"),"totals.invested cambió: revisar carteraInvertidaEur");
+  assert.ok(src.includes("const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;"),"totals.invested cambió: revisar carteraInvertidaEur");
   const ins={roundup:1.5,saveback:2.25,monthlyInvest:50,rewardsPending:7};
   assert.equal(c.carteraInvertidaEur(st(),ins),13990+1.5+2.25+50+7);
 });

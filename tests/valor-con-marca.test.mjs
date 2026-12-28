@@ -21,7 +21,7 @@ const PERMITIDAS={
   "07-tab-patri-fijos.js|conValor":[1,"es el propio ayudante"],
   "07-tab-patri-fijos.js|ponValor":[1,"es el propio ayudante, en su sitio"],
   "08-motor-bank.js|applyBankBalances":[2,"la lectura del banco: pone la marca nueva ella misma (`selloAncla`)"],
-  "01-i18n.js|reconcileTR":[6,"muta la cuenta durante el cierre y renueva la marca al final (`conMarca`)"],
+  "01-i18n.js|reconcileTR":[7,"muta la cuenta durante el cierre (la 7.ª, la cuota adelantada, 26/12/2026) y renueva la marca al final (`conMarca`)"],
   // Lecturas nuevas, no de Open Banking: anclan con la regla de la 240 (`insumosSaldoGasto`).
   "00-core.js|applyTrCash":[1,"puente nativo de TR: ancla y pone la marca sin hora (`selloAncla(v,null)`)"],
   "00-core.js|manualBalanceWrite":[1,"saldo tecleado: solo cuentas sin IBAN, uid ni `_obKey`, que no llevan marca ni `balSaldo` (cierran con la regla nueva)"],

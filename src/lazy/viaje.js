@@ -46,7 +46,9 @@ function ViajeHoja({state, set, showToast, g, onBack, onDelete}){
     })}); });
   };
   const anadirManual=function(){
-    const c=vjCents(String(f.amount).replace(",",".")); if(c<=0) return;
+    const c=vjCents(importeLeido(f.amount));
+    if(importeMalEscrito(f.amount)&&showToast) showToast("⚠ "+t("g_invalid"));
+    if(c<=0) return;
     const ex={id:uid(), desc:(f.desc||"").trim()||t("sh_exp"), amount:+(c/100).toFixed(2), payer:f.payer||yo, parts:g.people.slice(), date:new Date().toISOString()};
     upd(function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
     setF({desc:"",amount:"",payer:yo}); setAdding(false);

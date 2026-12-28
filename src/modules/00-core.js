@@ -1128,7 +1128,8 @@ function mobilityCategoryOfNewMerchant(merchant,cat){
 }
 function isAtmWithdrawal(merchant){
   const c=(merchant||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  if(!c) return false;
+  // Lo que el banco cobra por sacar dinero es un gasto, no la retirada (cuadre contra el banco, 26/12/2026).
+  if(!c||/^comis/.test(c)) return false;
   if(c.indexOf("cajero")!==-1) return true;
   if(c.indexOf("cash withdrawal")!==-1 || c.indexOf("cashwithdrawal")!==-1) return true;
   if(c.indexOf("retirada de efectivo")!==-1) return true;
@@ -3521,6 +3522,16 @@ function fechaConOrdinal(iso, ord){
   const ms=Date.parse(iso);
   return isFinite(ms) ? new Date(ms+(n-1)).toISOString() : iso;
 }
+/* EL MISMO CARGO EN OTRA MONEDA (26/12/2026). Cada móvil convierte con el cambio de su día, así que el
+   importe en euros no dice si dos filas son la misma compra: lo dicen el importe y la moneda del banco.
+   Una versión anterior guardó ese importe sin convertir y sin moneda. Solo decide entre un pendiente y el
+   cargo que ya lo nombra como suyo (misma cuenta y referencia); dos compras iguales no comparten eso. */
+function mismoCargoOriginal(a,b){
+  if(keyOfExpenseLegacy(a)===keyOfExpenseLegacy(b)) return true;
+  if(!(a.origCur||b.origCur)||(a.origCur&&b.origCur&&a.origCur!==b.origCur)) return false;
+  const clave=function(e){return keyOfExpenseLegacy({date:e.date,merchant:e.merchant,amount:Math.abs(e.origCur?e.origAmount:e.amount)});};
+  return clave(a)===clave(b);
+}
 /* Dos referencias distintas no pueden compartir ranura: además de fundirse al bajar la nube,
    chocarían con su índice único al subir. Se reutiliza el ordinal de TR, conservando las
    ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026).
@@ -3537,7 +3548,7 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
   yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
   yield* tramos(list,function(e,i){
     if(!e||!e.obPending||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&mismoCargoOriginal(alias,e)?alias:versions.get(scope(e)+"|"+e.id);
     if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
@@ -3731,9 +3742,11 @@ function obAbsorptionMatches(e,delSet){
   return !!(lookup["ob-absorbed3|"+base+"|"+p[5]+"|"+p[6]]||lookup["ob-absorbed2|"+base+"|"+p[5]]);
 }
 /* Lápidas anteriores al Paso 0 guardaban la clave sin id: siguen ocultando ese manual. */
-function expenseIsTombstoned(e, delSet){
+// `soltada`: sin mirar la retención que soltó el banco, que se esconde pero sigue siendo una fila de la tabla (`obRetiradaKey`).
+function expenseIsTombstoned(e, delSet, soltada){
   if(e&&esFilaDeBanco(e)&&e.amount===0)return true; // Una preautorización a cero no es un movimiento.
   if(!delSet) return false;
+  if(!soltada&&e&&e.extId&&delSet["expense-id|"+e.id+"|"+e.extId]) return true; // `obRetiradaKey`
   const confirmed=expenseConfirmedSets.get(delSet);
   if(confirmed&&obConfirmedMatches(e,confirmed.list,confirmed.owner))return true;
   if(obAbsorptionMatches(e,delSet))return true;
@@ -5043,6 +5056,10 @@ function sobreDelGasto(accounts){
   const sobres=(accounts||[]).filter(isEfectivoEnt);
   return sobres.find(accDaily)||sobres.reduce(function(m,a){ return !m||a.id!=null&&(m.id==null||String(a.id)<String(m.id))?a:m; },null);
 }
+/* El neto con el que se ANCLA un saldo recién leído por el puente o tecleado. El pintado puede llevar una cuota
+   devuelta (`cuotasRestadasDosVeces`, 07), que deja de devolverse en cuanto hay una lectura posterior: anclar con
+   ella dejaba el saldo una cuota por debajo de lo que se acababa de leer (orden 399, 26/12/2026). */
+function netoAlLeer(a, paidMap){ return paidNetDeCuenta(a, paidMap&&paidMap.alLeer||paidMap); }
 // Como `paidNetDeCuenta`: un mapa sin la marca (hecho a mano) se comporta como antes.
 function gastoDeCuenta(a, spentMap){
   const v=(a&&spentMap&&spentMap[a.ent])||0, m=spentMap&&spentMap.sobre;
@@ -5559,10 +5576,10 @@ function applyTrCash(state, cash, totals){
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
   // Con el sello de esta lectura, las cuotas sin día dejan de sumarse al pintar (`cuotasSinDiaEnElSaldo`, 07).
   const dia=ahoraDelSaldo(state), sinDia=function(s){ return cuotasSinDiaEnElSaldo(s,"trade_republic",dia.getFullYear(),dia.getMonth()+1,dia.getDate()); };
-  const deMas=hasTR ? sinDia(state)-sinDia(Object.assign({},state,{accounts:accounts.map(function(a){ return a.ent==="trade_republic"?Object.assign({},a,{saldoLeidoAt:leido,anclaReglas:selloAncla(a.value,null,ahora)}):a; })})) : 0;
+  const deMas=hasTR ? sinDia(state)-sinDia(Object.assign({},state,{accounts:accounts.map(function(a){ return a.ent==="trade_republic"?Object.assign({},a,{saldoLeidoAt:leido,anclaReglas:selloAncla(a.value,null,null,ahora)}):a; })})) : 0;
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank)-(llevaNetoDeBanco(accounts, a)?deMas:0);
+    const pn=netoAlLeer(a, totals.paidNetByBank)-(llevaNetoDeBanco(accounts, a)?deMas:0);
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
@@ -5570,7 +5587,7 @@ function applyTrCash(state, cash, totals){
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`). Sí lleva `ap`: es una lectura suya (`cuotaSinDiaComoAntes`, 07).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,ahora)});
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a),ahora)});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
@@ -6057,9 +6074,10 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
   while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return otra(); }
   const out=expRowsCierra(l), del=expenseDeletedSet(foto);
   _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
-  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
+  // La retención que soltó el banco sigue restando en su mes hasta cerrarlo: la misma regla que `pullExpenses` (11).
+  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del, String(e.date).slice(0,7)>=(foto.trAnchor||"")); });
   await mcCedeHilo(); if(!vale()) return otra();
-  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
+  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope, del);
   await mcCedeHilo(); if(!vale()) return otra();
   const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
   /* Las claves con las que se casa cada fila son la mitad de la mezcla (200 de 390 ms con 6.000 gastos y el procesador a
@@ -6086,8 +6104,8 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
   return { foto:foto, reglas:reglas, propias:propias, leidas:out, incoming:incoming, tabla:tabla, clave:suyo.key, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
 }
 function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
-/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
-function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
+/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. La retención soltada (`del`) no es un gasto nuevo. */
+function gastosNuevosDeLectura(previousExpenses, incoming, identityScope, del){
   // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
   // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
   // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
@@ -6106,7 +6124,7 @@ function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
     // acredita presencia; el resto del histórico no necesita esa clave compuesta.
     const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
     previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k]&&!expenseIsTombstoned(e,del))count++;}});
   }
   return count;
 }
@@ -7470,10 +7488,11 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    const pn=paidNetDeCuenta(a,netoTras);
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){
+    // Con una cuota devuelta sí cambia la base: al sellar la lectura deja de devolverse (`netoAlLeer`).
+    const antes=paidNetDeCuenta(a,input.paidNetByBank), pn=netoAlLeer(a,netoTras);
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&Math.abs(netoAlLeer(a,input.paidNetByBank)-antes)<0.005){
       changed=true;
-      const dif=+(paidNetDeCuenta(a,input.paidNetByBank)-pn).toFixed(2);
+      const dif=+(antes-pn).toFixed(2);
       return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido});
     }
     const spent=gastoDeCuenta(a,input.spentByBank);

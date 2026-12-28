@@ -208,8 +208,8 @@ const LANG = {
     v4_sync_broker_ok:"📈 {b} al día", v4_sync_broker_sin_efectivo:"{b}: efectivo no leído, se conserva el anterior", v4_sync_brokers_ok:"📈 Brókers al día", v4_sync_broker_exp:"⚠ {b}: sesión caducada · reconecta en Ajustes → Bancos", v4_tr_inv_exp:"⚠ Inversiones de Trade Republic: sesión caducada", v4_tr_bk_exp:"⚠ Cuenta de Trade Republic: hay que reconectarla",
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
-    bk_soon_sub:"El banco pide renovar el permiso cada ~3 meses. Si caduca, saldo y movimientos dejan de actualizarse.", bk_soon_cta:"Renovar el permiso de {bank}",
-    bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
+    bk_soon_sub:"El banco pide renovar el permiso cada pocos meses. Si caduca, saldo y movimientos dejan de actualizarse.", bk_soon_cta:"Renovar el permiso de {bank}",
+    bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada pocos meses): el saldo puede estar desfasado. Un toque y listo.",
     bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
     // verdad y al tocarla lleva a Cartera → Mis bancos, que era lo que no se encontraba.
@@ -567,8 +567,8 @@ const LANG = {
     v4_sync_broker_ok:"📈 {b} up to date", v4_sync_broker_sin_efectivo:"{b}: cash not read, previous balance kept", v4_sync_brokers_ok:"📈 Brokers up to date", v4_sync_broker_exp:"⚠ {b}: session expired · reconnect in Settings → Banks", v4_tr_inv_exp:"⚠ Trade Republic investments: session expired", v4_tr_bk_exp:"⚠ Trade Republic account: needs reconnecting",
     ap_bank:"Bank", ap_bank_none:"No bank", ap_date:"Date",
     cal_today:"Today", cal_prev:"Previous month", cal_next:"Next month",
-    bk_soon_sub:"The bank asks to renew the consent every ~3 months. If it expires, balance and transactions stop updating.", bk_soon_cta:"Renew the {bank} consent",
-    bk_issue:"{bank} needs your permission", bk_issue_sub:"The read consent expired (required every ~3 months): the balance may be stale. One tap fixes it.",
+    bk_soon_sub:"The bank asks to renew the consent every few months. If it expires, balance and transactions stop updating.", bk_soon_cta:"Renew the {bank} consent",
+    bk_issue:"{bank} needs your permission", bk_issue_sub:"The read consent expired (required every few months): the balance may be stale. One tap fixes it.",
     bk_issue_cta:"Reconnect {bank}",
     bk_notif_title:"A bank needs reconnecting",
     bk_notif_one:"{bank} is asking for permission again · tap to see the warning",
@@ -913,8 +913,8 @@ const LANG = {
     v4_sync_broker_ok:"📈 {b} al dia", v4_sync_broker_sin_efectivo:"{b}: efectiu no llegit, es conserva l'anterior", v4_sync_brokers_ok:"📈 Brokers al dia", v4_sync_broker_exp:"⚠ {b}: sessió caducada · reconnecta a Configuració → Bancs", v4_tr_inv_exp:"⚠ Inversions de Trade Republic: sessió caducada", v4_tr_bk_exp:"⚠ Compte de Trade Republic: cal reconnectar-lo",
     ap_bank:"Banc", ap_bank_none:"Sense banc", ap_date:"Data",
     cal_today:"Avui", cal_prev:"Mes anterior", cal_next:"Mes següent",
-    bk_soon_sub:"El banc demana renovar el permís cada ~3 mesos. Si caduca, el saldo i els moviments deixen d’actualitzar-se.", bk_soon_cta:"Renova el permís de {bank}",
-    bk_issue:"{bank} necessita el teu permís", bk_issue_sub:"El permís de lectura ha caducat (obligatori cada ~3 mesos): el saldo pot estar desfasat. Un toc i llest.",
+    bk_soon_sub:"El banc demana renovar el permís cada pocs mesos. Si caduca, el saldo i els moviments deixen d’actualitzar-se.", bk_soon_cta:"Renova el permís de {bank}",
+    bk_issue:"{bank} necessita el teu permís", bk_issue_sub:"El permís de lectura ha caducat (obligatori cada pocs mesos): el saldo pot estar desfasat. Un toc i llest.",
     bk_issue_cta:"Reconnecta {bank}",
     bk_notif_title:"Un banc necessita que el reconnectis",
     bk_notif_one:"{bank} demana permís altra vegada · toca per veure l'avís",
@@ -1216,17 +1216,17 @@ Object.assign(LANG.ca,{
 Object.assign(LANG.es,{
   ac_add_manual:"Añadir cuenta manual", ac_choose_bank:"Elige tu banco", ac_bank_have:"ya la tienes", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nombre de la cuenta (opcional)",
   ac_manual_help:"Apunta el saldo de hoy sin conectar tu banco. Podrás actualizarlo en la ficha de la cuenta.",
-  ac_manual_bad:"Escribe el saldo sin separadores de miles y con dos decimales como máximo."
+  ac_manual_bad:"Escribe un saldo válido, con dos decimales como máximo."
 });
 Object.assign(LANG.en,{
   ac_add_manual:"Add manual account", ac_choose_bank:"Choose your bank", ac_bank_have:"already added", ac_manual_amount:"Current balance (€)", ac_manual_name:"Account name (optional)",
   ac_manual_help:"Enter today’s balance without connecting your bank. You can update it in the account details.",
-  ac_manual_bad:"Enter the balance without thousands separators and with up to two decimal places."
+  ac_manual_bad:"Enter a valid balance, with up to two decimal places."
 });
 Object.assign(LANG.ca,{
   ac_add_manual:"Afegir compte manual", ac_choose_bank:"Tria el teu banc", ac_bank_have:"ja la tens", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nom del compte (opcional)",
   ac_manual_help:"Anota el saldo d’avui sense connectar el banc. El podràs actualitzar a la fitxa del compte.",
-  ac_manual_bad:"Escriu el saldo sense separadors de milers i amb dos decimals com a màxim."
+  ac_manual_bad:"Escriu un saldo vàlid, amb dos decimals com a màxim."
 });
 Object.assign(LANG.es,{
   ac_bills_to:"¿Pasar los recibos sin banco a {bank}?", ac_bills_review:"Revisar recibos",
@@ -3695,7 +3695,7 @@ function insumosSaldoGasto(state, hoy){
   const sy=dia.getFullYear(), sm=dia.getMonth()+1, sd=dia.getDate();
   // Un término por BANCO, no por cuenta: con dos cuentas de recibos del mismo banco se sumaba
   // dos veces y además cada una se lo restaba entero (ronda 238). Lo carga `cuentaDelNetoDeBanco`.
-  const paidNetByBank={}, cuentaDe={};
+  const paidNetByBank={}, cuentaDe={}, alLeer={};
   accounts.forEach(function(a){
     if(!accFixed(a)||Object.prototype.hasOwnProperty.call(cuentaDe,a.ent)) return;
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
@@ -3703,9 +3703,12 @@ function insumosSaldoGasto(state, hoy){
     // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237)
     // y las cuotas sin día que aún no han salido (`cuotasSinDiaEnElSaldo`, 07).
     paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd)+cuotasSinDiaEnElSaldo(state,a.ent,sy,sm,sd);
+    alLeer[a.ent]=paidNetByBank[a.ent]-cuotasRestadasDosVeces(state,a.ent,sy,sm,sd,lecturaDeSuSaldo(state,a.ent));
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
+  // Con qué neto se ancla una lectura nueva (`netoAlLeer`, 00): sin la cuota devuelta, que esa lectura ya compensa.
+  Object.defineProperty(paidNetByBank,"alLeer",{value:Object.defineProperty(alLeer,"cuentaDe",{value:cuentaDe})});
   const spentByBank=gastoDelMesPorBanco(expSaldo, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
   if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
@@ -3715,6 +3718,73 @@ function insumosSaldoGasto(state, hoy){
     spentByBank:spentByBank, paidNetByBank:paidNetByBank, curMonth:curMonth, curYear:curYear, today:today,
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
     rewardsPending:recompensasPendientes(state, Date.now()) };
+}
+/* EL PLAN DE INVERSIÓN DEL MES, UNA VEZ EN EL PATRIMONIO (26/12/2026). El saldo pintado resta el plan
+   (`monthlyInvest`) desde el día 1 y lo invertido lo suma como «en camino»: cuadra mientras nadie haya
+   leído el efectivo este mes. Al leerlo, el saldo se re-ancla al del banco y deja de llevar esa resta;
+   seguir sumando el plan lo contaba dos veces todo el mes (7.000 leídos + 1.000 en posiciones = 8.050).
+   → euros que aún hay que sumar a lo invertido. No suma nada si, con el efectivo leído este mes:
+   · la fila del plan ya compró su posición (`investInvId`), o
+   · Trade Republic dio las posiciones este mes, no antes que el efectivo ni que la fila del plan: cobrado,
+     va en la posición; sin cobrar, sigue en la cuenta.
+   En cualquier otro caso (posiciones a mano o de antes, saldo tecleado, destino en otro bróker) la app no
+   puede saber dónde está ese dinero y suma el plan entero, como siempre. La marca de la lectura
+   (`selloAncla`, 07) lleva `p`, el plan que se restó al anclar (si lo cambió después, el saldo ya baja la
+   diferencia), y `n`, cuántas filas del plan conocía: la que llega después resta del saldo otra vez. */
+function filasDelPlan(state, acc, plan){
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps), del=expenseDeletedSet(state), desde=+startOfMonth(ahoraDelSaldo(state));
+  const c=Math.round(plan*100), p=Math.round(((acc.anclaReglas&&acc.anclaReglas.p)||plan)*100);
+  return exps.filter(function(e,i){
+    if(!(marcas[i]>=desde) || e.category!=="inversion" || expenseBankOf(e)!==acc.ent) return false;
+    const k=Math.round(Number(e.amount)*100);
+    return (k===c||k===p) && !e.possibleDup && !recompensaDe(e) && !expenseIsTombstoned(e,del);
+  });
+}
+// Lo que la marca de la lectura guarda del plan; null si la cuenta no lo resta.
+function planAnclado(state, acc){
+  const p=accDaily(acc)?(acc.monthlyInvest||0):0;
+  return p>0?{p:p, n:filasDelPlan(state,Object.assign({},acc,{anclaReglas:null}),p).length}:null;
+}
+/* ¿Entró en la cartera TODO lo que dijo Trade Republic? Si una posición se queda fuera (fondo nuevo sin emparejar,
+   dos que caen en la misma, una sin precio), el plan pudo ir a ella: el efectivo ya no lo tiene y ninguna posición lo
+   enseña. Se apunta en la cuenta, y hasta otra lectura completa `planInversionEnCamino` lo sigue sumando (26/12/2026). */
+function marcaTrSinCasar(state, positions, idDe){
+  const vistos={}, invs=state.investments||[];
+  const falta=!(positions||[]).length || positions.some(function(po){
+    const id=idDe(po);
+    if(!id || po.value==null || vistos[id]) return true;
+    if(id==="__new") return false;
+    vistos[id]=true;
+    const i=invs.find(function(x){ return x&&x.id===id; });
+    return !i || fromEurAmt(po.value,i.cur||"EUR",state)==null;
+  });
+  const toca=function(a){ return !!a && a.ent==="trade_republic" && !!a.trSinCasar!==falta; };
+  if(!(state.accounts||[]).some(toca)) return state;
+  return Object.assign({},state,{accounts:state.accounts.map(function(a){ return toca(a)?Object.assign({},a,{trSinCasar:falta}):a; })});
+}
+function planInversionEnCamino(state, plan){
+  if(!(plan>0)) return plan||0;
+  const acc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const sello=acc&&anclaConReglas(acc)?acc.anclaReglas:null;
+  if(!sello||!(sello.p>0)||acc.trSinCasar) return plan;
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const desde=+startOfMonth(ahoraDelSaldo(state)), saldo=Math.max(ms(acc.saldoLeidoAt), ms(sello.t));
+  if(saldo<desde) return plan;
+  const falta=Math.max(0, +(plan-sello.p).toFixed(2)), filas=filasDelPlan(state,acc,plan);
+  if(filas.some(function(e){ return !!e.investInvId; })) return falta;
+  const pos=ms(state.lastTrSync);
+  if(acc.ent!=="trade_republic" || pos<desde) return plan;
+  // La lectura pone el ISIN a lo que reconoce: sin él, esa posición no la ha traído Trade Republic.
+  const invs=state.investments||[], tr=invs.filter(function(i){ return i&&!i.fileGone&&i.ent==="trade_republic"; });
+  const id=acc.monthlyInvestTo||acc.rewardInv, elegido=id?invs.find(function(i){ return i&&i.id===id; }):null;
+  const destino=elegido?tr.filter(function(i){ return i===elegido; }):tr;
+  if(!destino.length || !destino.every(function(i){ return !!i.isin; })) return plan;
+  // La fila del banco solo trae el día: la del mismo día de la lectura no dice cuál fue antes.
+  const antes=filas.length>0 && filas.every(function(e){ const d=dateMs(e.date); return esFilaDeBanco(e)?d<new Date(pos).setHours(0,0,0,0):d<=pos; });
+  // Efectivo y posiciones se sellan en la misma lectura con milisegundos de diferencia.
+  const margen=5*60000;
+  if(filas.length>(sello.n||0)) return antes && pos>saldo+margen ? falta : plan;
+  return antes || pos+margen>=saldo ? falta : plan;
 }
 function applyAccountRole(s, totals, id, r){
   const pn=function(i){ return paidNetDeCuenta(i, totals.paidNetByBank); };
@@ -3908,15 +3978,23 @@ function reconcileTR(s){
   /* Lo cobrado antes de su día que ya traía la lectura de la marca (`cobrosLeidosDelMes`, 07; H3 de la 237),
      calculado ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
      (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
-     lectura; los demás meses que se cierren de golpe no lo llevan. */
+     lectura; los demás meses que se cierren solo llevan la cuota restada dos veces (fallo 17). */
   const devuelto=new Map();
+  // Sin cuenta diaria se cierra con lo que ya se veía el último día: un recibo, puntual o traspaso SIN DÍA no se ha
+  // restado en todo el mes, y restarlo (o sumarlo) el 1 volvería a mover el saldo solo (26/12/2026).
+  const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, null)});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
   });
   // Con qué regla cierra cada una sus cuotas sin día (07), también antes de mutar: lo dice esa misma marca.
   const comoAntes=new Map(s.accounts.map(function(a){ return [a, cuotaSinDiaComoAntes(s, a.ent)]; }));
-  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
+  // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
+  s.accounts.forEach(function(a){
+    const r=!devuelto.has(a)&&llevaNetoDeBanco(s.accounts, a) ? lecturaDeSuSaldo(s, a.ent) : 0;
+    if(r>0) devuelto.set(a, {mk:null, r:r});
+  });
+  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d ? d.mk===key ? d.eur : cuotasRestadasDosVeces(s, a.ent, ay, am+1, null, d.r) : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
@@ -3943,6 +4021,22 @@ function reconcileTR(s){
   }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
   let guard=0;
+  /* La nómina que esta cuenta ya lleva dentro y el calendario suma otra vez (`entradasAdelantadasAlCerrar`, 08): sale del `value`,
+     y la del mes que viene se marca como llegada el día 1, con la misma marca de siempre (`paidYm`/`paidDay`, que ya entiende
+     un móvil sin actualizar). Las dos cosas a la vez: así el saldo no se mueve ni el día 1 ni su día previsto, sea el 1, el 2 o el 5.
+     Si a este móvil aún no le ha llegado el movimiento, vale lo que apuntó el que leyó (`adelantosLeidos`, 08). */
+  const adelantado=function(a){
+    if(!llevaNetoDeBanco(s.accounts, a)) return 0;
+    const van=entradasAdelantadasAlCerrar(s, a, ay, am+1, (devuelto.get(a)||{}).r||saldoLeidoDelBanco(s, a.ent, a));
+    const d=conMarca.indexOf(a)>=0&&a.anclaReglas.d;
+    if(d&&d.m===mk(ay,am)) d.l.forEach(function(q){
+      const f=s.flows.find(function(z){ return z&&z.id===q[0]; }), sig=!!q[1];
+      if(f&&!s.expenses.some(function(e){ return e.id===q[2]; })&&!van.some(function(x){ return x.f===f&&x.sig===sig; })&&flowConfirmedDay(f,am+sig>11?ay+1:ay,(am+sig)%12+1)==null) van.push({f:f,sig:sig});
+    });
+    if(!van.length) return 0;
+    s.flows=s.flows.map(function(f){ return !van.some(function(x){ return x.sig&&x.f===f; }) ? f : Object.assign({}, f, {paidYm:ay*12+am+2, paidDay:1, paidBank:f.to||"sabadell", paidAmount:Number(f.amount)}); });
+    return van.reduce(function(n,x){ return n+Number(x.f.amount); }, 0);
+  };
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
     let efectivo=0;
@@ -4007,6 +4101,9 @@ function reconcileTR(s){
       // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
       // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
       if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
+      // La cuota del mes que viene que este cierre acaba de restar como gasto (`cuotasAdelantadasAlCerrar`, 07).
+      // Tras el interés: el banco ya la había cobrado.
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn) - adelantado(acc)).toFixed(2);
       // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
       if(acc.roundupManual!=null) delete acc.roundupManual;
       if(acc.savebackManual!=null) delete acc.savebackManual;
@@ -4017,20 +4114,23 @@ function reconcileTR(s){
       if(a2.spendFrom || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
-      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null, comoAntes.get(a2)) + devueltoEn(a2, key) : 0);
+      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, tope(ay, am+1), comoAntes.get(a2)) + devueltoEn(a2, key) : 0);
       // El sobre de efectivo SÍ arrastra sus propias compras al cerrar: durante el mes
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
       // Con dos sobres, solo el que lo resta al pintar (`sobreDelGasto`).
       if(a2===sobre) v -= efectivo;
+      // Con el uso «Todo» y sin ser la elegida también restaba sus compras al pintarse: sin esto volvían solas el día 1.
+      else if(!acc && accDaily(a2)) v -= gastoDelCierre(s, a2, key, ay, am).spent;
+      if(accFixed(a2)) v -= adelantado(a2);
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, a.anclaReglas.ap); });
+  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, null, a.anclaReglas.ap); });
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
@@ -4614,7 +4714,7 @@ function underBudgetStreak(state, nowMs){
       byMonth[k].income+=Math.abs(e.amount);
       // La misma nómina que aparta el mes en curso (`monthBudgetStats`): si la racha comparara otra
       // cifra, un mes visto entero «por debajo» rompería la racha al cerrarse (26/10/2026).
-      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && esNomina(e,flows)) byMonth[k].nomina+=Math.abs(e.amount);
+      if(e.amount<=-200 && e.category!=="bizum" && !e.possibleDup && (esNomina(e,flows)||esPagaExtra(e,state))) byMonth[k].nomina+=Math.abs(e.amount);
     }
   });
   (state.reservaLog||[]).forEach(function(x){
@@ -5995,6 +6095,8 @@ Object.assign(LANG.es, {
   plan_edit_saved:"Cambios guardados",
   db_edit_title:"Editar deuda",
   db_day_prompt:"Sin día de cargo · Poner día",
+  db_banco_q:"Fuvy ya descuenta los intereses. ¿Cuánto te falta según tu banco?", db_banco_ves:"Ahora pone {x}",
+  db_banco_err:"Escribe un importe mayor que 0.", db_banco_lejos:"¿Seguro que te faltan {x}?",
   db_left_count:"Quedan {n}/{tot} cuotas",
   db_edit_term_confirm:"¿Guardar con el nuevo plazo?",
   db_edit_term_summary:"Plazo total: {before} → {after} meses. Cuotas por pagar: {leftBefore} → {leftAfter}.",
@@ -6038,6 +6140,8 @@ Object.assign(LANG.en, {
   db_edit_title:"Edit debt",
   db_day_prompt:"No payment day · Set day",
   db_left_count:"{n}/{tot} instalments left",
+  db_banco_q:"Fuvy now accounts for interest. How much do you still owe, according to your bank?", db_banco_ves:"Now it says {x}",
+  db_banco_err:"Enter an amount above 0.", db_banco_lejos:"Are you sure you still owe {x}?",
   db_edit_term_confirm:"Save with the new term?",
   db_edit_term_summary:"Total term: {before} → {after} months. Instalments left: {leftBefore} → {leftAfter}.",
   db_edit_term_summary_one:"Total term: {before} → {after} month. Instalments left: {leftBefore} → {leftAfter}.",
@@ -6079,6 +6183,8 @@ Object.assign(LANG.ca, {
   plan_edit_saved:"Canvis desats",
   db_edit_title:"Edita el deute",
   db_day_prompt:"Sense dia de càrrec · Posa dia",
+  db_banco_q:"Fuvy ja descompta els interessos. Quant et falta segons el teu banc?", db_banco_ves:"Ara hi posa {x}",
+  db_banco_err:"Escriu un import més gran que 0.", db_banco_lejos:"Segur que et falten {x}?",
   db_left_count:"Queden {n}/{tot} quotes",
   db_edit_term_confirm:"Vols desar amb el nou termini?",
   db_edit_term_summary:"Termini total: {before} → {after} mesos. Quotes per pagar: {leftBefore} → {leftAfter}.",
@@ -6759,21 +6865,77 @@ Object.assign(LANG.es,{
   nq_h_e:"Llegada", nq_h_n:"Nómina", nq_h_s:"Salida", nq_ninguna:"Ninguna de estas",
   nq_si:"Sí, es la misma", nq_no:"No, es otra", nq_si_sal:"Sí", nq_no_sal:"No",
   nq_ok_si:"Se cuenta una sola vez", nq_ok_no:"Cuentan las dos", nq_ok_sal:"Esa salida ya no cuenta", nq_ok_sal_no:"Esa salida sigue contando",
-  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta."
+  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta.",
+  nq_q_ad:"¿Es tu nómina del día {d}, que ha llegado antes?", nq_q_ad_n:"¿Es «{n}» del día {d}, que ha llegado antes?", nq_ok_ad:"Se sigue esperando el día {d}",
+  nq_f_ad:"Es la del día {d}, que llegó antes.", nq_f_ad_no:"Dijiste que no es la del día {d}."
 });
 Object.assign(LANG.en,{
   nq_t:"To review", nq_q:"Is it the same salary?", nq_q_sal:"Did that salary leave from here?", nq_conf:"Two phones gave different answers.",
   nq_h_e:"Arrived", nq_h_n:"Salary", nq_h_s:"Left", nq_ninguna:"None of these",
   nq_si:"Yes, the same", nq_no:"No, another one", nq_si_sal:"Yes", nq_no_sal:"No",
   nq_ok_si:"Counted only once", nq_ok_no:"Both count", nq_ok_sal:"That payment no longer counts", nq_ok_sal_no:"That payment still counts",
-  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts."
+  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts.",
+  nq_q_ad:"Is this your salary for day {d}, arrived early?", nq_q_ad_n:"Is this «{n}» for day {d}, arrived early?", nq_ok_ad:"Still expected on day {d}",
+  nq_f_ad:"It is the one for day {d}, arrived early.", nq_f_ad_no:"You said it is not the one for day {d}."
 });
 Object.assign(LANG.ca,{
   nq_t:"Per revisar", nq_q:"És la mateixa nòmina?", nq_q_sal:"Va sortir d'aquí aquella nòmina?", nq_conf:"En dos mòbils es va contestar diferent.",
   nq_h_e:"Arribada", nq_h_n:"Nòmina", nq_h_s:"Sortida", nq_ninguna:"Cap d'aquestes",
   nq_si:"Sí, és la mateixa", nq_no:"No, és una altra", nq_si_sal:"Sí", nq_no_sal:"No",
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
-  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
+  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta.",
+  nq_q_ad:"És la teva nòmina del dia {d}, que ha arribat abans?", nq_q_ad_n:"És «{n}» del dia {d}, que ha arribat abans?", nq_ok_ad:"Es continua esperant el dia {d}",
+  nq_f_ad:"És la del dia {d}, que va arribar abans.", nq_f_ad_no:"Vas dir que no és la del dia {d}."
+});
+// LOS TEXTOS QUE LA 4.26.330 AÚN USA (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la portada
+// de la 4.26.330, pero su service worker ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba «gv5_subs_none». Aquí no
+// los lee nadie. Se quitan cuando en producción ya no mande la 4.26.330; lo vigila tests/textos-version-prod.test.mjs.
+Object.assign(LANG.es,{
+  v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
+  v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.", gv5_subs_n:"al mes · {n} por revisar", gv5_subs_none:"nada por revisar",
+  gv5_subs_ok_t:"Todo en orden", gv5_subs_ok_d:"Aquí saldrán los cobros repetidos que no estén en Recibos.", gv5_sub_i_que_t:"Qué aparece aquí",
+  gv5_sub_i_que:"Cobros que se repiten y que todavía no están en Recibos.", gv5_sub_i_como_t:"Cómo se detectan",
+  gv5_sub_i_como:"Mismo comercio y mismo importe, cada semana, mes o año. El súper, la gasolina y los bares no cuentan.", gv5_sub_i_hacer_t:"Qué puedes hacer",
+  gv5_sub_i_hacer:"Pásala a Recibos (se apunta en tu cuenta de Recibos), márcala como dada de baja o déjala como gasto normal.", gv5_sub_i_ok:"Entendido",
+  gv5_sub_seguidos:"{n} meses seguidos", gv5_sub_de:"{n} de {m} meses", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} semanas seguidas",
+  gv5_sub_anios_seguidos:"{n} años seguidos", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada año", gv5_sub_alasem:"a la semana", gv5_sub_alanio:"al año",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Se cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Se cobra el día {d}", gv5_sub_sinbanco:"banco: — (apuntada a mano)",
+  gv5_sub_ultimos:"Últimos cobros", gv5_sub_anio:"Unos {y} al año.", gv5_sub_anio_si:"Unos {y} al año si se cobra todos los meses.", gv5_sub_importe:"Importe para Recibos",
+  gv5_sub_recibos:"Pasar a Recibos", gv5_sub_recibos_ok:"✓ «{n}» pasa a Recibos ({b})",
+  gv5_sub_baja_sub:"Sale de esta lista. Si vuelve a cobrarte, aparecerá otra vez con un aviso.", gv5_sub_baja_ok:"«{n}» sale de la lista · si vuelve a cobrar, saldrá aquí",
+  gv5_sub_no_q:"¿«{n}» no es una suscripción?", gv5_sub_no_sub:"Se queda como un gasto normal y no volverá a salir aquí. No se puede deshacer."
+});
+Object.assign(LANG.en,{
+  v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
+  v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.", gv5_subs_n:"a month · {n} to review", gv5_subs_none:"nothing to review",
+  gv5_subs_ok_t:"All clear", gv5_subs_ok_d:"Repeating charges not in Bills will show up here.", gv5_sub_i_que_t:"What shows up here",
+  gv5_sub_i_que:"Charges that repeat and aren't in Bills yet.", gv5_sub_i_como_t:"How they're detected",
+  gv5_sub_i_como:"Same shop and same amount, every week, month or year. Groceries, fuel and bars don't count.", gv5_sub_i_hacer_t:"What you can do",
+  gv5_sub_i_hacer:"Move it to Bills (it goes on your Bills account), mark it cancelled or leave it as a normal expense.", gv5_sub_i_ok:"Got it",
+  gv5_sub_seguidos:"{n} months in a row", gv5_sub_de:"{n} of {m} months", gv5_sub_almes:"a month", gv5_sub_sem_seguidas:"{n} weeks in a row",
+  gv5_sub_anios_seguidos:"{n} years in a row", gv5_sub_cadames:"Every month", gv5_sub_cadaanio:"Every year", gv5_sub_alasem:"a week", gv5_sub_alanio:"a year",
+  gv5_sub_dia_sem:"Every {d}", gv5_sub_dia_anio:"Charged on {d}", gv5_sub_eqmes:"{x} a month", gv5_sub_dia:"Charged on day {d}", gv5_sub_sinbanco:"bank: — (added by hand)",
+  gv5_sub_ultimos:"Latest charges", gv5_sub_anio:"About {y} a year.", gv5_sub_anio_si:"About {y} a year if it's charged every month.", gv5_sub_importe:"Amount for Bills",
+  gv5_sub_recibos:"Move to Bills", gv5_sub_recibos_ok:"✓ \"{n}\" moved to Bills ({b})",
+  gv5_sub_baja_sub:"It leaves this list. If it charges you again, it'll come back with a warning.",
+  gv5_sub_baja_ok:"\"{n}\" left the list · if it charges again, it'll show up here", gv5_sub_no_q:"\"{n}\" isn't a subscription?",
+  gv5_sub_no_sub:"It stays as a normal expense and won't show up here again. This can't be undone."
+});
+Object.assign(LANG.ca,{
+  v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
+  v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.", gv5_subs_n:"al mes · {n} per revisar", gv5_subs_none:"res per revisar",
+  gv5_subs_ok_t:"Tot en ordre", gv5_subs_ok_d:"Aquí sortiran els càrrecs repetits que no siguin a Rebuts.", gv5_sub_i_que_t:"Què hi apareix",
+  gv5_sub_i_que:"Càrrecs que es repeteixen i que encara no són a Rebuts.", gv5_sub_i_como_t:"Com es detecten",
+  gv5_sub_i_como:"Mateix comerç i mateix import, cada setmana, mes o any. El súper, la benzina i els bars no compten.", gv5_sub_i_hacer_t:"Què hi pots fer",
+  gv5_sub_i_hacer:"Passa-la a Rebuts (s'apunta al teu compte de Rebuts), marca-la com a donada de baixa o deixa-la com a despesa normal.", gv5_sub_i_ok:"Entesos",
+  gv5_sub_seguidos:"{n} mesos seguits", gv5_sub_de:"{n} de {m} mesos", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} setmanes seguides",
+  gv5_sub_anios_seguidos:"{n} anys seguits", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada any", gv5_sub_alasem:"a la setmana", gv5_sub_alanio:"l'any",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Es cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Es cobra el dia {d}", gv5_sub_sinbanco:"banc: — (apuntada a mà)",
+  gv5_sub_ultimos:"Últims càrrecs", gv5_sub_anio:"Uns {y} l'any.", gv5_sub_anio_si:"Uns {y} l'any si es cobra cada mes.", gv5_sub_importe:"Import per a Rebuts",
+  gv5_sub_recibos:"Passa a Rebuts", gv5_sub_recibos_ok:"✓ «{n}» passa a Rebuts ({b})",
+  gv5_sub_baja_sub:"Surt d'aquesta llista. Si et torna a cobrar, tornarà a aparèixer amb un avís.",
+  gv5_sub_baja_ok:"«{n}» surt de la llista · si torna a cobrar, sortirà aquí", gv5_sub_no_q:"«{n}» no és una subscripció?",
+  gv5_sub_no_sub:"Es queda com una despesa normal i no tornarà a sortir aquí. No es pot desfer."
 });
 Object.assign(LANG.es,{bz_c_title:"¿Para qué fue este Bizum?", bz_c_title_n:"¿Para qué fueron estos Bizum?", bz_c_sub:"Escribe el concepto. Puedes cambiarlo luego en la ficha.", bz_c_ph:"Concepto", bz_c_save:"Guardar", bz_c_no:"No lo sé", bz_c_chg:"Este movimiento cambió. Conservamos tu texto:", bz_c_use:"Usar", bz_c_ok:"Entendido"});
 Object.assign(LANG.en,{bz_c_title:"What was this Bizum for?", bz_c_title_n:"What were these Bizums for?", bz_c_sub:"Add a note. You can change it later in the details.", bz_c_ph:"Note", bz_c_save:"Save", bz_c_no:"Not sure", bz_c_chg:"This transaction changed. Your note was kept:", bz_c_use:"Use", bz_c_ok:"Got it"});

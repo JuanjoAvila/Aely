@@ -976,9 +976,9 @@ enlazada por el MOTOR por nombre («PRESTAMO COCHE») sigue pendiente, igual que
 con 641,27. Guardianes en `tests/debt-payment-state` (motor por nombre y por alias con 59 € no pagan; a mano sí;
 `~mano` ida y vuelta) y en `plan-cuota-contabilizada` (cargo59 del motor no paga; marcado a mano sí). Está en `E2E_MAP` para `14-v4-screens`, `02-ui-shared`,
 `08-motor-bank`, `01-i18n` y `shell.html`.
-Tanda 6: `tests/plan-recibos-cerrado.test.mjs` (en `npm test`) guarda las fotos de septiembre y
+El plan de inversión del mes está una vez en el patrimonio (en la cuenta o en la cartera): `tests/plan-inversion-una-vez.test.mjs`. La tarjeta cuenta lo cobrado, igual que «Ya pagados», y un cargo no paga dos cosas: `tests/mes-cerrado-cobrado.test.mjs`. Tanda 6: `tests/plan-recibos-cerrado.test.mjs` (en `npm test`) guarda las fotos de septiembre y
 octubre con el reloj en su último día y calcula el resumen el 3/11, en céntimos y por dos vías: la
-cuenta a mano (octubre 182,99, septiembre 222,99) y lo que pintaba Plan › Recibos ese día
+cuenta a mano (octubre 192,29, septiembre 218,09) y lo que pintaba Plan › Recibos ese día
 (`planRecibosVista` de 14: «Ya pagados» + lo que cobró distinto). Fija lo de la revisión NO-GO
 del 31/10: un alta de noviembre (`createdYm`) no toca octubre ni septiembre; borrar en octubre un
 recibo pagado en septiembre no cambia septiembre; sin foto, o con una foto del día 20 y el cargo
@@ -2022,6 +2022,10 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 - `tests/bank-renovar.test.mjs` (en `run-tests` y `STEPS_SUPABASE`): las mismas funciones y `bank-sync`
   reales al renovar un enlace activo. Pulsar, rechazar, no volver, volver sin cuentas o en otro navegador
   no paran la lectura; confirmar cambia el permiso de una vez; y un banco ya a medias se recupera.
+- `tests/bank-permiso-largo.test.mjs` (en `run-tests` y `STEPS_SUPABASE`): `bank-connect` real con listas
+  inventadas de Enable Banking. Pide el tope del banco menos un día; con el dato ausente, raro, tarde o con
+  error, 89 días; y ante un 400 o 422 con la fecha larga, un solo reintento con 89. Si la
+  lista falló o tardó, una línea en el registro sin banco ni usuario.
 - Cupos (P2-06): `prices.test.ts`, `help-assistant`, `categorize-handler` (dos mutantes nuevos) y
   `sec02-edge-limits-replay` fijan el reparto por antigüedad de cuenta de `_shared/cupos.ts`.
 
@@ -2215,3 +2219,11 @@ soltar afloje desde el primer fotograma: ni un tramo a velocidad fija, ni cambio
 Textos de las versiones de antes (26/12/2026): `tests/textos-version-prod.test.mjs` comprueba que `public/i18n/*.json` conserva los que piden
 las versiones que puede tener puestas un móvil, porque su service worker recibe estos textos antes que la portada. Cuáles son
 está en `tests/textos-prod.mjs` y se cambia al publicar en producción.
+
+Cuadre contra el banco (26/12/2026): `tests/helpers/banco-a-cifras.mjs` pasa un extracto inventado, tal como lo manda el banco, por la
+cadena de una sincronización, un día tras otro, y mira que Inicio, Gastos, Plan, el widget del servidor y otro móvil digan lo mismo.
+Cada cambio que protege una prueba se deshace en memoria y su caso tiene que caer. `tests/traspaso-conjunta.test.mjs` vigila que pasar
+dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a quién va, se quede como estaba.
+`tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
+una persona cualquiera que lo diga cuente como antes. `tests/comision-cajero.test.mjs` vigila que lo que cobra el banco por sacar dinero
+sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo aunque nombre su comisión.

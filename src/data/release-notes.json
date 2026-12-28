@@ -41,6 +41,71 @@
   }
  },
  {
+  "v": "4.26.394",
+  "d": "2026-12-27",
+  "t": {
+   "es": "Tus deudas, tu nómina y tus compras, mejor contadas",
+   "en": "Your debts, salary and purchases, counted better",
+   "ca": "Els teus deutes, la nòmina i les compres, més ben comptats"
+  },
+  "items": {
+   "es": [
+    "La última cuota de una deuda con plazo sale en su mes, en Recibos y en el presupuesto, y no vuelve a salir después.",
+    "Si pagas un préstamo desde la misma cuenta con la que haces tus compras, su cuota ya no se resta dos veces cuando estás en descubierto o cuando el banco la cobra unos días antes.",
+    "Corregir a mano el saldo de una deuda sin interés ya no baja tu gasto medio.",
+    "Una compra nueva en una tienda que se llama parecido a una de tus deudas cuenta como gasto: el parecido del nombre ya no basta para tomarla por la cuota. Las que ya estaban marcadas como cuota se quedan igual.",
+    "Lo que compras desde una cuenta en otra moneda se cuenta en euros. Si aún no se sabe el cambio, Gastos te lo enseña con «—» y espera a tenerlo.",
+    "Si tu banco retiene un importe y luego lo suelta o cobra otro distinto, la retención deja de contar como gasto.",
+    "Si tu nómina llega entre una y dos semanas antes de su día, dentro del mismo mes, Fuvy te pregunta en Gastos si es esa, para no contarla dos veces.",
+    "Si no tienes una cuenta para el gasto diario, al cambiar de mes los recibos y el efectivo del mes que acaba siguen restados de tus saldos, desde el primer cambio de mes con la app ya actualizada. Un recibo o traspaso que salga antes del día 1 aún puede descuadrar el saldo hasta leer el banco.",
+    "Al escribir un importe, 12.500 son doce mil quinientos. Si algo no se entiende, no se guarda y se avisa.",
+    "Una compra suelta en una tienda ya no esconde la suscripción que pagas en ella.",
+    "Si usas Fuvy en varios móviles, actualízalos todos el mismo día: uno sin actualizar puede contar dos veces una compra en otra moneda."
+   ],
+   "en": [
+    "The last payment of a debt with a term shows in its month, in Bills and in the budget, and does not show again afterwards.",
+    "If you pay a loan from the same account you use for shopping, its payment is no longer taken off twice when you are overdrawn or when the bank charges it a few days early.",
+    "Correcting the balance of an interest-free debt by hand no longer lowers your average spending.",
+    "A new purchase in a shop with a name similar to one of your debts counts as spending: a similar name is no longer enough to take it for the payment. Those already marked as a debt payment stay as they are.",
+    "What you buy from an account in another currency is counted in euros. If the rate is not known yet, Spending shows it with “—” and waits for it.",
+    "If your bank holds an amount and then releases it or charges a different one, the hold no longer counts as spending.",
+    "If your salary arrives between one and two weeks before its day, within the same month, Fuvy asks you in Spending whether it is that one, so it is not counted twice.",
+    "If you have no account for daily spending, when the month changes the bills and cash of the ending month stay taken off your balances, from the first change of month with the app already updated. A bill or transfer that leaves before the 1st may still throw a balance off until the bank is read.",
+    "When you type an amount, 12.500 means twelve thousand five hundred. If something cannot be understood, it is not saved and you are told.",
+    "A one-off purchase in a shop no longer hides the subscription you pay there.",
+    "If you use Fuvy on several phones, update them all on the same day: one that is not updated may count a purchase in another currency twice."
+   ],
+   "ca": [
+    "L'última quota d'un deute amb termini surt al seu mes, a Rebuts i al pressupost, i no torna a sortir després.",
+    "Si pagues un préstec des del mateix compte amb què fas les compres, la seva quota ja no es resta dues vegades quan estàs en descobert o quan el banc la cobra uns dies abans.",
+    "Corregir a mà el saldo d'un deute sense interès ja no fa baixar la teva despesa mitjana.",
+    "Una compra nova en una botiga que es diu semblant a un dels teus deutes compta com a despesa: la semblança del nom ja no n'hi ha prou per prendre-la per la quota. Les que ja estaven marcades com a quota es queden igual.",
+    "El que compres des d'un compte en una altra moneda es compta en euros. Si encara no se sap el canvi, Despeses t'ho ensenya amb «—» i espera a tenir-lo.",
+    "Si el teu banc reté un import i després el deixa anar o en cobra un de diferent, la retenció deixa de comptar com a despesa.",
+    "Si la teva nòmina arriba entre una i dues setmanes abans del seu dia, dins del mateix mes, Fuvy et pregunta a Despeses si és aquesta, per no comptar-la dues vegades.",
+    "Si no tens un compte per a la despesa diària, en canviar de mes els rebuts i l'efectiu del mes que acaba continuen restats dels teus saldos, des del primer canvi de mes amb l'app ja actualitzada. Un rebut o traspàs que surti abans del dia 1 encara pot desquadrar el saldo fins que es llegeixi el banc.",
+    "En escriure un import, 12.500 són dotze mil cinc-cents. Si alguna cosa no s'entén, no es desa i s'avisa.",
+    "Una compra solta en una botiga ja no amaga la subscripció que hi pagues.",
+    "Si fas servir Fuvy en diversos mòbils, actualitza'ls tots el mateix dia: un sense actualitzar pot comptar dues vegades una compra en una altra moneda."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre los recibos del mes en que acaba una deuda con plazo. BIEN: su última cuota sale ese mes y ya no sale en el siguiente. MAL: no sale, o vuelve a salir.",
+    "En Gastos, pon 1.500 de presupuesto a una categoría. BIEN: se guarda mil quinientos. MAL: se guarda 1,50."
+   ],
+   "en": [
+    "In Plan, open the bills of the month in which a debt with a term ends. RIGHT: its last payment shows that month and not in the next one. WRONG: it does not show, or it shows again.",
+    "In Spending, set a budget of 1.500 for a category. RIGHT: fifteen hundred is saved. WRONG: 1.50 is saved."
+   ],
+   "ca": [
+    "A Pla, obre els rebuts del mes en què acaba un deute amb termini. BÉ: la seva última quota surt aquell mes i ja no surt al següent. MALAMENT: no surt, o torna a sortir.",
+    "A Despeses, posa 1.500 de pressupost a una categoria. BÉ: es desa mil cinc-cents. MALAMENT: es desa 1,50."
+   ]
+  }
+ },
+ {
   "v": "4.26.393",
   "d": "2026-12-27",
   "t": {
@@ -748,6 +813,50 @@
   }
  },
  {
+  "v": "4.26.373",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus cifras, más cerca de las de tu banco",
+   "en": "Your figures, closer to your bank's",
+   "ca": "Les teves xifres, més a prop de les del teu banc"
+  },
+  "items": {
+   "es": [
+    "Pasar dinero a una cuenta que compartes con otra persona ya no cuenta como gasto.",
+    "La paga extra y los atrasos ya no hacen subir lo que te queda para gastar este mes.",
+    "La comisión por sacar dinero del cajero ya cuenta como gasto.",
+    "En los recibos de un mes ya cerrado ves lo que de verdad cobró el banco, y el plan de inversión del mes ya no se suma dos veces en tu patrimonio.",
+    "Si una deuda tiene interés y no tiene plazo, Fuvy te pregunta una vez cuánto te falta según tu banco. Y al añadir una deuda ya puedes poner su interés."
+   ],
+   "en": [
+    "Moving money to an account you share with someone else no longer counts as spending.",
+    "Bonus pay and back pay no longer raise what you have left to spend this month.",
+    "The fee for withdrawing cash now counts as spending.",
+    "The bills of a closed month now show what the bank really charged, and the month's investment plan is no longer added twice to your net worth.",
+    "If a debt has interest and no term, Fuvy asks you once how much you still owe according to your bank. And you can now enter the interest when you add a debt."
+   ],
+   "ca": [
+    "Passar diners a un compte que comparteixes amb una altra persona ja no compta com a despesa.",
+    "La paga extra i els endarreriments ja no fan pujar el que et queda per gastar aquest mes.",
+    "La comissió per treure diners del caixer ja compta com a despesa.",
+    "En els rebuts d'un mes ja tancat veus el que de debò va cobrar el banc, i el pla d'inversió del mes ja no se suma dues vegades al teu patrimoni.",
+    "Si un deute té interès i no té termini, Fuvy et pregunta una vegada quant et falta segons el teu banc. I en afegir un deute ja pots posar-hi l'interès."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre una deuda con interés y sin plazo y escribe el pendiente que dice tu banco. BIEN: se queda esa cifra y no vuelve a preguntar. MAL: sale otra cifra o vuelve a preguntar."
+   ],
+   "en": [
+    "In Plan, open a debt with interest and no term and enter the balance your bank shows. RIGHT: that figure stays and it does not ask again. WRONG: a different figure shows or it asks again."
+   ],
+   "ca": [
+    "A Pla, obre un deute amb interès i sense termini i escriu el pendent que diu el teu banc. BÉ: es queda aquesta xifra i no torna a preguntar. MALAMENT: surt una altra xifra o torna a preguntar."
+   ]
+  }
+ },
+ {
   "v": "4.26.372",
   "d": "2026-12-26",
   "t": {
@@ -870,6 +979,41 @@
    "ca": [
     "Obre l'app i recorre Inici, Despeses, Pla i Cartera. BÉ: tot es veu i funciona com abans. MALAMENT: alguna cosa no s'obre o surt en blanc.",
     "Tanca l'app, posa el mode avió i obre-la. BÉ: s'obre amb les teves dades. MALAMENT: es queda en blanc."
+   ]
+  }
+ },
+ {
+  "v": "4.26.369",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tu hipoteca y tus préstamos, con sus intereses",
+   "en": "Your mortgage and loans, with their interest",
+   "ca": "La teva hipoteca i els teus préstecs, amb els seus interessos"
+  },
+  "items": {
+   "es": [
+    "Si una deuda tiene interés, lo que te queda por pagar baja solo por la parte de la cuota que no son intereses. Antes bajaba la cuota entera.",
+    "Si la cifra no coincide con la de tu banco, escribe en la deuda el pendiente que te dice él: desde ahí sigue sola."
+   ],
+   "en": [
+    "If a debt has interest, what you still owe goes down only by the part of the payment that is not interest. Before, it went down by the whole payment.",
+    "If the figure does not match your bank's, enter the balance your bank shows in the debt: it carries on from there."
+   ],
+   "ca": [
+    "Si un deute té interès, el que et queda per pagar baixa només per la part de la quota que no són interessos. Abans baixava la quota sencera.",
+    "Si la xifra no coincideix amb la del teu banc, escriu al deute el pendent que et diu ell: des d'aquí continua sol."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, abre una deuda con interés y sin plazo y escribe el pendiente que dice tu banco. BIEN: al mes siguiente baja menos que la cuota. MAL: baja la cuota entera."
+   ],
+   "en": [
+    "In Plan, open a debt with interest and no term and enter the balance your bank shows. RIGHT: next month it goes down by less than the payment. WRONG: it goes down by the whole payment."
+   ],
+   "ca": [
+    "A Pla, obre un deute amb interès i sense termini i escriu el pendent que diu el teu banc. BÉ: el mes següent baixa menys que la quota. MALAMENT: baixa la quota sencera."
    ]
   }
  },
@@ -999,6 +1143,41 @@
    "ca": [
     "Mira Despeses → Subscripcions. BÉ: hi ha les de sempre, cadascuna amb el seu preu. MALAMENT: en falta alguna que encara pagues.",
     "Si en surt alguna que abans no sortia, toca-la i mira'n els cobraments. BÉ: és una cosa que pagues cada mes, cada dos o cada any. MALAMENT: són compres soltes; descarta-la i digues-ho."
+   ]
+  }
+ },
+ {
+  "v": "4.26.365",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Una comisión devuelta ya no suma en tu mes",
+   "en": "A refunded fee no longer adds to your month",
+   "ca": "Una comissió retornada ja no suma al teu mes"
+  },
+  "items": {
+   "es": [
+    "Si el banco te cobra una comisión y te la devuelve, «Te queda» ya no sube por la devolución.",
+    "Si corriges un gasto en un móvil, el otro deja de enseñarlo dos veces en unos segundos."
+   ],
+   "en": [
+    "If the bank charges you a fee and gives it back, the refund no longer raises what you have left.",
+    "When you correct an expense on one phone, the other stops showing it twice within seconds."
+   ],
+   "ca": [
+    "Si el banc et cobra una comissió i te la retorna, el que et queda ja no puja per la devolució.",
+    "Si corregeixes una despesa en un mòbil, l'altre deixa d'ensenyar-la dues vegades en uns segons."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, con «Mi ciclo», busca un día con una comisión cobrada y devuelta en el banco de los recibos. BIEN: ese día suma solo lo que gastaste y «Te queda» no sube. MAL: la devolución sigue sumando."
+   ],
+   "en": [
+    "In Spending, with “My cycle”, find a day with a fee charged and refunded at your bills bank. RIGHT: that day adds only what you spent and what you have left does not go up. WRONG: the refund still adds."
+   ],
+   "ca": [
+    "A Despeses, amb «El meu cicle», busca un dia amb una comissió cobrada i retornada al banc dels rebuts. BÉ: aquell dia suma només el que vas gastar i el que et queda no puja. MALAMENT: la devolució encara suma."
    ]
   }
  },

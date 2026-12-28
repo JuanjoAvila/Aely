@@ -42,7 +42,7 @@ async function otroDia(page, iso) {
 
 /* La luz (Iberdrola) cambia cada mes (50 previsto): 49,60 en sep y 50,40 en oct → «más que sep».
    Netflix 12,99: en oct cobró 13,49 (dentro de la tolerancia del casado, 0,50 de más) → «subió».
-   Gimnasio 40: en sep sí, en oct no llegó. Octubre = 50 + 12,99 = 62,99; septiembre = 102,99. */
+   Gimnasio 40: en sep sí, en oct no llegó. Lo cobrado: octubre = 50,40 + 13,49 = 63,89; septiembre = 102,59. */
 const fixed = [recibo("luz", "Iberdrola", 50, 5, { variable: true }), recibo("nfx", "Netflix", 12.99, 10), recibo("gym", "Gimnasio", 40, 2)];
 const bankTx = [
   book("s1", "Iberdrola", "2026-09-05", 49.6), book("s2", "Netflix", "2026-09-10", 12.99), book("s3", "Gimnasio", "2026-09-02", 40),
@@ -65,8 +65,8 @@ test("mes cerrado: cifra, comparación y detalle en una línea; la × lo pliega 
   const card = recibos.getByTestId("plan-cerrado");
   await expect(card).toContainText("Octubre cerrado");
   const linea = card.getByTestId("plan-cerrado-linea"), vs = card.getByTestId("plan-cerrado-vs");
-  await expect(linea).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(vs).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
+  await expect(linea).toHaveText(await eurDe(page, 63.89) + " en recibos");
+  await expect(vs).toHaveText("−" + await eurDe(page, 38.7) + " frente a sep");
   // Una página premontada ya tiene contenido mientras se mueve el carrusel.
   // Medir la tarjeta al quedar en su posición final, sin redondear las dianas.
   await expect(page.locator(".track.scroll-host-park .page-scroll-host").getByTestId("plan-cerrado")).toBeVisible();
@@ -108,9 +108,9 @@ test("mes cerrado (revisión): un recibo borrado en octubre no le cambia la cifr
     s.fixed = s.fixed.filter((f) => f.id !== "gym");
     localStorage.setItem("micartera_v3", JSON.stringify(s));
   });
-  // Octubre sin el Gimnasio (ya no estaba): 62,99. Septiembre, como fue: 102,99 → −40,00.
-  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
+  // Octubre sin el Gimnasio (ya no estaba): 63,89. Septiembre, como fue: 102,59 → −38,70.
+  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 63.89) + " en recibos");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 38.7) + " frente a sep");
 });
 
 /* Rechazo de la beta 206 (1/11/2026): «salía pero no salía el vs». Septiembre no tiene foto (la
@@ -120,8 +120,8 @@ test("mes cerrado (rechazo 206): sin foto de septiembre pero todo pagado, la com
   await abrePlan(page, "2026-10-31T20:00:00+01:00", { accounts: cuenta, fixed, bankTx });
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
-  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
+  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 63.89) + " en recibos");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 38.7) + " frente a sep");
 });
 
 test("mes cerrado (rechazo 206): sin foto y con un recibo de septiembre sin prueba, dice por qué", async ({ page }) => {
@@ -129,7 +129,7 @@ test("mes cerrado (rechazo 206): sin foto y con un recibo de septiembre sin prue
   await abrePlan(page, "2026-10-31T20:00:00+01:00", { accounts: cuenta, fixed, bankTx: bankTx.filter((x) => x.id !== "s2") });
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
-  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
+  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 63.89) + " en recibos");
   await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("Frente a sep: sin datos de septiembre");
 });
 
@@ -148,7 +148,7 @@ test("mes cerrado (revisión t6-vs): todos dados de alta en octubre, la comparac
   await abrePlan(page, "2026-10-31T20:00:00+01:00", { accounts: cuenta, fixed: nuevos, bankTx });
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
-  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
+  await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 63.89) + " en recibos");
   await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("Frente a sep: sin recibos en septiembre");
 });
 
@@ -163,7 +163,7 @@ test("mes cerrado (revisión): lo marcado a mano como pagado no es «no llegó»
 
 test("mes cerrado: cuadra con lo que se vio el último día de octubre", async ({ page }) => {
   // «Ya pagados» 50,40 (lo que cobró la luz; previsto 50, auditoría 226 P2-8) + Netflix en «Para revisar» con su
-  // previsión de 12,99. El resumen cuenta lo previsto, 62,99, y la diferencia de la luz la dice aparte.
+  // previsión de 12,99. El resumen de noviembre cuenta lo cobrado: 50,40 + 13,49 = 63,89.
   const recibos = await abrePlan(page, "2026-10-31T20:00:00+01:00", { accounts: cuenta, fixed, bankTx });
   await expect(recibos.getByTestId("plan-paid").locator(".pr6-paid-amt")).toHaveText(await eurDe(page, 50.4));
   const review = recibos.getByTestId("plan-review");

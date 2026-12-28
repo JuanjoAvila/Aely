@@ -467,7 +467,7 @@ function TRSync({state, set, totals}){
   const apply=function(){
     const pos=positions, trCash=cash;
     set(function(s){
-      const next=Object.assign({},s,{investments:s.investments.map(function(i){
+      let next=Object.assign({},s,{investments:s.investments.map(function(i){
         const po=pos.find(function(p){ return map[p.isin]===i.id; });
         if(!po) return i;
         // `brokerAt`: desde aquí la cifra es la de TR; un Round up avisado antes ya va dentro (`aplicarRecompensasTR`).
@@ -484,6 +484,7 @@ function TRSync({state, set, totals}){
                  cost:po.cost!=null?po.cost:(po.value!=null?po.value:0), cur:"EUR" };
       });
       if(created.length) next.investments=next.investments.concat(created);
+      next=marcaTrSinCasar(next,pos,function(p){ return map[p.isin]; });
       // EFECTIVO de TR (availableCash), por la misma puerta que «Actualizar»: ancla su cuenta o la crea, y quita la
       // del banco. La copia que había aquí no sellaba la lectura, y a quien solo usa esta tarjeta su saldo le contaba
       // como escrito a mano. Sin efectivo no se sella nada: `applyTrCash` solo apunta que el puente no lo trae.
@@ -772,7 +773,7 @@ function BrokerImport({state, set, fetchPrices}){
   // Coste efectivo de una posición: el del CSV si viniera, y para los metales el que teclees tú
   // (así el «sube/baja» sale — sin coste no hay % contra el que comparar, feedback 2026-07-17).
   const costOf=function(po){
-    if(po.metal){ const raw=mcost[po.ticker]; if(raw!=null && String(raw).trim()!==""){ const n=revoAmt(String(raw)); if(n!=null && n>0) return n; } }
+    if(po.metal){ const n=importeLeido(mcost[po.ticker]); if(n>0) return n; }
     return po.cost;
   };
   // Cada fichero es O acciones O materias primas (formatos que no se parecen en nada, ver
@@ -895,7 +896,8 @@ function BrokerImport({state, set, fetchPrices}){
           // (feedback 2026-07-17). Solo se pide si vas a tocar la posición (mapeada o nueva).
           po.metal && map[po.ticker] && React.createElement("input",{className:"af-in num",inputMode:"decimal",
             placeholder:t("bi_metal_cost_ph"), value:mcost[po.ticker]||"",
-            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }})
+            onChange:function(e){ const v=e.target.value; setMcost(function(m){ const n=Object.assign({},m); n[po.ticker]=v; return n; }); }}),
+          po.metal && map[po.ticker] && importeMalEscrito(mcost[po.ticker]) && React.createElement("div",{className:"hint",role:"alert"},t("g_invalid"))
         );
       }),
       // Si el coste ha salido solo (extracto en € cruzado) hay que DECIRLO: si no, el usuario ve

@@ -233,6 +233,8 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
   // «¿Es la misma nómina?» (23/12/2026): se pregunta en Gastos con el motor de 08; textos en 01 y estilo en el shell.
   ...["src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/shell.html"].map(function (f) { return { file: f, specs: ["e2e/gastos-misma-nomina.spec.mjs"] }; }),
+  // «¿Es tu nómina del día 31, que ha llegado antes?» (26/12/2026): el sí se descuenta en 07 y se ve en las cuatro pantallas.
+  ...["01-i18n", "04-tab-gastos", "07-tab-patri-fijos", "08-motor-bank"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/gastos-nomina-adelantada.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».
@@ -321,6 +323,9 @@ export const E2E_MAP = [
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-interes.spec.mjs"] },
+  // «¿Cuánto te falta según tu banco?» (26/12/2026): contestar deja la cifra escrita y «Ahora no» no vuelve.
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-saldo-banco.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-saldo-banco.spec.mjs"] },
   // La última cuota de un plazo se lleva el redondeo (revisión externa 15/11/2026): Recibos y Deudas.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
@@ -786,6 +791,8 @@ export const E2E_MAP = [
   { file: "src/lazy/informe.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/informe-mes.spec.mjs", "e2e/informe-vista-previa.spec.mjs", "e2e/patrimonio-otros-sitios.spec.mjs"] },
   // Lo que se abre de un toque y puede tardar (23/12): la espera y con qué se abre.
   ...["src/lazy/ayuda.js", "src/lazy/informe.js", "src/modules/02-ui-shared.js", "src/modules/15-import-hoja.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/toque-que-espera.spec.mjs"] })),
+  // El cajón de Ajustes (26/12/2026) va aparte: `ajustes-perezoso` lo abre con red, sin red y con el trozo cortado.
+  ...["src/lazy/ajustes.js", "public/ajustes.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/ajustes-perezoso.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
@@ -1218,12 +1225,12 @@ export const CROSSCUTTING = [
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
 const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
-  "traspaso-propio-derivado", "dividendo-reinvertido", "nomina-reenviada",
+  "traspaso-propio-derivado", "dividendo-reinvertido", "nomina-reenviada", "traspaso-conjunta", "paga-extra-mes", "comision-cajero",
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
   "month-window", "fecha-icu72", "dia-madrid-sin-intl", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
-  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-reconnect-vivo", "bank-renovar", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
+  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-reconnect-vivo", "bank-renovar", "bank-permiso-largo", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Plazos de retención: migración 0034 + docs/RETENCION.md + privacy (2/12/2026).
   "retencion",

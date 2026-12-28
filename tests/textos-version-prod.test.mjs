@@ -23,4 +23,4 @@ for (const [v, textos] of Object.entries(VERSIONES)) for (const l of ["es", "en"
   const sin = { ...json }; delete sin.gv5_subs_none;
   assert.deepEqual(rotos(de, sin), ["gv5_subs_none"], "control: si falta uno, se nota");
 }
-console.log("✓ los textos de la 4.26.330 y la 4.26.343 siguen en es, en y ca");
+console.log("✓ los textos de la 4.26.330, la 4.26.343 y la 4.26.394 siguen en es, en y ca");
