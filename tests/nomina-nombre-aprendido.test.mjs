@@ -58,6 +58,7 @@ function casa({ rol, flows, tx, desde, extracto = true }) {
       return yo.abre(d, h);
     },
     preguntas: () => x.adelantoPreguntas(s, ahora),
+    reconocida(id, ym) { const [y, m] = ym.split("-").map(Number); return !!x.flowFilaAuto(s, s.flows.find((f) => f.id === id), y, m, new Date(ahora).getDate()); },
     dice(id, r, f, ym) { const [y, m] = ym.split("-").map(Number); s = copia({ ...s, ...x.adelantoDice(s, s.expenses.find((e) => e.id === id), r, f, y * 12 + m, ahora) }); return yo; },
     // Lo que enseña la cuenta de fijos menos lo que tiene en el banco, cada uno de esos días, sin volver a leer.
     lejos: (dias) => dias.map((d) => { yo.abre(d); return +(x.saldoCuentaMostrada(s.accounts[0], x.insumosSaldoGasto(s)) - banco("s", ahora)).toFixed(2); }),
@@ -81,16 +82,33 @@ function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE IN
 
 bloque("lo que llega antes con el nombre de otros meses es ella, venga lo que venga, y no se pregunta", () => {
   for (const rol of Object.keys(ROLES)) for (const ym of ["2026-12", "2026-11", "2027-02"]) for (const eur of [2000, 2160, 2360])
-    for (const antes of [1, 7, 8, 9, 14]) for (const extracto of [true, false]) {
+    for (const antes of [1, 7, 8, 9, 12]) for (const extracto of [true, false]) {
       const { c, dias } = sueldo({ rol, ym, antes, eur, extracto }), q = [rol, ym, eur, antes + " días antes", extracto ? "" : "sin extracto"].join(" ");
-      // A 13 días o más ya cabe una segunda paga: tampoco se suma, pero se pregunta.
-      igual(c.preguntas().length, antes > 12 ? 1 : 0, q + ", preguntas");
+      igual(c.preguntas().length, 0, q + ", preguntas");
       igual(c.lejos(dias), [0, 0, 0], q);
     }
 });
 
+// A 13 días o más ya cabe una segunda paga: ni con el nombre aprendido se quita la que falta. Un abono igual el 15 y la nómina el 28
+// daban 5.100 donde el banco tendría 6.600. Si el importe casa se pregunta, y el «sí» manda.
+bloque("a 13 días o más no se da por ella, tampoco con el nombre aprendido", () => {
+  for (const rol of Object.keys(ROLES)) for (const antes of [13, 14, 15]) for (const eur of [2000, 2160]) {
+    const { c, dias } = sueldo({ rol, ym: "2026-12", antes, eur }), q = [rol, eur, antes + " días antes"].join(" ");
+    igual(c.preguntas().length, eur === 2000 ? 1 : 0, q + ", preguntas");
+    // Tampoco Plan la toma sola por la de este mes, y hasta 12 días antes sí.
+    igual(c.reconocida("f", "2026-12"), false, q + ", en Plan");
+    igual(sueldo({ rol, ym: "2026-12", antes: antes - 3, eur }).c.reconocida("f", "2026-12"), true, q + ", en Plan tres días más cerca");
+    igual(c.lejos(dias), [2000, 2000, 2000], q);
+    igual(sueldo({ rol, ym: "2026-12", antes, eur }).c.dice("n", "si", "f", "2026-12").lejos(dias), [0, 0, 0], q + ", contesta sí");
+  }
+  for (const rol of Object.keys(ROLES)) for (const nombre of ["Nomina", "Sueldo"]) {
+    const c = casa({ rol, desde: "2026-11", flows: [entrada("f", nombre, 1500, 28)], tx: [mov("a", "2026-11-28", 1500, "NOMINA ACME SL"), mov("b", "2026-12-15", 1500, "NOMINA ACME SL"), mov("n", "2026-12-28", 1500, "NOMINA ACME SL")] });
+    igual(c.lee("2026-11-02").lee("2026-12-02").lee("2026-12-16").lejos(["2026-12-28", "2027-01-01"]), [0, 0], rol + " " + nombre + ", abono igual el 15 y nómina el 28");
+  }
+});
+
 bloque("un «no» se respeta siempre, y lo de otra empresa se suma como antes", () => {
-  for (const rol of Object.keys(ROLES)) for (const antes of [1, 8, 9, 14]) {
+  for (const rol of Object.keys(ROLES)) for (const antes of [1, 8, 9, 12]) {
     const { c, dias } = sueldo({ rol, ym: "2026-12", antes, eur: 2160 });
     igual(c.dice("n", "no", "f", "2026-12").lejos(dias), [2000, 2000, 2000], rol + " «no» a " + antes + " días");
     const o = sueldo({ rol, ym: "2026-12", antes, eur: 2160, m: "PINARES DEL SUR SL", viejo: "ROBLE INDUSTRIAL SL" });
