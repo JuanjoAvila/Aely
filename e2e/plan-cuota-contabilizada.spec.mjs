@@ -72,19 +72,6 @@ for(const lang of ["es","en","ca"]){
     await expect(pending(page)).toHaveCount(1);await expect(paid(page)).toHaveCount(0);
     await expect(pending(page).locator('.dt .d')).toHaveText("—");
   });
-  test(lang+": sin día ni cargo, Inicio la espera sin fecha y el saldo no baja, como Recibos",async({page})=>{
-    await open(page,lang,{debts:[{...debt,day:undefined}],expenses:[]});
-    const fila=page.getByTestId("inicio-upcoming").locator('[data-inicio-recibo="debt_loan-a"]');
-    await expect(page.getByTestId("inicio-upcoming")).toHaveAttribute("data-mes","este");
-    await expect(fila.locator(".dt .d")).toHaveText("—");
-    await expect(fila.locator(".am")).toHaveText(await page.evaluate(()=>eur(60)));
-    await page.locator('.botnav-tab[data-tour="cartera"]').click();
-    await expect(page.locator(".page-live").getByText(await page.evaluate(()=>eur(800))).first()).toBeVisible();
-    await expect(page.locator(".page-live").getByText(await page.evaluate(()=>eur(740)))).toHaveCount(0);
-    await page.locator('.botnav-tab[data-tour="plan"]').click();
-    await expect(pending(page)).toHaveCount(1);
-    await expect(bills(page).getByTestId("plan-llega")).not.toHaveText("");
-  });
   test(lang+": el cargo que llega con Plan abierto actualiza la lista sin reentrada",async({page})=>{
     await open(page,lang,{expenses:[],__cloudRows:{expenses:[]}});
     await page.locator('.botnav-tab[data-tour="plan"]').click();

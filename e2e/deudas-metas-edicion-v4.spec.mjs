@@ -4,9 +4,9 @@ import {seedLoggedInDashboard,dismissNews,estadoHeredado,padTeclea,ponCelda,GAST
 // En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
 // normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
 test.describe.configure({mode:"parallel"});
-const texts={es:{debts:"Deudas",goals:"Metas",editDebt:"Editar deuda",editGoal:"Editar meta",saveDebt:"Guardar cambios",saveGoal:"Guardar cambios",saved:"Cambios guardados",cancel:"Cancelar",deleteDebt:"Borrar esta deuda",deleteGoal:"Borrar meta"},
+const texts={es:{debts:"Deudas",goals:"Metas",editDebt:"Editar deuda",editGoal:"Editar meta",saveDebt:"Guardar cambios",saveGoal:"Guardar cambios",saved:"Cambios guardados",cancel:"Cancelar",deleteDebt:"Eliminar esta deuda",deleteGoal:"Eliminar meta"},
  en:{debts:"Debts",goals:"Goals",editDebt:"Edit debt",editGoal:"Edit goal",saveDebt:"Save changes",saveGoal:"Save changes",saved:"Changes saved",cancel:"Cancel",deleteDebt:"Delete this debt",deleteGoal:"Delete goal"},
- ca:{debts:"Deutes",goals:"Metes",editDebt:"Edita el deute",editGoal:"Edita la meta",saveDebt:"Desa els canvis",saveGoal:"Desa els canvis",saved:"Canvis desats",cancel:"Cancel·la",deleteDebt:"Esborra aquest deute",deleteGoal:"Esborra la meta"}};
+ ca:{debts:"Deutes",goals:"Metes",editDebt:"Edita el deute",editGoal:"Edita la meta",saveDebt:"Desa els canvis",saveGoal:"Desa els canvis",saved:"Canvis desats",cancel:"Cancel·la",deleteDebt:"Elimina aquest deute",deleteGoal:"Elimina la meta"}};
 const debt={id:"debt",name:"Préstamo sintético",value:176714.8,original:180000,monthly:660.85,amort:450.15,months:309,asOf:2026*12+9-40,day:1,apr:2,account:"sabadell",unknown:{keep:7}};
 const goal={id:"goal",name:"Viaje sintético",target:4000.55,saved:1500.25,monthly:75.1,emoji:"✈️",unknown:{keep:8}};
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")));
@@ -115,7 +115,7 @@ test("eliminar deuda pide confirmación y una cuota vinculada impide perder su i
  await open(page,"es",{expenses:[{id:"linked",debtId:"debt",date:"2026-10-01",amount:660.85,ent:"sabadell",category:"deudas",merchant:"Cuota sintética"}]});
  await page.locator('[data-debt-id="debt"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();await debtSheet(page,"es").getByRole("button",{name:texts.es.deleteDebt,exact:true}).click();
  expect((await saved(page)).debts).toHaveLength(1);await expect(page.locator(".askback")).toHaveCount(0);
- await expect(page.getByText(/Tiene gastos marcados y no se puede borrar/)).toBeVisible();
+ await expect(page.getByText(/Esta deuda tiene pagos vinculados/)).toBeVisible();
 });
 test("una corrección encolada mientras la hoja estaba abierta no se pisa ni se anuncia guardada",async({page})=>{
  await open(page,"es");await page.locator('[data-debt-id="debt"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const sheet=debtSheet(page,"es");await ponCelda(sheet,"data-debt-field","apr","1,05");
@@ -126,7 +126,7 @@ test("una corrección encolada mientras la hoja estaba abierta no se pisa ni se 
   fiber.memoizedProps.set(s=>({...s,debts:s.debts.map(d=>({...d,value:99999.25}))}));
   document.querySelector(':is(.plan-edit-sheet .btn-primary,.rpa [data-act="hoja-guardar"])').click();
  });
- await expect(sheet.getByRole("alert")).toContainText("ha cambiado o se ha borrado");await expect(sheet.locator('[data-debt-field="apr"]')).toContainText("1,05");
+ await expect(sheet.getByRole("alert")).toContainText("cambió o se borró");await expect(sheet.locator('[data-debt-field="apr"]')).toContainText("1,05");
  await expect.poll(async()=> (await saved(page)).debts[0].value).toBe(99999.25);
  const d=(await saved(page)).debts[0];expect(d.value).toBe(99999.25);expect(d.apr).toBe(2);
 });
@@ -157,7 +157,7 @@ for(const scenario of [
  await row.click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const sheet=debtSheet(page,"es");await ponCelda(sheet,"data-debt-field",scenario.field,scenario.value);
  await sheet.getByRole("button",{name:texts.es.saveDebt,exact:true}).click();
  const confirmation=page.locator(".askback");await expect(confirmation).toBeVisible();
- await expect(confirmation).toContainText(`Plazo total: 10 → ${scenario.total} meses. Cuotas por pagar: 6 → ${scenario.left}.`);
+ await expect(confirmation).toContainText(`Plazo total: 10 → ${scenario.total} meses. Cuotas pendientes: 6 → ${scenario.left}.`);
  expect((await saved(page)).debts).toEqual(before.debts);
  await confirmation.getByRole("button",{name:texts.es.saveDebt,exact:true}).click();await expect(sheet).toHaveCount(0);
  expect(await datosDeuda(page,row)).toMatch(new RegExp(scenario.left+"\\D+"+scenario.total));
@@ -188,8 +188,8 @@ test("M2/M7: baja el objetivo de la segunda de DOS metas y recalcula done",async
 });
 
 // PC: plazo y cuota se validan juntos sin perder el borrador ni tocar otra fila.
-const pcErrors={es:"El plazo y la cuota no encajan con lo que debes. Revisa uno de los dos.",en:"The term and the instalment don't match what you owe. Check one of them.",ca:"El termini i la quota no encaixen amb el que deus. Revisa'n un dels dos."};
-const pcRange={es:"Con 6 cuotas por pagar, la cuota tiene que estar entre",en:"With 6 instalments left, the instalment must be between",ca:"Amb 6 quotes per pagar, la quota ha d'estar entre"};
+const pcErrors={es:"El plazo y la cuota no encajan con el saldo pendiente. Revisa el plazo o la cuota.",en:"The term and payment do not match the remaining balance. Check the term or payment.",ca:"El termini i la quota no encaixen amb el saldo pendent. Revisa el termini o la quota."};
+const pcRange={es:"Con 6 cuotas por pagar, la cuota tiene que estar entre",en:"With 6 payments left, the payment must be between",ca:"Amb 6 quotes per pagar, la quota ha d'estar entre"};
 const pcDebt=extra=>({...reviewDebt,original:2000,...extra}),pcRows=d=>({...reviewRows,debts:[reviewRows.debts[0],d]});
 // Sin «amort» (cuota 300, baja 200): desde el 1/11/2026 el plazo nuevo recalcula lo que baja en la hoja
 // en vez de validarse contra la bajada vieja (e2e/deudas-lo-descuento.spec.mjs lo comprueba).
@@ -197,8 +197,8 @@ const pcInvalid=[{id:"fantasma",months:20,debt:{}},{id:"residual",months:8,debt:
 for(const lang of ["es","en","ca"])for(const scenario of pcInvalid.filter(x=>lang==="es"||x.id==="fantasma"||x.id==="residual"))test(`PC: rechaza ${scenario.id} y conserva borrador (${lang})`,async({page})=>{
  await open(page,lang,pcRows(pcDebt(scenario.debt)));const before=await saved(page);await page.locator('[data-debt-id="debt"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const sheet=debtSheet(page,lang);
  await ponCelda(sheet,"data-debt-field","months",String(scenario.months));await ponCelda(sheet,"data-debt-field","monthly","100");await sheet.getByRole("button",{name:texts[lang].saveDebt,exact:true}).click();
- // Con pago final el aviso añade cuánto tendría que deberse (16 × 100 + 400), con botón «Usar» (08/12).
- if(scenario.id==="balloon"){await expect(sheet.getByRole("alert")).toContainText(pcErrors[lang]);await expect(sheet.getByRole("alert")).toContainText("lo que debes tendría que ser 2.000,00 €");}
+ // Con pago final el aviso añade qué pendiente encaja (16 × 100 + 400), con botón «Usar» (08/12).
+ if(scenario.id==="balloon"){await expect(sheet.getByRole("alert")).toContainText(pcErrors[lang]);await expect(sheet.getByRole("alert")).toContainText("el pendiente que encaja es 2.000,00 €");}
  else await expect(sheet.getByRole("alert")).toHaveText(pcErrors[lang]);
  await expect(sheet).toBeVisible();await expect(sheet.locator('[data-debt-field="months"]')).toContainText(String(scenario.months));await expect(sheet.locator('[data-debt-field="monthly"]')).toContainText("100");
  const after=await saved(page);expect(after.debts).toEqual(before.debts);expect(after.goals).toEqual(before.goals);expect(after.expenses).toEqual(before.expenses);
@@ -232,7 +232,7 @@ for(const scenario of [
 for(const mode of ["solo-plazo","plazo-dia","plazo-saldo"])for(const months of [20,7])test(`PC revisión: ${mode} rechaza plazo ${months} sin cambiar cuota`,async({page})=>{
  await open(page,"es",pcRows(pcDebt({})));const before=await saved(page);await page.locator('[data-debt-id="debt"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const sheet=debtSheet(page,"es");await ponCelda(sheet,"data-debt-field","months",String(months));if(mode==="plazo-dia")await ponCelda(sheet,"data-debt-field","day","1");if(mode==="plazo-saldo")await ponCelda(sheet,"data-debt-field","balance","1300,25");await sheet.getByRole("button",{name:texts.es.saveDebt,exact:true}).click();await expect(sheet.getByRole("alert")).toHaveText(pcErrors.es);await expect(sheet.locator('[data-debt-field="monthly"]')).toContainText("200");await expect(sheet.locator('[data-debt-field="months"]')).toContainText(String(months));const after=await saved(page);expect(after.debts).toEqual(before.debts);expect(after.goals).toEqual(before.goals);
 });
-const finishedHints={es:"Deuda terminada: solo puedes cambiar el nombre y la nota.",en:"Debt paid off: you can only change the name and the note.",ca:"Deute acabat: només pots canviar el nom i la nota."};
+const finishedHints={es:"Deuda terminada: solo se pueden cambiar datos no financieros.",en:"Completed debt: only non-financial details can be changed.",ca:"Deute acabat: només es poden canviar dades no financeres."};
 for(const lang of ["es","en","ca"])for(const scenario of [
  {id:"dia15",asOf:2026*12+9-20,day:15},
  {id:"dia1",asOf:2026*12+9-20,day:1},

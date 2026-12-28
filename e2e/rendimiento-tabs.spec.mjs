@@ -367,9 +367,7 @@ test.describe("UX14 continuidad al encadenar pestañas", () => {
 
 /* El borde también tiene que partir del asiento interrumpido. Monotonía sola no basta:
    saltar 100 px de golpe en el MISMO sentido del dedo también rompe la continuidad. Se
-   compara el desplazamiento visible con el de la banda: 0,28 en Cartera. En Inicio no hay banda:
-   el dedo ha cogido la página a medio llegar y la lleva pegada hasta el tope (26/12; antes se
-   quedaba clavada a medias aunque el dedo siguiera).
+   compara el desplazamiento visible con el de la banda: 0 en Inicio y 0,28 en Cartera.
    En Inicio se reclama primero hacia la siguiente pestaña y se invierte el dedo en el mismo
    gesto; empezar a la derecha abriría Ajustes y nunca ejercitaría esta rama del track. */
 test.describe("UX14 bordes durante un asiento", () => {
@@ -483,9 +481,8 @@ test.describe("UX14 bordes durante un asiento", () => {
         await checkpoint("final");
         data = await page.evaluate(() => window.__ux14Borde.end());
         const deltas = data.frames.slice(1).map((f, i) => f.t - data.frames[i].t);
-        const hasta = px => Math.min(0, anchor.x + px) - anchor.x;
-        const errors = [band1.x - anchor.x - (last ? -50 * 0.28 : hasta(50)),
-          band2.x - anchor.x - (last ? -100 * 0.28 : hasta(70))];
+        const errors = [band1.x - anchor.x - (last ? -50 * 0.28 : 0),
+          band2.x - anchor.x - (last ? -100 * 0.28 : 0)];
         await info.attach("ux14-borde-raf.json", { body: JSON.stringify({ borde, htmlSHA, landings, checkpoints, errors,
           frameDeltas: deltas, framesOver32: deltas.filter(d => d > 32).length, maxFrameMs: Math.max(...deltas), ...data }), contentType: "application/json" });
         expect(landings.every(p => p.page && !p.consumed && p.x > 52)).toBe(true);

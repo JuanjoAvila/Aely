@@ -38,7 +38,7 @@ test("Plan sencillo: la cifra es el total y la frase dice de qué banco salen su
   await expect(cover.locator(".v4-plan-simple-amt")).toHaveText(/^100\s*€$/);
   const frase = cover.locator(".ph").first();
   // La frase habla de UN banco: su importe va con el nombre del banco, no como «te quedan».
-  await expect(frase).toHaveText(/^(Vas justo\. )?Recibos que salen de (Sabadell|BBVA): (40|60)\s*€\. /);
+  await expect(frase).toHaveText(/^(40|60)\s*€ de recibos salen de (Sabadell|BBVA): /);
   await expect(frase).not.toContainText(/Te quedan|v4_plan_state/);
 });
 
