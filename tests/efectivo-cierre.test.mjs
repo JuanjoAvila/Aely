@@ -339,6 +339,16 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
     let e = lee(monta(role, false, [prevista("f", "Nomina", 1500, previsto)], [compra, ...filas]), "2026-12-31", cifra);
     for (const d of ["2026-12-31", "2027-01-01", "2027-01-06", "2027-01-12"]) { e = abre(e, d); assert.equal(ve(e), cifra, role + ", la del " + previsto + " cobrada el " + dia + (dos ? " y la de diciembre" : "") + ", el " + d); }
   }
+  // Más de una semana antes no vale la que es de otro mes ni la que otra entrada parecida cobró en su día (28/12/2026).
+  for (const role of ["fijos", "ambos"]) {
+    const en = (flows, filas, leido, cifra, d) => ve(abre(lee(monta(role, false, flows, filas), "2026-12-" + leido, cifra), d));
+    const suya = fila("p", "30", 1500, "NOMINA ROBLE SL"), yPareja = [prevista("f", "Nomina", 1500, 28), prevista("h", "Nomina pareja", 1500, 30)];
+    for (const [d, cifra] of [["2027-01-27", 5000], ["2027-01-28", 6500], ["2027-01-30", 8000]])
+      assert.equal(en(yPareja, [nom("28"), suya], "31", 5000, d), cifra, role + ": la de la pareja del 30 no es la suya de enero, el " + d);
+    assert.equal(en([prevista("f", "Nomina", 1500, 10), prevista("h", "Nomina 2", 1500, 25)], [nom("10"), fila("p", "25", 1500, "NOMINA ACME SL")], "31", 5000, "2027-01-10"), 6500, role + ": ni la del 25 la del 10 de enero");
+    assert.equal(en([prevista("f", "Nomina", 1500, 28)], [nom("28"), suya], "31", 5000, "2027-01-28"), 6500, role + ": ni un segundo abono del 30 la del 28 de enero");
+    assert.equal(en([prevista("f", "Nomina", 1500, 30)], [nom("01")], "02", 3500, "2027-01-01"), 5000, role + ": la de noviembre cobrada el 1 no es la de diciembre");
+  }
   // Lo que no es ella se sigue sumando en su día: un anticipo, y la que aún no estaba al leer.
   const otra = (filas, leido, cifra) => ve(abre(lee(monta("fijos", false, [prevista("f", "Nomina", 1500, 1)], filas), "2026-12-" + leido, cifra), "2027-01-01"));
   assert.equal(otra([fila("a", "30", 400, "ANTICIPO NOMINA ACME SL")], "31", 2400), 3900, "un anticipo no es la nómina");
