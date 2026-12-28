@@ -802,7 +802,7 @@ t("la cura corre al cargar y al adoptar la nube", () => {
   assert.ok(sync>0&&adopta.includes("const next=liberarReservasHuerfanas("),"syncFromCloud aplica la cura");
   // Antes el return era `Object.assign({},next,…)`; desde PR297 `next` pasa por planSyncDerived. La intención no cambia:
   // lo que devuelve el updater parte de la cura (`next`) Y lleva el marcador de commit en el MISMO objeto.
-  assert.ok(/return Object\.assign\(\{\},planSyncDerived\(next,prev\),[^\n]*\{\[cloudMergeKey\.current\]:\{read:read\}\}\)/.test(adopta),"el estado curado viaja con el marcador de commit");
+  assert.ok(/return Object\.assign\(\{\},planSyncDerived\(next,prev\),[^\n]*\{\[cloudMergeKey\.current\]:\{read:read,mezcla:true\}\}\)/.test(adopta),"el estado curado viaja con el marcador de commit");
 });
 
 // Hojas de meta (hojas-255): el interruptor «Restar del presupuesto» crea, actualiza y quita la regla mensual de ESA meta con el

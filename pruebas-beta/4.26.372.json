@@ -1,0 +1,33 @@
+{
+  "que": "la cuota de una deuda sin día sale pendiente en todas partes hasta que se cobra y el saldo coincide con el del banco; con el saldo de una versión anterior, como antes hasta que se lee ese banco",
+  "e2e": [
+    "plan-cuota-contabilizada",
+    "listas-render",
+    "persistencia",
+    "revisar-beta",
+    "smoke"
+  ],
+  "node": [
+    "cuota-sin-dia",
+    "motor-debt",
+    "debt-payment-state",
+    "cuotas-deudas",
+    "debts",
+    "deuda-ultima-cuota",
+    "saldo-por-banco",
+    "widget-inicio-paridad",
+    "saldos-240",
+    "recibos-240-saldo",
+    "efectivo",
+    "efectivo-cierre",
+    "tr-open-banking",
+    "state-merge-3way",
+    "check-syntax",
+    "i18n-keys",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}

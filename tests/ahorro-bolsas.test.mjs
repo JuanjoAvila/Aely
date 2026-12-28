@@ -78,7 +78,7 @@ assert.deepEqual(serie([{...una[0],bolsa:"propia"}]),antes,"etiquetada propia");
 /* B2: sin nada en Inversión ni Otros la proyección es 0, no los 500 de muestra. */
 const fuente=fs.readFileSync(new URL("../src/modules/06-sync-brokers.js",import.meta.url),"utf8");
 const expr=/defMonthly:(\(state\.aportaciones.*:null)\r?\n/.exec(fuente)[1];
-const ini=/useState\((Math\.max\(0,Math\.min\(3000,.*)\);\r?\n/.exec(fuente)[1];
+const ini=/useState\((Math\.max\(0,Math\.min\(3000,.*)\);\r?\n/.exec(fs.readFileSync(new URL("../src/lazy/proyeccion.js",import.meta.url),"utf8"))[1];
 const proy=aps=>{ const d=new Function("state","bolsaInvierte","return "+expr)({aportaciones:aps},c.bolsaInvierte); return new Function("defMonthly","return "+ini)(d); };
 assert.equal(proy([{amount:200,bolsa:"emergencia"}]),0);
 assert.equal(proy([{amount:200,bolsa:"propia"}]),0);

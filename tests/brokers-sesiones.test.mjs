@@ -10,7 +10,7 @@ const core=fs.readFileSync("src/modules/00-core.js","utf8");
 const H=3600e3, NOW=Date.UTC(2026,11,1,12,0,0);
 
 const sesionRow=Function(core.slice(core.indexOf("const SESION_KINDS="),core.indexOf("function mcSentryEvent("))+"return mcSesionRow;")();
-const miSlice=src.slice(src.indexOf("const MI_APP_HDR="),src.indexOf("function MyInvestorSync("));
+const miSlice=src.slice(src.indexOf("const MI_APP_HDR="),src.indexOf("function trBridge("));
 const trSlice=src.slice(src.indexOf("const _kaDrain={};"),src.indexOf("function trDiagFields("));
 
 function mundo(opts){

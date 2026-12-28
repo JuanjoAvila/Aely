@@ -234,11 +234,11 @@ test("preguntar no pide nada a la red: solo su propio fichero, y una vez", async
 
 test("sin conexión desde antes de la primera orden: entiende, pregunta y escribe", async ({ page, context }) => {
   await abre(page);
-  await expect.poll(() => page.evaluate(async () => {
+  await page.waitForFunction(async () => {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
     for (const k of await caches.keys()) if (await (await caches.open(k)).match("./asistente.js")) return true;
     return false;
-  }), { timeout: 30_000 }).toBe(true);
+  }, null, { timeout: 30_000 });
   expect(await page.evaluate(() => !!MC_ASIST.api), "aún no se ha cargado").toBe(false);
   await context.setOffline(true);
   await pide(page, ORDENES[0].pide);

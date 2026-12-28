@@ -1,0 +1,26 @@
+{
+  "que": "los paneles de bróker de Mis bancos se cargan al abrirlos, con red y sin ella",
+  "e2e": [
+    "brokers-perezoso",
+    "compartir-perezoso",
+    "broker-api"
+  ],
+  "node": [
+    "brokers-sesiones",
+    "brokers-sin-fichero",
+    "broker-sync-outcomes",
+    "relogin-cortado",
+    "tr-login-v2",
+    "tr-open-banking",
+    "myinvestor-user-initiated",
+    "logs-privacidad",
+    "huella-bundle",
+    "i18n-bundle",
+    "i18n-keys",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}
