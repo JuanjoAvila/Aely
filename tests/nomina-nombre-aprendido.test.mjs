@@ -6,11 +6,12 @@
  * La verdad es un banco inventado: el saldo inicial más sus movimientos. Cada cifra es la distancia a él, sin volver a leer.
  */
 import assert from "node:assert/strict";
-import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import fs from "node:fs";
+import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
-const x = loadPureLogicFromFile();
 let ahora = 0;
-x.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
+const conReloj = (c) => { c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } }; return c; };
+let x = conReloj(loadPureLogicFromFile());
 
 const copia = (o) => JSON.parse(JSON.stringify(o)), dos = (n) => String(n).padStart(2, "0");
 const at = (d, h) => Date.parse(d + "T" + dos(h) + ":00:00");
@@ -60,6 +61,9 @@ function casa({ rol, flows, tx, desde, extracto = true }) {
     preguntas: () => x.adelantoPreguntas(s, ahora),
     reconocida(id, ym) { const [y, m] = ym.split("-").map(Number); return !!x.flowFilaAuto(s, s.flows.find((f) => f.id === id), y, m, new Date(ahora).getDate()); },
     dice(id, r, f, ym) { const [y, m] = ym.split("-").map(Number); s = copia({ ...s, ...x.adelantoDice(s, s.expenses.find((e) => e.id === id), r, f, y * 12 + m, ahora) }); return yo; },
+    // Lo que viaja de un móvil a otro al contestar: las marcas, unidas como las une la nube.
+    marcas: () => copia({ reciboNo: s.reciboNo || [], reciboNoAt: s.reciboNoAt || {} }),
+    recibe(o) { s = copia({ ...s, ...x.reciboNoUnion(s, o) }); return yo; },
     // Lo que enseña la cuenta de fijos menos lo que tiene en el banco, cada uno de esos días, sin volver a leer.
     lejos: (dias) => dias.map((d) => { yo.abre(d); return +(x.saldoCuentaMostrada(s.accounts[0], x.insumosSaldoGasto(s)) - banco("s", ahora)).toFixed(2); }),
   };
@@ -72,10 +76,10 @@ const bloque = (q, f) => { const antes = fallos; f(); console.log((fallos > ante
 console.log("nomina-nombre-aprendido");
 
 // «Sueldo» el último día; tres meses cobrado de Roble en su día, y este llega `antes` días antes con `eur`.
-function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE INDUSTRIAL SL", viejo = m, previsto = 31 }) {
+function sueldo({ rol, ym, antes, eur, extracto = true, meses = 3, m = "ROBLE INDUSTRIAL SL", viejo = m, previsto = 31, nombre = "Sueldo" }) {
   const desde = mesMas(ym, -Math.max(meses, 1)), dia = suma(enMes(ym, previsto), -antes), tx = [mov("n", dia, eur, m)];
   for (let k = 1; k <= meses; k++) tx.push(mov("h" + k, enMes(mesMas(ym, -k), previsto), 2000, viejo));
-  const c = casa({ rol, flows: [entrada("f", "Sueldo", 2000, previsto)], tx, desde, extracto });
+  const c = casa({ rol, flows: [entrada("f", nombre, 2000, previsto)], tx, desde, extracto });
   for (let k = meses; k >= 1; k--) c.lee(enMes(mesMas(ym, -k), 3)).lee(enMes(mesMas(ym, -k), 31));
   return { c: c.lee(dia), dias: [enMes(ym, 31), mesMas(ym, 1) + "-01", mesMas(ym, 1) + "-02"] };
 }
@@ -106,6 +110,49 @@ bloque("a 13 días o más no se da por ella, tampoco con el nombre aprendido", (
     igual(c.lee("2026-11-02").lee("2026-12-02").lee("2026-12-16").lejos(["2026-12-28", "2027-01-01"]), [0, 0], rol + " " + nombre + ", abono igual el 15 y nómina el 28");
   }
 });
+
+/* LO CONTESTADO AQUÍ NO MUEVE LA CIFRA DEL MÓVIL SIN ACTUALIZAR (28/12/2026). La 4.26.394 ya descuenta sola la que llega hasta 7 días antes, y
+   leer además el «sí» le quitaba 2.000 dos veces. Esas respuestas van con otra marca. Aquí el móvil viejo es esta app leyendo solo la
+   de entonces, que es lo que cambia; la de 8 días o más la sigue leyendo, y con ella acierta. */
+{
+  const raiz = new URL("../", import.meta.url), lee = (f) => fs.readFileSync(new URL(f, raiz), "utf8").replaceAll("\r\n", "\n");
+  const ancla = 'const ADELANTO_DICHO=TRASPASO_NO+"|adelanto",', fuente = JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f)).join("\n");
+  assert.equal(fuente.split(ancla).length, 2, "ancla de la marca");
+  const nuevo = x, viejo = conReloj(loadPureLogic(lee("src/shell.html").replace("<!--MC_APP_SCRIPT-->", () => fuente.replace(ancla, () => ancla.replace('adelanto"', 'adelanto|"')))));
+  const casos = [["sin historia", { meses: 0, eur: 2160 }], ["de menos", { meses: 1, eur: 1400, nombre: "Nomina Roble", m: "NOMINA ROBLE SL" }], ["del mes que viene", { meses: 1, eur: 1400, previsto: 1, nombre: "Nomina Roble", m: "NOMINA ROBLE SL" }]];
+  bloque("un «sí» o un «no» hasta 7 días antes no cambia nada en el móvil sin actualizar", () => {
+    let contestadas = 0;
+    for (const rol of ["fijos", "ambos"]) for (const [cual, o] of casos) for (const antes of [1, 3, 7, 8]) for (const r of ["si", "no"]) {
+      const monta = () => sueldo({ rol, ym: o.previsto === 1 ? "2027-01" : "2026-12", antes, ...o }), dias = ["2026-12-31", "2027-01-01", "2027-01-02"], q = [rol, cual, antes + " días antes", r].join(" ");
+      x = nuevo;
+      const a = monta().c, p = a.preguntas()[0];
+      if (!p) continue;
+      contestadas++;
+      const m = a.dice(p.e.id, r, p.f.id, o.previsto === 1 ? "2027-01" : "2026-12").marcas(), dicha = m.reciboNo.filter((k) => k.startsWith("traspasoNo|adelanto"));
+      igual(dicha.map((k) => k.startsWith("traspasoNo|adelanto7|{")), [antes <= 7], q + ", la marca");
+      igual(a.preguntas().length, 0, q + ", contestada");
+      x = viejo;
+      const antesDe = monta().c.lejos(dias), con = monta().c.recibe(m);
+      igual(con.marcas().reciboNo.includes(dicha[0]), true, q + ", la conserva y la devuelve");
+      if (antes <= 7) igual(con.lejos(dias), antesDe, q + ", el móvil sin actualizar");
+      x = nuevo;
+    }
+    igual(contestadas >= 40, true, "respuestas comparadas: " + contestadas);
+  });
+  bloque("quien corrige una respuesta de antes lo hace con la marca de antes, y las dos versiones ven la última", () => {
+    x = viejo;
+    const v = sueldo({ rol: "ambos", ym: "2026-12", antes: 3, eur: 2160, meses: 0 });
+    x = nuevo;
+    const n0 = sueldo({ rol: "ambos", ym: "2026-12", antes: 3, eur: 2160, meses: 0 }).c;
+    x = viejo; const suya = v.c.dice("n", "si", "f", "2026-12").marcas();
+    x = nuevo; const mia = n0.recibe(suya).dice("n", "no", "f", "2026-12").marcas();
+    igual(mia.reciboNo.filter((k) => k.startsWith("traspasoNo|adelanto|")).length, 2, "las dos, con la marca de antes");
+    igual(n0.lejos(v.dias), [2000, 2000, 2000], "aquí manda el «no»");
+    x = viejo; v.c.recibe(mia);
+    igual(v.c.preguntas().length, 0, "en el móvil sin actualizar también está contestada");
+    x = nuevo;
+  });
+}
 
 bloque("un «no» se respeta siempre, y lo de otra empresa se suma como antes", () => {
   for (const rol of Object.keys(ROLES)) for (const antes of [1, 8, 9, 12]) {

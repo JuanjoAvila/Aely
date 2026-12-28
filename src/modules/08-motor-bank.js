@@ -7053,9 +7053,10 @@ function nominaDeshace(s,e,ahora){
    día la sumaba otra vez hasta volver a leer. Hasta 7 días se reconoce sola (`flowEarlyBankMatches`); más allá, adivinarla
    confundía un alquiler, un Bizum o el sueldo de otra empresa y quitaba dinero que sí iba a entrar. Se pregunta.
    La respuesta viaja como las de arriba (misma fila, `p` = las que ya conocía) con otro prefijo, que una versión anterior
-   conserva sin leerlo. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
+   conserva sin leerlo. La de la última semana, con «7» detrás (28/12/2026): la 4.26.394 lee la otra, ahí ya la descontaba sola y
+   con un «sí» quitaba 2.000 dos veces en el otro móvil. NO escribe ni saldo ni entradas: se descuenta al pintar (`cobrosLeidosDelMes`, 07). Así deshacer es
    inmediato, dos móviles dan lo mismo, y si cambia el día, el importe o el banco de la previsión se recalcula solo. */
-const ADELANTO_DICHO=TRASPASO_NO+"|adelanto|", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
+const ADELANTO_DICHO=TRASPASO_NO+"|adelanto", ADELANTO_DIAS=15, adelantoCache=new WeakMap();
 // Ni un anticipo, ni la extra, ni lo que manda una persona es la nómina del mes, aunque el importe se parezca.
 const ADELANTO_NO_RE=/\b(bizum|anticip\w*|adelant\w*|bestreta|extra\w*|bonus|atrasos|prestamo|reembolso|devolucion|diet[ae]s)\b/;
 function adelantoDichos(s){
@@ -7066,7 +7067,7 @@ function adelantoDichos(s){
   const citados=new Set(); l=[];
   no.forEach(function(k){
     if(String(k).indexOf(ADELANTO_DICHO)!==0) return;
-    try{ const v=JSON.parse(k.slice(ADELANTO_DICHO.length)); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),v:v}); }catch(_){}
+    try{ const v=JSON.parse(k.slice(k.indexOf("{"))); v.a=nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); l.push({h:obConfirmedHash(k),c:k[ADELANTO_DICHO.length]==="7",v:v}); }catch(_){}
   });
   l=l.filter(function(d){ return !citados.has(d.h); });
   adelantoCache.set(no,l);
@@ -7195,8 +7196,10 @@ function adelantoPreguntas(s,nowMs){
    adelanto del que hablar; al revés se le preguntaría por el día de algo que quizá no es ni nómina. */
 function gastosPreguntas(s,nowMs){ const l=nominaPreguntas(s,nowMs); return l.length?l:adelantoPreguntas(s,nowMs); }
 function adelantoDice(s,e,r,f,ym,ahora){
-  const q=nominaFila(e), g=adelantoDe(s,q);
-  return reciboNoPon(s,[ADELANTO_DICHO+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
+  const q=nominaFila(e), g=adelantoDe(s,q), m=(ym-1)%12+1, y=(ym-m)/12, o=s.flows.find(function(o){ return o.id===f; });
+  // La que corrige otra lleva la marca de aquella: con la nueva, el móvil sin actualizar se quedaba con la primera.
+  const cerca=g?g.cab.every(function(d){ return d.c; }):o&&flowDay(o,y,m)-flowDiaRel(e,y,m)<=FLOW_ADELANTO;
+  return reciboNoPon(s,[ADELANTO_DICHO+(cerca?"7|":"|")+JSON.stringify({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]})],true,ahora||Date.now());
 }
 function adelantoDeshace(s,e,ahora){ const g=adelantoDe(s,nominaFila(e)); return g?adelantoDice(s,e,"nada",g.v.f,g.v.m,ahora):null; }
 // Para la ficha: lo que contestó de esta fila y el día de esa previsión. `viva`: aún se puede cambiar (un mes cerrado no se mueve).
