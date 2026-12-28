@@ -13,7 +13,7 @@ npm.cmd run apk:prep
 
 ## Preparar una vez
 
-En un equipo de confianza, con el SDK de Android y un único móvil conectado y autorizado para depuración por USB, abre PowerShell en la carpeta de la APK y el script. Se usan **Fuvy (debug)** y el identificador `com.micartera.app.debug`, separados de la app habitual. Es una compilación de desarrollo. Pon el móvil en modo avión, sin wifi, y usa solo datos inventados. Si esa variante ya estaba instalada, **no la sustituyas ni borres sus datos**. Además de comprobarlo antes, la [opción `-R` de Android](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/services/core/java/com/android/server/pm/PackageManagerShellCommand.java) impide reemplazarla.
+En un equipo de confianza, con el SDK de Android y un único móvil conectado y autorizado para depuración por USB, abre PowerShell en la carpeta de la APK y el script. Se usan **Fuvy (debug)** y el identificador `com.micartera.app.debug`, separados de la app habitual. Es una compilación de desarrollo. Pon el móvil en modo avión, sin wifi, y usa solo datos inventados. Si esa variante ya está instalada, evita sustituirla sin autorización. Consulta el apartado para instalaciones existentes. Además de comprobarlo antes, la [opción `-R` de Android](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/main/services/core/java/com/android/server/pm/PackageManagerShellCommand.java) impide reemplazarla.
 
 ```powershell
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
@@ -34,6 +34,19 @@ Comprueba que se ha abierto **Fuvy (debug)**. En el primer arranque pulsa **Empe
 ```powershell
 & $adb -d shell dumpsys webviewupdate | Select-String 'Current WebView package'
 ```
+
+### Instalación de pruebas ya existente
+
+La orden anterior es para una instalación nueva. Si el propietario ha autorizado expresamente actualizar su copia de **Fuvy (debug)**, comprueba que la APK contiene `com.micartera.app.debug`, que tiene la misma firma y que la versión es igual o posterior. En ese caso usa `& $adb -d install -r --no-incremental .\Fuvy-deslizar-local.apk` en lugar de la instalación inicial. Android conserva los datos de esa variante. Ante un error de paquete, firma o versión, para. No desinstales ni borres datos.
+
+En esta situación puede seguir activa una actualización web descargada. Con el teléfono sin Internet, en **Inicio** de la aplicación de desarrollo y sin formularios abiertos, se puede seleccionar la copia incluida en la APK para esta sesión. El comando requiere la variante de desarrollo y recarga la vista si hace falta. Ejecútalo de nuevo tras la recarga para comprobar que devuelve `FUVY recursos de la APK`.
+
+```powershell
+$act = 'com.micartera.app.debug/com.micartera.app.MainActivity'
+& $adb -d shell dumpsys activity $act fuvy-fps local | Select-String 'FUVY '
+```
+
+La ruta no se guarda. Al reiniciarse la app o recuperarse Internet puede reaparecer la actualización. Si la prueba devuelve `carril=2` o si la lista mixta da `carril=0`, comprueba de nuevo la web en uso antes de interpretar el resultado.
 
 ## La prueba en 90 segundos
 

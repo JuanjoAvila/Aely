@@ -48860,8 +48860,54 @@ planChargesMonth=(function(calcula){ return function(s,m,y,today){
   return x.v;
 }; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
-function BarraFuera({fuera, children}){
-  return fuera?ReactDOM.createPortal(children, document.body):children;
+function BarraFuera({fuera, actual, aviso, children}){
+  const [adelanto,marca]=useState(null);
+  React.useImperativeHandle(aviso,function(){ return marca; },[]);
+  const tab=adelanto===null?actual:adelanto;
+  const indRef=useRef(null);
+  const tabPrevRef=useRef(tab);
+  /* ⚠ `useLayoutEffect` Y NO `useEffect`, y esta vez importa de verdad (2026-08-01).
+     La clase `rodea` es la que acompasa los dos ejes del salto: le cambia al CONTENEDOR la
+     duración y la curva para que casen con las del span (ver `.botnav-ind.rodea` en el shell).
+     Con `useEffect` la clase llega DESPUÉS de pintar, o sea después de que React haya escrito el
+     `translateX` nuevo — y para entonces el navegador ya ha arrancado la transición horizontal
+     con el muelle de .32s. Cambiar `transition` a una transición ya en marcha no la re-negocia:
+     sigue con lo que empezó. Resultado: el arreglo del acompasado no se aplicaría NUNCA en el
+     único movimiento para el que existe. `useLayoutEffect` corre antes del pintado, así que la
+     clase y el `translateX` entran en el mismo frame y la transición nace ya acompasada. */
+  useLayoutEffect(function(){
+    const antes=tabPrevRef.current; tabPrevRef.current=tab;
+    const el=indRef.current;
+    if(!el || antes===tab) return undefined;
+    const cruza=(antes<=1)!==(tab<=1);
+    const span=el.firstElementChild;
+    /* Si el arco iba a mitad y llega OTRO cambio de pestaña, reiniciar `rodea` dejaba la rayita
+       a medias (Y ya subida, X a mitad) y el nuevo translate la atravesaba por el + — feedback
+       2026-08-05 «si lo hago muy rápido se corta y atraviesa». Arreglo: SNAP al destino (sin
+       transición ni animación) y NO relanzar el arco en esa interrupción. El siguiente cruce
+       limpio (sin `rodea` colgada) vuelve a saltar por encima. */
+    const snapInd=function(){
+      el.classList.remove("rodea");
+      el.style.transition="none";
+      if(span){ span.style.animation="none"; span.style.transform="none"; }
+      void el.offsetWidth;
+      el.style.transition="";
+      if(span){ span.style.animation=""; span.style.transform=""; }
+    };
+    if(!cruza){
+      if(el.classList.contains("rodea")) snapInd();
+      return undefined;
+    }
+    if(el.classList.contains("rodea")){
+      snapInd();
+      return undefined;
+    }
+    el.classList.add("rodea");
+    const id=setTimeout(function(){ el.classList.remove("rodea"); }, 460);
+    return function(){ clearTimeout(id); };
+  },[tab]);
+  const nav=children(tab,indRef);
+  return fuera?ReactDOM.createPortal(nav, document.body):nav;
 }
 /* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
    las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
@@ -48884,19 +48930,87 @@ function BizumConceptoPuerta(p){
   const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
   return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
 }
-/* En la WebView el arrastre y el ajuste al soltar los lleva Chromium desde touchstart hasta scrollend.
-   Aquí solo se coordinan los destinos. No sacar de su caja a la lista para deslizar ni
-   ir pintando el avance desde JS (27/12/2026, docs/LAG-DESLIZAR.md). */
+/* WebView Android. El navegador arrastra y conserva la lista en su caja.
+   Al soltar puede tomar el relevo una frenada breve si la pantalla y el hilo
+   de la página mantienen el ritmo (28/12/2026, docs/LAG-DESLIZAR.md). */
 function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
   let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
   let tocando=false, moviendo=false, caduca=0, freno=false;
   const EJE=9, VELOCIDAD=.45, TURNO_CORTO=12, PAUSA_DEDO=72;
   let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, reanudadoEn=0;
   let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
-  let viajeBarra=0, alturaPendiente=null;
+  let viaje=0, alturaPendiente=null;
+  // Para una pantalla rápida medir su reloj en este apoyo, sin bucle en
+  // reposo. Si el hilo va ocupado o la pantalla trabaja a 60 Hz se conserva
+  // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
+  let sonda=0, pulso=0, periodo=0, seguidos=0, apoyo=-1, escala=1;
+  let muestras=[], inicioVisible=false;
+  const mide=function(t){
+    sonda=0;
+    if(!tocando||vertical||t-t0>240) return;
+    const dt=t-pulso;
+    if(pulso&&dt>=4&&dt<TURNO_CORTO){
+      periodo=seguidos?periodo+(dt-periodo)*.2:dt;
+      seguidos++;
+    }else if(dt>2*TURNO_CORTO||seguidos<2) seguidos=0;
+    pulso=t;
+    sonda=requestAnimationFrame(mide);
+  };
+  const frena=function(dx,fin){
+    const signo=-Math.sign(dx), i=limita(base+signo), meta=i*ancho;
+    if(i===base||seguidos<2||fin-pulso>2*TURNO_CORTO||performance.now()-fin>2*TURNO_CORTO||
+        (meta-el.scrollLeft)*signo<1||mcReduced()) return false;
+    // En el OnePlus la última posición suele repetirse en touchend, 8 o
+    // 16 ms después de tomarla. Incluir la espera bajaba la velocidad a la
+    // mitad. Si se detuvo de verdad, la pausa sí cuenta.
+    const f=muestras[muestras.length-1];
+    const tm=f[1]===dx&&fin-f[0]<=2*TURNO_CORTO?f[0]:fin;
+    let k=muestras.length-1;
+    while(k>0&&tm-muestras[k][0]<19) k--;
+    const a=muestras[k];
+    const v=Math.max(0,Math.min(4,-signo*(dx-a[1])/escala/Math.max(1,tm-a[0])));
+    const ritmo=apoyo>=0&&t0-apoyo<440?Math.max(162,Math.min(295,t0-apoyo-(fin-t0)-12)):305;
+    apoyo=t0;
+    const dur=Math.min(ritmo,Math.max(160,2*Math.abs(meta-el.scrollLeft)/(Math.max(v,1.48)+.89)));
+    clearTimeout(espera); espera=0;
+    orden=true; destino=i;
+    arranca();
+    marca(i,true);
+    let tiempo=0, anterior=0, pendiente=0, previo=0, lentos=0;
+    viaje=requestAnimationFrame(function sigue(t){
+      const dt=t-anterior;
+      if(anterior?dt>2*TURNO_CORTO||dt>periodo*1.5&&++lentos>=3:t-fin>2*TURNO_CORTO){
+        viaje=0; rectifica(i); return;
+      }
+      // Entre la suelta y este dibujo puede llegar el último avance nativo.
+      // Recorrer la fracción que falta desde la posición recibida, nunca
+      // regresar a la anterior. La cúbica sale con v y llega con velocidad 0.
+      const falta=(meta-el.scrollLeft)*signo;
+      if(!anterior){
+        pendiente=Math.min(2.7,v*dur/Math.max(1,falta));
+        el.style.scrollSnapType="none";
+        el.style.overflowX="hidden";
+      }else if(dt>3&&dt<periodo*1.35){
+        periodo+=(dt-periodo)*.18; lentos=0;
+      }
+      anterior=t; ultima=performance.now();
+      // Un dibujo aislado que llega tarde no se recupera con un paso doble.
+      tiempo+=periodo;
+      const u=Math.min(1,tiempo/dur);
+      const pos=u*u*(3-2*u)+pendiente*u*(1-u)*(1-u);
+      const llega=u===1||falta<.55;
+      const x=meta-signo*falta*(1-pos)/Math.max(.000001,1-previo);
+      el.scrollTo({left:llega?meta:x,behavior:"instant"});
+      previo=pos;
+      if(!llega) viaje=requestAnimationFrame(sigue);
+      else{ viaje=0; termina(i); }
+    });
+    return true;
+  };
   let interrumpido=false, salioX=false, mayorAvance=0;
-  const cortaBarra=function(){
-    if(viajeBarra){ cancelAnimationFrame(viajeBarra); viajeBarra=0; }
+  const cortaViaje=function(){
+    if(sonda){ cancelAnimationFrame(sonda); sonda=0; }
+    if(viaje){ cancelAnimationFrame(viaje); viaje=0; }
   };
   const limita=function(i){ return Math.max(0,Math.min(el.children.length-1,i)); };
   const cerca=function(){ return limita(Math.round(el.scrollLeft/ancho)); };
@@ -48944,8 +49058,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   // En una racha puede no llegar ni un scrollend entre dos dedos. La barra indica
   // el destino al soltar. El scroll real y el foco se comprueban al llegar.
-  const marca=function(i){
-    if(marcada!==i){ marcada=i; alMarcar(i); }
+  const marca=function(i,ligera){
+    if(marcada!==i){ marcada=i; alMarcar(i,ligera); }
   };
   const termina=function(i){
     clearTimeout(espera); espera=0;
@@ -48981,7 +49095,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     coloca(i,false);
   };
   const fin=function(){
-    if(viajeBarra||tocando||!moviendo) return;
+    if(viaje||tocando||!moviendo) return;
     // Puede ser el fin anterior, aún sin la primera posición del gesto nuevo.
     if(diferida>=0&&enSalida()){ vigila(); return; }
     // Una orden de recuperación de la pasada anterior puede acabar después
@@ -49048,7 +49162,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     return x;
   };
   const scroll=function(){
-    if(viajeBarra) return;
+    if(viaje) return;
     if(vertical&&tocando){
       if(alturaPendiente!==null){
         if(el.scrollTop===alturaPendiente) return;
@@ -49107,18 +49221,25 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const empieza=function(e){
     if(e.touches.length!==1) return;
-    cortaBarra();
+    cortaViaje();
     const recupera=reanudadoEn>0&&!orden&&e.timeStamp-reanudadoEn<2*TURNO_CORTO;
     clearTimeout(espera); espera=0; reanudadoEn=0;
     clearTimeout(caduca); freno=false; pausaLarga=0;
     const programado=orden;
     tocando=true; orden=false; desde=el.scrollLeft;
     base=destino<0?cerca():destino;
+    // Un dedo que nace en Gastos solo puede volver a Inicio. Otro apoyo
+    // con Inicio ya a la vista sí puede abrir el cajón aunque React aún
+    // indique Gastos. Conservar esta decisión hasta levantar el dedo.
+    inicioVisible=base===0&&cerca()===0;
     // En tableta se decide con el ancho de la columna, como en la web. Usar el
     // mismo límite al anticipar y al soltar, también tras girar o cambiar la letra.
     umbral=Math.max(50,mcAnchoGesto(ancho)*.20);
     x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=e.timeStamp;
     libre=true; vertical=salioX=false; mayorAvance=0; prevista=diferida=-1;
+    muestras=[[t0,0]];
+    pulso=seguidos=0;
+    sonda=requestAnimationFrame(mide);
     sujetoX=-1;
     sujeto=sinClick=moviendo&&sePuedeSujetar(desde);
     // En los últimos 8 px se puede tocar la página sin sujetarla. Una orden
@@ -49277,6 +49398,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // compositor YA está volviendo. Anticipar el anclaje sin dar la pasada por hecha.
     if(!vertical&&!sujeto&&e.touches.length===1){
       const p=e.touches[0], dx=p.clientX-x0;
+      if(muestras.length<40) muestras.push([e.timeStamp,dx]);
       // Chromium puede juntar una última muestra con touchend tras una
       // pausa de más de 100 ms. Cuenta también el intervalo que la precede.
       // Puede entregar DOS movimientos juntos al levantar. El primero se
@@ -49321,6 +49443,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const suelta=function(e){
     if(!tocando||e.touches.length) return;
     clearTimeout(caduca); tocando=false; diferida=-1;
+    if(sonda){ cancelAnimationFrame(sonda); sonda=0; }
     // Si estuvo quieto antes de soltar, Blink puede empezar el anclaje
     // incluso sin impulso. En tal caso el siguiente apoyo lo corta desde el inicio.
     impulso=!pausaFinal&&ultimoMovimiento>t0&&e.timeStamp-ultimoMovimiento<=2*TURNO_CORTO?e.timeStamp:0;
@@ -49355,6 +49478,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // En ese caso también hay que cortar el impulso de la vuelta.
     const tardia=!avance&&(salioX||horizontal&&Math.abs(dx)>EJE)
       &&!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
+    if(pasa&&(avance||tardia)&&!pausaLarga&&!freno&&frena(dx,e.timeStamp)) return;
     if(!moviendo&&en(actual)){
       if(prevista>=0) anclas(base);
       // Hasta una pasada de 28 px puede disparar un fling antes de llegar X.
@@ -49412,7 +49536,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const ir=function(i,barra){
     if((!barra&&i===marcada)||(i===actual&&!moviendo)) return;
-    cortaBarra();
+    cortaViaje();
     clearTimeout(caduca);
     tocando=sujeto=vertical=libre=false;
     diferida=-1;
@@ -49429,13 +49553,13 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       destino=i;
       arranca();
       el.style.scrollSnapType="none";
-      viajeBarra=requestAnimationFrame(function paso(ahora){
+      viaje=requestAnimationFrame(function paso(ahora){
         const p=Math.max(0,(ahora-t)/420);
         if(p<1){
           el.scrollLeft=x+(hasta-x)*easeTrack(p);
-          viajeBarra=requestAnimationFrame(paso);
+          viaje=requestAnimationFrame(paso);
         }else{
-          viajeBarra=0;
+          viaje=0;
           el.scrollLeft=hasta;
           el.style.scrollSnapType="";
           termina(i);
@@ -49448,8 +49572,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const redimensiona=function(){
     const w=parseFloat(getComputedStyle(el).width)||el.clientWidth||1;
     if(w===ancho) return;
-    cortaBarra();
+    cortaViaje();
     ancho=w;
+    escala=el.getBoundingClientRect&&el.getBoundingClientRect().width/w||1;
     const i=destino<0?actual:destino;
     if(!en(i)) coloca(i,true); else if(moviendo) termina(i);
   };
@@ -49462,9 +49587,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const eventos={scroll:scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
   for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
-  return {ir:ir,cerrar:function(){
+  return {ir:ir,desdeInicio:function(){ return inicioVisible; },cerrar:function(){
     tocando=sujeto=orden=false;
-    cortaBarra(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
+    cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);
     el.removeEventListener("click",click,true);
@@ -52225,13 +52350,21 @@ function App(){
   /* El muelle va en px de pantalla, como el dedo; el panel, en los suyos, que con la letra pequeña o grande son otros
      (`zoom` del body). Sin pasar de unos a otros se quedaba corto o se pasaba, y saltaba al llegar. Solo en el móvil:
      en pantalla ancha `drawerRec` ya va en los del panel. */
-  const cajonEscala=useRef(1);
+  const cajonEscala=useRef(1), cajonAnim=useRef(null);
   const pintaCajon=function(px){
     if(drawerRef.current) drawerRef.current.style.transform="translate3d("+px*cajonEscala.current+"px,0,0)";
     cajonRecorte(-px);
   };
   const cortarCajon=function(){
-    if(!cajonRaf.current) return;
+    if(!cajonRaf.current&&!cajonAnim.current) return;
+    if(cajonAnim.current){
+      // Si pulsa Atrás en plena entrada, conservar la posición visible al
+      // quitar la animación. La transición de salida empieza justo ahí.
+      const el=drawerRef.current;
+      if(el&&cajonAnim.current.playState!=="finished") el.style.transform=getComputedStyle(el).transform;
+      cajonAnim.current.cancel(); cajonAnim.current=null;
+      if(el) void el.offsetWidth;
+    }
     cancelAnimationFrame(cajonRaf.current); cajonRaf.current=0;
     if(drawerRef.current) drawerRef.current.style.transition="";
   };
@@ -52251,6 +52384,27 @@ function App(){
     cortarCajon();
     if(!el) return;
     el.classList.remove("dragging");
+    // Al encadenar la vuelta desde Gastos, el muelle podía ocupar 540 ms
+    // y esperar además el montaje del panel. En el móvil Android el cajón
+    // ya tiene capa propia. Entregar la frenada al compositor en porcentajes
+    // para conservar el mismo final con cualquier tamaño de letra.
+    if(nativo&&!drawerRec.current&&el.animate&&!mcReduced()){
+      const w=dW(), meta=abre?0:-w, x=p?p.x:cajonPx.current;
+      const falta=Math.abs(meta-x);
+      const v=Math.max(0,Math.sign(meta-x)*velDedo(soltadoEn.current));
+      const dur=Math.min(295,Math.max(145,2*falta/(Math.max(v,1.48)+.89)));
+      const y=Math.min(.9,v*dur/Math.max(1,3*falta));
+      const punto=function(z){ return "translate3d("+100*z/w+"%,0,0)"; };
+      el.style.transition="box-shadow .3s ease";
+      el.style.transform="";
+      el.classList.toggle("open",abre);
+      cajonHacia.current=abre;
+      const anim=el.animate({transform:[punto(x),punto(meta)]},
+        {duration:dur,easing:"cubic-bezier(.333,"+y+",.667,1)"});
+      cajonAnim.current=anim;
+      anim.onfinish=function(){ if(cajonAnim.current===anim) cortarCajon(); };
+      return;
+    }
     if(!p||mcIsIOS()||mcReduced()){
       el.style.transform="";
       cajonRecorte(null);
@@ -52293,7 +52447,7 @@ function App(){
     if(!dragging.current && gestureMode.current!=="drawer"){
       setSettingsProgress(drawerOpen?1:0);
       // Si ya va hacia ahí desde el dedo, se le deja llegar; con «‹» o Atrás a medias, se corta y manda la curva.
-      if(cajonRaf.current && cajonHacia.current===drawerOpen) return;
+      if((cajonRaf.current||cajonAnim.current) && cajonHacia.current===drawerOpen) return;
       if(drawerRef.current){
         cortarCajon();
         drawerRef.current.classList.toggle("open", ajustesPuestos);
@@ -53616,6 +53770,7 @@ function App(){
     // con el de cuando se construyó la página y, si coincidiera con el destino, este `return`
     // temprano se tragaría el salto: «Ver más → Gastos» sin hacer nada.
     if(i<0||i>=tabIds.length) return;
+    if(!deslizando&&nativo&&avisoBarra.current) avisoBarra.current(null);
     if(i===tabRef.current){ if(!deslizando&&carril.current) carril.current.ir(i,true); return; }
     /* TODO EN LA MISMA TRANSICIÓN, Y ESTO ERA EL LAG QUE ÉL SEGUÍA NOTANDO (2026-07-27).
        `revealNav()` y los `prepMount*` son `setState` URGENTES, mientras que el cambio de pestaña
@@ -53673,7 +53828,7 @@ function App(){
 
   /* swipe — distingue eje vertical/horizontal, menos sensible */
   const startX=useRef(0), startY=useRef(0), startT=useRef(0), dx=useRef(0), axis=useRef(null), dragging=useRef(false), trackRef=useRef(null);
-  const carril=useRef(null);
+  const carril=useRef(null), avisoBarra=useRef(null), desdeInicio=useRef(false);
   const nativo=useMemo(function(){
     const c=window.Capacitor;
     return !!(c&&c.getPlatform&&c.getPlatform()==="android"&&!mcIsIOS()&&"onscrollend" in document
@@ -54154,6 +54309,9 @@ function App(){
        contenido se desplaza al scrollear.
        Regla que deja esto: en este carrusel, NADA de `transform`/`will-change:transform`/`filter`/
        `perspective` en el track ni en ningún ancestro del host mientras el host sea `fixed`. */
+    if(nativo){
+      desdeInicio.current=carril.current&&trackRef.current.contains(t)?carril.current.desdeInicio():tab===0;
+    }
     dragging.current=true; axis.current=null; dx.current=0; ancla.current=0; startT.current=Date.now(); gestureMode.current=null;
     // El ancho del track, UNA vez y aquí: el layout todavía está limpio (no se ha congelado nada
     // ni añadido clases), así que esta lectura no fuerza reflow. Ver el porqué largo en `onMove`.
@@ -54170,7 +54328,7 @@ function App(){
   const onMove=(e)=>{
     if(!dragging.current||drawerOpen||profileOpen) return;
     // Solo quedan dos gestos del shell en la primera pantalla: Perfil y Ajustes.
-    if(nativo&&tab!==0) return;
+    if(nativo&&!desdeInicio.current) return;
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
@@ -54180,7 +54338,7 @@ function App(){
     if(nativo&&ddx<=0&&!gestureMode.current&&!trackRef.current.classList.contains("scroll-host-park")) return;
     const ios=mcIsIOS(), parado=enganche.current>=0;
     // Con el carrusel parado a medias manda la pestaña a la que iba: `tab` puede no haber cambiado aún.
-    const base=parado?enganche.current:tab;
+    const base=parado?enganche.current:nativo?0:tab;
     const rec=recorrido.current, previo=rec[rec.length-1];
     rec.push([e.timeStamp,x,y]); if(rec.length>40) rec.shift();
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
@@ -54205,7 +54363,7 @@ function App(){
          deriva tenía componente vertical y no supera esta guarda. */
       if(eje==="x" && !parado){
         const pages0=trackRef.current&&trackRef.current.children;
-        const pg0=mcScrollPagina(pages0&&pages0[tab]);
+        const pg0=mcScrollPagina(pages0&&pages0[base]);
         if(pg0){
           const st0=pg0.scrollTop||0, max0=pg0.scrollHeight-pg0.clientHeight;
           const atTop=st0<=2;
@@ -54226,7 +54384,7 @@ function App(){
              soltaba antes de que la página se moviera. Uno en diagonal sigue como estaba, y también
              el fondo de la lista (la ola), Ajustes y iOS. La última muestra tiene que seguir de lado:
              el arco del pulgar empieza recto y se tuerce. */
-          else if(!ios && deLado && !(ddx>0 && tab===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
+          else if(!ios && deLado && !(ddx>0 && base===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
           if((atBottom||atTop||mid0) && !horizontalClaro){
             return;
           }
@@ -54244,7 +54402,7 @@ function App(){
            Ajustes al momento: el primer desliz no contaba y hacía falta el segundo. Ahora:
            Resumen + desliz a la derecha = Ajustes, sin espera; en cualquier otra pestaña ese
            gesto es solo cambio de tab (o nada). */
-        const openSettings = ddx>0 && tab===0 && base===0;
+        const openSettings = ddx>0 && base===0 && (nativo||tab===0);
         if(openSettings){
           soltarEnganche();
           gestureMode.current="drawer";
@@ -54278,7 +54436,7 @@ function App(){
         }
       } else if(axis.current==="y" && tab===0 && ddy>0){
         const pages=trackRef.current&&trackRef.current.children;
-        const pageEl=mcScrollPagina(pages&&pages[tab]);
+        const pageEl=mcScrollPagina(pages&&pages[base]);
         const atTop=!pageEl||pageEl.scrollTop<=2;
         const fromAv=!!(e.target&&e.target.closest&&e.target.closest(".v4-avatar"));
         /* ABRIR el perfil ignora el candado si el panel ya está cerrado (feedback 2026-07-27).
@@ -54530,48 +54688,8 @@ function App(){
      causa de que tres rondas de retoques nunca se pareciesen a Ajustes/el perfil — esos dos
      sitios NUNCA tuvieron rebote nuestro, corren con el `overscroll-behavior` por defecto del
      navegador, y ESE es el efecto que él pedía copiar. `.page` ya no lo bloquea (shell.html). */
-  const indRef=useRef(null);
-  const tabPrevRef=useRef(tab);
-  /* ⚠ `useLayoutEffect` Y NO `useEffect`, y esta vez importa de verdad (2026-08-01).
-     La clase `rodea` es la que acompasa los dos ejes del salto: le cambia al CONTENEDOR la
-     duración y la curva para que casen con las del span (ver `.botnav-ind.rodea` en el shell).
-     Con `useEffect` la clase llega DESPUÉS de pintar, o sea después de que React haya escrito el
-     `translateX` nuevo — y para entonces el navegador ya ha arrancado la transición horizontal
-     con el muelle de .32s. Cambiar `transition` a una transición ya en marcha no la re-negocia:
-     sigue con lo que empezó. Resultado: el arreglo del acompasado no se aplicaría NUNCA en el
-     único movimiento para el que existe. `useLayoutEffect` corre antes del pintado, así que la
-     clase y el `translateX` entran en el mismo frame y la transición nace ya acompasada. */
-  useLayoutEffect(function(){
-    const antes=tabPrevRef.current; tabPrevRef.current=tab;
-    const el=indRef.current;
-    if(!el || antes===tab) return undefined;
-    const cruza=(antes<=1)!==(tab<=1);
-    const span=el.firstElementChild;
-    /* Si el arco iba a mitad y llega OTRO cambio de pestaña, reiniciar `rodea` dejaba la rayita
-       a medias (Y ya subida, X a mitad) y el nuevo translate la atravesaba por el + — feedback
-       2026-08-05 «si lo hago muy rápido se corta y atraviesa». Arreglo: SNAP al destino (sin
-       transición ni animación) y NO relanzar el arco en esa interrupción. El siguiente cruce
-       limpio (sin `rodea` colgada) vuelve a saltar por encima. */
-    const snapInd=function(){
-      el.classList.remove("rodea");
-      el.style.transition="none";
-      if(span){ span.style.animation="none"; span.style.transform="none"; }
-      void el.offsetWidth;
-      el.style.transition="";
-      if(span){ span.style.animation=""; span.style.transform=""; }
-    };
-    if(!cruza){
-      if(el.classList.contains("rodea")) snapInd();
-      return undefined;
-    }
-    if(el.classList.contains("rodea")){
-      snapInd();
-      return undefined;
-    }
-    el.classList.add("rodea");
-    const id=setTimeout(function(){ el.classList.remove("rodea"); }, 460);
-    return function(){ clearTimeout(id); };
-  },[tab]);
+  // El indicador viaja con la barra. Durante una frenada rápida puede
+  // pintar el destino sin tener que renderizar primero toda la aplicación.
   /* AQUÍ HABÍA UNA RACHA DE TEMPORADA EN CADA CAMBIO DE PESTAÑA, Y LA QUITÓ ÉL.
      Se puso el 28/7 leyendo «alguna animación chula si deslizas», y la rechazó dos veces seguidas
      con las palabras más claras que se pueden dar: «que al cambiar de tab no sigan cayendo» y «va
@@ -54682,18 +54800,29 @@ function App(){
   useLayoutEffect(function(){
     const el=trackRef.current;
     if(!nativo||!el) return;
+    let adelantada=false;
+    const confirma=function(i){
+      // La marca provisional se retira en la misma transición que confirma
+      // el destino. Al invertir no se guarda un temporizador con la ida.
+      React.startTransition(function(){
+        if(adelantada&&avisoBarra.current) avisoBarra.current(null);
+        adelantada=false;
+        setHostTab(i);
+        goTab(i,true);
+      });
+    };
     carril.current=mcCarruselAndroid(el,tab,function(){
       // En el fondo de la lista, un arco puede desplazar un poco la X
       // antes de girar en vertical. Solo un cambio de pestaña revela la barra.
       if(!navHiddenRef.current) pinNavVisible(320);
       navSinBlur(true);
+    },function(i,ligera){
+      if(ligera&&avisoBarra.current){
+        adelantada=true;
+        avisoBarra.current(i);
+      }else confirma(i);
     },function(i){
-      React.startTransition(function(){
-        setHostTab(i);
-        goTab(i,true);
-      });
-    },function(i){
-      setHostTab(i);
+      if(adelantada) confirma(i); else setHostTab(i);
       navSinBlur(false);
       endTopClearNow(false);
     },function(i){
@@ -54767,7 +54896,7 @@ function App(){
       enganche.current=-1;
     }
     // Si Ajustes ya va hacia su sitio, el gesto cancelado es otro: se le deja llegar.
-    if(!cajonRaf.current || cajonHacia.current==null){
+    if(!(cajonRaf.current||cajonAnim.current) || cajonHacia.current==null){
       cortarCajon();
       if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
       cajonRecorte(null);
@@ -55050,8 +55179,8 @@ function App(){
       React.createElement("div",{className:"mc-margen mc-margen-der",ref:margenDerRef,"aria-hidden":"true"}),
       // Una sola barra: dentro de `.app-shell` siempre, salvo con Tus recibos abierto, que va a <body>
       // para pasarle por encima (`billsOpen`). Cambiar de padre la remonta; es idéntica, no se nota.
-      React.createElement(BarraFuera,{fuera:billsOpen},
-      React.createElement("nav",{className:"botnav"+(nativo?" botnav-nativa":"")+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&!drawerOpen&&!profileOpen?(billsOpen?"":" botnav-hidden"):""),"aria-label":t("nav_aria"),
+      React.createElement(BarraFuera,{fuera:billsOpen,actual:tab,aviso:avisoBarra},function(tab,indRef){
+      return React.createElement("nav",{className:"botnav"+(nativo?" botnav-nativa":"")+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&!drawerOpen&&!profileOpen?(billsOpen?"":" botnav-hidden"):""),"aria-label":t("nav_aria"),
         onPointerDownCapture:toqueTab,onPointerMoveCapture:toqueTab,onPointerUpCapture:toqueTab,onPointerCancelCapture:toqueTab,onClickCapture:toqueTab},
         React.createElement("div",{className:"botnav-row"},
           React.createElement("div",{className:"botnav-ind"+(drawerOpen||profileOpen?" hide":""),ref:indRef,
@@ -55071,7 +55200,7 @@ function App(){
           React.createElement("button",{className:"botnav-tab"+(tab===3&&!drawerOpen&&!profileOpen?" active":""),"data-tour":"cartera",onTouchStart:function(){ prepMountTab(3); },onClick:function(){ setDrawerOpen(false); setProfileOpen(false); goTab(3); }},
             React.createElement(I.invest,null), t("tab_cartera"))
         )
-      ))
+      ); })
     ),
     React.createElement(AskHost,null),
     React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),

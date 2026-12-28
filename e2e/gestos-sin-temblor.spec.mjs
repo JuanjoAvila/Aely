@@ -202,3 +202,70 @@ test("cuarenta gestos seguidos, cogiendo la página en marcha: sin baches y en l
   expect(baches, "gestos con bache, de 40").toBeLessThanOrEqual(1);
   expect(await page.evaluate((t) => [window.__g.parado(), window.__g.x.at(-1).tr[t]], tab)).toEqual([true, 0]);
 });
+
+// El reloj permite separar el último movimiento del compositor y la suelta.
+// El arrastre real y los filtros se comprueban con CDP en carrusel-al-dedo.
+test.describe("WebView Android con reloj rápido", () => {
+  test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+      window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
+    });
+  });
+  test("al encadenar la vuelta desde Gastos hay que pasar por Inicio antes de Ajustes", async ({page}) => {
+    await abre(page, "small");
+    await expect(page.locator(".track-nativo")).toHaveCount(1);
+    // El WebView agrupa el último movimiento con la suelta. Todavía no ha
+    // entregado la X a la página. La barra sí puede señalar el destino.
+    const pasa = async (x, dir, cuadros) => page.evaluate(async ({x, dir, cuadros}) => {
+      const g = window.__g;
+      g.toca("touchstart", x, 1);
+      for (let i=0; i<6; i++) await g.pinta();
+      g.toca("touchmove", x+dir*15, 2);
+      await g.pinta();
+      g.toca("touchmove", x+dir*27, 2);
+      for (let i=0; i<5; i++) await g.pinta();
+      g.toca("touchmove", x+dir*84, 3);
+      g.toca("touchend", null, 3.2);
+      for (let i=0; i<cuadros; i++) await g.pinta();
+      return { barra:g.activa(), parada:g.parado(), posiciones:g.x.at(-1).tr,
+        abierta:document.documentElement.classList.contains("settings-open") };
+    }, {x,dir,cuadros});
+    const enMarcha = await pasa(292,-1,24);
+    expect(enMarcha.barra).toBe(1);
+    expect(enMarcha.parada).toBe(false);
+    expect(enMarcha.posiciones[1]).toBeGreaterThan(0);
+    expect(enMarcha.posiciones[1]).toBeLessThan(160);
+    const vuelve = await pasa(176,1,48);
+    expect(vuelve.barra).toBe(0);
+    expect(vuelve.parada).toBe(true);
+    expect(vuelve.abierta).toBe(false);
+    expect(Math.abs(vuelve.posiciones[0])).toBeLessThan(.5);
+    expect((await pasa(92,1,48)).abierta).toBe(true);
+  });
+
+  for (const letra of ["small","huge"]) test("Ajustes llega en 320 ms al abrir y cerrar con letra "+letra, async ({page}) => {
+    await abre(page, letra);
+    for(const dir of [1,-1]){
+      const pasos = [5,12,16,16,16,15,12].map(n=>n*dir);
+      const a = await gesto(page, {x0:dir>0?60:320,pasos,sigue:39});
+      const pos = a.x.slice(a.k).map(x=>x.aj);
+      expect(Math.abs(pos.at(-1)-(dir>0?0:-360))).toBeLessThan(.5);
+      expect(pos.slice(1).every((x,i)=>(x-pos[i])*dir>=-.5)).toBe(true);
+      expect((await cajon(page)).open).toBe(dir>0);
+    }
+  });
+
+  test("Atrás a medio abrir Ajustes parte del lugar visible", async ({page}) => {
+    await abre(page);
+    await gesto(page, {pasos:GESTOS.rapido.pasos, x0:60, sigue:10});
+    const antes=(await cajon(page)).x;
+    expect(antes).toBeLessThan(-20);
+    expect(antes).toBeGreaterThan(-300);
+    await page.evaluate(async ()=>{
+      document.querySelector(".aj-cajon .back").click(); await window.__g.pinta();
+    });
+    expect(Math.abs((await cajon(page)).x-antes)).toBeLessThan(20);
+    await page.evaluate(async ()=>{for(let i=0;i<70;i++) await window.__g.pinta();});
+    expect(await cajon(page)).toEqual({ x:-360,open:false,dragging:false,estilo:"" });
+  });
+});

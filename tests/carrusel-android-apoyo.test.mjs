@@ -1309,3 +1309,168 @@ test("cancelar una parada antigua no escribe en una lista que baja o ya se cerr�
     assert.equal(c.el.scrollTop, cierra ? 140 : 90);
   }
 });
+
+// El WebView agrupa el último movimiento con la suelta y puede entregar la
+// posición del compositor entre aquella y el dibujo. Las horas son del dedo.
+function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, inicial=1 }={}) {
+  const eventos={}, cuadros=new Map(), marca=[], fin=[], ordenes=[];
+  let ahora=0, sec=0, w=ancho, giro;
+  const el={
+    children:Array.from({length:4},()=>({style:{},scrollTop:0,setAttribute:nada,removeAttribute:nada})),
+    style:{}, classList:{add:nada,remove:nada},scrollLeft:inicial*w,scrollTop:93,
+    querySelector(){return this.children[inicial];},
+    getBoundingClientRect(){return {width:w*zoom};},
+    addEventListener(tipo,f){eventos[tipo]=f;}, removeEventListener:nada,
+    scrollTo({left,behavior}){
+      ordenes.push([ahora,left,behavior]);
+      if(behavior==="instant") this.scrollLeft=left;
+    }
+  };
+  const crea=runInNewContext("("+fuente+")",{
+    window:{addEventListener(k,f){if(k==="resize")giro=f;},removeEventListener:nada},
+    performance:{now:()=>ahora}, ResizeObserver:class {observe(){} disconnect(){}},
+    getComputedStyle:()=>({width:w+"px"}), setTimeout:()=>++sec,clearTimeout:nada,
+    cancelAnimationFrame:i=>cuadros.delete(i),
+    requestAnimationFrame:f=>{cuadros.set(++sec,f);return sec;},
+    mcAnchoGesto:x=>x, mcReduced:()=>reducida, mcEsAncho:()=>false
+  });
+  const control=crea(el,inicial,nada,(i,ligera)=>marca.push([i,!!ligera]),i=>fin.push(i),nada);
+  t.after(()=>control.cerrar());
+  function cuadro(ms=1000/hz){
+    ahora+=ms;
+    for(const [i,f] of [...cuadros]) if(cuadros.delete(i)) f(ahora);
+  }
+  function dedo(tipo,x,y=200,edad=0){
+    const p={clientX:x,clientY:y};
+    eventos[tipo]({type:tipo,timeStamp:ahora-edad,touches:/end|cancel/.test(tipo)?[]:[p],
+      changedTouches:[p],target:{closest:()=>filtro?{}:null}});
+  }
+  function avanza(x){el.scrollLeft=x;eventos.scroll();}
+  function traza(signo=1,{tardia=false,cancela=false}={}){
+    const inicio=el.scrollLeft;
+    const px=x=>180-signo*x;
+    dedo("touchstart",px(0));
+    for(let i=0;i<Math.round(hz*.05);i++)cuadro();
+    dedo("touchmove",px(14));
+    cuadro();dedo("touchmove",px(25));
+    if(!tardia)avanza(inicio+signo*22/zoom);
+    for(let i=0;i<Math.round(hz*.05);i++)cuadro();
+    if(!tardia)avanza(inicio+signo*51/zoom);
+    // El último intervalo de 16 ms corresponde a un único punto repetido.
+    dedo("touchmove",px(84),200,16);
+    dedo(cancela?"touchcancel":"touchend",px(84));
+  }
+  return {el,control,cuadro,dedo,avanza,traza,ordenes,marca,fin,eventos,
+    gira(x){w=x;giro();},ahora:()=>ahora,completa(){for(let i=0;i<55;i++){cuadro();eventos.scroll();eventos.scrollend();}}};
+}
+
+for(const signo of [-1,1]) test("al soltar a 120 Hz conserva la velocidad y llega sin reanudar el viaje anterior "+signo,t=>{
+  const c=pantalla(t);
+  c.traza(signo);
+  assert.deepEqual(c.marca,[[1+signo,true]],"solo la barra en el tramo rápido");
+  const x=360+signo*87;
+  c.avanza(x); // aún faltaba el último avance del navegador
+  c.cuadro();
+  const primerPaso=signo*(c.el.scrollLeft-x);
+  assert.ok(primerPaso>10 && primerPaso<18,"reanuda desde la X entregada por el navegador");
+  c.completa();
+  assert.ok(c.ordenes.length>16 && c.ordenes.length<=39);
+  assert.ok(c.ordenes.every((p,i,r)=>p[2]==="instant"&&(!i||signo*(p[1]-r[i-1][1])>=0)));
+  const meta=360*(1+signo);
+  assert.equal(c.el.scrollLeft,meta);
+  assert.deepEqual(c.fin,[1+signo]);
+  assert.equal(c.el.style.overflowX,"");
+  c.avanza(meta-signo*43); // final atrasado del fling, ya estaba en el centro
+  assert.equal(c.el.scrollLeft,meta);
+  assert.deepEqual(c.fin,[1+signo]);
+});
+test("la suelta breve puede adelantarse a la primera posición del navegador",t=>{
+  const c=pantalla(t);
+  c.traza(-1,{tardia:true});
+  c.avanza(273);
+  c.cuadro();
+  assert.ok(c.el.scrollLeft<273&&c.el.scrollLeft>250);
+  c.completa();
+  assert.deepEqual(c.fin,[0]);
+});
+test("con letra pequeña no duplica el paso al perder un dibujo aislado",t=>{
+  const c=pantalla(t,{ancho:360/.92,zoom:.92});
+  c.traza(1);
+  c.cuadro(); c.cuadro();
+  const x0=c.el.scrollLeft;
+  c.cuadro();
+  const x=c.el.scrollLeft;
+  c.cuadro(1000/60);
+  assert.ok(x>x0&&Math.abs((c.el.scrollLeft-x)-(x-x0))<1.6);
+  c.completa();
+  assert.ok(Math.abs(c.el.scrollLeft-720/.92)<.001);
+  assert.deepEqual(c.fin,[2]);
+});
+test("el destino de la racha se adelanta si el dedo vuelve cada 250 ms",t=>{
+  const c=pantalla(t,{inicial:0});
+  c.traza(1);
+  for(let i=0;i<17;i++)c.cuadro();
+  c.traza(1);
+  c.cuadro();
+  const suelta=c.ahora();
+  c.completa();
+  assert.deepEqual(c.fin,[2]);
+  assert.ok(c.ordenes.at(-1)[0]-suelta<195);
+  assert.equal(c.el.scrollLeft,720);
+});
+test("si se bloquea el hilo durante la frenada devuelve el resto al motor nativo",t=>{
+  const c=pantalla(t);
+  c.traza(-1);
+  c.cuadro();c.cuadro();c.cuadro(50);
+  assert.deepEqual(c.ordenes.at(-1),[c.ahora(),0,"smooth"]);
+  c.avanza(0);
+  c.completa();
+  assert.deepEqual(c.fin,[0]);
+});
+test("sin margen, a 60 Hz, con movimiento reducido y en filtros no impone el reloj rápido",t=>{
+  for(const opt of [{hz:60},{reducida:true},{filtro:true},{cancela:true}]){
+    const c=pantalla(t,opt);
+    c.traza(1,{tardia:!!opt.filtro,cancela:!!opt.cancela});
+    c.cuadro();
+    assert.ok(!c.marca.some(([,ligera])=>ligera));
+    if(opt.filtro)assert.equal(c.el.scrollLeft,360);
+    if(opt.reducida)assert.equal(c.el.scrollLeft,720);
+    assert.ok(c.ordenes.length<=1);
+  }
+});
+test("el origen de Ajustes es el que se veía al tocar y se conserva durante todo el gesto",t=>{
+  const c=pantalla(t);
+  c.dedo("touchstart",90);
+  c.dedo("touchmove",200);
+  c.avanza(4);
+  assert.equal(c.control.desdeInicio(),false);
+  c.dedo("touchend",240);
+  c.dedo("touchstart",94);
+  assert.equal(c.control.desdeInicio(),true);
+});
+test("no se abre Ajustes si todavía predomina Gastos al comenzar el segundo gesto",t=>{
+  const c=pantalla(t);
+  c.traza(-1);
+  c.cuadro();
+  c.dedo("touchstart",81);
+  assert.equal(c.control.desdeInicio(),false);
+  c.avanza(0);
+  assert.equal(c.control.desdeInicio(),false);
+});
+test("la barra, el giro, el cierre y un nuevo dedo cortan la frenada corta",t=>{
+  for(const op of ["barra","giro","cierre","dedo"]){
+    const c=pantalla(t);
+    c.traza(1);
+    c.cuadro(); c.cuadro();
+    assert.ok(c.el.scrollLeft>411);
+    if(op==="barra") c.control.ir(0,true);
+    if(op==="giro") c.gira(280);
+    if(op==="cierre") c.control.cerrar();
+    if(op==="dedo") c.dedo("touchstart",219);
+    const x=c.el.scrollLeft;
+    if(op==="barra")assert.deepEqual(c.ordenes.at(-1),[c.ahora(),0,"smooth"]);
+    if(op==="giro")assert.equal(x,560);
+    for(let i=0;i<42;i++)c.cuadro();
+    assert.equal(c.el.scrollLeft,x);
+  }
+});

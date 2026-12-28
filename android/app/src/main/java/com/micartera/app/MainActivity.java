@@ -276,6 +276,30 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void dump(String prefijo, FileDescriptor fd, PrintWriter salida, String[] args) {
         if (args != null && args.length == 2 && "fuvy-fps".equals(args[0])) {
+            // Una instalación de pruebas anterior puede conservar una web
+            // descargada. Seleccionar solo los recursos de esta APK y solo
+            // para la sesión. No borrar la actualización ni guardar la ruta.
+            if (BuildConfig.DEBUG && "local".equals(args[1])) {
+                final com.getcapacitor.Bridge actual = getBridge();
+                if (actual == null || actual.getWebView() == null || !hasWindowFocus()) {
+                    salida.println("FUVY abre la app de pruebas");
+                } else if ("public".equals(actual.getServerBasePath())) {
+                    salida.println("FUVY recursos de la APK");
+                } else {
+                    actual.getWebView().evaluateJavascript(
+                            "!navigator.onLine && document.hasFocus() && !!document.querySelector('.track')"
+                            + " && !!document.querySelector('.botnav-tab.active[data-tour=inicio]')"
+                            + " && !document.querySelector('.sheet-open,.settings-open,.bills-open,.profile-open')",
+                            listo -> {
+                                if ("true".equals(listo) && actual == getBridge() && hasWindowFocus()) {
+                                    if (cadencia != null) cadencia.pausa();
+                                    actual.setServerAssetPath("public");
+                                }
+                            });
+                    salida.println("FUVY requiere estar sin Internet en Inicio. Repite para comprobar");
+                }
+                return;
+            }
             if (cadencia != null) cadencia.diagnostico(salida, args[1]);
             else salida.println("FUVY WebView no disponible");
             return;
