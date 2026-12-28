@@ -1572,3 +1572,42 @@ test("una segunda pasada que nace a mitad de la vuelta termina en Inicio sin abr
   c.dedo("touchstart",110);
   assert.equal(c.control.desdeInicio(),true);
 });
+
+// En el móvil el compositor pudo reanudar su anclaje al reabrir el eje,
+// 20 ms después del centro. Modelamos la inercia vinculada a la caja como
+// en las pruebas de apoyo. La imagen real solo se comprueba en el teléfono.
+for(const signo of [-1,1]) for(const baja of [false,true])
+test("al llegar a 120 Hz no se reactiva la inercia de la caja anterior "+signo+(baja?" tras bajar":""),t=>{
+  const c=pantalla(t,{ancho:360/.92,zoom:.92});
+  const w=360/.92, meta=(1+signo)*w;
+  c.el.scrollTop=baja?1375:0;
+  if(baja){
+    c.dedo("touchstart",173,570);
+    c.cuadro();
+    c.dedo("touchmove",176,482);
+    c.dedo("touchend",176,446);
+    c.cuadro();
+  }
+  let pendiente=false, oculta="", imagen;
+  Object.defineProperties(c.el.style,{
+    display:{set(v){if(v==="block")pendiente=false;}},
+    overflowX:{get(){return oculta;},set(v){
+      if(v==="hidden") pendiente=true;
+      if(oculta==="hidden"&&!v) imagen=pendiente?meta-signo*43:c.el.scrollLeft;
+      oculta=v;
+    }}
+  });
+  c.traza(signo);
+  c.avanza(w+signo*117);
+  c.completa();
+  assert.deepEqual(c.fin,[1+signo]);
+  assert.equal(c.el.children[1].scrollTop,baja?1375:0);
+  assert.equal(imagen,meta,"primera imagen con la X libre");
+  c.dedo("touchstart",163);
+  c.cuadro();
+  c.cuadro();
+  assert.equal(c.el.scrollLeft,meta);
+  c.dedo("touchmove",163+signo*34);
+  c.avanza(meta-signo*23);
+  assert.equal(c.el.scrollLeft,meta-signo*23,"se puede invertir en el siguiente apoyo");
+});

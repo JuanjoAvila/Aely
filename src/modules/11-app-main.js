@@ -211,7 +211,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       el.scrollTo({left:llega?meta:x,behavior:"instant"});
       previo=pos;
       if(!llega) viaje=requestAnimationFrame(sigue);
-      else{ viaje=0; termina(i); }
+      else{ viaje=0; termina(i,true); }
     });
     return true;
   };
@@ -269,12 +269,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const marca=function(i,ligera){
     if(marcada!==i){ marcada=i; alMarcar(i,ligera); }
   };
-  const termina=function(i){
+  const termina=function(i,rapida){
     clearTimeout(espera); espera=0;
-    // Al deshacer un gesto, volver a abrir la X en la misma caja podía reanudar
-    // el fling descartado. La vista alternaba entre origen y destino medio segundo.
+    // Al reabrir la X Android podía reanudar el anclaje descartado. También
+    // al completar una frenada rápida, con 43 px de retroceso ya en el centro.
     // Cancelarlo una sola vez al llegar, ya sin dedo. Conservar también la Y.
-    if(orden&&moviendo&&base===i&&el.style.overflowX==="hidden") fija(true);
+    if(orden&&moviendo&&(rapida||base===i)&&el.style.overflowX==="hidden") fija(true);
     const sinAncla=reanudadoEn>0||el.style.scrollSnapType==="none";
     destino=diferida=-1; actual=base=i; reanudadoEn=0;
     entregaY(i);

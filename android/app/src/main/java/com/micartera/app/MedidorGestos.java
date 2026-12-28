@@ -194,9 +194,12 @@ final class MedidorGestos {
                 if(!nativo || !pg) return 0;
                 muestra=document.createElement("div");
                 muestra.setAttribute("aria-hidden","true");
+                // Con Manrope, centrar el texto junto a números proporcionales
+                // desplazaba el principio de cada fila hasta 11 px de pantalla.
                 muestra.style.cssText="white-space:pre;line-height:64px;text-align:center;pointer-events:none;"
+                    +"font-variant-numeric:tabular-nums;"
                     +"background:repeating-linear-gradient(transparent 0 63px,currentColor 63px 64px)";
-                muestra.textContent=Array.from({length:160},(_,i)=>"Prueba de scroll · "+(i+1)).join(String.fromCharCode(10));
+                muestra.textContent=Array.from({length:160},(_,i)=>"Prueba de scroll · "+String(i+1).padStart(3,"0")).join(String.fromCharCode(10));
                 pg.appendChild(muestra);
                 """);
         }

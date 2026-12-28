@@ -715,6 +715,9 @@
      aún se puede tocar la parte visible de Inicio para invertir la pasada.
      Chromium decide el eje ya al tocar. pan-right permite el dedo a la izquierda. */
   .track-nativo.scroll-host-park>.page-scroll-host[data-pag="dash"]{touch-action:pan-right pan-y;}
+  /* Cuando el tirón abre el perfil, Inicio no debe estirarse debajo.
+     Elegir antes de tocar. Se puede seguir bajando y volver desde mitad. */
+  .track-nativo.scroll-host-park>.page-scroll-host[data-pag="dash"]:not([data-bajada]){touch-action:pan-right pan-down;}
   /* Los gestos locales (gráfica, calendario, buscador) y las tiras de filtros conservan
      el eje horizontal, incluso al tirar desde el último chip. */
   .track-nativo [data-noswipe]{touch-action:pan-y;}

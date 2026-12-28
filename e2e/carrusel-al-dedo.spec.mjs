@@ -263,6 +263,43 @@ test.describe("WebView Android", () => {
     expect(await page.locator('.page[data-pag="dash"]').evaluate(p=>p.scrollTop)).toBe(0);
   });
 
+  // En Chromium de escritorio no se ve el estiramiento de Android. Sí se ve
+  // si el navegador se llevó el puntero para iniciar el desplazamiento nativo.
+  test("al tirar del perfil no empieza también el desplazamiento de Inicio", async ({page}) => {
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page,"inicio");
+    await page.evaluate(()=>{
+      window.__cedido=false;
+      window.addEventListener("pointercancel",()=>{window.__cedido=true;},{capture:true,once:true});
+    });
+    await pasa(dedo,157,181,417,537);
+    await expect(page.locator(".profile-pull")).toHaveClass(/open/);
+    expect(await page.evaluate(()=>window.__cedido)).toBe(false);
+    expect(await page.locator(".track").evaluate(el=>[el.scrollLeft,el.scrollTop])).toEqual([0,0]);
+  });
+
+  test("en Inicio se puede bajar y volver desde mitad de la página sin abrir el perfil", async ({page}) => {
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page,"inicio");
+    const carril=page.locator(".track");
+    await carril.evaluate(t=>{
+      const relleno=document.createElement("div");
+      relleno.style.height="1800px";
+      t.children[0].appendChild(relleno);
+    });
+    const y=()=>carril.evaluate(t=>t.scrollTop);
+    await pasa(dedo,183,181,465,285);
+    await expect.poll(y).toBeGreaterThan(110);
+    await carril.evaluate(t=>t.scrollTo({top:350,behavior:"instant"}));
+    await expect.poll(y).toBe(350);
+    await pasa(dedo,181,190,275,463);
+    await expect.poll(y).toBeLessThan(214);
+    await expect(page.locator(".profile-pull.open")).toHaveCount(0);
+    await llega(page,"inicio");
+  });
+
   test("al salir de Inicio se puede invertir nada más soltar sobre la parte de Inicio aún visible", async ({ page }) => {
     const dedo=await abre(page);
     await page.locator('.botnav-tab[data-tour="inicio"]').click();
