@@ -320,11 +320,11 @@ function flowAprendido(s,f,x,y,m){
    una semana y no es la única entrada del banco o no casa al céntimo (un abono de la misma empresa el 21 se comía la del 1). Lo pregunta `adelantoPreguntas`, y con su «no» se vuelve a sumar.
    La extra que no lo diga se toma por ella: el saldo se queda corto hasta que conteste o se lea el banco.
    Sin cuenta diaria se mira también el mes anterior: la del 5 que llegó el 31 la cierra enero, no diciembre. */
-function entradasAdelantadasAlCerrar(s,a,y,m,r){
+function entradasAdelantadasAlCerrar(s,a,y,m,r,todas){
   const sinDiaria=!s.accounts.some(function(q){ return q.spendFrom; }), sig=flowMesDespues(y,m), meses=(sinDiaria?[flowMesAntes(y,m)]:[]).concat([[y,m]]), del=expenseDeletedSet(s), l=new Date(r||0), leido=dayKey(l);
   const filas=flowFilasDe(s,meses).filter(function(x){ return expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); });
   if(!filas.length) return [];
-  const pares=[], de=new Map(), dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
+  const pares=[], pide=[], de=new Map(), dia=leido.slice(0,7)===flowYm(y,m)?l.getDate():0;
   // Lo que él enlazó a mano, o dijo que era, ya tiene dueña: solo cuenta para esa entrada y ese mes.
   // Lo que dijo que no era una, solo vale para la que la reconoce sin dudas: si no, pasaba por la de al lado sin preguntar.
   const dicho=filas.map(function(x){ return adelantoDe(s,nominaFila(x))||{}; });
@@ -341,6 +341,16 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
     return de(x)<lejos&&!filas.some(function(z){ return de(z)<de(x); });
   }); };
   const varias=s.flows.filter(function(g){ return g&&g.kind==="income"&&flowBancoEntra(g)===a.ent; }).length>1;
+  /* ¿DE QUIÉN PODRÍA SER? (28/12/2026) «Nomina», 2.000 el 2, y «Nomina pareja», 1.980 el 1: entran los 1.841 de la pareja y se los
+     apuntaba la otra, que faltaba sin preguntar. Si el ingreso cabe también en otra entrada (banco, días e importe), vale solo lo de la
+     4.26.394: se descuenta al cerrar el mes, no antes, y sin el nombre aprendido; lo que por eso ya no se descuenta, se pregunta
+     (`pide`, solo con `todas`). Parecerse más en el nombre no desempata; que el banco nombre a su pagador («Nomina Roble» y ROBLE) y
+     no al de la otra, sí: entonces ya se sabe de quién es. Y si con esta solo casa la palabra y con la otra el importe, es de la otra. */
+  const pagador=function(g,x){ const t=flowQuien(x).split(" "); return nominaPalabras(g.name).some(function(k){ return t.indexOf(k)>=0; }); };
+  const deDos=function(f,x){ const suya=pagador(f,x); return varias&&s.flows.some(function(g){
+    return g&&g!==f&&g.kind==="income"&&Math.abs(Number(g.amount)+Number(x.amount))<=Number(g.amount)*0.25&&flowFilaEncaja(g,x)&&!(suya&&!pagador(g,x))&&!flowFilaVetada(s,g,x)
+      &&meses.concat([sig]).some(function(o){ const d=flowOccursIn(g,o[1],o[0])?flowDiaRel(x,o[0],o[1])-flowDay(g,o[0],o[1]):99; return d>=-12&&d<=FLOW_ADELANTO&&duenas.indexOf(g.id+"|"+(o[0]*12+o[1]))<0; });
+  }); };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
     meses.concat([sig]).forEach(function(o){
@@ -352,9 +362,10 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
         const casa=flowFilaCasa(s,f,x,o[0],o[1]); if(!mia&&flowNoEs(f,x)&&!(casa&&varias&&AJENO_RE.test(textoFila(x)))) return;
         const amt=-Number(x.amount), want=Number(f.amount), otra=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?comun(g,x):0; })));
         const n=nombre(f,x), mas=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?nombre(g,x):0; }))), cerca=recAmtClose(want,amt);
-        const antes=dist>=-FLOW_ADELANTO&&flowEsSuMes(f,x,o[0],o[1])&&!(n===1&&mas>1)&&(casa||n>mas&&amt>=want*0.75);
-        const una=!antes&&(otra<2||sinDiaria&&dist< -FLOW_ADELANTO)&&dicho[j].r!=="no"&&adelantoVale(s,x)&&!(sinDiaria&&dist< -FLOW_ADELANTO&&deOtra(f,x,-dist)), ap=una&&flowAprendido(s,f,x,o[0],o[1]), duda=!mia&&!antes&&(otra>0||(ap?dist< -FLOW_ADELANTO&&(varias||!flowImporteCasiExacto(f,want,amt)):dist< -FLOW_ADELANTO||!cerca));
-        if(mia||antes||una&&(ap||n)&&(!duda||sinDiaria||cuentasFijas(s,a.ent)<2)) pares.push({f:f,k:k,fija:mia||n>1,sola:mia||(una||!otra)&&!flowNoEs(f,x),sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+        const ajena=!mia&&deDos(f,x), antes=!(ajena&&n<2&&amt>want*1.25)&&dist>=-FLOW_ADELANTO&&flowEsSuMes(f,x,o[0],o[1])&&!(n===1&&mas>1)&&(casa||n>mas&&amt>=want*0.75);
+        const una=!antes&&!(ajena&&amt>want*1.25)&&(otra<2||sinDiaria&&dist< -FLOW_ADELANTO)&&dicho[j].r!=="no"&&adelantoVale(s,x)&&!(sinDiaria&&dist< -FLOW_ADELANTO&&deOtra(f,x,-dist)), ap=una&&flowAprendido(s,f,x,o[0],o[1]), duda=!mia&&!antes&&(otra>0||(ap?dist< -FLOW_ADELANTO&&(varias||!flowImporteCasiExacto(f,want,amt)):dist< -FLOW_ADELANTO||!cerca));
+        const solo=ajena&&!antes&&!(sinDiaria&&dist< -FLOW_ADELANTO&&n&&cerca);
+        if(mia||antes||una&&(ap||n)&&(!duda||sinDiaria||cuentasFijas(s,a.ent)<2)) (solo?pide:pares).push({f:f,k:k,fija:mia||n>1,sola:mia||!ajena&&(una||!otra)&&!flowNoEs(f,x),sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
           duda:duda,ord:[n?0:1,Math.abs(amt-want),-dist],n:(mia?0:casa||una&&cerca?100:200)-(n>1?50:0)+Math.abs(dist)});
       });
     });
@@ -367,6 +378,7 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   }); };
   new Set(pares.sort(function(p,q){ return p.n-q.n; }).map(function(p){ return p.k; })).forEach(function(k){ pon(k,new Set()); });
   // La que llegó tras la lectura se reparte igual, para que otra de antes no pase por ella, pero no está en el saldo: se suma.
+  if(todas) pide.forEach(function(p){ const q=de.get(p.x); if(p.sig&&(!q||!q.dos&&p.n<q.n)){ p.pide=p.duda=true; de.set(p.x,p); } });
   return Array.from(de.values()).filter(function(p){ const d=String(p.x.date).slice(0,10); return p.dos&&(accDaily(a)&&expenseCountsCash(p.x,s)||d<leido||d===leido&&!a.balanceStale); });
 }
 /* Lo mismo, dicho por el móvil que lee: va en la marca del ancla (`selloAncla`, 07) y sube con ella. El estado llega antes que los
@@ -7163,8 +7175,8 @@ function flowAdelantoPares(s,f,y,m){
   const lee=[y,m,r,lecturaDeSusRecibos(s,ent,true),a,a.balanceStale,s.accounts,s.flows,s.reciboNo,expenseDeletedSet(s),s.gemelos,aj.profile,aj.expenseBanks,s.trasAbonoDesde,s.catOverrides,USER_CAT_RULES];
   const l=paresCache.get(ex)||[];
   let c=l.find(function(q){ return q.lee.every(function(v,i){ return v===lee[i]; }); });
-  if(!c){ c={lee:lee,l:entradasAdelantadasAlCerrar(s,a,y,m,r)}; paresCache.set(ex,[c].concat(l.slice(0,23))); }
-  return c.l.filter(function(q){ return q.f===f&&q.sola; });
+  if(!c){ c={lee:lee,l:entradasAdelantadasAlCerrar(s,a,y,m,r,true)}; paresCache.set(ex,[c].concat(l.slice(0,23))); }
+  return c.l.filter(function(q){ return q.f===f&&(q.sola||q.pide); });
 }
 function flowAdelantoSolo(s,f,y,m){ return (flowAdelantoPares(s,f,y,m).find(function(q){ return !q.sig; })||{}).x; }
 function flowAdelantado(s,f,y,m){

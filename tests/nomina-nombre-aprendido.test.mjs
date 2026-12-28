@@ -249,7 +249,6 @@ bloque("dos sueldos en el banco: el que llega no paga la previsión del otro", (
   // Otras parejas de sueldos sacadas del banco inventado al azar.
   const rol = "ambos";
   igual(dos(rol, [["Sueldo pareja", 1500, 1], ["Nomina", 900, 5]], [["2026-12-01", 1725, A], ["2026-12-05", 900, G]], ["2026-12-01"], "2026-12").lejos(["2026-12-18"]), [0], "la de 1.500 con más no es la de 900");
-  igual(dos(rol, [["Nomina 2", 2000, 2], ["Nomina Ana", 2000, 5]], [["2027-04-01", 2000, A], ["2027-04-05", 2000, A]], ["2027-04-01"], "2027-04").lejos(["2027-04-05"]), [0], "dos iguales, la del 2 llega el 1");
   igual(dos(rol, [["Nomina pareja", 1500, 1], ["Sueldo", 1500, 28]], [["2026-12-01", 1500, G], ["2026-12-25", 1500, G], ["2026-12-28", 1500, "SUELDO ACME SL"]], ["2026-12-01", "2026-12-26"], "2026-12").lejos(["2026-12-29"]), [0], "la de la pareja del 1 llega el 25 y la del 28, en su día");
   igual(dos(rol, [["Sueldo pareja", 2000, 5], ["Nomina Roble", 1200, 30]], [["2027-02-25", 2000, A], ["2027-02-28", 1200, R]], ["2027-02-25"], "2027-02").lejos(["2027-03-01"]), [0], "2.000 no son los 1.200 de Roble");
   // Donde solo encaja una entrada, lo de siempre: la que llega el 30 con más no se suma otra vez, y los 500 del día 1 sí.
