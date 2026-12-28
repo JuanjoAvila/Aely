@@ -277,8 +277,8 @@ function flowFilaCasa(s,f,x,y,m){
    también las de este mes, empezando por la que más se le parece y sin dejar ninguna fuera si hay otro reparto. Con su nombre
    vale aunque venga subida o junto con la extra; un anticipo, no.
    La lleva dentro si se leyó con ella o si resta sus propios movimientos (gasto diario): la que llegó tras la lectura no estaba.
-   SIN CUENTA DIARIA, TAMBIÉN MÁS DE 7 DÍAS ANTES (28/12/2026): ahí el mes no se cerraba nunca y la nómina de Navidad cobrada el 24
-   cuadraba sola; al cerrarlo, con ese margen se sumaba otra vez (6.025 → 7.675). Lo que trae su nombre es la del que viene si le queda
+   SIN CUENTA DIARIA, HASTA 12 DÍAS ANTES (28/12/2026): ahí el mes no se cerraba nunca y la nómina de Navidad cobrada el 24
+   cuadraba sola; al cerrarlo, con ese margen se sumaba otra vez (6.025 → 7.675). A 13 días ya cabe una segunda paga. Lo que trae su nombre es la del que viene si le queda
    más cerca que la de su propio mes (`flowEsSuMes`) y no es la que otra entrada parecida cobró en su día: «Nómina» el 28 se quedaba con
    la de «Nómina pareja» del 30 y julio salía sin ella. La extra que no lo diga se toma por ella: el saldo se queda corto hasta leer
    el banco, como antes de cerrar. Con cuenta diaria eso sería un fallo nuevo: sigue en 7 días. */
@@ -311,7 +311,7 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||i&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
         const dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
-        const este=i?flowDay(f,y,m):null, ya=este!=null&&flowOccursIn(f,m,y)&&recDay(x.date)<=este, pronto=dist< -FLOW_ADELANTO, le=pronto&&!ya&&lejos(f,x,dist);
+        const este=i?flowDay(f,y,m):null, ya=este!=null&&flowOccursIn(f,m,y)&&recDay(x.date)<=este, pronto=dist< -FLOW_ADELANTO, le=pronto&&dist>=-12&&!ya&&lejos(f,x,dist);
         if(pronto&&!le||duenas[j]&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||!flowEsSuMes(f,x,o[0],o[1])) return;
         const casa=flowFilaCasa(s,f,x,o[0],o[1])||le&&recAmtClose(want,amt), n=nombre(f,x), otra=Math.max.apply(null,[0].concat(s.flows.map(function(q){ return q&&q!==f?nombre(q,x):0; })));
         if(duenas[j]||!(n===1&&otra>1)&&(casa||n>otra&&amt>=want*0.75)) pares.push({f:f,k:k,fija:!!duenas[j]||n>1,sig:!!i,dos:!!i||flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantado(s,f,y,m)==null,x:x,n:(duenas[j]?0:casa?100:200)-(n>1?50:0)+Math.abs(dist)});

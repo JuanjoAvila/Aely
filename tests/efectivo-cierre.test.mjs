@@ -333,7 +333,7 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
     }
   }
   // La de Navidad, más de una semana antes, con y sin la de diciembre cobrada en su día: 1.500 de más del 1 de enero a la primera lectura.
-  for (const role of ["fijos", "ambos"]) for (const [dia, previsto] of [["24", 1], ["18", 1], ["19", 2], ["23", 5]]) for (const dos of [false, true]) {
+  for (const role of ["fijos", "ambos"]) for (const [dia, previsto] of [["24", 1], ["20", 1], ["21", 2], ["24", 5]]) for (const dos of [false, true]) {
     const filas = [nom(dia)], cifra = dos ? 4700 : 3200;
     if (dos) filas.push(fila("d", "0" + previsto, 1500, "NOMINA ACME SL"));
     let e = lee(monta(role, false, [prevista("f", "Nomina", 1500, previsto)], [compra, ...filas]), "2026-12-31", cifra);
@@ -346,6 +346,8 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
     for (const [d, cifra] of [["2027-01-27", 5000], ["2027-01-28", 6500], ["2027-01-30", 8000]])
       assert.equal(en(yPareja, [nom("28"), suya], "31", 5000, d), cifra, role + ": la de la pareja del 30 no es la suya de enero, el " + d);
     assert.equal(en([prevista("f", "Nomina", 1500, 10), prevista("h", "Nomina 2", 1500, 25)], [nom("10"), fila("p", "25", 1500, "NOMINA ACME SL")], "31", 5000, "2027-01-10"), 6500, role + ": ni la del 25 la del 10 de enero");
+    assert.equal(en([prevista("f", "Nomina", 1500, 10), prevista("h", "Nomina pareja", 1500, 30)], [nom("10"), suya], "31", 5000, "2027-01-10"), 6500, role + ": ni la del 30, a 11 días");
+    assert.equal(en([prevista("f", "Nomina", 1500, 28)], [nom("15")], "16", 3500, "2027-01-01"), 5000, role + ": ni una segunda paga del 15, a 13 días, la del 28");
     assert.equal(en([prevista("f", "Nomina", 1500, 28)], [nom("28"), suya], "31", 5000, "2027-01-28"), 6500, role + ": ni un segundo abono del 30 la del 28 de enero");
     assert.equal(en([prevista("f", "Nomina", 1500, 30)], [nom("01")], "02", 3500, "2027-01-01"), 5000, role + ": la de noviembre cobrada el 1 no es la de diciembre");
   }
