@@ -803,6 +803,8 @@ export const E2E_MAP = [
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/ardilla-novedades.spec.mjs"] })),
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
+  // Lo que lleva el dedo no lo mueve la app: tira de Meses (04), subcategorías de la ficha (02) y lista del chat.
+  ...["src/lazy/chat.js", "src/shell.html", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/tiras-del-dedo.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
   ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/lazy/despensa-gestos.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/11-app-main.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs", "e2e/despensa-ardillas.spec.mjs"] })),
   // El chat de la ardilla: aparte. Sus cifras salen de Inicio (03, 08), Gastos (04) y Recibos (07, 08, 14, 17), y la hoja la abre 16.

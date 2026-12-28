@@ -2876,12 +2876,13 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
      mueve con `transform` hasta el mes nuevo; su ancho se fija sin animar. Y la fila se desplaza
      sola para que el mes activo quede a la vista. */
   const [pasti,setPasti]=useState(null);
+  const mesesDelDedo=useLaLlevaElDedo(mesesRef,meses);
   useLayoutEffect(function(){
     const box=mesesRef.current; if(!box) return;
     const el=box.querySelector('[data-ym="'+ymSel+'"]'); if(!el) return;
     const x=el.offsetLeft, w=el.offsetWidth;
     setPasti(function(p){ return p&&p.x===x&&p.w===w?p:{x:x,w:w}; });
-    if(vista.compact || fijos){
+    if((vista.compact || fijos) && !mesesDelDedo.current){
       const want=x-(box.clientWidth-w)/2;
       if(Math.abs(box.scrollLeft-want)>2) box.scrollTo({left:Math.max(0,want),behavior:mcReduced()?"auto":"smooth"});
     }

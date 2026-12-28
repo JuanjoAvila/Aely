@@ -3418,6 +3418,24 @@ function Acomoda(p){
   },[]);
   return React.createElement("div",{ref:ref},React.createElement("div",{style:{display:"flow-root"}},p.children));
 }
+/* ¿La tira (o la lista) la lleva el dedo, o sigue rodando con su impulso? Mientras sí, la app no la mueve: la de Meses
+   se centraba sola y se iba 90 px al revés que el dedo (barrido del 28/12/2026). Un toque sin arrastrar no cuenta: al
+   levantar ya es de la app, que es cuando se elige. `hay` monta la escucha cuando la tira aparece más tarde. */
+function useLaLlevaElDedo(ref,hay){
+  const suya=useRef(false);
+  useEffect(function(){
+    const el=ref.current; if(!el) return;
+    let dedo=false, movida=false, fin=0;
+    const rueda=function(){ if(dedo||!suya.current) return; clearTimeout(fin); fin=setTimeout(function(){ suya.current=false; },120); };
+    const pone=function(){ clearTimeout(fin); dedo=suya.current=true; movida=false; };
+    const mueve=function(){ movida=true; };
+    const quita=function(e){ if(e.touches.length) return; dedo=false; if(movida) rueda(); else suya.current=false; };
+    const oye={touchstart:pone,touchmove:mueve,touchend:quita,touchcancel:quita,scroll:rueda};
+    Object.keys(oye).forEach(function(k){ el.addEventListener(k,oye[k],{passive:true}); });
+    return function(){ clearTimeout(fin); suya.current=false; Object.keys(oye).forEach(function(k){ el.removeEventListener(k,oye[k]); }); };
+  },[!!hay]);
+  return suya;
+}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
