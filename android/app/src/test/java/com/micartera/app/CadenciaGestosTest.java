@@ -5,13 +5,77 @@ import android.view.View;
 import static org.junit.Assert.*;
 
 public class CadenciaGestosTest {
-    @Test public void ensayoSoloAdmiteHorizontalesClarosDeUnDedo() {
-        assertTrue(CadenciaGestos.EnsayoImpulso.lateral(260, 37, 1440, 88));
-        assertTrue(CadenciaGestos.EnsayoImpulso.lateral(-245, 90, 1440, 143));
-        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(-245, 270, 1440, 143));
-        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(25, 2, 1440, 120));
-        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(250, -3, 1440, 700));
-        assertFalse(CadenciaGestos.EnsayoImpulso.lateral(250, -3, 0, 145));
+    private static CadenciaGestos.ImpulsoPagina toque() {
+        return new CadenciaGestos.ImpulsoPagina(800, 720, 1400, 1440);
+    }
+
+    @Test public void preguntaUnaVezYConservaElSentido() {
+        for (int signo : new int[]{-1, 1}) {
+            CadenciaGestos.ImpulsoPagina p = toque();
+            assertFalse(p.consultar(720 + 88 * signo, 1402, 32));
+            assertFalse(p.consultar(720 + 44 * signo, 1403, 47));
+            assertTrue(p.consultar(720 + 91 * signo, 1406, 55));
+            assertFalse(p.consultar(720 + 155 * signo, 1410, 64));
+            p.confirma(signo > 0 ? "1" : "2");
+            assertTrue(p.soltar(720 + 312 * signo, 1419, 106));
+            assertFalse(p.soltar(720 + 312 * signo, 1419, 107));
+        }
+    }
+
+    @Test public void laConsultaAnteriorNoSirveParaOtroDedoNiDespuesDeLevantar() {
+        CadenciaGestos.ImpulsoPagina a = toque(), b = toque();
+        assertTrue(a.consultar(610, 1420, 67));
+        assertFalse(a.soltar(390, 1420, 120));
+        assertTrue(b.consultar(613, 1411, 61));
+        a.confirma("3");
+        assertFalse(a.soltar(390, 1420, 122));
+        assertFalse(b.soltar(390, 1414, 115));
+    }
+
+    @Test public void sinRespuestaDeLaPaginaNoHayCorteNiSalidaAAjustes() {
+        for (String m : new String[]{null, "null", "0", "2", "true", "12"}) {
+            CadenciaGestos.ImpulsoPagina p = toque();
+            assertTrue(p.consultar(810, 1401, 59));
+            p.confirma(m);
+            assertFalse(p.soltar(1110, 1410, 100));
+        }
+    }
+
+    @Test public void nuncaCortaLaListaAunqueElDedoAcabeDeLado() {
+        CadenciaGestos.ImpulsoPagina p = toque();
+        assertFalse(p.consultar(730, 1270, 43));
+        assertFalse(p.consultar(620, 1370, 73));
+        p.confirma("3");
+        assertFalse(p.soltar(380, 1370, 117));
+
+        p = toque();
+        assertTrue(p.consultar(610, 1400, 52));
+        p.confirma("3");
+        assertFalse(p.consultar(560, 1180, 77));
+        assertFalse(p.soltar(380, 1340, 125));
+    }
+
+    @Test public void renunciaSiSeFrenaSeInvierteOSeLevantaEnDiagonal() {
+        for (int[] fin : new int[][]{{1050, 1400, 120}, {469, 1410, 194},
+                {420, 1400, 250}, {415, 1170, 121}, {600, 1400, 112}}) {
+            CadenciaGestos.ImpulsoPagina p = toque();
+            assertTrue(p.consultar(610, 1400, 50));
+            p.confirma("3");
+            assertFalse(p.soltar(fin[0], fin[1], fin[2]));
+        }
+        CadenciaGestos.ImpulsoPagina p = toque();
+        assertTrue(p.consultar(610, 1400, 50));
+        p.confirma("3");
+        assertTrue(p.soltar(500, 1405, 95));
+    }
+
+    @Test public void soloAdmiteHorizontalesClarosDeUnDedo() {
+        assertTrue(CadenciaGestos.lateral(260, 37, 1440, 88));
+        assertTrue(CadenciaGestos.lateral(-245, 90, 1440, 143));
+        assertFalse(CadenciaGestos.lateral(-245, 270, 1440, 143));
+        assertFalse(CadenciaGestos.lateral(25, 2, 1440, 120));
+        assertFalse(CadenciaGestos.lateral(250, -3, 1440, 700));
+        assertFalse(CadenciaGestos.lateral(250, -3, 0, 145));
     }
 
     @Test public void ensayoCaducaYCompensaLosCambiosDeSentido() {

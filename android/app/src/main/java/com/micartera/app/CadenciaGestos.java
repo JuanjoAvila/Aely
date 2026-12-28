@@ -70,6 +70,11 @@ final class CadenciaGestos {
         return debug && api >= 31 && "mixto-web".equals(modo);
     }
 
+    static boolean lateral(float dx, float dy, float ancho, long ms) {
+        return ancho > 0 && Math.abs(dx) > ancho * .12f && Math.abs(dy) < Math.abs(dx) * .68f
+                && ms >= 40 && ms <= 350;
+    }
+
     // Prueba por USB en la APK de depuración. No guarda las posiciones.
     // Una marca por apoyo permite emparejarlo con los avisos del carril.
     static final class EnsayoImpulso {
@@ -78,15 +83,11 @@ final class CadenciaGestos {
         private final long inicio;
         private final StringBuilder marcas = new StringBuilder();
         private int indice;
+        private boolean lectura;
         private long dedo = -1;
         private float x, y;
 
         EnsayoImpulso(long inicio) { this.inicio = inicio; }
-
-        static boolean lateral(float dx, float dy, float ancho, long ms) {
-            return ancho > 0 && Math.abs(dx) > ancho * .12f && Math.abs(dy) < Math.abs(dx) * .68f
-                    && ms >= 40 && ms <= 350;
-        }
 
         static int modo(int i) { return ORDEN.charAt(i % ORDEN.length()) - '0'; }
 
@@ -127,9 +128,104 @@ final class CadenciaGestos {
 
     private EnsayoImpulso ensayo;
 
+    // La última muestra del compositor puede adelantarse a touchend. Pedir
+    // permiso durante el arrastre, sin bloquearlo. Nunca enviar posiciones a la
+    // página ni cortar una lista, los filtros o la salida a Ajustes.
+    static final class ImpulsoPagina {
+        final long inicio;
+        private final float x, y, ancho;
+        private int sentido;
+        private boolean permite, cerrado;
+
+        ImpulsoPagina(long inicio, float x, float y, float ancho) {
+            this.inicio = inicio;
+            this.x = x;
+            this.y = y;
+            this.ancho = ancho;
+        }
+
+        boolean consultar(float actualX, float actualY, long ms) {
+            if (cerrado || ancho <= 0) return false;
+            float dx = actualX - x, dy = Math.abs(actualY - y);
+            if (ms > 240 || (dy > ancho * .025f && dy >= Math.abs(dx) * .91f)) {
+                cerrado = true;
+                return false;
+            }
+            if (sentido != 0 || ms < 42 || Math.abs(dx) < ancho * .04f || dy >= Math.abs(dx) * .68f) return false;
+            sentido = dx > 0 ? 1 : 2;
+            return true;
+        }
+
+        void confirma(String mascara) {
+            if (cerrado || sentido == 0) return;
+            permite = "3".equals(mascara) || (sentido == 1 ? "1" : "2").equals(mascara);
+        }
+
+        boolean soltar(float actualX, float actualY, long ms) {
+            if (cerrado) return false;
+            cerrado = true;
+            float dx = actualX - x;
+            // Solo una pasada rápida o un recorrido suficiente para cambiar.
+            return permite && ms <= 240 && (dx > 0 ? 1 : 2) == sentido
+                    && lateral(dx, actualY - y, ancho, ms)
+                    && (Math.abs(dx) > ancho * .20f || Math.abs(dx) * 700 > ancho * ms);
+        }
+    }
+
+    private ImpulsoPagina pagina;
+
+    private void observaPagina(MotionEvent e, int accion, EnsayoImpulso registro) {
+        if (accion == MotionEvent.ACTION_DOWN) {
+            pagina = new ImpulsoPagina(e.getDownTime(), e.getX(), e.getY(), web.getWidth());
+            if (registro != null) {
+                registro.dedo = registro.marcas.length() < 192 ? e.getDownTime() : -1;
+                if (registro.dedo >= 0) registro.marcas.append('-');
+            }
+            return;
+        }
+        ImpulsoPagina gesto = pagina;
+        if (gesto == null) return;
+        if (e.getPointerCount() != 1 || accion == MotionEvent.ACTION_CANCEL
+                || e.getDownTime() != gesto.inicio) {
+            pagina = null;
+            return;
+        }
+        long ms = e.getEventTime() - gesto.inicio;
+        if (accion == MotionEvent.ACTION_MOVE && gesto.consultar(e.getX(), e.getY(), ms)) {
+            try {
+                web.evaluateJavascript("document.querySelector('.track-nativo')?.mcImpulso?.()||0",
+                        gesto::confirma);
+            } catch (RuntimeException ignorada) {} // Si no contesta a tiempo, sigue el ajuste normal.
+        } else if (accion == MotionEvent.ACTION_UP) {
+            if (!gesto.soltar(e.getX(), e.getY(), ms) || web.getWidth() != gesto.ancho) {
+                pagina = null;
+                return;
+            }
+            // Tras dispatchTouchEvent, sin esperar al próximo dibujo. Una
+            // pulsación nueva o salir de la app invalida la orden pendiente.
+            long limite = e.getEventTime() + 24;
+            hilo.post(() -> {
+                if (gesto != pagina) return;
+                pagina = null;
+                if (SystemClock.uptimeMillis() > limite || !web.hasWindowFocus()
+                        || !web.isShown() || web.getWidth() != gesto.ancho) return;
+                boolean aplicada = false;
+                try {
+                    web.flingScroll(0, 0);
+                    aplicada = true;
+                } catch (RuntimeException ignorada) {}
+                if (registro != null && registro == ensayo && registro.dedo == gesto.inicio)
+                    registro.marcas.setCharAt(registro.marcas.length() - 1, aplicada ? '2' : 'x');
+            });
+        }
+    }
+
     void observa(MotionEvent evento) {
         int accion = evento.getActionMasked();
-        if (BuildConfig.DEBUG && ensayo != null) ensayo.observa(this, evento, accion);
+        EnsayoImpulso prueba = BuildConfig.DEBUG ? ensayo : null;
+        if (prueba != null && !prueba.vigente(SystemClock.uptimeMillis())) prueba = null;
+        if (prueba != null && !prueba.lectura) prueba.observa(this, evento, accion);
+        else if (Build.VERSION.SDK_INT >= 31) observaPagina(evento, accion, prueba);
         if (medida != null) medida.toque(accion);
         if (Build.VERSION.SDK_INT < 31) return;
         if (accion == MotionEvent.ACTION_DOWN || (accion == MotionEvent.ACTION_MOVE
@@ -242,6 +338,7 @@ final class CadenciaGestos {
     }
 
     void pausa() {
+        pagina = null;
         ensayo = null;
         retirar();
         if (medida != null) medida.parar();
@@ -253,9 +350,12 @@ final class CadenciaGestos {
             salida.println("FUVY requiere API 26");
             return;
         }
-        if (BuildConfig.DEBUG && "impulso".equals(orden) && web.hasWindowFocus()) {
+        if (BuildConfig.DEBUG && ("impulso".equals(orden) || "impulso-ver".equals(orden))
+                && web.hasWindowFocus()) {
+            pagina = null;
             ensayo = new EnsayoImpulso(SystemClock.uptimeMillis());
-            salida.println("FUVY impulso durante 48 s");
+            ensayo.lectura = "impulso-ver".equals(orden);
+            salida.println("FUVY " + orden + " durante 48 s");
             return;
         }
         if (BuildConfig.DEBUG && "impulso-fin".equals(orden)) {

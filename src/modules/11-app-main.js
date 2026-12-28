@@ -150,7 +150,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // reposo. Si el hilo va ocupado o la pantalla trabaja a 60 Hz se conserva
   // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
   let sonda=0, pulso=0, periodo=0, seguidos=0, apoyo=-1, escala=1;
-  let muestras=[], inicioVisible=false;
+  let muestras=[], inicioVisible=false, filtroX=false;
   const mide=function(t){
     sonda=0;
     if(!tocando||vertical||t-t0>240) return;
@@ -448,6 +448,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // con Inicio ya a la vista sí puede abrir el cajón aunque React aún
     // indique Gastos. Conservar esta decisión hasta levantar el dedo.
     inicioVisible=base===0&&cerca()===0;
+    filtroX=!!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
     // En tableta se decide con el ancho de la columna, como en la web. Usar el
     // mismo límite al anticipar y al soltar, también tras girar o cambiar la letra.
     umbral=Math.max(50,mcAnchoGesto(ancho)*.20);
@@ -693,7 +694,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // El dedo puede volver al origen antes de recibir la primera X.
     // En ese caso también hay que cortar el impulso de la vuelta.
     const tardia=!avance&&(salioX||horizontal&&Math.abs(dx)>EJE)
-      &&!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
+      &&!filtroX;
     // El plazo de velocidad puede vencer antes de que Chromium entregue
     // el último movimiento junto con la suelta. En el teléfono se agruparon
     // hasta 73 ms con el carril aún avanzando. Mandan las horas del dedo.
@@ -804,6 +805,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const tam=new ResizeObserver(redimensiona);
   tam.observe(el);
   window.addEventListener("resize",redimensiona);
+  // Solo la WebView de Android consulta una vez durante el arrastre si puede
+  // cortar su impulso al soltar. No espera a touchmove, que puede venir junto
+  // a touchend. Bit 1 para la anterior y bit 2 para la siguiente.
+  el.mcImpulso=function(){
+    if(!tocando||vertical||filtroX||seguidos<2||performance.now()-pulso>2*TURNO_CORTO||mcReduced()||
+        el.closest?.("html.settings-open,html.profile-open,html.sheet-open,html.bills-open,.profile-gesturing,.gx-ordenando")) return 0;
+    return (base>0?1:0)|(base<el.children.length-1?2:0);
+  };
   const eventos={scroll:scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
   for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
@@ -812,6 +821,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // tramo que se recorre a partir de ahí puede arrastrar Ajustes.
   return {ir:ir,desdeInicio:function(){ return inicioVisible&&(desde<=8||el.scrollLeft<=8); },cerrar:function(){
     tocando=sujeto=orden=false;
+    delete el.mcImpulso;
     cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);

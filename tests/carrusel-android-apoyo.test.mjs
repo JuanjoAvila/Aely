@@ -1673,3 +1673,38 @@ test("al tocar detrás de "+panel+" el carril no cambia de página",t=>{
   c.completa();
   assert.deepEqual(c.fin,[1]);
 });
+
+// Esta consulta se hace mientras se arrastra. No escribe una posición y caduca
+// al levantar. El bit 1 es la página anterior y el 2 la página siguiente.
+for(const [inicial,mascara] of [[0,2],[1,3],[2,3],[3,1]])
+test("al pasar desde "+inicial+" la WebView solo puede cortar hacia la página contigua",t=>{
+  const c=pantalla(t,{inicial});
+  const lee=()=>c.el.mcImpulso?.()||0;
+  assert.equal(lee(),0);
+  c.dedo("touchstart",173);
+  assert.equal(lee(),0,"todavía se desconoce la frecuencia");
+  for(let i=0;i<6;i++) c.cuadro();
+  assert.equal(lee(),mascara,"se puede consultar antes del primer touchmove agrupado");
+  assert.deepEqual(c.ordenes,[]);
+  const x=inicial===3?205:140;
+  c.dedo("touchmove",x);
+  assert.equal(lee(),mascara);
+  c.dedo("touchend",x);
+  assert.equal(lee(),0);
+  c.control.cerrar();
+  assert.equal(c.el.mcImpulso,undefined);
+});
+
+for(const [caso,op] of [["filtros",{filtro:true}],["reducido",{reducida:true}],["60 Hz",{hz:60}],
+                       ["vertical",{}],["panel abierto",{}],["cancelado",{}],["reloj parado",{}]])
+test("con "+caso+" el gesto no ofrece el corte de inercia a Android",t=>{
+  const c=pantalla(t,op);
+  c.dedo("touchstart",175);
+  for(let i=0;i<7;i++) c.cuadro();
+  if(caso==="vertical") c.dedo("touchmove",176,154);
+  if(caso==="panel abierto") c.el.closest=selector=>selector.includes("settings-open")?{}:null;
+  if(caso==="cancelado") c.dedo("touchcancel",154);
+  if(caso==="reloj parado") c.cuadro(250);
+  assert.equal(c.el.mcImpulso?.()||0,0);
+  assert.deepEqual(c.ordenes,[]);
+});

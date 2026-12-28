@@ -211,6 +211,39 @@ test.describe("WebView Android con reloj rápido", () => {
       window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
     });
   });
+  for(const letra of ["small","huge"]) test("el corte de Android distingue el carril de los controles interiores con letra "+letra, async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo");
+      const lee=()=>t.mcImpulso?.()||0, salida=[];
+      for(const clase of ["chips","gx-meses","v4-chips","v4-goals","v4-bankpick","v4-ficha-subs","noswipe",""]){
+        const interior=document.createElement("div"), nodo=document.createElement("span");
+        if(clase==="noswipe") interior.dataset.noswipe="1";
+        else interior.className=clase;
+        interior.append(nodo);
+        t.querySelector(".page[data-raiz]").append(interior);
+        const emite=tipo=>{
+          const p=new Touch({identifier:1,target:nodo,clientX:240,clientY:200});
+          const e=new TouchEvent(tipo,{bubbles:true,touches:tipo==="touchstart"?[p]:[],changedTouches:[p]});
+          Object.defineProperty(e,"timeStamp",{value:performance.now()});
+          nodo.dispatchEvent(e);
+        };
+        emite("touchstart");
+        const a=lee();
+        for(let i=0;i<6;i++) await g.pinta();
+        const b=lee();
+        emite("touchcancel");
+        salida.push([a,b,lee()]);
+        interior.remove();
+        await g.pinta();
+      }
+      return {salida,x:t.scrollLeft};
+    });
+    expect(r.salida.slice(0,-1)).toEqual(Array(7).fill([0,0,0]));
+    expect(r.salida.at(-1)).toEqual([0,2,0]);
+    expect(r.x).toBe(0);
+  });
+
   for(const letra of ["small","huge"]) test("una sola frenada tras bajar por Gastos con letra "+letra, async ({page})=>{
     await abre(page, letra);
     const r=await page.evaluate(async ()=>{
