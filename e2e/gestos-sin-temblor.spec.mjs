@@ -211,6 +211,47 @@ test.describe("WebView Android con reloj rápido", () => {
       window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
     });
   });
+  for(const letra of ["small","huge"]) test("una primera posición atrasada no devuelve la página al origen con letra "+letra, async ({page})=>{
+    await abre(page,letra);
+    const r=await page.evaluate(async ()=>{
+      const g=window.__g, t=document.querySelector(".track-nativo");
+      const antes=t.scrollTo,ordenes=[];
+      t.scrollTo=function(arg){
+        if(arg?.behavior==="instant")ordenes.push(arg.left);
+        return antes.apply(this,arguments);
+      };
+      try {
+        g.toca("touchstart",287,1);
+        for(let i=0;i<6;i++)await g.pinta();
+        g.toca("touchmove",272,2);
+        t.scrollLeft=15;
+        await g.pinta();
+        g.toca("touchmove",259,2);
+        for(let i=0;i<5;i++)await g.pinta();
+        t.scrollLeft=74;
+        g.toca("touchmove",193,3);
+        g.toca("touchend",null,3.2);
+        t.scrollLeft=114;
+        await g.pinta();
+        const primero=t.scrollLeft;
+        // Reproducción de la lectura de la WebView tras la primera orden.
+        t.scrollLeft=14;
+        await g.pinta();
+        const segundo=t.scrollLeft;
+        for(let i=0;i<48;i++) await g.pinta();
+        return {primero,segundo,ordenes,fin:g.x.at(-1).tr[1],barra:g.activa(),parada:g.parado()};
+      } finally {delete t.scrollTo;}
+    });
+    expect(r.primero).toBeGreaterThan(114);
+    expect(r.segundo).toBeGreaterThan(r.primero);
+    expect(r.segundo-r.primero).toBeLessThan(30);
+    expect(r.ordenes.length).toBeGreaterThan(10);
+    expect(r.ordenes.every((x,i,l)=>i===0||x>=l[i-1])).toBe(true);
+    expect(Math.abs(r.fin)).toBeLessThan(.5);
+    expect(r.barra).toBe(1);
+    expect(r.parada).toBe(true);
+  });
+
   for(const letra of ["small","huge"]) test("el corte de Android distingue el carril de los controles interiores con letra "+letra, async ({page})=>{
     await abre(page,letra);
     const r=await page.evaluate(async ()=>{

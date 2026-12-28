@@ -1708,3 +1708,77 @@ test("con "+caso+" el gesto no ofrece el corte de inercia a Android",t=>{
   assert.equal(c.el.mcImpulso?.()||0,0);
   assert.deepEqual(c.ordenes,[]);
 });
+
+for(const sentido of [-1,1]) {
+  test("el arrastre conserva la caja mientras empieza la frenada "+sentido,t=>{
+    const c=pantalla(t,{ancho:360/.92,zoom:.92});
+    const w=360/.92;
+    let recortes=0,estilo="";
+    Object.defineProperty(c.el.style,"overflow",{
+      set(v){estilo=v;},get(){if(estilo==="clip") recortes++;return estilo;}
+    });
+    c.traza(sentido);
+    c.avanza(w+sentido*113.86);
+    c.cuadro();
+    assert.equal(recortes,0,"el primer paso no empieza en una caja recién creada");
+    assert.equal(c.el.style.overflowX,"hidden");
+    c.completa();
+    assert.equal(recortes,1,"al devolver la X descarta la inercia que aún pudiera reanudarse");
+    assert.deepEqual(c.fin,[1+sentido]);
+  });
+
+  test("una lectura 114 px atrasada no sirve de salida para el segundo dibujo "+sentido,t=>{
+    const ensayo=()=>{
+      const c=pantalla(t,{ancho:360/.92,zoom:.92});
+      c.traza(sentido);
+      c.avanza(360/.92+sentido*113.86);
+      c.cuadro();
+      return c;
+    };
+    const c=ensayo(), control=ensayo(), x=c.el.scrollLeft;
+    // En el teléfono se leyó solo el incremento, unos 14 px, tras pedir
+    // 128. En el giro opuesto el mismo error se sumaría a la X solicitada.
+    c.avanza(x-sentido*113.86);
+    c.cuadro(); control.cuadro();
+    assert.ok(sentido*(c.el.scrollLeft-x)>0,"el avance no vuelve al origen");
+    assert.ok(Math.abs(c.el.scrollLeft-control.el.scrollLeft)<.5);
+    c.completa();
+    assert.deepEqual(c.fin,[1+sentido]);
+  });
+
+  test("si el compositor va por delante no vuelve a la trayectoria antigua "+sentido,t=>{
+    const c=pantalla(t);
+    c.traza(sentido);
+    c.cuadro();
+    const x=c.el.scrollLeft+sentido*55;
+    c.avanza(x);
+    c.cuadro();
+    assert.ok((c.el.scrollLeft-x)*sentido>0);
+    c.completa();
+    assert.deepEqual(c.fin,[1+sentido]);
+  });
+}
+
+test("un ciclo de 25 ms aislado a mitad de camino no reinicia la frenada desde cero",t=>{
+  for(const ms of [25,1000/30]){
+    const c=pantalla(t);
+    c.traza(1);
+    for(let i=0;i<14;i++) c.cuadro();
+    const x=c.el.scrollLeft;
+    c.cuadro();
+    const y=c.el.scrollLeft;
+    c.cuadro(ms);
+    assert.equal(c.ordenes.at(-1)[2],"instant");
+    assert.ok(Math.abs(c.el.scrollLeft-y-(y-x))<2);
+    c.completa();
+    assert.deepEqual(c.fin,[2]);
+  }
+});
+
+test("si se mantiene el ritmo lento sí cede la frenada al navegador",t=>{
+  const c=pantalla(t);
+  c.traza(1);
+  c.cuadro();
+  for(let i=0;i<3;i++) c.cuadro(1000/60);
+  assert.deepEqual(c.ordenes.at(-1),[c.ahora(),720,"smooth"]);
+});
