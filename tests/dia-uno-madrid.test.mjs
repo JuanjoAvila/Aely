@@ -201,7 +201,7 @@ const MUTANTES={
   "recDay corta el texto":{[M8]:[['const p=diaMadrid(ds).split("-")','const p=String(ds||"").slice(0,10).split("-")']]},
   "el recibo lee siempre el día del texto":{[M8]:[["  if(!e||!fixedPaymentNoche(x.date)) return ds;","  if(e) return utc;"]]},
   "el índice de cargos por mes corta el texto":{[M8]:[["add(c.filas,diaMadrid(x.date).slice(0,7),x)","add(c.filas,String(x.date).slice(0,7),x)"]]},
-  "las entradas por mes cortan el texto":{[M8]:[["const k=diaMadrid(x.date).slice(0,7); pon(k,x)",'const k=String(x.date||"").slice(0,7); pon(k,x)']]},
+  "las entradas por mes cortan el texto":{[M8]:[["const k=diaMadrid(x.date).slice(0,7), l=idx.get(k)",'const k=String(x.date||"").slice(0,7), l=idx.get(k)']]},
   "la prueba vieja no se lee en el mes siguiente":{[M8]:[["  if(!p) p=fixedPaymentCorrida(s,e,y*12+m-1);","  if(0) p=0;"]]},
   "la prueba vieja paga también su mes":{[M8]:[['if(p&&p.kind==="expense"&&fixedPaymentCorrida(s,e,y*12+m)) p=null;',"if(0) p=null;"]]},
   "vale cualquier prueba de fin de mes":{[M8]:[["if(!x||String(x.date).slice(0,10)!==p.date||","if(!x||"]]},

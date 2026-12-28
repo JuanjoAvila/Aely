@@ -743,9 +743,6 @@ export const E2E_MAP = [
   // El enlace del correo lo lee 00-core y lo respeta 12-boot: suelta, cada pieza sale verde (24/12).
   { file: "src/modules/00-core.js", specs: ["e2e/sw-red-cortada.spec.mjs"] },
   // Conversor de monedas (i307): también va aparte; `compartir-perezoso` lo abre sin red y `divisas-sin-cambio` hace cuentas.
-  // Motor de categorías de comercios y su catálogo (28/12/2026): viven en _shared para que servidor y app usen la misma fuente.
-  { file: "supabase/functions/_shared/categorias_motor.js", specs: ["e2e/apuntar-sugerencia.spec.mjs"] },
-  { file: "supabase/functions/_shared/categorias_catalogo.js", specs: ["e2e/apuntar-sugerencia.spec.mjs"] },
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },

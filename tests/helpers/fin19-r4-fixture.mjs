@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {createLogicSandbox,extractPureLogicSource,sinMotor} from '../../scripts/load-pure-logic.mjs';
+import {createLogicSandbox,extractPureLogicSource} from '../../scripts/load-pure-logic.mjs';
 export const plain=x=>JSON.parse(JSON.stringify(x)),now=Date.parse('2026-10-20T12:00:00Z'),owner='synthetic-owner';
 export const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 export const cents=rows=>rows.reduce((n,e)=>n+Math.round(Number(e.amount??e.importe)*100),0);
@@ -49,7 +49,7 @@ export function environment(html,remote,{deleteFails=false}={}){
  }};
  const RealDate=Date;
  const c=createLogicSandbox({localStorage:storage,Date:class extends RealDate{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}}});
- c.window.localStorage=storage;c.window.supabase={createClient:()=>sb};vm.createContext(c);vm.runInContext(extractPureLogicSource(html),c);sinMotor(c);
+ c.window.localStorage=storage;c.window.supabase={createClient:()=>sb};vm.createContext(c);vm.runInContext(extractPureLogicSource(html),c);
  env.c=c;const cloud=vm.runInContext('cloud',c);env.cloud=cloud;
  vm.runInContext('USER_OVERRIDES={};USER_CAT_RULES={};',c);
  env.stateRef={current:state(Array.from(c.expensesFromRows(env.remote,owner)))};
