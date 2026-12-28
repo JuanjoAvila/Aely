@@ -13,6 +13,8 @@ const aro = async (page) => { await page.waitForTimeout(1200); const a = await p
 const guardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")));
 const hechos = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_tut_hechos") || "[]"));
 async function bienvenida(page) {
+  // Quien salta la bienvenida no tiene sesión, y la app pregunta igual por sus bancos: sin esto salía a la nube y el freno de red paraba la prueba.
+  await page.route(/supabase\.co\//, (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
   await page.goto("/");
   await espera(page);
   await saltar(page).click();
