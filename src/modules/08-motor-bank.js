@@ -327,8 +327,9 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
   const duenas=filas.map(suya);
   // Con dos nóminas, la palabra «nómina» la comparten: manda la que lleva su nombre entero (2) sobre la que solo se parece (1),
   // y no se la quita ninguna que no lo lleve: con importes casi iguales, la extra de una pasaba por la nómina de la otra.
+  // La que lleva entero el nombre de otra entrada no es de esta, salvo al céntimo: la extra de Acme pasaba por la nómina de Roble.
   // El aprendido (1,5) queda en medio; si lo comparten dos entradas, a cada una la que más se acerca a su importe.
-  const nombre=function(f,x,o){ const v=[x.obName,x.merchant].filter(Boolean), n=recNorm(f.name).split(" ").filter(function(w){ return !NOMINA_RE.test(w); }), r=n.length&&v.some(function(q){ const p=recNorm(q).split(" "); return n.every(function(w){ return p.indexOf(w)>=0; }); })?2:flowAprendido(s,f,x,o[0],o[1])?1.5:flowSuNombre(f,x)?1:0; return r&&flowImporteCasiExacto(f,Number(f.amount),-Number(x.amount))?2:r; };
+  const entero=function(f,x){ const n=recNorm(f.name).split(" ").filter(function(w){ return !NOMINA_RE.test(w); }); return n.length&&[x.obName,x.merchant].some(function(q){ const p=recNorm(q).split(" "); return n.every(function(w){ return p.indexOf(w)>=0; }); }); };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
     meses.concat([sig]).forEach(function(o){
@@ -337,8 +338,8 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r){
       filas.forEach(function(x,j){
         const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned, amt=-Number(x.amount), want=Number(f.amount);
         if(dist< -ADELANTO_DIAS||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS||!mia&&flowNoEs(f,x)) return;
-        const ap=flowAprendido(s,f,x,o[0],o[1]), n=nombre(f,x,o), cerca=recAmtClose(want,amt), suyo=flowFilaCasa(s,f,x,o[0],o[1]), casa=ap||suyo;
-        if(mia||suyo||(ap||n&&dist>=-12&&dicho[j].r!=="no")&&adelantoVale(s,x)) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+        const ap=flowAprendido(s,f,x,o[0],o[1]), q=flowSuNombre(f,x), cerca=recAmtClose(want,amt), suyo=flowFilaCasa(s,f,x,o[0],o[1]), casa=ap||suyo, n=entero(f,x)||(casa||q)&&flowImporteCasiExacto(f,want,amt)?2:ap?1.5:q?1:0;
+        if(mia||(Math.abs(amt-want)<.01||ap||entero(f,x)||!s.flows.some(function(g){ return g&&entero(g,x); }))&&(suyo||(ap||n&&dist>=-12&&dicho[j].r!=="no")&&adelantoVale(s,x))) pares.push({f:f,k:k,fija:mia||n===2,ap:n===1.5,sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
           duda:!mia&&(dist< -12||!ap&&(dist< -FLOW_ADELANTO||!cerca)),n:(mia?0:casa||cerca?100:200)-(n===2?50:0)+Math.abs(dist)+(n===1.5?10*Math.abs(amt/want-1):0)});
       });
     });
