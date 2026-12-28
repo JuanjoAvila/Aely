@@ -142,18 +142,18 @@ function trozoInsiste(f){
    camino, y a los 300 ms se dice: en blanco parecía vacía) o "" si aún no se sabe.
    Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó.
    Con la ardilla de la carga en el aire no se dice nada hasta que se pose (27/12/2026): el calendario de Gastos llegaba
-   entonces y repintaba la pestaña debajo de ella. */
+   entonces y repintaba la pestaña debajo de ella. Al dedo no se le espera (el `true`): esta pantalla la acaba de abrir él. */
 function useTrozo(src, comp, pide, vez, falla){
   const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
   useEffect(function(){
     if(!pide||e==="ok") return undefined;
     let vivo=true, yendo=false, medias=e==="medias", para=null, quedan=3, luego=0;
-    const tarda=setTimeout(function(){ Promise.resolve(mcEnTierra()).then(function(){ if(vivo) setE(function(x){ return x||"tarda"; }); }); },300);
+    const tarda=setTimeout(function(){ Promise.resolve(mcEnTierra(0,true)).then(function(){ if(vivo) setE(function(x){ return x||"tarda"; }); }); },300);
     const fin=function(){ vivo=false; clearTimeout(tarda); clearTimeout(luego); if(para) para(); };
     const intenta=function(){
       if(!vivo||yendo) return;
       yendo=true;
-      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(mcEnTierra).then(function(x){
+      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){ return mcEnTierra(x,true); }).then(function(x){
         yendo=false;
         if(!vivo) return;
         clearTimeout(tarda);
