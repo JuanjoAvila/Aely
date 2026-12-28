@@ -23,17 +23,9 @@ async function toggle(page){
  const prior=await page.evaluate(()=>mcLoadRaw('micartera_v3').settings.budgetCycle);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('mc-open-settings')));
  const settings=page.locator('.settings-push.open');await expect(settings).toBeVisible();
- // Ajustes recuerda el grupo abierto mientras la app sigue abierta: la segunda vez, tocar «Dinero» lo CERRABA, y el
- // interruptor solo se acertaba si el toque llegaba antes de acabar de plegarse (24/12/2026). Se abre solo si está
- // cerrado, y se toca con el cajón y el grupo ya parados.
- const quieto=e=>Promise.all(e.getAnimations({subtree:true}).filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})));
- await settings.evaluate(quieto);
  // Cambiar la preferencia por su botón real también comprueba su persistencia.
- const interruptor=page.locator('button.set-row').filter({hasText:/Ciclo de cobro|Pay cycle|Cicle de cobrament/});
- const grupo=settings.locator('.set-sub[data-grp]').filter({has:interruptor});
- if(!await grupo.locator('.collapsible.open').count())await grupo.locator('button.set-row').filter({hasText:/Dinero|Money|Diners/}).first().click();
- await expect(grupo.locator('.collapsible.open')).toHaveCount(1);await settings.evaluate(quieto);
- await grupo.locator(interruptor).click();
+ await settings.locator('button.set-row').filter({hasText:/Dinero|Money|Diners/}).first().click();
+ await settings.locator('button.set-row').filter({hasText:/Ciclo de cobro|Pay cycle|Cicle de cobrament/}).click();
  await settings.locator('.settings-push-h .back').click();
  await expect.poll(async()=>page.evaluate(()=>mcLoadRaw('micartera_v3').settings.budgetCycle)).toBe(!prior);
 }

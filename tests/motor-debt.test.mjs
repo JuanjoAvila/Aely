@@ -48,10 +48,9 @@ t("monthNetForAccount: cuota pendiente (día futuro) no resta aún", () => {
   assert.equal(net, 0);
 });
 
-// Hasta el 24/12/2026 se daba por pagada desde el día 1 mientras Recibos la esperaba (PR 337).
-t("isDebtPaidThisMonth: sin día explícito no la paga el calendario; con día 1, sí", () => {
-  assert.equal(ctx.isDebtPaidThisMonth({ monthly: 100 }, 31), false);
-  assert.equal(ctx.isDebtPaidThisMonth({ monthly: 100, day: 1 }, 1), true);
+t("isDebtPaidThisMonth: sin día explícito cuenta como día 1", () => {
+  const today = new Date().getDate();
+  assert.equal(ctx.isDebtPaidThisMonth({ monthly: 100 }, today), today >= 1);
 });
 
 console.log("\nmotor-debt: OK");

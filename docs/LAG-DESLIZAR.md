@@ -28,8 +28,7 @@ del `.track` pelea con la pantalla de 120 Hz. A/B en el mismo banco:
 | **`requestAnimationFrame` escribiendo transform** | **0, 0, 0, 0** |
 
 Arreglo: `asentarTrack` en `11-app-main.js` + `.track{transition:none}`. Misma curva, misma
-duración (al soltar el dedo, desde el 26/12, un muelle: ver la 8ª vuelta). Guardián:
-`tests/track-asentar-raf.test.mjs`. Herramientas: `tools/movil/huecos.mjs`,
+duración. Guardián: `tests/track-asentar-raf.test.mjs`. Herramientas: `tools/movil/huecos.mjs`,
 `ab-waapi.mjs`, `banco.mjs`.
 
 ### Las varas que mentían (no las uses)
@@ -44,74 +43,6 @@ duración (al soltar el dedo, desde el 26/12, un muelle: ver la 8ª vuelta). Gua
 
 **Cómo verificar:** Mis bancos / Ajustes → versión beta nueva; repro de siempre. Al **soltar** el
 dedo tiene que seguir fluido, no «perderse».
-
----
-
-## 8ª vuelta (26/12/2026): la página va PEGADA AL DEDO (Android y web; iOS no cambia)
-
-Con un gesto rápido (60 ms, 250 px) la página empezaba a moverse **después** de levantar el dedo, y
-al soltar salía siempre la misma curva de 420 ms, fuera cual fuera su velocidad. Tres cambios en
-`11-app-main.js`:
-
-1. **Umbral de 36 a 12 px** si va claramente de lado (más de 3 veces lo que sube o baja) y la última
-   muestra lo sigue yendo. En diagonal, en el fondo de la lista y hacia Ajustes sigue el de antes.
-2. **Muelle en `rAF` al soltar**, que sale a la velocidad a la que iba la página y la frena (cómo, abajo).
-   No rebota. La curva de 420 ms queda para los toques en la barra; iOS usa su propio muelle.
-3. **Tocar el carrusel en marcha lo para** y lo engancha. Si el dedo acaba sin ir de lado, se asienta
-   en la pestaña a la que iba; si sube o baja, lo suelta a los 5 px. Eso se mira en **captura**: Plan
-   corta el `touchmove` de su scroll y en `onMove` no se enteraba.
-
-Medido con el mismo guion y la CPU a ×4, 10 pasadas, en px de su pantalla (antes → después):
-
-| gesto | empieza respecto a soltar | antes de soltar | máx. px/ms | mayor paso | repetidos |
-|---|---|---|---|---|---|
-| rápido | −1 → −25 ms | 6 → 10 de 10 | 9,4 → 6,6 | 157 → 110 | 1/213 → 0/228 |
-| lento | −614 → −716 ms | 10 → 10 | 6,4 → 4,1 | 106 → 69 | 8/564 → 19/639 |
-| tres seguidos | +6 → −26 ms | 3 → 10 | 10,8 → 7,8 | 181 → 133 | 32/484 → 34/514 |
-| dedo que lo para | seguía de 73 a 627 px solo → 0 | | | | |
-
-**Lo que se miró y NO era:** `goTab` pinta en 5-8 ms; el fotograma caro (~30 ms) es el de reclamar el
-gesto, que antes caía justo al soltar. Al reclamar antes se va de ahí solo. Y **adelantar el dedo**
-2-3 fotogramas no se ha puesto: no hizo falta y puede temblar. Guardián: `e2e/carrusel-al-dedo.spec.mjs`.
-
-**El mismo día, dos tirones que se veían en un vídeo a 120 Hz.** Cifras en puntos reales de pantalla por fotograma:
-
-- **Salto al llegar** (último paso de 2 a 4,6 puntos). Eran dos cosas: el muelle se cortaba a medio px, y
-  `offsetWidth` redondea, así que en una pantalla de ancho con decimales el carrusel paraba corrido y la página
-  fija lo corregía de golpe. Ahora el ancho lleva decimales y la cola va de punto en punto.
-- **Frenazo y acelerón al soltar** (28 → 12 → 35). El muelle salía del dedo: el primer paso era solo lo que
-  faltaba hasta él. Ahora sale de lo último **pintado** y de su hora, y acelera ×1,3 por fotograma como mucho.
-
-Guardián: `e2e/carrusel-sin-temblor.spec.mjs`, con reloj de mentira a 120 Hz (`VER_MEDIDAS=1` enseña cada paso).
-
-**Y lo que quedaba, en Ajustes y con gestos seguidos** (segundo vídeo). En los mismos puntos; `|` es soltar:
-
-- **Ajustes** entraba y salía con la curva fija del CSS: `32 32 28 | 0 40 42 46 … 71`. Un fotograma parado y un
-  acelerón hasta el doble, fuera como fuera el dedo. Ahora, tras un gesto, lo lleva el mismo muelle que el carrusel
-  (`muelleDesde`): `32 32 28 | 31 30 30 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también. El muelle va en px de
-  pantalla y se convierte al pintar: con otra letra el body lleva `zoom` y los px del panel son otros.
-- **Pestañas a toda prisa.** El dedo afloja al levantarse y el muelle volvía a subir: `71 37 | 49 52 57 60`, un bache en
-  8,5 de cada 40 gestos seguidos. Se le puso de tope la velocidad del dedo, y eso trajo lo siguiente.
-
-**«La cinta»** (tercer vídeo: «algo raro» al soltar). Con aquel tope la página iba unos 20 fotogramas a velocidad fija y
-luego frenaba de golpe: `32 32 28 | 29 29 29 29 … 29 28 26 23`. Ahora `muelleDesde` es una **frenada**: sale a la velocidad
-a la que iba lo pintado y afloja desde el primer fotograma, `32 32 28 | 28 28 28 27 27 26 26 25 …`; lo que falta baja como
-`(1−t/T)^n`, con `n` de 2 a 3 y `T` hasta 540 ms. Solo sube si el dedo iba tan despacio que no llegaría. Con el dedo
-simulado a 120 por segundo (40 gestos distintos con 5 semillas, y 40 seguidos con 8):
-
-| | tope | frenada |
-|---|---|---|
-| fotogramas seguidos a la misma velocidad (±4 %), el peor | 21 | 6 |
-| mayor cambio de un fotograma a otro, de la velocidad máxima | 36 % | 21 % |
-| 99 % del camino, mediana y el peor | 408 y 425 ms | 483 y 500 ms |
-| baches de 40 seguidos, media | 1,75 | 1,47 |
-
-**Se probó y NO:** un muelle de amortiguación crítica sin tope, con la rigidez sacada del dedo (`3·v/distancia`). Quita la
-cinta, pero para llegar a tiempo tiene que subir al soltar: 5,6 baches de 40. Y con `T` a 560 ms, el 99 % se va a 517.
-
-Las hojas y el perfil (`mcCurvaDedo`) no lo tienen: de 1 a 3 fotogramas.
-
-Guardián: `e2e/gestos-sin-temblor.spec.mjs`.
 
 ---
 
@@ -366,9 +297,4 @@ Lo permanente que sí queda como guardián:
   estructural en el premontaje del perfil y en el `content-visibility` de los segmentos de Plan.
 - `e2e/swipe-pestanas.spec.mjs` — que deslizar funcione, y que el desenfoque de la barra se apague
   con el dedo puesto y vuelva solo.
-- `e2e/carrusel-al-dedo.spec.mjs` — que la página se mueva antes de soltar, que en diagonal espere,
-  que tocarla en marcha la pare y que en iPhone el umbral siga en 36 px.
-- `e2e/carrusel-sin-temblor.spec.mjs` — que al soltar no frene y acelere de golpe, y que no salte al llegar.
-- `e2e/gestos-sin-temblor.spec.mjs` — lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha, y que
-  afloje desde que se suelta, sin tramo a velocidad fija.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.
