@@ -128,7 +128,7 @@ for(const lang of ["es","en","ca"]){
     const book=Object.assign({},tx,{id:"importado",ent:"trade_republic",date:"2026-09-25",merchant:"GAS FICTICIO SA"});
     const combined=await page.evaluate(book=>{const s=mcLoadRaw(mcStateKey()),added=importObExpenses(s,[book]);return {added:added.length,state:Object.assign({},s,{expenses:s.expenses.concat(added),bankTx:[book]})};},book);
     expect(combined.added).toBe(1);
-    await page.evaluate(s=>mcSaveRaw(mcStateKey(),s),combined.state);await page.reload();await dismissNews(page);
+    await page.evaluate(s=>{mcMarcarNoVolcar();mcSaveRaw(mcStateKey(),s);},combined.state);await page.reload();await dismissNews(page);
     await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:bill.name})).toHaveCount(1);
     expect(await page.evaluate(()=>mcLoadRaw(mcStateKey()).expenses.length)).toBe(2);
   });
