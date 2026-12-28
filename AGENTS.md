@@ -24,9 +24,9 @@ porque algo se rompió antes por saltárselas. Cada § conserva su número aunqu
 - **Nada que se note va a `main` sin el OK del dueño**: antes a `beta`, y lo prueba él. Directo, solo documentación, pruebas y herramientas (§6).
 - **Prohibido `--no-verify`** y forzar un push rechazado: volvería a subir datos personales ya borrados (§6 quater).
 - **Nunca exportes `GIT_DIR`, `GIT_WORK_TREE` ni `GIT_INDEX_FILE`** en la shell que corre pruebas (§6 quater).
-- **Los gastos no vuelven a la clave principal** del guardado: `mcSaveRaw`/`mcLoadRaw` (§7 bis).
-- **Los bancos se leen solos con tope** (`bankAutoToca`): ningún disparador nuevo se lo salta (§7).
-- **Ningún cambio de pantalla se da por bueno sin abrirla**: `npm test` no ve lo que se pinta (§7).
+- **Los gastos no vuelven a la clave principal** del guardado ni se escribe el estado entero «por si acaso»: `mcSaveRaw`/`mcLoadRaw` (§7 bis).
+- **Los bancos se leen solos con tope** (`bankAutoToca`): ningún disparador nuevo se lo salta, ni se afloja sin contar lecturas reales (§7).
+- **Ningún cambio de lo que se pinta se da por bueno sin un e2e que abra la pantalla** y mire el DOM; si no lo hay, se añade (§7).
 - **Un cambio no está terminado** hasta que su documento dice la verdad (§6 bis) y no quedan restos (§3 bis). Ramas y
   worktrees, también los tuyos: **se pregunta antes de borrar**.
 
