@@ -336,36 +336,44 @@ function entradasAdelantadasAlCerrar(s,a,y,m,r,todas){
   const nombre=function(f,x){ const v=[x.obName,x.merchant], n=recNorm(f.name); return n&&v.some(function(q){ return recNorm(q).indexOf(n)>=0; })?2:flowSuNombre(f,x)?1:0; };
   // 2, del mismo pagador. 1, solo comparten la palabra «nómina» y el importe no es el de la otra: entonces se descuenta, pero preguntando.
   const comun=function(f,x){ const w=nominaPalabras(f.name), p=nominaPalabras(flowQuien(x)); return !flowSuNombre(f,x)||w.length&&!w.some(function(k){ return p.indexOf(k)>=0; })?0:w.length||recAmtClose(Number(f.amount),-Number(x.amount))?2:1; };
-  const deOtra=function(f,x,lejos){ const q=String(x.date).slice(0,7).split("-").map(Number), t=flowQuien(x).split(" "); return !nominaPalabras(f.name).some(function(k){ return t.indexOf(k)>=0; })&&s.flows.some(function(g){
+  const deOtra=function(f,x,lejos,dos){ const q=String(x.date).slice(0,7).split("-").map(Number), t=flowQuien(x).split(" "); return (dos||!nominaPalabras(f.name).some(function(k){ return t.indexOf(k)>=0; }))&&s.flows.some(function(g){
     const p=g&&g!==f&&flowOccursIn(g,q[1],q[0])?flowDay(g,q[0],q[1]):null, de=function(z){ return p!=null&&nombre(g,z)&&recAmtClose(Number(g.amount),-Number(z.amount))?Math.abs(flowDiaRel(z,q[0],q[1])-p):99; };
     return de(x)<lejos&&!filas.some(function(z){ return de(z)<de(x); });
   }); };
   const varias=s.flows.filter(function(g){ return g&&g.kind==="income"&&flowBancoEntra(g)===a.ent; }).length>1;
   /* ¿DE QUIÉN PODRÍA SER? (28/12/2026) «Nomina», 2.000 el 2, y «Nomina pareja», 1.980 el 1: entran los 1.841 de la pareja y se los
-     apuntaba la otra, que faltaba sin preguntar. Si el ingreso cabe también en otra entrada (banco, días e importe), vale solo lo de la
-     4.26.394: se descuenta al cerrar el mes, no antes, y sin el nombre aprendido; lo que por eso ya no se descuenta, se pregunta
-     (`pide`, solo con `todas`). Parecerse más en el nombre no desempata; que el banco nombre a su pagador («Nomina Roble» y ROBLE) y
-     no al de la otra, sí: entonces ya se sabe de quién es. Y si con esta solo casa la palabra y con la otra el importe, es de la otra. */
-  const pagador=function(g,x){ const t=flowQuien(x).split(" "); return nominaPalabras(g.name).some(function(k){ return t.indexOf(k)>=0; }); };
-  const deDos=function(f,x){ const suya=pagador(f,x); return varias&&s.flows.some(function(g){
-    return g&&g!==f&&g.kind==="income"&&Math.abs(Number(g.amount)+Number(x.amount))<=Number(g.amount)*0.25&&flowFilaEncaja(g,x)&&!(suya&&!pagador(g,x))&&!flowFilaVetada(s,g,x)
-      &&meses.concat([sig]).some(function(o){ const d=flowOccursIn(g,o[1],o[0])?flowDiaRel(x,o[0],o[1])-flowDay(g,o[0],o[1]):99; return d>=-12&&d<=FLOW_ADELANTO&&duenas.indexOf(g.id+"|"+(o[0]*12+o[1]))<0; });
+     apuntaba la otra, que faltaba sin preguntar. Si el ingreso cabe también en otra entrada (banco, días e importe) que no tiene ya
+     el suyo, vale solo lo de la 4.26.394: se descuenta al cerrar el mes, no antes, y sin el nombre aprendido; lo que por eso ya no se
+     descuenta, se pregunta (`pide`, solo con `todas`). Parecerse más en el nombre no desempata; que el banco nombre a su pagador
+     («Nomina Roble» y ROBLE), con su importe, y no al de la otra, sí. Si las dos se parecen (25 %) y el ingreso solo cabe en la otra, es de
+     la otra; si no se parecen, encaja una sola y no cambia nada. */
+  const suyo=function(g,x){ const t=flowQuien(x).split(" "); return nominaPalabras(g.name).some(function(k){ return t.indexOf(k)>=0; }); };
+  const otrasFilas=varias?flowFilasDe(s,[flowMesAntes(y,m),[y,m]]).filter(function(x){ return expenseBankOf(x)===a.ent&&flowFilaLibre(x,del); }):[];
+  const ocurre=meses.concat(sinDiaria?[flowMesAntes(meses[0][0],meses[0][1])]:[flowMesAntes(y,m)],[sig]);
+  const yaTiene=function(g,x,o){ return duenas.indexOf(g.id+"|"+(o[0]*12+o[1]))>=0||otrasFilas.some(function(z){
+    return z!==x&&flowFilaCasa(s,g,z,o[0],o[1])&&flowEsSuMes(g,z,o[0],o[1])&&!s.flows.some(function(h){ return h&&h!==g&&flowFilaCasa(s,h,z,o[0],o[1]); }); }); };
+  const cabe=function(g,amt){ return Math.abs(Number(g.amount)-amt)<=Number(g.amount)*0.25; };
+  const deDos=function(f,x){ const amt=-Number(x.amount), mio=suyo(f,x)&&flowImporteCasiExacto(f,Number(f.amount),amt); return s.flows.some(function(g){
+    return g&&g!==f&&g.kind==="income"&&cabe(g,amt)&&(cabe(f,amt)||cabe(f,Number(g.amount)))&&flowFilaEncaja(g,x)&&!(mio&&!suyo(g,x))
+      &&ocurre.some(function(o){ const d=flowOccursIn(g,o[1],o[0])?flowDiaRel(x,o[0],o[1])-flowDay(g,o[0],o[1]):99; return d>=-12&&d<=FLOW_ADELANTO&&!yaTiene(g,x,o); })&&!flowFilaVetada(s,g,x);
   }); };
   (s.flows||[]).forEach(function(f){
     if(!f||!(Number(f.amount)>0)) return;
+    const vistos=new Map();   // no depende del mes: se mira una vez
     meses.concat([sig]).forEach(function(o){
       const planned=flowDay(f,o[0],o[1]), k=f.id+"|"+(o[0]*12+o[1]);
       if(planned==null||!flowOccursIn(f,o[1],o[0])||(f.kind==="income"?f.to||"sabadell":flowAbonaEn(s,f,o[0],o[1]))!==a.ent||o===sig&&flowConfirmedDay(f,o[0],o[1])!=null) return;
       filas.forEach(function(x,j){
         const mia=!!duenas[j], dist=flowDiaRel(x,o[0],o[1])-planned;
-        if(dist<(mia?-ADELANTO_DIAS:-12)||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)||dist>ADELANTO_DIAS) return;
+        if(dist<(mia?-ADELANTO_DIAS:-12)||mia&&duenas[j]!==k||!flowFilaEncaja(f,x)||flowFilaVetada(s,f,x)) return;
+        const ajena=!mia&&varias&&(vistos.has(x)?vistos.get(x):(vistos.set(x,deDos(f,x)),vistos.get(x))); if(dist>ADELANTO_DIAS&&!ajena) return;
         const casa=flowFilaCasa(s,f,x,o[0],o[1]); if(!mia&&flowNoEs(f,x)&&!(casa&&varias&&AJENO_RE.test(textoFila(x)))) return;
         const amt=-Number(x.amount), want=Number(f.amount), otra=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?comun(g,x):0; })));
         const n=nombre(f,x), mas=Math.max.apply(null,[0].concat(s.flows.map(function(g){ return g&&g!==f?nombre(g,x):0; }))), cerca=recAmtClose(want,amt);
-        const ajena=!mia&&deDos(f,x), antes=!(ajena&&n<2&&amt>want*1.25)&&dist>=-FLOW_ADELANTO&&flowEsSuMes(f,x,o[0],o[1])&&!(n===1&&mas>1)&&(casa||n>mas&&amt>=want*0.75);
-        const una=!antes&&!(ajena&&amt>want*1.25)&&(otra<2||sinDiaria&&dist< -FLOW_ADELANTO)&&dicho[j].r!=="no"&&adelantoVale(s,x)&&!(sinDiaria&&dist< -FLOW_ADELANTO&&deOtra(f,x,-dist)), ap=una&&flowAprendido(s,f,x,o[0],o[1]), duda=!mia&&!antes&&(otra>0||(ap?dist< -FLOW_ADELANTO&&(varias||!flowImporteCasiExacto(f,want,amt)):dist< -FLOW_ADELANTO||!cerca));
-        const solo=ajena&&!antes&&!(sinDiaria&&dist< -FLOW_ADELANTO&&n&&cerca);
-        if(mia||antes||una&&(ap||n)&&(!duda||sinDiaria||cuentasFijas(s,a.ent)<2)) (solo?pide:pares).push({f:f,k:k,fija:mia||n>1,sola:mia||!ajena&&(una||!otra)&&!flowNoEs(f,x),sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
+        const antes=!(ajena&&n<2&&amt>want*1.25)&&dist>=-FLOW_ADELANTO&&flowEsSuMes(f,x,o[0],o[1])&&!(n===1&&mas>1)&&(casa||n>mas&&amt>=want*0.75);
+        const una=!antes&&dist<=ADELANTO_DIAS&&!(ajena&&amt>want*1.25)&&(otra<2||sinDiaria&&dist< -FLOW_ADELANTO)&&dicho[j].r!=="no"&&adelantoVale(s,x)&&!(sinDiaria&&dist< -FLOW_ADELANTO&&deOtra(f,x,-dist,ajena)), ap=una&&flowAprendido(s,f,x,o[0],o[1]), duda=!mia&&!antes&&(otra>0||(ap?dist< -FLOW_ADELANTO&&(varias||!flowImporteCasiExacto(f,want,amt)):dist< -FLOW_ADELANTO||!cerca));
+        const solo=ajena&&!antes&&!(sinDiaria&&dist< -FLOW_ADELANTO&&n&&(cerca||n>mas&&amt>=want*0.75));
+        if(mia||antes||una&&(ap||n)&&(!duda||sinDiaria||cuentasFijas(s,a.ent)<2)) (solo?pide:pares).push({f:f,k:k,fija:mia||n>1,sola:mia||(una||!ajena&&!otra)&&!flowNoEs(f,x),sig:o===sig,dos:o===sig||o[1]===m&&flowConfirmedDay(f,y,m)==null&&planned>dia&&flowAdelantoDicho(s,f,y,m)==null,x:x,
           duda:duda,ord:[n?0:1,Math.abs(amt-want),-dist],n:(mia?0:casa||una&&cerca?100:200)-(n>1?50:0)+Math.abs(dist)});
       });
     });
