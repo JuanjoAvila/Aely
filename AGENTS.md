@@ -21,12 +21,13 @@ porque algo se rompió antes por saltárselas. Cada § conserva su número aunqu
 
 ## Lo que rompe datos, dinero o el historial (vale siempre, sin abrir ninguna hoja)
 
-- **Nada que se note va a `main` sin el OK del dueño**: antes a `beta`, y lo prueba él. Directo, solo documentación, pruebas y herramientas (§6).
-- **Prohibido `--no-verify`** y forzar un push rechazado: volvería a subir datos personales ya borrados (§6 quater).
-- **Nunca exportes `GIT_DIR`, `GIT_WORK_TREE` ni `GIT_INDEX_FILE`** en la shell que corre pruebas (§6 quater).
-- **Los gastos no vuelven a la clave principal** del guardado ni se escribe el estado entero «por si acaso»: `mcSaveRaw`/`mcLoadRaw` (§7 bis).
-- **Los bancos se leen solos con tope** (`bankAutoToca`): ningún disparador nuevo se lo salta, ni se afloja sin contar lecturas reales (§7).
-- **Ningún cambio de lo que se pinta se da por bueno sin un e2e que abra la pantalla** y mire el DOM; si no lo hay, se añade (§7).
+- **Todo cambio que el usuario vaya a NOTAR se publica primero en `beta` y lo prueba él.** Va directo a `main` **solo** lo que no puede afectar a lo que él ve: documentación, tests y tooling (§6).
+- **PROD: suite ENTERA en verde sobre ese mismo SHA y su OK.** Un verde de la vía rápida de beta no cuenta. **No cherry-pickear de `beta` a `main`**: promociona rondas enteras, y después abre el diff `main` vs `beta` y `npm run test:syntax` (§6).
+- **Prohibido `--no-verify`** y prohibido «arreglar» un rechazo forzando: **un solo push del historial viejo vuelve a subir datos personales.** Rama local sin ver desde el 30/11/2026: antes de trabajar en ella, `git merge-base --is-ancestor` contra `origin/beta`; si no es ancestro, es historial viejo (§6 quater).
+- **Nunca exportes `GIT_DIR`, `GIT_WORK_TREE` ni `GIT_INDEX_FILE` en la shell que corre tests** (§6 quater).
+- **No metas los gastos de vuelta en la clave principal** ni escribas el estado entero «por si acaso»: usa `mcSaveRaw`/`mcLoadRaw` (§7 bis).
+- **Los bancos se leen solos al entrar, pero CON TOPE** (`bankAutoToca`). **No añadas otro disparador que se salte ese tope** ni bajes la N sin contar lecturas reales (§7).
+- **`npm test` NO prueba qué se pinta.** Cualquier cambio que toque qué se PINTA de una lista o de algo derivado del estado necesita un e2e que abra la pantalla de verdad y compruebe el DOM; si no lo hay, añade uno (§7).
 - **Un cambio no está terminado** hasta que su documento dice la verdad (§6 bis) y no quedan restos (§3 bis). Ramas y
   worktrees, también los tuyos: **se pregunta antes de borrar**.
 
