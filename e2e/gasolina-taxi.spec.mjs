@@ -44,12 +44,12 @@ for(const lang of ["es","en","ca"]){
     await entry(page,"Taxi Barcelona","taxi",10);
     await entry(page,"Repsol Luz","luz",8);
     await entry(page,"Uber Eats","bares",12);
-    await entry(page,"Repsol","transporte",7);
+    await entry(page,"Repsol","gasolina",7); // a secas es la gasolinera (motor de categorías, 28/12/2026)
     await entry(page,"Repsol recarga electrica","transporte",6);
     await entry(page,"UBER *EATS","bares",9);
     await expect.poll(()=>page.evaluate(()=>mcLoadRaw("micartera_v3").expenses.length)).toBe(8);
     const saved=await page.evaluate(()=>mcLoadRaw("micartera_v3").expenses.map(e=>[e.merchant,e.category,e.amount]));
-    expect(saved).toEqual(expect.arrayContaining([["Gasolinera Norte","gasolina",30],["Taxi Barcelona","taxi",10],["Repsol Luz","luz",8],["Uber Eats","bares",12],["Repsol","transporte",7],["Repsol recarga electrica","transporte",6],["UBER *EATS","bares",9],["Gasolinera elegida como taxi","taxi",5]]));
+    expect(saved).toEqual(expect.arrayContaining([["Gasolinera Norte","gasolina",30],["Taxi Barcelona","taxi",10],["Repsol Luz","luz",8],["Uber Eats","bares",12],["Repsol","gasolina",7],["Repsol recarga electrica","transporte",6],["UBER *EATS","bares",9],["Gasolinera elegida como taxi","taxi",5]]));
     await page.reload(); await dismissNews(page);
     await page.locator('.botnav-tab[data-tour="gastos"]').click();
     // Gastos v5 (tanda 2): el desglose vive en la sección Categorías.

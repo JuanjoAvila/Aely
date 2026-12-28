@@ -62,7 +62,7 @@ t("las claves nuevas de PESO 3, de la nómina y del calendario de suscripciones 
   const nomina = Object.keys(srcLang.es).filter((k) => k.startsWith("nq_"));
   const calendario = Object.keys(srcLang.es).filter((k) => k.startsWith("cs_"));
   assert.ok(calendario.length >= 53, "claves del calendario: " + calendario.length);
-  assert.ok(nomina.length >= 19, "claves de la nómina: " + nomina.length);
+  assert.ok(nomina.length >= 24, "claves de la nómina: " + nomina.length);
   for (const k of ["tq_abriendo", "rp_otra"].concat(nomina, calendario)) assert.ok(html.includes(JSON.stringify(k) + ":" + JSON.stringify(srcLang.es[k])), k);
 });
 

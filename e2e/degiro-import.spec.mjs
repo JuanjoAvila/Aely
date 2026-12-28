@@ -28,7 +28,9 @@ async function arranca(page, overrides) {
 
 /* Lo mismo que hacía la tarjeta al pulsar «Crear todas» + «Aplicar», sin la tarjeta: el lector,
    la pareja por ISIN y `brkApplyFile` del propio bundle. Devuelve las inversiones resultantes. */
-function aplica(page, ent, ficheros, investments) {
+async function aplica(page, ent, ficheros, investments) {
+  // Los lectores de ficheros van aparte del index desde la 4.26.398: aquí no se abre su tarjeta, así que se piden a mano.
+  await page.evaluate(() => trozoCarga("brokers.js", "brokerAnalyze"));
   return page.evaluate(([ent, ficheros, investments]) => {
     const r = brokerAnalyze(ent, ficheros, {});
     if (!r.acc) throw new Error("no se ha leído: " + r.err);
