@@ -220,4 +220,59 @@ for(const [nombre,file,de,a] of MUTANTES){
   assert.equal(source("src/modules/"+file).split(de).length,2,"mutante sin ancla: "+nombre);
   assert.ok(suite(cargar((f,s)=>f===file?s.replace(de,()=>a):s)).length>0,"mutante vivo: "+nombre);
 }
-console.log("pago-tarjeta OK ("+MUTANTES.length+" mutantes cazados)");
+/* SIN TARJETA DE CRÉDITO, NI UN CÉNTIMO DISTINTO (29/12/2026). Las cifras de abajo salen de ejecutar estas mismas carteras
+   inventadas con el código de la 4.26.400, la última sin esta regla: Gastos, Categorías, saldos por banco y patrimonio. Llevan
+   trampas a propósito: textos que hablan de tarjetas sin ser el pago, por el importe exacto de las compras de antes.
+   Si un cambio querido mueve una de estas cifras, se vuelve a medir; si no era querido, es el fallo. */
+const APP=source("src/modules/11-app-main.js"), TOTALES=APP.slice(APP.indexOf("const totals=useMemo(()=>{")+26,APP.indexOf("\n  },[state.accounts,state.expenses,"));
+const conTotales=cambiar=>cargar((f,s)=>{ const x=cambiar?cambiar(f,s):s; return f==="08-motor-bank.js"?x+"\nfunction totalesDeApp(state){"+TOTALES+"\n}\n":x; });
+const TR=(id,date,amount,texto,extra)=>fila(id,date,amount,texto,"uid-tr-sintetica",Object.assign({ent:"trade_republic"},extra||{}));
+const DOS={accounts:[{id:"sb",ent:"sabadell",name:"Cuenta",value:3000,role:"ambos"},{id:"tr",ent:"trade_republic",name:"Diario",value:900,role:"diario",spendFrom:true}],settings:{expenseBanks:["sabadell","trade_republic"]}};
+const SIN_TARJETA={
+  "débito y una devolución":[[NOMINA].concat(compras(CC),compra("dv","2026-12-10",-15.25,CC))],
+  "textos que hablan de tarjetas":[[NOMINA].concat(compras(CC),fila("x1","2026-12-05",230,"PAGO CON TARJETA TIENDA",CC),fila("x2","2026-12-06",230,"CARGO TARJETA COMISION DE EMISION Y RENOVACION",CC),
+    fila("x3","2026-12-07",180.5,"LIQUIDACION PERIODICA PRESTAMO",CC),fila("x4","2026-12-08",230,"LIQUIDACION CUENTA 123",CC),fila("x5","2026-12-09",-180.5,"ABONO SINTETICO",CC))],
+  "lo escrito a mano":[[NOMINA].concat(compras(CC),{id:"m1",ent:"sabadell",date:"2026-12-05T12:00:00.000Z",amount:230,merchant:LIQ,category:"otros",source:"manual"},fila("m2","2026-12-06",230,"ADEUDO SINTETICO",CC,{note:"pago tarjeta",noteEdited:true}))],
+  "dos bancos y un traspaso propio":[[NOMINA].concat(compras(CC),TR("r1","2026-12-04",33.33,"CAFE SINTETICO"),fila("s1","2026-12-09",200,"TRANSFERENCIA A CUENTA PROPIA",CC,{category:"traspaso"}),TR("s2","2026-12-09",-200,"TRANSFERENCIA RECIBIDA",{category:"traspaso"})),DOS],
+  "recibo, cuota, meta e inversión":[[NOMINA].concat(compras(CC),fila("rc","2026-12-02",55.4,"LUZ SINTETICA",CC,{reciboId:"rl",category:"recibos"}),fila("cu","2026-12-03",120,"PRESTAMO SINTETICO",CC,{debtId:"d1",category:"deudas"}),
+    fila("me","2026-12-04",75,"AHORRO SINTETICO",CC,{goalId:"g1"}),fila("iv","2026-12-05",50,"FONDO SINTETICO",CC,{category:"inversion"})),
+    {fixed:[{id:"rl",name:"Luz",amount:55.4,freq:"mes",day:2,account:"sabadell",category:"recibos"}],debts:[{id:"d1",name:"Coche",value:2400,monthly:120,day:3,account:"sabadell"}],goals:[{id:"g1",name:"Viaje",target:600,saved:75}],
+      investments:[{id:"i1",name:"Fondo",value:1250.5,cost:1000,ent:"myinvestor"}],assets:[{id:"a1",name:"Coche",value:4000}]}],
+  "banco que no es del día a día, repetido y cajero":[[NOMINA].concat(compras(CC),TR("r1","2026-12-04",61.2,"COMPRA TARJ. 0000 SUPER"),TR("r2","2026-12-11",61.2,"COMPRA TARJ. 0000 SUPER",{possibleDup:"r1"}),TR("r3","2026-12-12",60,"RETIRADA CAJERO")),
+    {accounts:DOS.accounts,settings:{expenseBanks:["trade_republic"]}}]
+};
+// → "gastado, ha entrado, margen | cada categoría | cada banco | líquido, patrimonio", al céntimo.
+function fotoSinTarjeta(c,[filas,cambios],ciclo){
+  const s=estado(filas,cambios); s.settings.budgetCycle=ciclo;
+  const g=ciclo?c.monthBudgetStats(s):c.monthBudgetStats(s,AHORA), x=c.totalesDeApp(s), n=v=>+(+v).toFixed(2);
+  const pares=o=>Object.keys(o).sort().map(k=>k+" "+n(o[k])).join(", ");
+  return [[g.gastado,g.otrosIngresos,g.against].map(n).join(", "),pares(Object.fromEntries(c.categorySpentByMonth(s).map(r=>[r.id,r.spent]))),pares(x.bankBal),[x.liquid,x.netWorth].map(n).join(", ")].join(" | ");
+}
+const DE_LA_400={
+  "débito y una devolución":["24.75, 0, 40 | otros 40 | sabadell 2975.25 | 2975.25, 2975.25",
+    "24.75, 0, 24.75 | otros 40 | sabadell 2975.25 | 2975.25, 2975.25"],
+  "textos que hablan de tarjetas":["910.5, 180.5, 910.5 | otros 910.5 | sabadell 2270 | 2270, 2270",
+    "910.5, 180.5, 730 | otros 910.5 | sabadell 2270 | 2270, 2270"],
+  "lo escrito a mano":["500, 0, 500 | otros 500 | sabadell 2500 | 2500, 2500",
+    "500, 0, 500 | otros 500 | sabadell 2500 | 2500, 2500"],
+  "dos bancos y un traspaso propio":["73.33, 0, 73.33 | otros 73.33 | sabadell 2760, trade_republic 1066.67 | 3826.67, 3826.67",
+    "73.33, 0, 73.33 | otros 73.33 | sabadell 2760, trade_republic 1066.67 | 3826.67, 3826.67"],
+  "recibo, cuota, meta e inversión":["40, 0, 40 | otros 40 | sabadell 2539.6 | 2539.6, 5390.1",
+    "40, 0, 40 | otros 40 | sabadell 2539.6 | 2539.6, 5390.1"],
+  "banco que no es del día a día, repetido y cajero":["161.2, 0, 161.2 | otros 161.2 | sabadell 2960, trade_republic 778.8 | 3738.8, 3738.8",
+    "161.2, 0, 161.2 | otros 161.2 | sabadell 2960, trade_republic 778.8 | 3738.8, 3738.8"]
+};
+const distintasDeLa400=c=>Object.keys(SIN_TARJETA).flatMap(k=>[false,true].filter((ciclo,i)=>fotoSinTarjeta(c,SIN_TARJETA[k],ciclo)!==DE_LA_400[k][i]).map(ciclo=>k+(ciclo?" (Mi ciclo)":" (mes)")+": "+fotoSinTarjeta(c,SIN_TARJETA[k],ciclo)));
+assert.deepEqual(distintasDeLa400(conTotales()),[],"sin tarjeta de crédito, todo como en la 4.26.400");
+const ROTOS=[
+  ["una comisión de la tarjeta pasa por su pago",M,"&&!PAGO_TARJETA_NO_RE.test(n); }\n","; }\n"],
+  ["vale lo que escribe la persona",M,"!esFilaDeBanco(x)||x.possibleDup||",'x.possibleDup||'],
+  ["todo cargo que cuadra es el pago",M,"function esTextoPagoTarjeta(n){ return !!n&&PAGO_TARJETA_RE.test(n)","function esTextoPagoTarjeta(n){ return !!n"],
+  ["Gastos deja fuera lo que no es de la tarjeta",I,' && pagoDeTarjeta(e, s)!=="seguro";',' && pagoDeTarjeta(e, s)==="duda";'],
+  ["el saldo deja de restar las compras",I,"function expenseCountsCash(e, s){\n","function expenseCountsCash(e, s){\n  if(!pagoDeTarjeta(e, s)) return false;\n"],
+];
+for(const [nombre,file,de,a] of ROTOS){
+  assert.equal(source("src/modules/"+file).split(de).length,2,"mutante sin ancla: "+nombre);
+  assert.ok(distintasDeLa400(conTotales((f,s)=>f===file?s.replace(de,()=>a):s)).length>0,"mutante vivo sin tarjeta: "+nombre);
+}
+console.log("pago-tarjeta OK ("+(MUTANTES.length+ROTOS.length)+" mutantes cazados)");
