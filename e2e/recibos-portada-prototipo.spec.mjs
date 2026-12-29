@@ -87,8 +87,8 @@ for (const vp of [{ width: 412, height: 915 }, { width: 360, height: 780 }]) {
   });
 }
 
-/* La cabecera de «Ya pagados» dice qué hay dentro con la frase de la «i»: «2 recibos · 1 deuda» (dueño,
-   21/12/2026 y 24/12/2026). Decía «· 3» a secas y no cuadraba con los 2 recibos de la hoja. La cuota que enlazó la persona
+/* La cabecera de «Ya pagados» dice qué hay dentro con la frase de la «i»: «2 recibos · +1 cuota en Deudas» (dueño,
+   21/12/2026). Decía «· 3» a secas y no cuadraba con los 2 recibos de la hoja. La cuota que enlazó la persona
    (`debtManual`) cuenta lo que cobró el banco, 84,25, aunque la prevista fuera 120,50. Sin cuotas, la línea de siempre. */
 const deuda = (id, name, monthly, day) => ({ id, name, value: 3000, monthly, months: 30, day, asOf: YM - 3, account: "sabadell" });
 const cuotaDe = (debtId, date, amount) => Object.assign(cargo("q-" + debtId, date, amount, "FINANCIERA SINTETICA"), { category: "deudas", debtId, debtManual: true });
@@ -101,10 +101,10 @@ const conCuotas = (n, lang) => ({
 });
 for (const [n, lang, texto, total] of [
   [0, "es", "Ya pagados · 2", 1026.15],
-  [1, "es", "Ya pagados 2 recibos · 1 deuda", 1110.40],
-  [2, "es", "Ya pagados 2 recibos · 2 deudas", 1170.40],
-  [2, "en", "Already paid 2 bills · 2 debts", 1170.40],
-  [2, "ca", "Ja pagats 2 rebuts · 2 deutes", 1170.40],
+  [1, "es", "Ya pagados 2 recibos · +1 cuota en Deudas", 1110.40],
+  [2, "es", "Ya pagados 2 recibos · +2 cuotas en Deudas", 1170.40],
+  [2, "en", "Already paid 2 bills · +2 instalments in Debts", 1170.40],
+  [2, "ca", "Ja pagats 2 rebuts · +2 quotes a Deutes", 1170.40],
 ]) {
   test("«Ya pagados» con " + n + " cuotas (" + lang + "): dice qué cuenta y el importe es el de sus filas, a 360 px", async ({ page }) => {
     const recibos = await abre(page, { width: 360, height: 780 }, conCuotas(n, lang));
@@ -142,32 +142,7 @@ for (const [n, lang, texto, total] of [
   });
 }
 
-/* Dos pagos de la misma deuda (la cuota y el pago final) son UNA deuda, en la cabecera y en la hoja de la «i»
-   (dueño, 24/12/2026). Sin ningún recibo, solo «1 deuda». */
-for (const [lang, texto, rec, solo] of [["es", "2 recibos · 1 deuda", "2 recibos", "1 deuda"], ["en", "2 bills · 1 debt", "2 bills", "1 debt"], ["ca", "2 rebuts · 1 deute", "2 rebuts", "1 deute"]]) {
-  for (const width of [412, 360]) {
-    test("dos pagos de la misma deuda son una: cabecera y hoja (" + lang + ", " + width + " px)", async ({ page }) => {
-      const estado = conCuotas(1, lang);
-      estado.debts = [Object.assign(deuda("d1", "Préstamo sintético", 120.50, 5), { months: 3, asOf: 2026 * 12 + 8, balloon: 200 })];
-      const recibos = await abre(page, { width, height: 800 }, estado);
-      const paid = recibos.getByTestId("plan-paid"), n = paid.locator(".pr6-paid-h .pr6-n");
-      await expect(n).toHaveText(texto);
-      expect(await renglones(n)).toBeLessThan(1.5);
-      await paid.locator(".pr6-paid-h").click();
-      await expect(paid.locator('[data-recibo="debt_d1"]')).toBeVisible();
-      await expect(paid.locator('[data-recibo="balloon_d1"]')).toBeVisible();
-      await page.getByTestId("plan-reparto-chip").click();
-      // Cada fila de la hoja cuenta lo que suma su importe: Recibos sin deudas y Deudas en deudas, no en cuotas.
-      for (const [k, dice] of [["rec", rec], ["deu", solo]]) {
-        const sub = page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="' + k + '"] .cas-sub');
-        await expect(sub).toHaveText(dice);
-        expect(await renglones(sub)).toBeLessThan(1.5);
-      }
-    });
-  }
-}
-
-test("portada: tres en «Por revisar», «Todos ›» abre la gestión y «Por pagar» en dos líneas", async ({ page }) => {
+test("portada: tres en «Para revisar», «Todos ›» abre la gestión y «Por pagar» en dos líneas", async ({ page }) => {
   const recibos = await abre(page, { width: 360, height: 780 });
   const review = recibos.getByTestId("plan-review");
   // Cuatro sin cargo y la luz, que cobró distinto con otro nombre (P1-11).

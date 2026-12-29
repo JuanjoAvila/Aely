@@ -116,8 +116,7 @@ test('H3: ACK diferido no cambia la base al evaluar el updater de otro merge',as
 // de arranque con un cambio humano o con los metadatos exclusivos de este dispositivo.
 async function readBackBank(options){
  const b=bank(options),first=b.start();b.reply();await ticks();b.flush();await first;
- // La fila es la que deja un móvil al día, con su firma en las metas: sin ella toca presentarse (prueba de abajo).
- const remote=JSON.parse(JSON.stringify(b.c.goalNubeEscribe(b.c.state,b.c.state._goalSync))),next=b.start();b.reply({data:remote,updated_at:'r-known'});await ticks();b.flush();await next;
+ const remote=JSON.parse(JSON.stringify(b.c.state)),next=b.start();b.reply({data:remote,updated_at:'r-known'});await ticks();b.flush();await next;
  assert.ok(b.c.cloudReadRef.current.ready);assert.ok(b.c.cloudReadRef.current.valid);assert.equal(b.writes.length,0);
  return b;
 }
@@ -135,16 +134,6 @@ test('R4: un GET idéntico salvo savedAt y lastSync no genera otro CAS ni un ACK
  assert.equal(result.unchanged,true);assert.equal(result.updated_at,'r-known');assert.equal(b.writes.length,0);assert.equal(b.acks(),0);
  assert.equal(b.c.cloudReadRef.current,read);assert.equal(b.c.cloudUpdatedAtRef.current,'r-known');
  assert.equal(Math.round(b.c.state.fixed[0].amount*100),4237);assert.equal(Math.round(b.c.state.debts[0].value*100),120023);
-});
-
-test('R4: con una fila de otro sin firma en las metas sube una vez para presentarse, y releer lo subido no sube más',async()=>{
- const b=bank(),first=b.start();b.reply();await ticks();b.flush();await first;
- const envia=()=>b.c.send('synthetic',Object.assign({},b.c.state,{lastSync:Date.now()}));
- await envia();b.flush();assert.equal(b.writes.length,1);
- for(let i=0;i<3;i++){
-  const next=b.start();b.reply({data:JSON.parse(JSON.stringify(b.writes[0].s)),updated_at:'r-mio'+i});await ticks();b.flush();await next;
-  assert.equal((await envia()).unchanged,true);b.flush();assert.equal(b.writes.length,1);
- }
 });
 
 test('R4: una confirmación durable local que falta en el GET obliga a enviar y no contamina la base',async()=>{

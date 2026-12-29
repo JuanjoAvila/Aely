@@ -55,11 +55,10 @@ export async function fixture(name:string,{authorized=true,expiredState=false,mu
   else if(file.endsWith('/enablebanking.ts'))source=Object.keys(eb).map(k=>`export const ${k}=ctx.eb.${k};`).join('\n');
   else {
    source=Deno.readTextFileSync(file);if(mutate)source=mutate(file,source);
-   // También los imports sin nombres (el motor de categorías solo deja su global).
-   source=source.replace(/\bfrom\s+(["'])([^"']+)\1|^import\s+(["'])([^"']+)\3/gm,(_all:string,_q:string,conNombre:string,_q2:string,suelto:string)=>{const ref=conNombre||suelto;
+   source=source.replace(/\bfrom\s+(["'])([^"']+)\1/g,(_all:string,_q:string,ref:string)=>{
     const next=ref.startsWith('https://esm.sh/@supabase/supabase-js')?'sdk':ref.startsWith('.')?path.posix.normalize(path.posix.join(path.posix.dirname(file),ref)):null;
     if(!next)throw Error('Unexpected import '+ref);
-    return (suelto?'import':'from')+' "'+load(next)+'"';
+    return 'from "'+load(next)+'"';
    });
   }
   const url='data:application/typescript;base64,'+btoa(unescape(encodeURIComponent(prelude+source)));cache.set(file,url);return url;

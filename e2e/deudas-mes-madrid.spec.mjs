@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {seedLoggedInDashboard,dismissNews} from './fixtures.mjs';
-const copy={es:{tab:'Deudas',advisor:'¿Cuándo amortizar?',end:'acabas en ',cut:(d,d0)=>'Te quitas 5 cuotas: acabarías en '+d+' en vez de '+d0+'.',months:['octubre','noviembre','mayo','junio']},en:{tab:'Debts',advisor:'When to pay down',end:'done by ',cut:(d,d0)=>"You'd drop 5 instalments: done by "+d+' instead of '+d0+'.',months:['October','November','May','June']},ca:{tab:'Deutes',advisor:'Quan amortitzar',end:'acabes el ',cut:(d,d0)=>'Et treus 5 quotes: acabaries el '+d+' en comptes del '+d0+'.',months:['octubre','novembre','maig','juny']}};
+const copy={es:{tab:'Deudas',advisor:'¿Cuándo amortizar?',end:'acabas en ',cut:(d,d0)=>'Te quitas 5 cuotas: acabarías en '+d+' en vez de '+d0+'.',months:['octubre','noviembre','mayo','junio']},en:{tab:'Debts',advisor:'When to pay down',end:'done by ',cut:(d,d0)=>"You'd drop 5 payments: done by "+d+' instead of '+d0+'.',months:['October','November','May','June']},ca:{tab:'Deutes',advisor:'Quan amortitzar',end:'acabes el ',cut:(d,d0)=>'Et treus 5 quotes: acabaries el '+d+' en comptes del '+d0+'.',months:['octubre','novembre','maig','juny']}};
 const cases=[{zone:'America/Los_Angeles',at:'2026-10-31T23:30:00Z',localMonth:9,madridMonth:10},{zone:'Asia/Tokyo',at:'2026-10-31T16:30:00Z',localMonth:10,madridMonth:9}];
 for(const row of cases)test.describe(row.zone,()=>{
  test.use({timezoneId:row.zone});

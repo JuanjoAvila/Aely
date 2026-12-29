@@ -38,8 +38,7 @@ export function edgeRuntime({ db, env = {}, transport, provider = {}, tokens = {
       const binding = bindings.split(',').map(x => x.trim()).filter(x => x && !x.startsWith('type ')).join(',').replace(/\b(\w+)\s+as\s+(\w+)\b/g, '$1: $2');
       if (!binding) return '';
       return 'const {' + binding + '} = __load(' + JSON.stringify(target) + ');';
-    }).replace(/^import\s+["']([^"']+)["'];?\s*$/gm, (_, ref) => '__load(' + JSON.stringify(path.posix.normalize(path.posix.join(path.posix.dirname(file), ref))) + ');')
-      .replace(/^export\s+/gm, '');
+    }).replace(/^export\s+/gm, '');
     const js = transformSync(source, { loader: 'ts', target: 'es2022' }).code;
     if (/^\s*(?:import|export)\b/m.test(js)) throw Error('Unresolved module syntax ' + file);
     const wrapper = vm.runInContext('(function(__load){"use strict";\n' + js + '\nreturn {' + names.join(',') + '};})', context, { filename: file, timeout: 2000 });

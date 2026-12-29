@@ -6,9 +6,9 @@ import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const root=new URL("../",import.meta.url);
-let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8")+fs.readFileSync(new URL("src/lazy/metas-nube.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
+let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const changes={
- "one-sided-lww":["usadas=!!(kept.apartadas","if(localChanged && !remoteChanged) merged={goals:goalSyncCopy(newer?prev.goals:remote.goals),apartadas:[],conflicts:[]}; usadas=!!(kept.apartadas"],
+ "one-sided-lww":["} else if(reject){","} else if(localChanged && !remoteChanged){merged={goals:goalSyncCopy(newer?prev.goals:remote.goals),conflicts:[]};} else if(reject){"],
  "remote-reserves":["const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;","const reserveSource=cloudState;"],
  "narrow-record":["return prune(s);","const v=prune(s);delete v.accounts;delete v.debts;return v;"],
  "no-reset-conflicts":["store.del(STATE_KEY_TEST+\"_goal_conflicts\");",""],
@@ -21,7 +21,7 @@ function block(s,t){const m=codeMask(s),a=m.indexOf(t);assert.ok(a>=0,t);let b=m
 function logic(){
  const c=loadPureLogicFromFile(),data=new Map(),reads=[];vm.createContext(c);
  c.localStorage={getItem:k=>{reads.push(k);return data.get(k)??null;},setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw|mcResetSandbox)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
+ for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw|mcResetSandbox)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
  return {c,data,reads};
 }
 const seed=()=>({accounts:[{id:"account",value:400}],debts:[{id:"debt",value:100}],investments:[],fixed:[],expenses:[],bankTx:[{id:"local-feed"}],

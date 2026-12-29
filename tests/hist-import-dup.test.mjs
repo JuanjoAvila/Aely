@@ -407,32 +407,6 @@ t("L(b): borrado nube fallido (cloudPending) → botón SÍ y reintento mismos c
   assert.equal(ctx.histCanUndo(st), false);
 });
 
-/* Una importación que solo crea recibos no se podía deshacer (24/12/2026): el lote solo se apuntaba con gastos. */
-t("solo recibos: se deshace, el que ya estaba queda y el borrado consta para el otro móvil", () => {
-  const st = baseState();
-  st.fixed = [{ id: "previo", name: "Previo", amount: 9, account: "sabadell", freq: "mes" }, { id: "luz", name: "Luz", amount: 12, account: "sabadell", freq: "mes", day: 12 }];
-  st.lastHistImport = { batchId: "hist-r", localIds: [], cloudIds: [], fixedIds: ["luz"] };
-  assert.equal(ctx.histCanUndo(st), true);
-  const r = ctx.histUndoBatch(st, st.lastHistImport);
-  assert.equal(r.nextState.fixed.map((f) => f.id).join(), "previo");
-  assert.ok(r.nextState.reciboBorrado.luz, "sin constancia, el otro móvil lo devolvería");
-  assert.ok(!r.nextState.reciboBorrado.previo);
-  assert.equal(ctx.histCanUndo(Object.assign({}, r.nextState, { lastHistImport: st.lastHistImport })), false);
-  const otraVez = ctx.histUndoBatch(r.nextState, st.lastHistImport);
-  assert.equal(otraVez.nextState.fixed.length, 1);
-  assert.equal(otraVez.nextState.reciboBorradoAt.luz, r.nextState.reciboBorradoAt.luz, "deshacer dos veces no lo borra dos veces");
-});
-
-t("solo recibos: el cargo que ya llevaba la marca del recibo la pierde, aquí y en la nube", () => {
-  const st = baseState();
-  st.fixed = [{ id: "luz", name: "Luz", amount: 12, account: "sabadell", freq: "mes", day: 12 }];
-  st.expenses = [{ id: "c1", date: new Date().toISOString(), amount: 12, merchant: "Luz", source: "ob", ent: "sabadell", reciboId: "luz" }];
-  const r = ctx.histUndoBatch(st, { batchId: "hist-r", localIds: [], cloudIds: [], fixedIds: ["luz"] });
-  assert.equal(r.nextState.expenses.length, 1, "el cargo no es de la importación");
-  assert.equal(r.nextState.expenses[0].reciboId, undefined);
-  assert.equal(r.subir.map((e) => e.id).join(), "c1");
-});
-
 t("M: confirmación de fijos avisa que resta todos los meses hacia atrás", () => {
   // LANG es const en el monolito → no sale al sandbox. Leemos la fuente (tres idiomas).
   assert.ok(/bp_hist_confirm_fijos_sub:"Se restarán todos los meses, también hacia atrás\./.test(i18nSrc));

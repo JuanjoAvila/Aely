@@ -54,8 +54,7 @@ test("Apuntar: «medicinas» pone Salud y Farmacia, a la vista, y se guarda; «p
   await s.locator(".v4-exp-name").fill("Consulta Inventada"); await s.locator(".v4-exp-name").press("Enter");
   await s.locator('[data-testid="ap-cat-more"]').click();
   await busca(page).fill("podólogo");
-  // Salud, la primera, y debajo su subcategoría Podología (nueva en la 4.26.398).
-  await expect.poll(() => hoja(page).locator(".gx-cat").evaluateAll((f) => f.map((x) => x.dataset.testid))).toEqual(["cat-res-salud", "cat-res-podologia"]);
+  await expect(hoja(page).locator(".gx-cat")).toHaveCount(1); await expect(res(page, "salud")).toBeVisible();
   await busca(page).fill("medicinas");
   await res(page, "farmacia").click();
   await expect(hoja(page)).toHaveCount(0);

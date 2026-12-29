@@ -105,7 +105,7 @@ const CASO399=[["2026-12-31",[],1000],["2027-01-01",[],520]];   // el 1 bajan el
 Object.keys(LEE).forEach(k=>{
   test("399 · "+k+" · cobrada el 1: resta 100, no 200, los días 1, 2 y 3",()=>{
     const s=lee(k,"2026-12-23T17:08:00",1000);
-    if(k==="puente") { const m=json(s.accounts[0].anclaReglas); delete m.ap; assert.deepEqual(m,{r:240,v:s.accounts[0].value,t:null}); }   // `ap` es cuándo se apuntó: no es hora de lectura
+    if(k==="puente") assert.deepEqual(json(s.accounts[0].anclaReglas),{r:240,v:s.accounts[0].value,t:null});
     const n=dias(s,[CASO399[0],["2027-01-01",[aviso("b","2027-01-01",100)],520],["2027-01-02",[],520],["2027-01-03",[],520]]);
     assert.equal(n.expenses[0].debtId,"p1","la enlaza la app");
   });

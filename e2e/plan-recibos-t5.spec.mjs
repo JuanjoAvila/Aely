@@ -347,11 +347,11 @@ test("uso: Personas › Añadir ofrece los compartidos de antes sin cambiar tu p
   await page.locator('[data-act="persona-add"]').click();
   await persona(page).locator('[data-pe="via"] button', { hasText: "Lo descuento" }).click();
   await expect(persona(page).locator('[data-pe="recibos"] button', { hasText: "Agua" })).toBeDisabled();
-  await expect(persona(page).getByTestId("pe-solo-mensual")).toHaveText("«Lo descuento» solo vale para recibos de cada mes");
+  await expect(persona(page).getByTestId("pe-solo-mensual")).toHaveText("«Lo descuento» solo en recibos de cada mes");
   await persona(page).locator('[data-pe="via"] button', { hasText: "Bizum" }).click();
   await persona(page).locator('[data-pe="name"]').fill("Pareja");
   await persona(page).locator('[data-pe="recibos"] button', { hasText: "Pepephone" }).click();
-  await expect(persona(page).getByTestId("pe-viejo")).toHaveText("Antes de guardar, revisa el reparto de Pepephone");
+  await expect(persona(page).getByTestId("pe-viejo")).toHaveText("En Pepephone ajustarás las partes antes de guardar");
   await persona(page).locator('[data-act="persona-guardar"]').click();
   await expect(persona(page)).toHaveCount(0);
   // El compartido de antes se abre en Editar con la persona y todo el resto a la vista.
