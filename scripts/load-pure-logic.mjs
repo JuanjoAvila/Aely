@@ -32,13 +32,6 @@ export function extractPureLogicSource(html) {
   if (src.includes('useTrozo("ajustes.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "ajustes.js"), "utf8");
   // recorte-312: lo mismo con el histórico del banco, que se llevó las cuentas que solo usa su pantalla.
   if (src.includes('src:"import-banco.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-banco.js"), "utf8");
-  // El informe del mes (23/12): sus pruebas miran lo que dibuja en el momento.
-  if (/trozo(Carga|Toque)\("informe\.js"/.test(src)) src += "\n;" + fs.readFileSync(path.join(root, "public", "informe.js"), "utf8");
-  if (src.includes("bizum-concepto.js")) src += "\n;" + fs.readFileSync(path.join(root, "public", "bizum-concepto.js"), "utf8");
-  // La unión de las metas con la nube (26/12): en el navegador llega con la primera lectura.
-  if (src.includes('"metas-nube.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "metas-nube.js"), "utf8");
-  // Los lectores de ficheros de bróker (28/12/2026) van con su tarjeta de importar.
-  if (src.includes('useTrozo("brokers.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "brokers.js"), "utf8");
   return src;
 }
 
@@ -120,15 +113,10 @@ export function createLogicSandbox(extra = {}) {
   return sandbox;
 }
 
-/* El motor de categorías llega en el navegador por una etiqueta <script>, y aquí ninguna avisa de que ha llegado:
-   el sync del banco se quedaba esperándola en los arneses que paran el reloj. Resuelta = como si no hubiera llegado. */
-export function sinMotor(sandbox) { if (sandbox.FuvyMotorP) sandbox.FuvyMotorP = Promise.resolve(); }
-
 export function loadPureLogic(html) {
   const src = extractPureLogicSource(html);
   const sandbox = createLogicSandbox();
   vm.runInNewContext(src, sandbox, { filename: "public/index.html:pure-logic" });
-  sinMotor(sandbox);
   return sandbox;
 }
 

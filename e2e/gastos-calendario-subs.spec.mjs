@@ -1,6 +1,5 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, gastosEstado, gastosSeccion } from "./fixtures.mjs";
-import { dedo, GESTOS } from "./helpers/dedo.mjs";
 
 /* EL CALENDARIO DE SUSCRIPCIONES (Gastos › Suscripciones, 23/12/2026). Lo que cambia dinero: qué suma el mes, qué va
    dentro de un recibo sin sumar, y que cada respuesta de las fichas guarde lo que dice y se pueda deshacer. Cada prueba
@@ -99,7 +98,7 @@ test("un cobro que no es el precio del recibo sale aparte y el recibo sigue por 
   await expect(gastosEstado(page)).toContainText("por pagar en septiembre");
   await expect(filas(page)).toHaveCount(2);
   const aparte = filas(page).filter({ hasText: "13,99" }), recibo = filas(page).filter({ hasText: "13,49" });
-  await expect(aparte).toContainText("cargo aparte");
+  await expect(aparte).toContainText("cobro aparte");
   await expect(aparte).not.toContainText("pagada");
   await expect(recibo).toHaveCount(1);
   await expect(recibo).not.toContainText("pagada");
@@ -136,12 +135,12 @@ test("varios toques seguidos en la flecha llevan al mes que toca y la cifra es l
 });
 
 /** Arrastra de verdad por encima del calendario: `dx` negativo pasa al mes siguiente. */
-async function arrastra(page, dx, alto = 0.6, pasos = 12) {
-  const c = await cal(page).boundingBox(), y = c.y + c.height * alto, x = c.x + (dx < 0 ? c.width * 0.85 : c.width * 0.2);
+async function arrastra(page, dx) {
+  const c = await cal(page).boundingBox(), y = c.y + c.height * 0.6, x = c.x + (dx < 0 ? c.width * 0.85 : c.width * 0.2);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  for (let i = 1; i <= pasos; i++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / pasos, y }] });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 12, y }] });
     await page.waitForTimeout(16);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -162,214 +161,6 @@ test("con el dedo se pasa la hoja y no se cambia de pestaña; un gesto corto la 
   await expect(lista(page).locator("h2")).toHaveText("Próximas");
   await expect(gastosCifra(page)).toHaveText("43,98 €");
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "gastos");
-});
-
-/* AL SOLTAR LA HOJA (28/12/2026). Seguía a ritmo fijo: de 22 a 8 px por fotograma de golpe, o del revés de uno al siguiente, y se
-   paraba en seco. Se mira lo que se pinta (`p`, en meses) en px de dedo, con el reloj de mentira de `helpers/dedo.mjs`. */
-async function sonda(page) {
-  await page.route("**/calendario-subs.js*", async (r) => {
-    let js = await (await r.fetch({ maxRetries: 3 })).text();
-    for (const [de, a] of [["motor.pinta(avance(x0),pos.seg,pos.seg+1)", "(window.__p=pos.seg+avance(x0),motor.pinta(avance(x0),pos.seg,pos.seg+1))"], ["pos.k=k; pos.seg=null;", "window.__p=k; pos.k=k; pos.seg=null;"]]) {
-      expect(js.split(de).length, "la prueba no encuentra: " + de).toBe(2); js = js.replace(de, a);
-    }
-    await r.fulfill({ contentType: "text/javascript; charset=utf-8", body: js });
-  });
-}
-async function suelta(page, gesto, toca = null) {
-  // Con la hoja ya montada (se monta en reposo) y la sección quieta: antes de eso el dedo puede caer fuera.
-  await cal(page).locator("canvas:not([class])").waitFor({ state: "attached", timeout: 15_000 });
-  await page.waitForTimeout(700);
-  const c = await cal(page).boundingBox(), sentido = Math.sign(gesto.pasos[0]);
-  await page.evaluate(([k, toca]) => {
-    const px = document.querySelector('[data-testid="sub-cal"] canvas').getBoundingClientRect().width * 0.92; let n = 0;
-    window.__p = k; window.__asoma = 0;
-    // La hoja enrollada, ya detrás del taco: lo que sobresale por los lados, en px (20 cuando se quedaba asomando).
-    const manda = WebGLRenderingContext.prototype.bufferSubData, W = px / 0.92;
-    WebGLRenderingContext.prototype.bufferSubData = function (a, b, v) {
-      const f = window.__p - Math.floor(window.__p);
-      if (f > 0.975) for (let i = 0; i < 57 * 12; i += 6) { const x = W / 2 + (v[i] - W / 2) / (1 - v[i + 2] / 1500); window.__asoma = Math.max(window.__asoma, -x, x - W); window.__detras = 1; }
-      return manda.apply(this, arguments);
-    };
-    window.__hoja = () => { if (toca && n++ === toca.en) { window.__alTocar = window.__p; document.querySelector(`[data-testid="sub-cal"] [data-d="${toca.dia}"]`).click(); } return (k - window.__p) * px; };
-  }, [SET, toca]);
-  const r = await dedo(page, { mira: '[data-testid="sub-cal"]', eje: "sonda", sonda: "__hoja", dedoEje: "x", puntero: true, sinHuella: true,
-    x0: c.x + c.width * (sentido < 0 ? 0.88 : 0.12), y0: c.y + c.height * 0.6, ...gesto });
-  const paso = r.x.slice(1).map((v, i) => (v - r.x[i]) * sentido), k0 = r.sueltas[0], tras = paso.slice(k0); while (tras.length && Math.abs(tras.at(-1)) < 0.005) tras.pop();
-  const lee = `dedo a ${paso[k0 - 1].toFixed(1)} y al soltar ${tras.map((v) => v.toFixed(1)).join(" ")}`;
-  const cambio = Math.max(...tras.map((v, i) => Math.abs(v - (i ? tras[i - 1] : paso[k0 - 1])))) / Math.max(...paso.map(Math.abs));
-  return { x: r.x, k0, tras, lee, cambio };
-}
-const alReves = (g) => ({ pasos: g.pasos.map((v) => -v), resto: -g.resto });
-test.describe("al soltar la hoja", () => {
-  // Sin service worker: sirve él el fichero y la sonda no llega a ponerse.
-  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5, serviceWorkers: "block" });
-  for (const [n, g] of [["al mes siguiente", alReves(GESTOS["rápido"])], ["al mes anterior", GESTOS["rápido"]]]) test(`${n}: sigue a la velocidad del dedo y frena hasta posarse (de 22 a 8 px de golpe)`, async ({ page }) => {
-    await sonda(page); const errores = await abre(page); await listo(page);
-    const r = await suelta(page, g);
-    expect(Math.abs(r.x.at(-1)), "pasa un mes: " + r.lee).toBeGreaterThan(300);
-    expect(r.cambio, r.lee).toBeLessThan(0.2);
-    expect(Math.min(...r.tras), "no vuelve atrás: " + r.lee).toBeGreaterThan(-0.01);
-    expect(r.tras.at(-1), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
-    // Hacia atrás, la hoja sale de detrás del taco y no siempre se pinta un cuadro tan al principio.
-    if (n === "al mes siguiente") expect(await page.evaluate(() => window.__detras), "se ha pintado detrás del taco").toBe(1);
-    expect(await page.evaluate(() => Math.round(window.__asoma)), "detrás del taco no asoma por los lados").toBe(0);
-    expect(errores).toEqual([]);
-  });
-  test("si vuelve a su sitio, da la vuelta poco a poco y no se para en seco (7 px por fotograma del revés, de golpe)", async ({ page }) => {
-    await sonda(page); await abre(page); await listo(page);
-    const r = await suelta(page, alReves(GESTOS.lento));
-    expect(Math.abs(r.x.at(-1)), "vuelve: " + r.lee).toBeLessThan(0.01);
-    expect(r.cambio, r.lee).toBeLessThan(0.45);
-    expect(Math.abs(r.tras.at(-1)), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
-  });
-  test("mientras vuelve a su sitio, tocar un día lo enseña y no se pierde al posarse", async ({ page }) => {
-    await sonda(page); await abre(page); await listo(page);
-    const g = alReves(GESTOS.lento), r = await suelta(page, g, { dia: 14, en: g.pasos.length + 22 });
-    expect(await page.evaluate(() => window.__alTocar), "se toca con la hoja en el aire: " + r.lee).toBeGreaterThan(SET);
-    await expect(lista(page).locator("h2")).toHaveText("Lunes 14 de septiembre");
-    await expect(nombres(page)).toHaveText(["Netflix"]);
-  });
-});
-
-for (const reducedMotion of ["no-preference", "reduce"]) test.describe(`con un día elegido (${reducedMotion})`, () => {
-  test.use({ reducedMotion });
-  test("un gesto tan corto que la hoja no se mueve quita el día y también su lista", async ({ page }) => {
-    await abre(page); await listo(page);
-    const h2 = lista(page).locator("h2"), dia = cal(page).locator('[data-d="14"]');
-    for (const dx of [-20, 20]) {
-      await dia.click(); await expect(h2).toHaveText("Lunes 14 de septiembre");
-      await page.waitForTimeout(300); await arrastra(page, dx, 0.6, 1);
-      await expect(h2).toHaveText("Próximas"); await expect(dia).toHaveAttribute("aria-pressed", "false");
-    }
-  });
-});
-
-/* LA VIBRACIÓN (26/12/2026, «en la zona de subscripciones no está la vibración»). El motor es un doble que apunta cada llamada:
-   `sec` es el toque de cambiar de sección y `borde`, el de llegar arriba o abajo del todo; se distinguen por lo que duran. */
-async function espia(page) {
-  await page.addInitScript(() => {
-    window.__vib = [];
-    window.Capacitor = { Plugins: { AelyHaptics: { edge(p) { if (!p.cycle) window.__vib.push(p.durationMs); return Promise.resolve({}); } } } };
-  });
-}
-const vibra = (page) => page.evaluate(() => {
-  const v = mcHapticTune(), n = (ms, a) => window.__vib.filter((d) => d === mcFeltMs(ms, a)).length;
-  return { sec: n(v.segMs, v.segAmp), borde: n(v.edgeMs, v.edgeAmp), total: window.__vib.length };
-});
-/** Lo que vibra al hacer algo, contado cuando ya está todo quieto. */
-async function alHacer(page, fn) {
-  await page.waitForTimeout(500);
-  await page.evaluate(() => { window.__vib.length = 0; });
-  await fn();
-  await page.waitForTimeout(1300);
-  return vibra(page);
-}
-const UNO = { sec: 1, borde: 0, total: 1 }, BORDE = { sec: 0, borde: 1, total: 1 }, CERO = { sec: 0, borde: 0, total: 0 };
-const pagina = (page) => page.locator(".page.page-scroll-host");
-const bajaDelTodo = (page, falta) => pagina(page).evaluate((e, f) => { e.scrollTop = e.scrollHeight - e.clientHeight - f; }, falta);
-/** Arrastra el dedo de arriba abajo (dy > 0) o al revés, empezando encima del calendario. */
-async function arrastraAlto(page, dy) {
-  const c = await cal(page).boundingBox(), x = c.x + c.width / 2, y = c.y + c.height - 30;
-  expect(await page.evaluate(([a, b]) => !!document.elementFromPoint(a, b).closest(".cs-cal"), [x, y]), "el dedo empieza en el calendario").toBe(true);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  for (let i = 1; i <= 15; i++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + (dy * i) / 15 }] });
-    await page.waitForTimeout(16);
-  }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await cdp.detach();
-}
-
-test("vibra una vez por mes, con la flecha y con el dedo, y nada si la hoja vuelve a su sitio", async ({ page }) => {
-  await espia(page);
-  const errores = await abre(page);
-  await listo(page);
-  expect.soft(await alHacer(page, () => flecha(page, "Mes siguiente")), "flecha").toEqual(UNO);
-  expect.soft(await alHacer(page, () => arrastra(page, 260)), "dedo").toEqual(UNO);
-  await expect(lista(page).locator("h2")).toHaveText("Próximas");
-  expect.soft(await alHacer(page, () => arrastra(page, -24)), "vuelve a su sitio").toEqual(CERO);
-  const f = await cal(page).getByRole("button", { name: "Mes siguiente" }).elementHandle();
-  expect.soft(await alHacer(page, async () => { for (let i = 0; i < 3; i++) { await f.evaluate((e) => e.click()); await page.waitForTimeout(220); } }), "tres meses seguidos").toEqual({ sec: 3, borde: 0, total: 3 });
-  await expect(lista(page).locator("h2")).toHaveText("Diciembre");
-  expect(errores).toEqual([]);
-});
-
-test("vibra una vez al tocar un día y al elegir en las pastillas; abrir, cerrar y Deshacer no vibran", async ({ page }) => {
-  await espia(page);
-  const errores = await abre(page, { subsDentro: [] });
-  await listo(page);
-  expect.soft(await alHacer(page, () => cal(page).locator('[data-d="28"]').click()), "un día").toEqual(UNO);
-  expect.soft(await alHacer(page, () => cal(page).locator('[data-d="28"]').click()), "soltarlo").toEqual(UNO);
-  expect.soft(await alHacer(page, () => pregunta(page).click()), "abrir la hoja").toEqual(CERO);
-  expect.soft(await alHacer(page, () => marca(page, "Netflix")), "marcar").toEqual(UNO);
-  expect.soft(await alHacer(page, () => marca(page, "Netflix")), "desmarcar").toEqual(UNO);
-  expect.soft(await alHacer(page, () => accion2(page, "mas").click()), "«Más» no elige nada").toEqual(CERO);
-  await marca(page, "Filmin");
-  // Como «Añadir» en Recibos.
-  expect.soft(await alHacer(page, () => accion2(page, "guardar").click()), "guardar").toEqual(UNO);
-  await expect(fila(page, "Filmin")).toHaveCount(1);
-  expect.soft(await alHacer(page, () => deshaz(page)), "deshacer").toEqual(CERO);
-  expect.soft(await alHacer(page, () => abreFicha(page, "iCloud")), "abrir la ficha").toEqual(CERO);
-  await ficha(page).locator(".cs-mas").click();
-  expect.soft(await alHacer(page, () => ficha(page).locator("[data-sitios] .cs-pill").first().click()), "dónde va").toEqual(UNO);
-  await expect(ficha(page)).toHaveCount(0);
-  expect(errores).toEqual([]);
-});
-
-test.describe("el toque del borde empezando en el calendario", () => {
-  test.use({ viewport: { width: 412, height: 800 } });
-  test("vibra al llegar abajo y al tirar estando ya abajo; pasar la hoja de lado, no", async ({ page }) => {
-    test.setTimeout(120_000);
-    await espia(page);
-    await abre(page);
-    await listo(page);
-    await bajaDelTodo(page, 60);
-    expect.soft(await alHacer(page, () => arrastraAlto(page, -150)), "llegar abajo").toEqual(BORDE);
-    expect(await pagina(page).evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop), "ha llegado").toBeLessThanOrEqual(1);
-    expect.soft(await alHacer(page, () => arrastraAlto(page, -150)), "tirar estando ya abajo").toEqual(BORDE);
-    // De octubre a septiembre la lista se acorta y la página baja sola a su final nuevo: tampoco es llegar al borde.
-    for (const dx of [-260, -260, 260, 260, 260, -260]) {
-      await bajaDelTodo(page, 0);
-      expect.soft(await alHacer(page, () => arrastra(page, dx, 0.9)), "de lado " + dx).toEqual(UNO);
-    }
-  });
-  // Con el día elegido la lista es más corta y la página se queda al final sola: sonaban los dos toques.
-  test("tocar un día cerca del final vibra una vez aunque la lista se acorte", async ({ page }) => {
-    test.setTimeout(120_000);
-    await espia(page);
-    await abre(page);
-    await listo(page);
-    const dia = cal(page).locator("[data-d]").last();
-    // Sin el arreglo falla uno de cada dos o tres toques: por eso son ocho.
-    for (let n = 1; n <= 8; n++) {
-      await bajaDelTodo(page, 40);
-      await page.waitForTimeout(600);
-      // Por coordenadas: `tap()` del localizador recoloca la página y el caso no se da.
-      const r = await dia.boundingBox();
-      expect.soft(await alHacer(page, () => page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2)), "toque " + n).toEqual(UNO);
-      await alHacer(page, () => dia.evaluate((e) => e.click()));
-    }
-  });
-});
-
-test("con «Reducir animaciones» puesto, Suscripciones no vibra", async ({ page }) => {
-  await espia(page);
-  await abre(page);
-  await listo(page);
-  expect(await alHacer(page, () => flecha(page, "Mes siguiente")), "sin el ajuste, sí").toEqual(UNO);
-  await page.evaluate(() => document.documentElement.classList.add("reduce-motion"));
-  const nada = await alHacer(page, async () => {
-    await flecha(page, "Mes anterior");
-    await cal(page).locator('[data-d="28"]').click();
-    await abreFicha(page, "iCloud");
-    await ficha(page).locator(".cs-mas").click();
-    await ficha(page).locator("[data-sitios] .cs-pill").first().click();
-    await expect(ficha(page)).toHaveCount(0);
-    await bajaDelTodo(page, 60);
-    await arrastraAlto(page, -150);
-  });
-  expect(nada).toEqual(CERO);
 });
 
 test("tocar un día enseña lo de ese día, y tocarlo otra vez vuelve al mes", async ({ page }) => {
@@ -456,7 +247,7 @@ test("de baja una que está en Recibos: avisa de que cambia el Plan, cancelar no
   await abreFicha(page, "Spotify");
   await accion(page, "baja").click();
   const dlg = page.locator(".askback");
-  await expect(dlg).toContainText("También se borra de tus recibos y cambia lo que cuenta el Plan.");
+  await expect(dlg).toContainText("También se quita de tus recibos, así que cambia lo que cuenta el Plan.");
   await dlg.locator(".btn-ghost").click();
   await expect(dlg).toHaveCount(0);
   expect((await guardado(page)).fixed).toHaveLength(3);
@@ -596,8 +387,8 @@ test("«No, ninguna» la calla también al volver a abrir, y la pregunta solo sa
 test("una dentro de otra que va en el móvil: sale el día del recibo, sin sumar, y no se puede cerrar el círculo", async ({ page }) => {
   await abre(page, { subsDentro: [{ id: "p1", nombre: "Prime Video", category: "suscripciones", recibo: "mov", desde: SET - 3 }] });
   await listo(page);
-  await lista(page).getByRole("button", { name: "Añadir una incluida en otra" }).click();
-  await expect(nueva(page).locator("h1")).toHaveText("¿Cuáles tienes incluidas?");
+  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
+  await expect(nueva(page).locator("h1")).toHaveText("¿Cuál tienes incluida?");
   await expect(nueva(page).locator("[data-sitios]")).toHaveCount(0);
   await marca(page, "SkyShowtime");
   await expect(nueva(page).locator('[data-sitios="recibos"] .cs-pill')).toHaveText([/Móvil$/, /Luz$/]);
@@ -641,7 +432,7 @@ test("lo ya apuntado como «Vídeo» se sigue viendo y se le puede poner su nomb
 test("«Añadir una incluida» apunta una en un recibo, y desde su ficha se quita y se deshace", async ({ page }) => {
   await abre(page, { subsDentro: [] });
   await listo(page);
-  await lista(page).getByRole("button", { name: "Añadir una incluida en otra" }).click();
+  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
   await marca(page, "HBO Max");
   await nueva(page).getByRole("button", { name: "Móvil" }).click();
   await expect(aviso(page)).toContainText("HBO Max va con Móvil");
@@ -824,8 +615,8 @@ const partidas = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
 const cortados = (loc) => loc.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
 /** Textos de una fila o de la cabecera de una ficha que se montan uno sobre otro o se salen. */
 const montados = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
-  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".ico-de,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
-    if (x.matches(".ico-de,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
+  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".cs-ic,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
+    if (x.matches(".cs-ic,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
     const r = document.createRange(); r.selectNodeContents(x); return [x.textContent, r.getBoundingClientRect()];
   });
   return c.flatMap(([a, p], i) => (p.right > caja.right + 1 || p.left < caja.left - 1 ? [a + " se sale"] : []).concat(c.slice(i + 1)
@@ -846,10 +637,9 @@ for (const [textSize, width] of [["small", 320], ["small", 360], ["small", 412],
       await expect(h2).not.toHaveText(titulo);
       await cal(page).locator('[data-f="1"]').click();
       await expect(h2).toHaveText(titulo);
-      // Las hojas se pintan en reposo: con la máquina cargada, la segunda llega un poco después (1 de 18, también antes del 28/12).
-      const visto = { malos: [], iconos: 0, hojas: 0 };
-      await expect.poll(async () => { const v = await pisados(page); visto.malos.push(...v.malos); visto.hojas += v.hojas; return visto.iconos += v.iconos; }).toBeGreaterThanOrEqual(12);
+      const visto = await pisados(page);
       expect(visto.hojas).toBeGreaterThanOrEqual(2);
+      expect(visto.iconos).toBeGreaterThanOrEqual(12);
       const largos = nombres(page).filter({ hasText: /Crunchyroll|ChatGPT|PlayStation/ });
       await expect(largos).toHaveCount(3);
       expect.soft(visto.malos).toEqual([]);
