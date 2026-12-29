@@ -23,7 +23,7 @@
     });
     return espera(function(){ return r!==undefined; }).then(function(){
       if(r===undefined) tarde=true;   // se contesta «no he tocado nada»: que no escriba luego
-      if(r&&cloud.enabled()) (r.subir||[]).forEach(function(e){ cloud[sube](e).catch(function(){}); });
+      if(r&&sube&&cloud.enabled()) (r.subir||[]).forEach(function(e){ cloud[sube](e).catch(function(){}); });
       return r||null;
     });
   }
@@ -86,7 +86,59 @@
     else return false;
     return true;
   }
-  const HERRAMIENTAS={enlazar:enlazar, cuota:cuota, recategorizar:recategorizar, traspaso:traspaso};
+  function crearDeuda(p, sigue){
+    const id=uid(), dueno=A.st.current._historyOwner;
+    let creada=null;
+    return escribe(function(s){
+      if(!sigue(s)) return null;
+      const r=deudaNueva(Object.assign({},p.args.form,{id:id}));
+      if(r.error) return null;
+      const ns=deudaCrear(s,r.debt);
+      if(ns===s) return null;
+      creada=r.debt;
+      return {state:ns};
+    }).then(function(r){
+      return r&&creada&&{
+        abrir:"debts",
+        deshacer:function(){
+          return escribe(function(s){
+            if(s._historyOwner!==dueno) return null;
+            const cur=por(s.debts,id);
+            if(!cur||JSON.stringify(cur)!==JSON.stringify(creada)) return null;
+            const ns=planSyncDeleteDebt(s,id);
+            return ns!==s?{state:ns}:null;
+          });
+        }
+      };
+    });
+  }
+  function crearMeta(p, sigue){
+    const id=uid(), dueno=A.st.current._historyOwner;
+    let creada=null;
+    return escribe(function(s){
+      if(!sigue(s)) return null;
+      const g=metaNueva(Object.assign({},p.args.form,{id:id}));
+      const ns=metaCrear(s,g);
+      if(ns===s) return null;
+      creada=g;
+      return {state:ns};
+    }).then(function(r){
+      return r&&creada&&{
+        abrir:"goals",
+        deshacer:function(){
+          return escribe(function(s){
+            if(s._historyOwner!==dueno) return null;
+            const cur=por(s.goals,id);
+            if(!cur||metaTieneAportes(s,id)||JSON.stringify(cur)!==JSON.stringify(creada)) return null;
+            const ns=goalSyncQuita(s,id);
+            return ns!==s?{state:ns}:null;
+          });
+        }
+      };
+    });
+  }
+  const HERRAMIENTAS={enlazar:enlazar, cuota:cuota, recategorizar:recategorizar, traspaso:traspaso, crearDeuda:crearDeuda, crearMeta:crearMeta};
+  let borrador=null, borradorDueno=null;
 
   function propon(p, ui){
     const n=p.herramienta, dueno=A.st.current._historyOwner;
@@ -95,11 +147,19 @@
     // Una opción puede pulsarse mucho después de pintarse.
     if(!sigue(A.st.current)) return di1(ui,"as_ha_cambiado");
     if(p.tarjetaPropia) return di1(ui,traspaso(p)?"as_tarjeta":"as_ha_cambiado");
+    let hecho=false;
     askConfirm({title:t("as_hago"),points:p.puntos.map(function(q){ return q.map(di); }),ok:t("help_consent_yes"),cancel:t("f_no")}).then(function(si){
+      if(hecho) return;
+      hecho=true;
       if(si!==true){ di1(ui,"as_negacion"); return; }
       return HERRAMIENTAS[n](p,sigue).then(function(r){
         if(!r) di1(ui,"as_ha_cambiado");
-        else di1(ui,"as_hecho",r.deshacer?{extra:botonDeshacer(r.deshacer,ui)}:null);
+        else{
+          const mas={};
+          if(r.abrir) mas.action=r.abrir;
+          if(r.deshacer) mas.extra=botonDeshacer(r.deshacer,ui);
+          di1(ui,"as_hecho",mas);
+        }
       });
     });
   }
@@ -110,23 +170,36 @@
       deshacer().then(function(r){ di1(ui,r?"as_deshecho":"as_ha_cambiado"); });
     }},t("f_undo"));
   }
-  function trata(r, ui){
+  function botonCancelar(ui){
+    return React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"asist-cancelar",onClick:function(){
+      borrador=null; borradorDueno=null;
+      di1(ui,"as_cancelado");
+    }},t("fj_cancel"));
+  }
+  function trata(r, ui, dueno){
+    if(r.borrador){ borrador=r.borrador; borradorDueno=dueno; }
+    else{ borrador=null; borradorDueno=null; }
     if(r.propuesta){ propon(r.propuesta,ui); return; }
     const mas={};
-    // El alta es un formulario de su pantalla: se ofrece el botón que lleva allí.
+    // El alta de recibos es un formulario de su pantalla: se ofrece el botón que lleva allí.
     if(r.abrir) mas.action=r.abrir==="meta"?"goals":"receipts";
+    if(r.borrador) mas.extra=botonCancelar(ui);
     if(r.opciones) mas.extra=React.createElement("div",{className:"aely-help-topics","data-testid":"asist-opciones"},r.opciones.map(function(o,i){
-      return React.createElement("button",{key:i,type:"button",className:"rchip aely-help-topic",onClick:function(){ trata(o.respuesta,ui); }},o.etiqueta);
+      return React.createElement("button",{key:i,type:"button",className:"rchip aely-help-topic",onClick:function(){ trata(o.respuesta,ui,dueno); }},o.etiqueta);
     }));
     if(r.filas) mas.extra=React.createElement("ul",{className:"hint aely-help-steps","data-testid":"asist-filas"},r.filas.map(function(x){
       return React.createElement("li",{key:x.id},(x.entra?"+":"")+x.texto);
     }));
     responder(ui,r.frase,mas);
   }
+  A.api.limpia=function(){ borrador=null; borradorDueno=null; };
   /* → true si la frase era cosa suya (contesta por `ui.pinta`); false: que conteste la ayuda. */
   A.api.responde=function(texto, ui){
-    const s=A.st&&A.st.current, r=s&&A.set?A.api.interpreta(texto,s):null;
-    if(r) trata(r,ui);
+    const s=A.st&&A.st.current;
+    if(!s||!A.set) return false;
+    if(borrador&&borradorDueno!==s._historyOwner){ borrador=null; borradorDueno=null; }
+    const r=A.api.interpreta(texto,s,undefined,borrador);
+    if(r) trata(r,ui,s._historyOwner);
     return !!r;
   };
 })();

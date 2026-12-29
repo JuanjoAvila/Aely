@@ -881,7 +881,8 @@ export const E2E_MAP = [
   // Órdenes en «Pregúntame» (#938): intérprete y ejecutor diferidos, y lo que la app les deja (hoja, `set`,
   // `setCat`, la tarjeta de askConfirm y quién tapa a quién en el shell).
   ...["src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js", "src/modules/16-help-assistant.js", "src/modules/11-app-main.js",
-    "src/modules/04-tab-gastos.js", "src/modules/05-dialogs-inv.js", "src/modules/08-motor-bank.js", "src/modules/01-i18n.js", "src/shell.html"]
+    "src/modules/04-tab-gastos.js", "src/modules/05-dialogs-inv.js", "src/modules/08-motor-bank.js", "src/modules/09-tab-debts-goals.js",
+    "src/modules/18-plan-deudas-metas.js", "src/modules/01-i18n.js", "src/shell.html"]
     .map(function (file) { return { file, specs: ["e2e/asistente-ordenes.spec.mjs", "e2e/help-assistant.spec.mjs"] }; }),
   // El total cuando falta un saldo, fuera de Inicio (22/12/2026): Cartera, imagen de compartir, hogar y asistente.
   ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/13-hogar.js", "src/modules/14-v4-screens.js",

@@ -321,7 +321,7 @@
   const LIQUIDACION=/\b(liquidacion|liquidacio|(?:credit )?card (?:settlement|bill))\b/;
   const META=/\b(aportacion|aportacio|(?:la|mi|el|my|the|a) (?:meta|goal|objectiu))\b/;
   const BORRAR=/\b(borra|borrar|borralo|borrame|elimina|eliminar|quita|quitar|delete|remove|erase|esborra|esborrar|treu)\b/;
-  const CREAR=/^[\s¿¡]*(?:crea|crear|creame|anade|nuevo|nueva|create|add|new|afegeix|nou|nova)\s+(?:un |una |a |an |el |la )?(?:nuevo |nueva |new |nou |nova )?(recibo|bill|rebut|meta|goal|objectiu)\b/;
+  const CREAR=/^[\s¿¡]*(?:crea|crear|creame|anade|anademe|nuevo|nueva|create|add|new|afegeix|nou|nova)\s+(?:un |una |a |an |el |la )?(?:nuevo |nueva |new |nou |nova )?(recibo|bill|rebut)\b/;
   const NEGADA=/\b(no|not|nunca|never|mai|tampoco|tampoc|ni|cancela|cancel)\b/;
   const ENTRE_MIS=/\btransferencia entre (?:mis|les meves)\b/;
 
@@ -425,24 +425,368 @@
     return falta?{frase:{s:falta}}:null;
   }
 
-  /* → null (no es una orden: que conteste la ayuda) | {frase} | {frase,filas,total} |
-       {frase,opciones:[{etiqueta,respuesta}]} | {propuesta}. Solo lee: nunca cambia `estado`. */
-  function interpreta(texto, estado, ahora){
+  /* ---------- Crear deuda y crear meta (es, en, ca; escritas o dictadas) ---------- */
+  // Textos solo del asistente: van en public/asistente.js para no engordar public/index.html.
+  if(typeof LANG!=="undefined"){
+    Object.assign(LANG.es||{},{
+      as_p_importe:"Importe total",as_p_cuota:"Cuota al mes",as_p_plazo:"Plazo",as_p_dia:"Día de cobro",
+      as_p_interes:"Interés (TIN)",as_p_cuenta:"Cuenta",as_p_meta:"Meta",as_p_objetivo:"Objetivo",
+      as_p_fecha:"Fecha objetivo",as_p_al_mes:"Al mes",as_p_ahorrado:"Ya ahorrado",
+      as_meses_n:"{n} meses",as_dia_n:"Día {n}",as_cancelado:"Cancelado. No he creado nada.",
+      as_cd_nombre:"¿Cómo quieres llamar a esta deuda? (p. ej. Préstamo coche o Mi hermano)",
+      as_cd_importe:"¿Cuánto debes en total por «{nombre}»?",
+      as_cd_cuota:"¿Cuánto pagas al mes por «{nombre}» o en cuántos meses?",
+      as_cm_nombre:"¿Para qué es esta meta? (p. ej. Viaje o Coche)",
+      as_cm_objetivo:"¿Cuánto quieres ahorrar en total para «{nombre}»?",
+      as_mal_importe:"No he entendido ese importe. Escríbelo en euros, por ejemplo 3.000 o 125,50.",
+      as_mal_cuota:"No he entendido la cuota ni el plazo. Dime cuánto pagas al mes (p. ej. 100 €) o en cuántos meses (p. ej. 24 meses).",
+      as_mal_nombre:"Dime un nombre corto para identificarla."
+    });
+    Object.assign(LANG.en||{},{
+      as_p_importe:"Total amount",as_p_cuota:"Monthly payment",as_p_plazo:"Term",as_p_dia:"Charge day",
+      as_p_interes:"Interest (APR)",as_p_cuenta:"Account",as_p_meta:"Goal",as_p_objetivo:"Target",
+      as_p_fecha:"Target date",as_p_al_mes:"Per month",as_p_ahorrado:"Already saved",
+      as_meses_n:"{n} months",as_dia_n:"Day {n}",as_cancelado:"Cancelled. Nothing created.",
+      as_cd_nombre:"What should we name this debt? (e.g. Car loan or My brother)",
+      as_cd_importe:"How much do you owe in total for “{nombre}”?",
+      as_cd_cuota:"What is the monthly payment for “{nombre}”, or how many months?",
+      as_cm_nombre:"What is this goal for? (e.g. Trip or Car)",
+      as_cm_objetivo:"How much do you want to save in total for “{nombre}”?",
+      as_mal_importe:"I couldn't read that amount. Enter it in euros, e.g. 3,000 or 125.50.",
+      as_mal_cuota:"I couldn't read the payment or term. Tell me the monthly amount (e.g. 100 €) or the number of months (e.g. 24 months).",
+      as_mal_nombre:"Give me a short name for it."
+    });
+    Object.assign(LANG.ca||{},{
+      as_p_importe:"Import total",as_p_cuota:"Quota al mes",as_p_plazo:"Termini",as_p_dia:"Dia de cobrament",
+      as_p_interes:"Interès (TIN)",as_p_cuenta:"Compte",as_p_meta:"Meta",as_p_objetivo:"Objectiu",
+      as_p_fecha:"Data objectiu",as_p_al_mes:"Al mes",as_p_ahorrado:"Ja estalviat",
+      as_meses_n:"{n} mesos",as_dia_n:"Dia {n}",as_cancelado:"Cancel·lat. No he creat res.",
+      as_cd_nombre:"Com vols anomenar aquest deute? (p. ex. Préstec cotxe o El meu germà)",
+      as_cd_importe:"Quant deus en total per «{nombre}»?",
+      as_cd_cuota:"Quant pagues al mes per «{nombre}» o en quants mesos?",
+      as_cm_nombre:"Per a què és aquesta meta? (p. ex. Viatge o Cotxe)",
+      as_cm_objetivo:"Quant vols estalviar en total per a «{nombre}»?",
+      as_mal_importe:"No he entès aquest import. Escriu-lo en euros, per exemple 3.000 o 125,50.",
+      as_mal_cuota:"No he entès la quota ni el termini. Digues-me quant pagues al mes (p. ex. 100 €) o en quants mesos (p. ex. 24 mesos).",
+      as_mal_nombre:"Digues-me un nom curt per identificar-la."
+    });
+  }
+
+  // Quitar solo diacríticos mantiene índice 1 a 1 con el texto original para conservar tildes en el nombre.
+  const plano1a1=function(s){ return String(s||"").normalize("NFC").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); };
+  const cap1=function(s){ return s?s.charAt(0).toUpperCase()+s.slice(1):""; };
+  const CANCELAR_RE=/^[\s¿¡]*(?:cancelar|cancela|cancel|cancel[· ]?lar|cancel[· ]?la|salir|surt|exit|stop|nada|res|nothing|dejalo|olvidalo|no|no gracias|no thanks|no gracies)[\s?!.]*$/;
+  const PREGUNTA_REAL=/^[\s¿¡]*(?:como|donde|cuando|cuanto|cuanta|cuantos|cuantas|cual|quien|que|por que|how|where|when|which|who|what|why|com|on|quan|quant|quanta|quants|quantes|quin|quina|qui|per que)\b/;
+  const MODAL_PREF="(?:(?:hola|oye|hey|hi|por favor|please|si us plau)[\\s,]+)*"+
+    "(?:(?:(?:me|em)\\s+)?(?:puedes|podrias|podria|puedo|quiero|quisiera|necesito|voy a|me gustaria|pots|podries|puc|vull|voldria|necessito)|"+
+    "(?:can i|can you|could i|could you|i want to|i would like to|i d like to|let s))?\\s*";
+  const VERBO_ALTA="(?:crea|crear|creame|anade|anadir|anademe|agrega|agregar|agregame|apunta|apuntar|apuntame|registra|registrar|registrame|pon|poner|ponme|mete|meter|meteme|dar de alta|nuevo|nueva|create|add|new|record|register|log|afegeix|afegir|afegeix[- ]me|crea[- ]?m|nou|nova|posa|posar|posa[- ]?m|apunta[- ]?m)";
+  const ART_OPT="(?:(?:me|m|un|una|a|an|el|la|mi|my|el meu|la meva)\\s+)?(?:(?:nuevo|nueva|new|nou|nova)\\s+)?";
+  const NUM_TOK="([-+]?\\d[\\d.,]*\\d|[-+]?\\d)";
+  const EUR_OPT="(?:\\s*(?:€|euros?|eur))?";
+  const RE_ALTA_DEUDA=new RegExp("^[\\s¿¡]*"+MODAL_PREF+VERBO_ALTA+"\\s+"+ART_OPT+"(?:"+NUM_TOK+EUR_OPT+"\\s+)?(?:deuda|prestamo|credito|hipoteca|financiacion|debt|loan|mortgage|credit|deute|prestec|hipoteca)\\b");
+  const RE_ALTA_META=new RegExp("^[\\s¿¡]*"+MODAL_PREF+VERBO_ALTA+"\\s+"+ART_OPT+"(?:"+NUM_TOK+EUR_OPT+"\\s+)?(?:meta|objetivo(?:\\s+de\\s+ahorro)?|hucha|goal|savings?\\s+goal|objectiu(?:\\s+d\\s+estalvi)?|guardiola)\\b");
+  const RE_AHORRAR=new RegExp("^[\\s¿¡]*"+MODAL_PREF+"(?:ahorrar|save(?:\\s+up)?|estalviar)\\b");
+  const RE_NEG_ALTA=/\b(?:no|not|dont|don t|do not|never|nunca|mai|tampoco|tampoc|ni)\b/;
+
+  // Usa la misma lectura de importes de la app (`importeLeido`): 12.500 → 12500; lo ilegible → null.
+  function leeEuro(raw){
+    const s=String(raw==null?"":raw).replace(/\b(?:euros?|eur)\b/gi,"").trim();
+    const n=importeLeido(s);
+    return n!=null&&n>0?n:null;
+  }
+  function leeEuroCero(raw){
+    const s=String(raw==null?"":raw).replace(/\b(?:euros?|eur)\b/gi,"").trim();
+    const n=importeLeido(s);
+    return n!=null&&n>=0?n:null;
+  }
+  function borraTrozo(mask, start, len){
+    return mask.slice(0,start)+" ".repeat(len)+mask.slice(start+len);
+  }
+  function limpiaNombre(orig, mask){
+    // Conserva los caracteres originales donde `mask` no se borró.
+    let s="";
+    for(let i=0;i<orig.length;i++) s+=mask[i]===" "?" ":orig[i];
+    s=s.replace(/[¿¡?!,;:.()\[\]{}€]+/g," ").replace(/\s+/g," ").trim();
+    // Quita conectores iniciales («con mi hermano» → «Mi hermano», «para un viaje» → «Viaje»).
+    for(let k=0;k<4;k++){
+      const prev=s;
+      s=s.replace(/^(?:con|para|por|de|del|a|al|en|y|e|o|with|for|to|from|of|about|named|called|llamada|llamado|amb|per a|per al|per|anomenat|anomenada)\s+/i,"");
+      s=s.replace(/^(?:un|una|unos|unas|a|an)\s+/i,"");
+      s=s.replace(/\s+(?:de|del|para|con|en|a|al|y|e|por|for|with|in|of|to|amb|per|per a)$/i,"");
+      if(s===prev) break;
+    }
+    s=s.trim();
+    if(!s||!/[a-zA-Z0-9\u00C0-\u024F]/.test(s)) return "";
+    return cap1(s.slice(0,80));
+  }
+  function mesFuturo(mNum, yStr, ahora){
+    const hoy=new Date(ahora), Y=hoy.getFullYear(), M=hoy.getMonth()+1;
+    const y=yStr?+yStr:(mNum>=M?Y:Y+1);
+    return y+"-"+String(mNum).padStart(2,"0");
+  }
+  function extraeDeuda(texto, ahora, prefLen){
+    const orig=String(texto||"").normalize("NFC"), p=plano1a1(orig);
+    let mask=p, malImporte=false;
+    const d={};
+    if(prefLen>0) mask=borraTrozo(mask,0,prefLen);
+    // 1. Interés explícito (%)
+    mask=mask.replace(/(?:(?:al|a un|at|con|with|amb)\s+)?(\d+(?:[.,]\d+)?)\s*%(?:\s*(?:tin|tae|de interes|interes|interest))?/g,function(m,n){
+      const v=planEditNumber(n,true);
+      if(v!=null&&v>=0&&v<=100&&d.apr==null) d.apr=v;
+      return " ".repeat(m.length);
+    });
+    // 2. Día de cobro explícito
+    mask=mask.replace(/\b(?:el\s+)?(?:dia|day)\s+(\d{1,2})\b(?!\s*(?:€|euros?|eur|meses|mesos|months|anos|anys|years|%))/g,function(m,n){
+      const v=parseInt(n,10);
+      if(v>=1&&v<=31&&d.day==null) d.day=v;
+      return " ".repeat(m.length);
+    });
+    // 3. Plazo explícito (meses / cuotas / años)
+    mask=mask.replace(/(?:\b(?:en|a|de|durante|for|over|per)\s+)?(\d+)\s*(meses|mesos|months|cuotas|quotes|instalments|installments|anos|anys|years)\b/g,function(m,n,u){
+      const v=parseInt(n,10), mul=/^(?:anos|anys|years)$/.test(u)?12:1;
+      if(v>0&&v*mul<=600&&d.months==null) d.months=v*mul;
+      return " ".repeat(m.length);
+    });
+    // 4. Cuota mensual explícita
+    const reCuota1=new RegExp("(?:\\b(?:cuota(?:\\s+mensual|\\s+al\\s+mes)?(?:\\s+de)?|quota(?:\\s+mensual|\\s+al\\s+mes)?(?:\\s+de)?|pagando|paying|pagant|pago(?:\\s+de)?)\\s+)"+NUM_TOK+EUR_OPT+"(?:\\s*(?:\\/|\\s+)?(?:al\\s+mes|cada\\s+mes|mensuales?|per\\s+month|a\\s+month|monthly|mes|mo))?\\b","g");
+    mask=mask.replace(reCuota1,function(m,n){
+      const v=leeEuro(n);
+      if(v==null) malImporte=true; else if(d.monthly==null) d.monthly=v;
+      return " ".repeat(m.length);
+    });
+    const reCuota2=new RegExp(NUM_TOK+EUR_OPT+"\\s*(?:\\/?\\s*(?:al\\s+mes|cada\\s+mes|mensuales?|per\\s+month|a\\s+month|monthly)|\\/\\s*(?:mes|mo|m))\\b","g");
+    mask=mask.replace(reCuota2,function(m,n){
+      const v=leeEuro(n);
+      if(v==null) malImporte=true; else if(d.monthly==null) d.monthly=v;
+      return " ".repeat(m.length);
+    });
+    // 5. Importe total (puede estar también en el prefijo inglés «add a 3,000 € debt»)
+    const reTotal=new RegExp("(?:\\b(?:de|por|of|for|per)\\s+)?"+NUM_TOK+EUR_OPT+"(?![\\d.,])","g");
+    mask=mask.replace(reTotal,function(m,n){
+      const v=leeEuro(n);
+      if(v==null) malImporte=true; else if(d.value==null) d.value=v;
+      return " ".repeat(m.length);
+    });
+    if(d.value==null&&prefLen>0){
+      const pm=new RegExp(NUM_TOK+EUR_OPT).exec(p.slice(0,prefLen));
+      if(pm){ const v=leeEuro(pm[1]); if(v==null) malImporte=true; else d.value=v; }
+    }
+    const nombre=limpiaNombre(orig,mask);
+    if(nombre) d.name=nombre;
+    return {datos:d, malImporte:malImporte};
+  }
+  function extraeMeta(texto, ahora, prefLen){
+    const orig=String(texto||"").normalize("NFC"), p=plano1a1(orig);
+    let mask=p, malImporte=false;
+    const d={};
+    if(prefLen>0) mask=borraTrozo(mask,0,prefLen);
+    // 1. Fecha objetivo (mes futuro o YYYY-MM / MM/YYYY)
+    mask=mask.replace(/\b(20\d\d)[\/-](0?[1-9]|1[0-2])\b/g,function(m,y,mo){
+      if(!d.deadline) d.deadline=y+"-"+String(+mo).padStart(2,"0");
+      return " ".repeat(m.length);
+    });
+    mask=mask.replace(/\b(0?[1-9]|1[0-2])[\/-](20\d\d)\b/g,function(m,mo,y){
+      if(!d.deadline) d.deadline=y+"-"+String(+mo).padStart(2,"0");
+      return " ".repeat(m.length);
+    });
+    const reMes=new RegExp("(?:\\b(?:en|para|antes\\s+de|hasta|by|in|for|al|pel|per\\s+al|per\\s+a|fins\\s+al?)\\s+)?\\b("+MES_LARGO_RE+"|may)\\b(?:\\s+(?:de|del|of)\\s+)?(?:\\s*(20\\d\\d)\\b)?","g");
+    mask=mask.replace(reMes,function(m,mn,y){
+      if(!d.deadline&&MES_DE[mn]) d.deadline=mesFuturo(MES_DE[mn],y,ahora);
+      return " ".repeat(m.length);
+    });
+    // 2. Aportación mensual explícita
+    const reMesAmt=new RegExp(NUM_TOK+EUR_OPT+"\\s*(?:\\/?\\s*(?:al\\s+mes|cada\\s+mes|mensuales?|per\\s+month|a\\s+month|monthly)|\\/\\s*(?:mes|mo|m))\\b","g");
+    mask=mask.replace(reMesAmt,function(m,n){
+      const v=leeEuro(n);
+      if(v==null) malImporte=true; else if(d.monthly==null) d.monthly=v;
+      return " ".repeat(m.length);
+    });
+    // 3. Ya ahorrado explícito
+    const reSaved=new RegExp("\\b(?:ya\\s+tengo|tengo|llevo|ya\\s+ahorrado|ahorrado|saved|already\\s+have|have\\s+saved|ja\\s+tinc|porto|estalviat)\\s+"+NUM_TOK+EUR_OPT,"g");
+    mask=mask.replace(reSaved,function(m,n){
+      const v=leeEuroCero(n);
+      if(v==null) malImporte=true; else if(d.saved==null) d.saved=v;
+      return " ".repeat(m.length);
+    });
+    // 4. Objetivo total
+    const reTarget=new RegExp("(?:\\b(?:de|por|of|for|per)\\s+)?"+NUM_TOK+EUR_OPT+"(?![\\d.,])","g");
+    mask=mask.replace(reTarget,function(m,n){
+      const v=leeEuro(n);
+      if(v==null) malImporte=true; else if(d.target==null) d.target=v;
+      return " ".repeat(m.length);
+    });
+    if(d.target==null&&prefLen>0){
+      const pm=new RegExp(NUM_TOK+EUR_OPT).exec(p.slice(0,prefLen));
+      if(pm){ const v=leeEuro(pm[1]); if(v==null) malImporte=true; else d.target=v; }
+    }
+    const nombre=limpiaNombre(orig,mask);
+    if(nombre) d.name=nombre;
+    return {datos:d, malImporte:malImporte};
+  }
+
+  function proponeDeuda(s, datos){
+    const account=datos.account&&((s.accounts||[]).some(function(a){ return a&&a.ent===datos.account; })||datos.account==="familia")?datos.account:deudaCuentaHabitual(s);
+    const form={name:datos.name,value:datos.value,monthly:datos.monthly||"",months:datos.months||"",day:datos.day||"",
+      account:account,down:"",balloon:"",paid:"",apr:datos.apr!=null?datos.apr:"",restarPres:false};
+    const r=deudaNueva(form);
+    if(r.error) return dice(r.error);
+    const d=r.debt;
+    // Comprueba si ya existe una deuda idéntica (evita duplicar si llegó del otro móvil con la tarjeta abierta).
+    const dup=(s.debts||[]).some(function(x){ return x&&!x.archivedAt&&normal(x.name)===normal(d.name)&&Math.round((Number(x.value)||0)*100)===Math.round(d.value*100)&&Math.round((Number(x.monthly)||0)*100)===Math.round(d.monthly*100); });
+    if(dup) return null;
+    const puntos=[punto("as_p_deuda",d.name),punto("as_p_importe",eur(d.value))];
+    if(datos.monthly>0) puntos.push(punto("as_p_cuota",eur(d.monthly)));
+    if(datos.months>0){
+      puntos.push(punto("as_p_plazo",txt("as_meses_n",{n:d.months})));
+      if(!(datos.monthly>0)) puntos.push(punto("as_p_cuota",eur(d.monthly)));
+    }
+    if(datos.day>0) puntos.push(punto("as_p_dia",txt("as_dia_n",{n:d.day})));
+    if(datos.apr!=null) puntos.push(punto("as_p_interes",debtEditNum(d.apr)+" %"));
+    puntos.push(punto("as_p_cuenta",entOf(d.account).label));
+    return propone("crearDeuda",{datos:datos,form:form},puntos);
+  }
+  function proponeMeta(s, datos){
+    const form={name:datos.name,emoji:"🎯",target:datos.target,saved:datos.saved||0,deadline:datos.deadline||"",monthly:datos.monthly||0};
+    if(!(form.target>0)) return dice("as_mal_importe");
+    const dup=(s.goals||[]).some(function(x){ return x&&normal(x.name)===normal(form.name)&&Math.round((Number(x.target)||0)*100)===Math.round(form.target*100); });
+    if(dup) return null;
+    const puntos=[punto("as_p_meta",form.name),punto("as_p_objetivo",eur(form.target))];
+    if(form.deadline){
+      const y=form.deadline.slice(0,4), m=+form.deadline.slice(5,7);
+      puntos.push(punto("as_p_fecha",cap1(monthLong(m-1))+" "+y));
+    }
+    if(form.monthly>0) puntos.push(punto("as_p_al_mes",eur(form.monthly)));
+    if(form.saved>0) puntos.push(punto("as_p_ahorrado",eur(form.saved)));
+    return propone("crearMeta",{datos:datos,form:form},puntos);
+  }
+  function siguienteDeuda(s, datos){
+    if(!datos.name) return {frase:txt("as_cd_nombre"),borrador:{tipo:"deuda",paso:"nombre",datos:datos}};
+    if(!(datos.value>0)) return {frase:txt("as_cd_importe",{nombre:datos.name}),borrador:{tipo:"deuda",paso:"importe",datos:datos}};
+    if(!(datos.monthly>0)&&!(datos.months>0)) return {frase:txt("as_cd_cuota",{nombre:datos.name}),borrador:{tipo:"deuda",paso:"cuota",datos:datos}};
+    const p=proponeDeuda(s,datos);
+    return p||dice("as_ha_cambiado");
+  }
+  function siguienteMeta(s, datos){
+    if(!datos.name) return {frase:txt("as_cm_nombre"),borrador:{tipo:"meta",paso:"nombre",datos:datos}};
+    if(!(datos.target>0)) return {frase:txt("as_cm_objetivo",{nombre:datos.name}),borrador:{tipo:"meta",paso:"objetivo",datos:datos}};
+    const p=proponeMeta(s,datos);
+    return p||dice("as_ha_cambiado");
+  }
+  function sigueBorrador(texto, s, ahora, b){
+    const q=normal(texto);
+    if(CANCELAR_RE.test(q)) return {frase:txt("as_cancelado"),cancelar:true};
+    const datos=Object.assign({},b.datos);
+    if(b.tipo==="deuda"){
+      if(b.paso==="nombre"){
+        const ex=extraeDeuda(texto,ahora,0);
+        if(ex.malImporte) return {frase:txt("as_mal_importe"),borrador:b};
+        if(ex.datos.name) datos.name=ex.datos.name;
+        if(ex.datos.value>0&&!datos.value) datos.value=ex.datos.value;
+        if(ex.datos.monthly>0&&!datos.monthly) datos.monthly=ex.datos.monthly;
+        if(ex.datos.months>0&&!datos.months) datos.months=ex.datos.months;
+        if(ex.datos.day>0&&!datos.day) datos.day=ex.datos.day;
+        if(ex.datos.apr!=null&&datos.apr==null) datos.apr=ex.datos.apr;
+        if(!datos.name) return {frase:txt("as_mal_nombre"),borrador:b};
+        return siguienteDeuda(s,datos);
+      }
+      if(b.paso==="importe"){
+        const ex=extraeDeuda(texto,ahora,0);
+        if(ex.malImporte||!(ex.datos.value>0)) return {frase:txt("as_mal_importe"),borrador:b};
+        datos.value=ex.datos.value;
+        if(ex.datos.monthly>0&&!datos.monthly) datos.monthly=ex.datos.monthly;
+        if(ex.datos.months>0&&!datos.months) datos.months=ex.datos.months;
+        if(ex.datos.day>0&&!datos.day) datos.day=ex.datos.day;
+        if(ex.datos.apr!=null&&datos.apr==null) datos.apr=ex.datos.apr;
+        return siguienteDeuda(s,datos);
+      }
+      if(b.paso==="cuota"){
+        const ex=extraeDeuda(texto,ahora,0);
+        if(ex.malImporte) return {frase:txt("as_mal_cuota"),borrador:b};
+        // Un número suelto en este paso es la cuota al mes (p. ej. «100» o «100 €»).
+        if(ex.datos.monthly>0) datos.monthly=ex.datos.monthly;
+        else if(ex.datos.value>0&&!ex.datos.months) datos.monthly=ex.datos.value;
+        if(ex.datos.months>0) datos.months=ex.datos.months;
+        if(ex.datos.day>0&&!datos.day) datos.day=ex.datos.day;
+        if(ex.datos.apr!=null&&datos.apr==null) datos.apr=ex.datos.apr;
+        if(!(datos.monthly>0)&&!(datos.months>0)) return {frase:txt("as_mal_cuota"),borrador:b};
+        return siguienteDeuda(s,datos);
+      }
+    }
+    if(b.tipo==="meta"){
+      if(b.paso==="nombre"){
+        const ex=extraeMeta(texto,ahora,0);
+        if(ex.malImporte) return {frase:txt("as_mal_importe"),borrador:b};
+        if(ex.datos.name) datos.name=ex.datos.name;
+        if(ex.datos.target>0&&!datos.target) datos.target=ex.datos.target;
+        if(ex.datos.deadline&&!datos.deadline) datos.deadline=ex.datos.deadline;
+        if(ex.datos.monthly>0&&!datos.monthly) datos.monthly=ex.datos.monthly;
+        if(ex.datos.saved>0&&!datos.saved) datos.saved=ex.datos.saved;
+        if(!datos.name) return {frase:txt("as_mal_nombre"),borrador:b};
+        return siguienteMeta(s,datos);
+      }
+      if(b.paso==="objetivo"){
+        const ex=extraeMeta(texto,ahora,0);
+        if(ex.malImporte||!(ex.datos.target>0)) return {frase:txt("as_mal_importe"),borrador:b};
+        datos.target=ex.datos.target;
+        if(ex.datos.deadline&&!datos.deadline) datos.deadline=ex.datos.deadline;
+        if(ex.datos.monthly>0&&!datos.monthly) datos.monthly=ex.datos.monthly;
+        if(ex.datos.saved>0&&!datos.saved) datos.saved=ex.datos.saved;
+        return siguienteMeta(s,datos);
+      }
+    }
+    return {frase:txt("as_cancelado"),cancelar:true};
+  }
+  function intentaCrear(texto, q, s, ahora){
+    if(PREGUNTA_REAL.test(q)||BORRAR.test(q)) return null;
+    const p=plano1a1(texto);
+    const mDeuda=RE_ALTA_DEUDA.exec(p), mMeta=!mDeuda&&(RE_ALTA_META.exec(p)||RE_AHORRAR.exec(p));
+    if(!mDeuda&&!mMeta){
+      // Negación directa de crear deuda o meta («no añadas una deuda», «don't add a debt»).
+      if(RE_NEG_ALTA.test(q)&&(RE_ALTA_DEUDA.test(p.replace(/^\s*(?:no|not|don'?t|do not|never|nunca|mai)\s+/,""))||RE_ALTA_META.test(p.replace(/^\s*(?:no|not|don'?t|do not|never|nunca|mai)\s+/,""))||RE_AHORRAR.test(p.replace(/^\s*(?:no|not|don'?t|do not|never|nunca|mai)\s+/,"")))) return dice("as_negacion");
+      return null;
+    }
+    if(RE_NEG_ALTA.test(q)) return dice("as_negacion");
+    if(mDeuda){
+      const ex=extraeDeuda(texto,ahora,mDeuda[0].length);
+      if(ex.malImporte) return dice("as_mal_importe");
+      return siguienteDeuda(s,ex.datos);
+    }
+    const ex=extraeMeta(texto,ahora,mMeta[0].length);
+    if(ex.malImporte) return dice("as_mal_importe");
+    return siguienteMeta(s,ex.datos);
+  }
+
+  /* → null (no es una orden: que conteste la ayuda) | {frase} | {frase,borrador} | {frase,cancelar} |
+       {frase,filas,total} | {frase,opciones:[{etiqueta,respuesta}]} | {propuesta}. Solo lee: nunca cambia `estado`. */
+  function interpreta(texto, estado, ahora, borrador){
     ahora=ahora==null?Date.now():Number(ahora);
     if(!estado||!String(texto||"").trim()||String(texto).length>300) return null;
+    if(borrador) return sigueBorrador(texto,estado,ahora,borrador);
     const f=lee(texto,ahora), q=normal(texto);
     const falta=faltaSaldo(q,f,estado); if(falta) return falta;
     if(POR_QUE.test(q)) return CONTAR.test(q)?porQue(estado,f,ahora):null;
     const b=BUSCAR.exec(q); if(b) return f.mala?dice("as_no_fecha"):buscar(estado,f,ahora,b[1]);
+    const alta=intentaCrear(texto,q,estado,ahora); if(alta) return alta;
     if(PREGUNTA_AYUDA.test(q)) return null;
-    const c=CREAR.exec(q); if(c) return Object.assign(dice("as_crear"),{abrir:/^(meta|goal|objectiu)$/.test(c[1])?"meta":"recibo"});
+    const c=CREAR.exec(q); if(c) return Object.assign(dice("as_crear"),{abrir:"recibo"});
     return orden(estado,f,ahora);
   }
   /* Antes de escribir: la MISMA propuesta calculada sobre el estado vivo, o null si algo de lo que
      enseñaba la tarjeta ha cambiado mientras estaba abierta. */
   function vigente(p, estado, ahora){
     ahora=ahora==null?Date.now():Number(ahora);
-    const a=p&&p.args, s=estado, por=function(l,id){ return (l||[]).find(function(o){ return o&&o.id===id; }); }, x=a&&s&&por(s.expenses,a.expenseId);
+    const a=p&&p.args, s=estado;
+    if(!a||!s) return null;
+    if(p.herramienta==="crearDeuda"){
+      const r=proponeDeuda(s,a.datos);
+      return r&&r.propuesta&&JSON.stringify(r.propuesta)===JSON.stringify(p)?r.propuesta:null;
+    }
+    if(p.herramienta==="crearMeta"){
+      const r=proponeMeta(s,a.datos);
+      return r&&r.propuesta&&JSON.stringify(r.propuesta)===JSON.stringify(p)?r.propuesta:null;
+    }
+    const por=function(l,id){ return (l||[]).find(function(o){ return o&&o.id===id; }); }, x=por(s.expenses,a.expenseId);
     if(!x||x.possibleDup||expenseIsTombstoned(x,expenseDeletedSet(s))) return null;
     let r=null;
     if(p.herramienta==="enlazar"){ const f=por(s.fixed,a.fixedId); r=f&&enlazar(s,x,f,ahora); }

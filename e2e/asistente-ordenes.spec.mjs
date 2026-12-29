@@ -298,3 +298,55 @@ for (const height of [844, 600]) {
     }
   });
 }
+
+test("crear deuda paso a paso desde «Pregúntame»: tarjeta, Sí, abrir y Deshacer", async ({ page }) => {
+  await abre(page);
+  const deudasAntes = await page.evaluate(() => MC_ASIST.st.current.debts.length);
+  await pide(page, "añádeme una deuda");
+  await expect(hoja(page).getByTestId("asist-cancelar")).toBeVisible();
+  await pide(page, "Préstamo moto");
+  await pide(page, "12.500 €");
+  await pide(page, "250 al mes");
+  await expect(tarjeta(page)).toBeVisible();
+  await expect(page.locator(".askback .ask-points")).toContainText("Préstamo moto");
+  await expect(page.locator(".askback .ask-points")).toContainText("12.500");
+  await expect(page.locator(".askback .ask-points")).toContainText("250");
+  await si(page).click();
+  await expect(frase(page)).toHaveText("Hecho.");
+  await expect(hoja(page).getByTestId("help-cta")).toBeVisible();
+  const creada = await page.evaluate(() => MC_ASIST.st.current.debts.find((d) => d.name === "Préstamo moto"));
+  expect(creada).toBeTruthy();
+  expect(creada.value).toBe(12500);
+  expect(creada.monthly).toBe(250);
+  expect(creada.apr).toBeUndefined();
+  expect(creada.months).toBeUndefined();
+  await deshacer(page).click();
+  await expect(frase(page)).toHaveText("Deshecho.");
+  expect(await page.evaluate(() => MC_ASIST.st.current.debts.length)).toBe(deudasAntes);
+});
+
+test("crear meta en una frase y cancelar sin tocar nada", async ({ page }) => {
+  await abre(page);
+  // Cancelar en medio del flujo no guarda nada
+  await pide(page, "¿Podría añadir una deuda?");
+  await expect(hoja(page).getByTestId("asist-cancelar")).toBeVisible();
+  await pide(page, "cancelar");
+  await expect(frase(page)).toContainText("Cancelado");
+  expect(await page.evaluate(() => MC_ASIST.st.current.debts.length)).toBe(1);
+
+  // Crear meta completa
+  await pide(page, "quiero ahorrar 1.200 € para un viaje en junio");
+  await expect(tarjeta(page)).toBeVisible();
+  await expect(page.locator(".askback .ask-points")).toContainText("Viaje");
+  await expect(page.locator(".askback .ask-points")).toContainText("1.200");
+  await si(page).click();
+  await expect(frase(page)).toHaveText("Hecho.");
+  await expect(hoja(page).getByTestId("help-cta")).toBeVisible();
+  const meta = await page.evaluate(() => MC_ASIST.st.current.goals.find((g) => g.name === "Viaje"));
+  expect(meta).toBeTruthy();
+  expect(meta.target).toBe(1200);
+  expect(meta.deadline).toBe("2027-06");
+  // Botón que la abre
+  await hoja(page).getByTestId("help-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+});
