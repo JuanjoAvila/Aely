@@ -384,7 +384,7 @@ test("una nota con `resume` cuenta el salto entero: las de en medio no salen", a
   const notas = [{ ...primera, resume: "4.26.330" }, ...resto], sha = createHash("sha256").update(JSON.stringify(notas)).digest("hex");
   await page.route("**/release-notes.json*", async (r) => { await page.evaluate((h) => { window._rnSha = h; }, sha); await r.fulfill({ json: notas }); });
   await arranca(page, { vista: "4.26.330" });
-  const versiones = novedades(page).getByText(/^v4\.26\.3\d\d( ·|$)/);
+  const versiones = novedades(page).getByText(/^v4\.26\.\d+( ·|$)/);
   await expect(versiones.nth(1)).toHaveText("v4.26.330", { timeout: 30_000 });
   await expect(versiones.first(), "y la suya, la primera").toContainText("v" + primera.v);
 });
