@@ -7,9 +7,9 @@ import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosAbreFiltros , GAS
    perder: saber de cuándo son los gastos y que eso no consulta al banco — ahora al pie de Filtros,
    en una sola explicación con origen y límite (criterio UX15 del 16/10). */
 for(const caso of [
-  {lang:"es",viejo:"Actualizar gastos",hint:"Los gastos guardados en la nube, también los de las notificaciones, se traen solos al abrir la app y al volver a ella. No consulta tus bancos.",cloud:/nube/,notif:/notificaciones/,banks:/no consulta tus bancos/i},
-  {lang:"en",viejo:"Refresh expenses",hint:"Expenses saved in the cloud, including notifications, come in on their own when you open the app and when you come back to it. It does not contact your banks.",cloud:/cloud/,notif:/notifications/,banks:/does not contact your banks/i},
-  {lang:"ca",viejo:"Actualitza les despeses",hint:"Les despeses desades al núvol, també les de les notificacions, arriben soles en obrir l'app i en tornar-hi. No consulta els teus bancs.",cloud:/núvol/,notif:/notificacions/,banks:/no consulta els teus bancs/i},
+  {lang:"es",viejo:"Actualizar gastos",hint:"Los gastos nuevos llegan solos al abrir la app o volver a ella. No consulta tus bancos.",banks:/no consulta tus bancos/i},
+  {lang:"en",viejo:"Refresh expenses",hint:"New expenses arrive when you open or return to the app. Your banks aren't contacted.",banks:/your banks aren.t contacted/i},
+  {lang:"ca",viejo:"Actualitza les despeses",hint:"Les despeses noves arriben soles en obrir l'app o tornar-hi. No consulta els teus bancs.",banks:/no consulta els teus bancs/i},
 ]) test(`sin botón: volver a la app relee la nube sin consultar bancos y Filtros dice de cuándo son (${caso.lang})`,async({page})=>{
   await seedLoggedInDashboard(page,{settings:{lang:caso.lang,autoPrices:false,theme:"green"},expenses:[GASTO_VIEJO]});
   await page.goto("/");
@@ -43,7 +43,7 @@ for(const caso of [
   await gastosAbreFiltros(page);
   const hoja=page.locator(".v4-gastos-filter-sheet");
   await expect(hoja.getByTestId("gastos-lectura")).toContainText(/\d{2}:\d{2}/);
-  const explicacion=hoja.getByText(caso.banks).filter({hasText:caso.cloud}).filter({hasText:caso.notif});
+  const explicacion=hoja.getByText(caso.banks);
   await expect(explicacion).toHaveText(caso.hint);
   // Va debajo del botón «Ver N»: es información, no una acción más de la hoja.
   // Las dos cajas en el mismo instante: por separado, con la hoja aún subiendo, la CI cargada las medía en fotogramas distintos.

@@ -16,6 +16,9 @@ const paths = {
 const sources = Object.fromEntries(Object.entries(paths).map(([key, p]) =>
   [key, fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")]));
 const imports = [
+  // Motor nuevo de categorías y su catálogo: se cargan por su efecto, sin nombres (28/12/2026).
+  'import "../_shared/categorias_catalogo.js";',
+  'import "../_shared/categorias_motor.js";',
   'import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";',
   'import { categorizar } from "../_shared/ingest_logic.ts";',
   'import { withCors } from "../_shared/cors.ts";',
@@ -399,7 +402,7 @@ await t("CORS con ALLOW_LOCAL_ORIGINS=0: fuera http://localhost, se queda la APK
 
 await t("controles negativos en memoria rechazan regresiones con los mismos oráculos", async () => {
   const mutations = [
-    ["keyword de movilidad perdida", "logic", "return mobilityCategoryOfNewMerchant(comercio, cat);", "return cat;", keywordOracle],
+    ["keyword de movilidad perdida", "logic", "const alta = mobilityCategoryOfNewMerchant(comercio, cat);", "const alta = cat;", keywordOracle],
     ["taxi fuera del catálogo IA", "handler", '"gasolina", "taxi", "parking"', '"gasolina", "parking"', (c) => aiOracle("taxi", c)],
     ["Bizum vuelve como finalidad IA", "handler", '"autonomo", "otros"', '"autonomo", "bizum", "otros"', rejectedCategoryOracle],
     ["mensaje SQL libre", "rate", "rateLogCode(error)", "error.message", sqlOracle],

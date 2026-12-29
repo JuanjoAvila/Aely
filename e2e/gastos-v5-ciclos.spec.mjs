@@ -118,8 +118,8 @@ test("Mi ciclo tiene su fila de ciclos, marcada; cambiar de ciclo cambia lista, 
   // 30 × 10 − 25 de la devolución; la nómina que abre el ciclo no suma. Sin límite: es pasado.
   await expect(gastosCifra(page)).toHaveText("275,00 €");
   await expect(gastosEstado(page)).toHaveText("24 ago – 23 sep");
-  // Lo devuelto resta de lo que sale; no es un ingreso (21/12/2026; antes «entran otros 25 − sale 300»).
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("entran otros 0,00 € − sale 275,00 €");
+  // Lo devuelto resta de lo que sale; no es un ingreso (21/12/2026; antes «entran otros 25 − salen 300»).
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("entran otros 0,00 € − salen 275,00 €");
   await alFinal(page);
   expect(await sumaDias(page), "los días suman la cifra de arriba").toBe(275);
   // Abajo del todo, lo sumado va del inicio del ciclo al último día de la lista.

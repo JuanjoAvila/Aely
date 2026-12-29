@@ -28,13 +28,33 @@ const TECNICO = "(?:[KMGT]?i?B|bytes?|px|ms|segundos?|tests?|ficheros?)\\b";
 const CIFRA = NUMERO + "(?!\\s*" + TECNICO + ")";
 const VALOR = "(?:`" + CIFRA + "`|" + CIFRA + ")";
 const CONTEXTO = new RegExp("(\\b" + ETIQUETA + "\\b[ \\t:*_=]*)" + VALOR + "(?:\\s*(?:→|->|⇒|a|–)\\s*" + VALOR + ")*", "gi");
+// Horas, duraciones y recuentos pegados a una etiqueta («Saldo: 18:37», «Movimientos: 4 h»): se
+// tomaban por importes y se tachaban a medias o abortaban la exportación entera (PR210). Solo
+// formas completas que no pueden ser dinero; ni con signo, ni como trozo de una cifra mayor.
+const METADATO = /(?<![\p{L}\p{N}_.,:/+−±-]|\p{N}[^\S\r\n])(?:(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|\d+[ \t]+(?:minutos?|horas?|h)|(?:(\d+)\/)?(\d+)[ \t]+(?:tests?|pruebas?|comprobaciones?|ficheros?))(?![\p{L}\p{N}_]|[.,:/]\p{N})/giu;
+const MONEDA_ANTES = new RegExp(MONEDA + "[\\s`*_~]*$", "i");
+const MONEDA_DETRAS = new RegExp("^[\\s`*_~]*" + MONEDA, "i");
+function apartarMetadatos(txt, reemplazar) {
+  // Se aparta el dato, no su párrafo: cualquier otra cifra de alrededor sigue bajo vigilancia.
+  // Con una moneda al lado deja de estar claro que no sea dinero, y no se aparta.
+  return txt.replace(METADATO, function(dato, hechas, total, offset, original) {
+    // «23/23 pruebas» es un recuento; «843/7 pruebas» no puede serlo y podría esconder una cifra.
+    const ambiguo = Number(hechas || 0) > Number(total || 0) || MONEDA_ANTES.test(original.slice(0, offset)) || MONEDA_DETRAS.test(original.slice(offset + dato.length));
+    return ambiguo ? dato : reemplazar(dato);
+  });
+}
 function importes(txt) {
+  // Marca que no esté ya en el texto: al reponer, cada hueco recupera su dato en orden.
+  let marca = "\uE000";
+  while (txt.includes(marca)) marca += "\uE000";
   return txt.split("\n").map(function(linea) {
+    const apartados = [];
+    linea = apartarMetadatos(linea, function(dato) { apartados.push(dato); return marca; });
     const financiero = new RegExp("\\b" + ETIQUETA + "\\b", "i").test(linea) || new RegExp(MONEDA, "i").test(linea);
     linea = linea.replace(DINERO, "<importe>").replace(CONTEXTO, "$1<importe>");
     // Un delta con signo en la misma frase permite reconstruir el importe tachado.
     if (financiero) linea = linea.replace(new RegExp("(?<![\\w.,])(?:[+−±-]\\s*)" + CIFRA, "g"), "<importe>");
-    return linea;
+    return linea.split(marca).map(function(trozo, i) { return i ? apartados[i - 1] + trozo : trozo; }).join("");
   }).join("\n");
 }
 function cifraFinancieraResidual(txt) {
@@ -99,7 +119,7 @@ function cifraFinancieraResidual(txt) {
       .replace(/[`*_~]/g, "").replace(/[\[\]()]/g, " ")
       .replace(/[\p{White_Space}\uFEFF]+/gu, " ");
     // El prefijo del teléfono ya tachado es constante, no una cifra que pueda reconstruirse.
-    const residual = sinFormasNoImporte(parrafo.replace(tecnico, "").replace(referencias, "").replace(/\+34 ··· ··· ···/g, ""));
+    const residual = sinFormasNoImporte(apartarMetadatos(parrafo, function() { return " "; }).replace(tecnico, "").replace(referencias, "").replace(/\+34 ··· ··· ···/g, ""));
     // Una etiqueta sin valor puede continuar tras una línea vacía (revisión 6/10).
     // Solo el párrafo inmediatamente siguiente hereda esa deuda, y solo si empieza con
     // una cifra: títulos, prosa nueva y rótulos técnicos no arrastran contexto financiero.
@@ -108,8 +128,15 @@ function cifraFinancieraResidual(txt) {
     // se reconoce como envoltorio terminal, sin quitarlo del payload ni del residual.
     const etiquetaEnlazada = new RegExp("\\[[ \\t]*(?:" + ETIQUETA + "|capital)[ \\t]*\\]\\([^\\r\\n]*\\)[ \\t]*$", "i")
       .test(parrafo.replace(/[`*_~]/g, "").trim());
-    pendiente = financiero.test(lectura) && (etiquetaEnlazada || new RegExp("(?:\\b" + ETIQUETA + "\\b|\\bcapital\\b|\\b(?:en|de|por)|[:=])[ \\t]*$", "i").test(lectura.trim()));
-    return (financiero.test(lectura) || continuacion) && /\p{Decimal_Number}/u.test(residual);
+    // Una hora o un recuento no son el valor que esperaba la etiqueta: «Saldo: 18:37.» sigue
+    // debiendo su cifra al párrafo siguiente, y un párrafo que solo trae la hora no la salda.
+    const sinDatos = apartarMetadatos(parrafo, function() { return "\uE000"; });
+    const acabaEnDato = /\uE000[^\p{L}\p{N}]*$/u.test(sinDatos);
+    const soloDatos = acabaEnDato && !/[\p{L}\p{N}]/u.test(sinDatos);
+    // También sobre el original: al quitar el marcado, «Saldo**18:37» queda pegado y no se reconoce.
+    const dinero = financiero.test(lectura) || financiero.test(parrafo);
+    pendiente = (pendiente && soloDatos) || dinero && (acabaEnDato || etiquetaEnlazada || new RegExp("(?:\\b" + ETIQUETA + "\\b|\\bcapital\\b|\\b(?:en|de|por)|[:=])[ \\t]*$", "i").test(lectura.trim()));
+    return (dinero || continuacion) && /\p{Decimal_Number}/u.test(residual);
   });
 }
 function rutas(txt) {
@@ -141,10 +168,12 @@ const PROHIBIDO = [
   [/[?&]token=(?!<)[A-Za-z0-9_-]{6,}|INGEST_TOKEN\s*[=:]\s*`?(?!<)[A-Za-z0-9_-]{6,}/, "un token de ingest"],
   [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/, "un correo"],
   [/\bES(?:[ -]*\d){22}\b/, "un IBAN separado"],
+  [/\+34(?:[^\S\r\n]|[.-])*(?:\d(?:[^\S\r\n]|[.-])*){9}(?!\d)/, "un teléfono separado"],
   [/\b[a-z]:[\\/]|\\\\[^\s\\]+\\/i, "una ruta absoluta de Windows"],
   [new RegExp("(?:" + MONEDA + "\\s*" + NUMERO + "|" + NUMERO + "\\s*" + MONEDA + ")", "i"), "un importe con moneda"],
   [new RegExp("\\b" + ETIQUETA + "\\b[ \\t:*_=]*" + CIFRA, "i"), "un importe con contexto financiero", true],
   [new RegExp("\\b" + ETIQUETA + "\\b[^\\r\\n]*(?<![\\w.,])[+−±-]\\s*" + CIFRA, "i"), "una variación con contexto financiero", true],
+  // Recibe el texto entero: necesita ver si un párrafo empieza por cifra, y aparta él los datos.
   [cifraFinancieraResidual, "una cifra sin sanear en un párrafo financiero", true],
 ];
 
@@ -192,7 +221,7 @@ for (const f of ficheros) {
   for (const [detector, que, soloCuerpo] of PROHIBIDO) {
     // El nombre y el aviso generados no dan contexto financiero al cuerpo, pero también se
     // comprueban para los patrones de identidad/ruta/moneda: no ocultar una fuga en la cabecera.
-    const contenido = soloCuerpo ? txt : nuevo;
+    const contenido = soloCuerpo && typeof detector !== "function" ? apartarMetadatos(txt, function() { return "<metadato>"; }) : soloCuerpo ? txt : nuevo;
     if (typeof detector === "function" ? detector(contenido) : detector.test(contenido)) {
       console.error(`\n✕ sync-memoria ABORTA: en ${f} sigue habiendo ${que} después del filtro.`);
       console.error("  Arréglalo en el filtro o en la memoria antes de sincronizar. NO se ha escrito nada.");

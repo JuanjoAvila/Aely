@@ -124,6 +124,8 @@ const gesto=(page,veces,pausa=100)=>enPagina(page,({veces,pausa})=>{let i=0;
  const fuera=()=>{if(i++>=veces){window.__hecho=Date.now();return;}window.__app?.(false);window.__ponVis('hidden');window.dispatchEvent(new Event('pagehide'));setTimeout(dentro,pausa);};
  const dentro=()=>{window.__app?.(true);window.__ponVis('visible');setTimeout(fuera,pausa);};
  fuera();},{veces,pausa});
+// Matar la app: `close` sí avisa con `pagehide`, y la subida que lanza ahí salía ya sin la red simulada, a la nube de verdad.
+const mata=async page=>{await page.evaluate(()=>{window.fetch=()=>new Promise(()=>{});});await page.close();};
 const vuelve=page=>page.evaluate(()=>{window.__congela(false);window.__ponVis('visible');});
 const con=(titulo,cuerpo,opciones)=>test(titulo,async({browser,baseURL})=>{
  const h=await monta(browser,baseURL,opciones);
@@ -231,7 +233,7 @@ con('3a. esconder y matar la app: ya estaba en la nube',async h=>{
 
 con('3b. matada sin esconderse: al reabrir no se pierde y sube una vez',async h=>{
  const ctx=await h.contexto('A'),A=await h.abre(ctx,'A');
- await subeLimite(A);await espera(700);await A.close();
+ await subeLimite(A);await espera(700);await mata(A);
  expect(h.limite()).toBe(500);
  const t0=Date.now(),antes=h.subidas().length,otra=await h.abre(ctx,'A',false);
  await expect.poll(()=>h.limite(),{timeout:20_000}).toBe(550);
@@ -315,7 +317,7 @@ con('6. entrar en el modo pruebas y esconder: la cartera real no se sube',async 
 
 con('7. sin haber leído la nube no se sube nada, tampoco al esconder; al leer, llega',async h=>{
  // Este móvil ya había sincronizado; con la app cerrada, el otro corrige un saldo.
- const ctx=await h.contexto('A');await (await h.abre(ctx,'A')).close();
+ const ctx=await h.contexto('A');await mata(await h.abre(ctx,'A'));
  const f=h.nube.filas[UNO];f.data.accounts[0].value=1500;f.data._savedAt=Date.now();f.updated_at=new Date().toISOString();
  h.lectura.A='retiene';
  const antes=h.subidas().length,leidas=h.peticiones.length,A=await h.abre(ctx,'A',false);
