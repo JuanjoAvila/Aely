@@ -1,3 +1,13 @@
+## [4.26.401] — 2026-12-30 · Candidata de beta: «Pregúntame» crea deudas y metas, y el pago de la tarjeta no cuenta dos veces
+
+- **Crear deudas y metas escribiendo** (`src/lazy/asistente.js`, `asistente-ejecutor.js`): antes solo mandaba a su pantalla. Pregunta lo que falta, enseña la tarjeta con las cifras y no guarda nada sin el «Sí»; se puede deshacer. El alta sale de una sola función, `deudaNueva` en `09-tab-debts-goals.js`, la misma que usa el formulario de Plan.
+- **«¿En qué se me va el dinero?»** (`chat-cifras.js`, `chat-preguntas.js`): contaba lo que más había subido, que no es lo que se pregunta. Ahora dice primero la categoría con más gasto y detrás la subida. La barra resaltada es el pico de la gráfica, los empates se nombran y una compra en otra moneda sin cambio conocido sale como «—».
+- **El pago de la tarjeta de crédito** (`pagoDeTarjeta`, `08-motor-bank.js`): el banco apunta cada compra y al mes siguiente el cargo con la suma, y Gastos lo contaba dos veces. Si el texto habla de la tarjeta y el importe cuadra con sus compras, no suma; si solo lo parece, suma y se pregunta en su ficha. La respuesta se guarda en `reciboNo`. Sin tarjeta de crédito, las mismas cifras que en la 4.26.400 (`tests/pago-tarjeta.test.mjs`).
+- **Y en el Hogar** (`buildHouseholdSnapshot`, `13-hogar.js`): la foto que se comparte llevaba el pago además de las compras. Sale de las categorías y del total con la misma regla, y su abono sale con él para no quedar restando. La foto se publica a mano: hasta que cada persona no actualice su vista, los demás siguen viendo la cifra anterior (`tests/hogar-pago-tarjeta.test.mjs`).
+- **«Añadir X €» en Plan › Tu sueldo › Ahorro**: con dinero invertido este mes y ninguna aportación, un toque la crea. Guardar la tarjeta de aportaciones a medio editar ya no pisa lo recién añadido.
+- **Textos fuera del index**: los del chat y los de crear viven en sus ficheros de carga aparte, por el tope de peso. `tests/i18n-keys.test.mjs` los suma para seguir exigiendo los tres idiomas.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.400] — 2026-12-30 · Candidata de beta: la ardilla de «Pregúntame» sin parpadeo y el botón donde toca
 
 - **La ardilla de la hoja de encima** (`src/lazy/chat.js`, `chat-ardilla.js`): ya no vuela de la cabecera al borde de la hoja, porque al llegar cambiaba de capa con la animación muriendo en ese mismo cuadro. Se agacha en un sitio y asoma en el otro, desde detrás del borde; las patas se agarran y se sueltan con ella. La cola se menea desde el ángulo que tenía y, asomada, se arrima al lomo.

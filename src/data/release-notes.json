@@ -1,5 +1,58 @@
 [
  {
+  "v": "4.26.401",
+  "d": "2026-12-30",
+  "t": {
+   "es": "Deudas y metas, con solo escribirlo",
+   "en": "Debts and goals, just by typing",
+   "ca": "Deutes i metes, només escrivint-ho"
+  },
+  "items": {
+   "es": [
+    "En «Pregúntame» se puede crear una deuda o una meta escribiéndolo, por ejemplo «quiero ahorrar 1.200 € para un viaje en junio». Antes de guardar enseña los datos, y se puede deshacer.",
+    "«¿En qué se me va el dinero?» dice primero la categoría en la que más se gasta y, después, la que más ha subido.",
+    "El pago mensual de la tarjeta de crédito ya no se suma otra vez en Gastos si sus compras ya están contadas. Cuando hay duda, lo pregunta en la ficha del cargo. En el Hogar tampoco se suma, desde que cada persona actualiza su vista.",
+    "En Plan, si este mes hay dinero invertido y ninguna aportación, un botón la añade de un toque."
+   ],
+   "en": [
+    "In “Ask me” you can create a debt or a goal by typing it, for example “I want to save €1,200 for a trip in June”. It shows the details before saving, and it can be undone.",
+    "“Where is my money going?” now starts with the category that takes the most money, then the one that went up the most.",
+    "The monthly credit card bill is no longer added again in Spending when its purchases already count. If in doubt, it asks inside the charge. Household no longer adds it either, once each person updates their view.",
+    "In Plan, if there is money invested this month and no contribution, one button adds it in a single tap."
+   ],
+   "ca": [
+    "A «Pregunta’m» es pot crear un deute o una meta escrivint-ho, per exemple «vull estalviar 1.200 € per a un viatge al juny». Abans de desar ensenya les dades, i es pot desfer.",
+    "«En què se me'n van els diners?» diu primer la categoria on més es gasta i, després, la que més ha pujat.",
+    "El pagament mensual de la targeta de crèdit ja no se suma un altre cop a Despeses si les seves compres ja compten. Quan hi ha dubte, ho pregunta a la fitxa del càrrec. A la Llar tampoc no se suma, des que cada persona actualitza la seva vista.",
+    "Al Pla, si aquest mes hi ha diners invertits i cap aportació, un botó l'afegeix d'un toc."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En «Pregúntame», escribe «quiero ahorrar 1.200 € para un viaje en junio». BIEN: enseña Viaje, 1.200 € y junio, y con «Sí» aparece en Metas. MAL: el importe o la fecha no son los escritos.",
+    "Escribe «añádeme una deuda» y contesta a lo que pregunta. BIEN: la tarjeta lleva lo que has dicho y «Deshacer» la quita. MAL: guarda algo sin el «Sí» o cambia una cifra.",
+    "Toca «¿En qué se me va el dinero?» y compara con Gastos. BIEN: la categoría y su importe son los mismos. MAL: no coinciden.",
+    "Si pagas con tarjeta de crédito, busca en Gastos el cargo mensual. BIEN: está en gris como «Pago de tarjeta · no cuenta», o pregunta si lo es. MAL: suma encima de las compras, o sale en gris una compra normal.",
+    "Si además compartes Hogar, toca «Actualizar mi vista en el hogar» y mira lo gastado este mes. BIEN: ese pago no está sumado. MAL: sale sumado encima de las compras, o falta una compra."
+   ],
+   "en": [
+    "In “Ask me”, type “I want to save €1,200 for a trip in June”. RIGHT: it shows Trip, €1,200 and June, and after “Yes” it appears in Goals. WRONG: the amount or the date is not what you typed.",
+    "Type “add a debt” and answer the questions. RIGHT: the card shows what you said and “Undo” removes it. WRONG: it saves something without “Yes” or changes a figure.",
+    "Tap “Where is my money going?” and compare with Spending. RIGHT: the category and its amount match. WRONG: they do not match.",
+    "If you pay by credit card, look for the monthly charge in Spending. RIGHT: it is grey, as “Card bill · doesn’t count”, or it asks whether it is one. WRONG: it adds on top of the purchases, or a normal purchase turns grey.",
+    "If you also share a Household, tap “Update my household view” and check this month’s spending. RIGHT: that bill is not added. WRONG: it is added on top of the purchases, or a purchase is missing."
+   ],
+   "ca": [
+    "A «Pregunta’m», escriu «vull estalviar 1.200 € per a un viatge al juny». BÉ: ensenya Viatge, 1.200 € i juny, i amb «Sí» apareix a Metes. MALAMENT: l'import o la data no són els escrits.",
+    "Escriu «afegeix un deute» i contesta el que pregunta. BÉ: la targeta porta el que has dit i «Desfer» el treu. MALAMENT: desa alguna cosa sense el «Sí» o canvia una xifra.",
+    "Toca «En què se me'n van els diners?» i compara-ho amb Despeses. BÉ: la categoria i l'import són els mateixos. MALAMENT: no coincideixen.",
+    "Si pagues amb targeta de crèdit, busca a Despeses el càrrec mensual. BÉ: és en gris com a «Pagament de targeta · no compta», o pregunta si ho és. MALAMENT: suma damunt de les compres, o surt en gris una compra normal.",
+    "Si a més comparteixes Llar, toca «Actualitzar la meva vista» i mira el que s'ha gastat aquest mes. BÉ: aquest pagament no hi és sumat. MALAMENT: surt sumat damunt de les compres, o hi falta una compra."
+   ]
+  }
+ },
+ {
   "v": "4.26.400",
   "d": "2026-12-30",
   "t": {
