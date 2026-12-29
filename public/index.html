@@ -49260,8 +49260,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // Al deshacer una pasada corta, el scrollend puede llegar con el destino
     // provisional de la ida. Cerrar la vuelta en cuanto llegue a su sitio.
     if(orden&&moviendo&&en(destino)){ termina(destino); return; }
-    // Tras tocar la barra todavía puede llegar un final del fling anterior.
-    if(!moviendo&&!tocando&&orden){ el.scrollLeft=actual*ancho; return; }
+    // Puede llegar el final del impulso anterior. Tras bajar, enfocar una
+    // fila sin anclajes también puede desplazar la X con la página en reposo.
+    if(!moviendo&&!tocando&&(orden||diferida<0&&el.style.scrollSnapType==="none")){
+      el.scrollLeft=actual*ancho; return;
+    }
     arranca();
     if(!tocando&&!orden&&diferida>=0&&!enSalida()){
       destino=diferida; diferida=-1;
@@ -49286,7 +49289,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const empieza=function(e){
     // Puede llegar un toque al carril mientras entra el panel. El gesto
     // pertenece al panel aunque el navegador ya haya elegido el fondo.
-    if(e.touches.length!==1||el.closest&&el.closest("html.settings-open,html.profile-open")) return;
+    // Si hay dos dedos, la posición final puede ser la de otro contacto.
+    // No deducir una pasada comparando solo los extremos.
+    if(e.touches.length!==1){ filtroX=true; return; }
+    if(el.closest&&el.closest("html.settings-open,html.profile-open")) return;
     cortaViaje();
     const recupera=reanudado>0&&!orden&&e.timeStamp-reanudado<2*TURNO;
     clearTimeout(espera); espera=0; reanudado=0;
@@ -49526,17 +49532,18 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       el.style.scrollSnapType="none";
       return;
     }
-    if(sujeto){
-      sujeto=false;
-      el.style.overflowX="";
-      coloca(base,false);
-      return;
-    }
     const dx=e.changedTouches.length?e.changedTouches[0].clientX-x0:0;
     // El arco del pulgar puede empezar de lado y terminar empujando la
     // lista. El eje al soltar también cuenta en ese último movimiento.
     const horizontal=dx!==0&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y0)*1.1;
     const pasa=e.type!=="touchcancel"&&horizontal&&pasaUmbral(dx,e.timeStamp);
+    // Un gesto que llega entero en touchend puede estar agarrando el
+    // viaje anterior. Si supera el umbral, conservar su dirección.
+    if(sujeto){
+      sujeto=false;
+      el.style.overflowX="";
+      if(!pasa||filtroX){ coloca(base,false); return; }
+    }
     // Con el hilo ocupado puede llegar touchend ANTES de la primera X del
     // compositor. En reposo esperar la confirmación del scroll. Si se retomó
     // en marcha, conservar la nueva dirección aunque aún se lea la X anterior.
@@ -49550,14 +49557,20 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // hasta 73 ms con el carril aún avanzando. Mandan las horas del dedo.
     const reciente=e.timeStamp-ultimo<=2*TURNO&&intervalo<PAUSA_DEDO+TURNO;
     if(pasa&&(avance||tardia)&&(!pausaLarga||reciente)&&frena(dx,e.timeStamp)) return;
+    const i=limita(base-Math.sign(dx));
+    // Sin touchmove ni avance del compositor todavía, no hay garantía
+    // de otro scroll que complete el viaje. Pedir la vecina aquí.
+    if(pasa&&tardia&&muestras.length===1){
+      marca(i); rectifica(i); return;
+    }
     if(!moviendo&&en(actual)){
       if(prevista>=0) anclas(base);
       // Hasta una pasada de 28 px puede disparar un fling antes de llegar X.
-      if(tardia) diferida=pasa?limita(base-Math.sign(dx)):base;
+      if(tardia) diferida=pasa?i:base;
       return;
     }
     if(!pasa){ rectifica(cerca()); return; }
-    if(avance||tardia) destino=limita(base-Math.sign(dx));
+    if(avance||tardia) destino=i;
     if(destino>=0&&destino!==base) mayorAvance=Math.max(0,(el.scrollLeft-desde)*(destino-base));
     // Un final en cola aún puede confirmar el cambio por velocidad.
     // Manda la hora del gesto. Completar el recorrido sin volver al origen.
@@ -52366,7 +52379,7 @@ function App(){
      que ya iba 1:1, para no cambiar ni un valor. Se lee UNA vez por gesto (offsetWidth fuerza
      layout; ver el porqué de `trackW`). */
   const drawerRecorrido=function(){
-    const w=window.innerWidth||360;
+    const w=dW();
     if(w<=520) return 0;
     // Tableta a lo ancho: el cajón sale del borde izquierdo y viaja solo su ancho.
     if(mcEsAncho()) return (drawerRef.current&&drawerRef.current.offsetWidth)||520;
@@ -52416,8 +52429,15 @@ function App(){
     cancelAnimationFrame(cajonRaf.current); cajonRaf.current=0;
     if(drawerRef.current) drawerRef.current.style.transition="";
   };
-  // Solo toma nota, un fotograma tras otro: el panel lo pinta el dedo, como siempre.
-  const sigueCajon=function(px){
+  // Tanto al entrar como al salir se pinta y se anota una sola posición del
+  // cajón por muestra. En el móvil el panel se coloca en % por el zoom.
+  const sigueCajon=function(dist,cierra){
+    const rec=drawerRec.current, ancho=rec||dW();
+    const fraccion=Math.min(1,Math.max(0,dist/ancho));
+    const fuera=cierra?fraccion:1-fraccion, px=-fuera*ancho;
+    const pct=cierra?-100*fraccion:-100+100*fraccion;
+    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+(rec?px+"px":pct+"%")+",0,0)";
+    cajonRecorte(fuera*rec);
     cajonPx.current=px;
     if(cajonRaf.current) return;
     cajonPintado.current=null; cajonHacia.current=null;   // con el dedo puesto no va a ningún sitio
@@ -52432,39 +52452,42 @@ function App(){
     cortarCajon();
     if(!el) return;
     el.classList.remove("dragging");
-    // Al encadenar la vuelta desde Gastos, el muelle podía ocupar 540 ms
-    // y esperar además el montaje del panel. En el móvil Android el cajón
-    // ya tiene capa propia. Entregar la frenada al compositor en porcentajes
-    // para conservar el mismo final con cualquier tamaño de letra.
-    if(nativo&&!drawerRec.current&&el.animate&&!mcReduced()){
-      const w=dW(), meta=abre?0:-w, x=p?p.x:cajonPx.current;
-      const falta=Math.abs(meta-x);
-      const v=Math.max(0,Math.sign(meta-x)*velDedo(soltadoEn.current));
-      const dur=Math.min(295,Math.max(145,2*falta/(Math.max(v,1.48)+.89)));
-      const y=Math.min(.9,v*dur/Math.max(1,3*falta));
-      const punto=function(z){ return "translate3d("+100*z/w+"%,0,0)"; };
-      el.style.transition="box-shadow .3s ease";
-      el.style.transform="";
-      el.classList.toggle("open",abre);
-      cajonHacia.current=abre;
-      const anim=el.animate({transform:[punto(x),punto(meta)]},
-        {duration:dur,easing:"cubic-bezier(.333,"+y+",.667,1)"});
-      cajonAnim.current=anim;
-      anim.onfinish=function(){ if(cajonAnim.current===anim) cortarCajon(); };
-      return;
-    }
-    if(!p||mcIsIOS()||mcReduced()){
+    const w=dW(), movil=nativo&&!drawerRec.current&&!!el.animate;
+    if((!p&&!movil)||mcIsIOS()||mcReduced()){
       el.style.transform="";
       cajonRecorte(null);
       return;
     }
-    const toX=abre?0:-(drawerRec.current||dW());
-    const paso=muelleDesde({x:p.x,t:p.t,v:p.v==null?velDedo(soltadoEn.current):p.v},toX);
-    cajonEscala.current=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||dW())/dW();
+    const toX=abre?0:-(drawerRec.current||w);
+    const x=p?p.x:cajonPx.current, v=p&&p.v!=null?p.v:velDedo(soltadoEn.current);
+    const t=movil?performance.now():p.t;
+    const paso=muelleDesde({x,t,v},toX,movil);
+    cajonHacia.current=abre;
+    if(movil){
+      // Muestrear el mismo muelle sin esperar a cada rAF. En el móvil el panel
+      // tiene capa propia. Los porcentajes respetan el zoom del tamaño de letra.
+      // El compositor enseña la muestra de tiempo cero al siguiente dibujo.
+      // Empezar por el primer avance evita repetir la última posición.
+      const dt=1000/120, puntos=[];
+      let d;
+      do{
+        d=paso(t+(puntos.length+1)*dt);
+        puntos.push("translate3d("+100*(toX+d)/w+"%,0,0)");
+      }while(d&&puntos.length<40);
+      el.style.transition="box-shadow .3s ease";
+      el.style.transform="";
+      el.classList.toggle("open",abre);
+      const anim=el.animate({transform:puntos},{duration:(puntos.length-1)*dt,fill:"forwards"});
+      cajonAnim.current=anim;
+      // Al acabar ya se puede devolver la transición al CSS. El evento finish
+      // se puede entregar después del siguiente contacto. Cancelar es normal.
+      anim.finished.then(function(){ if(cajonAnim.current===anim) cortarCajon(); },function(){});
+      return;
+    }
+    cajonEscala.current=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||w)/w;
     // La sombra sigue con su fundido; mover y recortar los lleva el muelle.
     el.style.transition="box-shadow .42s ease";
-    cajonHacia.current=abre;
-    pintaCajon(p.x);
+    pintaCajon(x);
     let llego=false;
     const anda=function(now){
       if(!llego){
@@ -52480,19 +52503,17 @@ function App(){
     };
     cajonRaf.current=requestAnimationFrame(anda);
   };
-  const setSettingsProgress=function(p){
-    const v=Math.min(1,Math.max(0,p));
-    if(appShellRef.current){
-      // Solo clase on/off — sin --set-p ni transform en el shell (feedback 2026-07-18).
-      appShellRef.current.classList.toggle("settings-dim",v>0.02);
-    }
+  // El velo solo cambia al decidir abrir o cerrar. Mientras arrastra,
+  // el fondo de la página conserva la misma composición.
+  const veloAjustes=function(abre){
+    if(appShellRef.current) appShellRef.current.classList.toggle("settings-dim",!!abre);
   };
   /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
   const ajustesPuestos=drawerOpen||tutOpen===true;
   useEffect(function(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
-      setSettingsProgress(drawerOpen?1:0);
+      veloAjustes(drawerOpen);
       // Si ya va hacia ahí desde el dedo, se le deja llegar; con «‹» o Atrás a medias, se corta y manda la curva.
       if((cajonRaf.current||cajonAnim.current) && cajonHacia.current===drawerOpen) return;
       if(drawerRef.current){
@@ -52505,24 +52526,22 @@ function App(){
     return function(){ document.documentElement.classList.remove("settings-open"); };
   },[drawerOpen]);
   const dimLayerRef=useRef(null);
-  const setProfileProgress=function(p){
-    const v=Math.min(1,Math.max(0,p));
-    if(appShellRef.current){
-      appShellRef.current.classList.toggle("profile-dim",v>0.02);
-    }
+  const veloPerfil=function(abre){
+    const visible=!!abre;
+    if(appShellRef.current) appShellRef.current.classList.toggle("profile-dim",visible);
     const dim=dimLayerRef.current||document.querySelector(".profile-dim-layer");
     if(dim){
       // Opacidad fija al abrir/cerrar — NUNCA interpolar frame a frame (re-pintaba el fondo).
-      dim.style.opacity=v>0.02?"1":"0";
-      dim.classList.toggle("on",v>0.02);
+      dim.style.opacity=visible?"1":"0";
+      dim.classList.toggle("on",visible);
       // En Android móvil Perfil cubre toda la pantalla. Aplicar el filtro
       // al soltar cambiaba bruscamente el fondo mientras el panel aún era
       // pequeño. Mantener el mismo velo del arrastre y el fundido.
-      dim.classList.toggle("blurred",v>0.5&&(!nativo||window.innerWidth>520));
+      dim.classList.toggle("blurred",visible&&(!nativo||window.innerWidth>520));
     }
     try{
       const av=document.querySelector(".v4-avatar");
-      if(av) av.classList.toggle("pulling",v>0.5);
+      if(av) av.classList.toggle("pulling",visible);
     }catch(e){}
   };
   const freezeShell=function(on, kind){
@@ -52692,7 +52711,7 @@ function App(){
       // puso el candado en profileEnd; aquí cubrimos el resto.
       if(!profBusy.current) profMarkBusy();
       if(profileOpen) profSetOrigin();   // re-ancla al avatar ANTES de animar (apertura por tap)
-      setProfileProgress(profileOpen?1:0);
+      veloPerfil(profileOpen);
       if(profileRef.current){
         profileRef.current.classList.toggle("open", !!profileOpen);
         profileRef.current.style.transform="";
@@ -52720,23 +52739,17 @@ function App(){
     }
     if(dAx.current!=="x") return;
     dDX.current=Math.min(0,ddx);
-    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx-dOrigen.current)/(rec||dW())));
-    if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
-    cajonRecorte(closeProg*rec);
-    sigueCajon(-closeProg*(rec||dW()));
+    sigueCajon(-ddx-dOrigen.current,true);
   };
   const drawerEnd=function(e){
     if(!dDrag.current) return; dDrag.current=false;
     soltadoEn.current=e.timeStamp;
     freezeShell(false);
-    const dist=dDX.current;
-    const dt=Math.max(1,Date.now()-dT.current);
-    const vel=dist/dt;
-    const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
-    const flick=vel<-0.35 && dist<-24;
-    if(dAx.current==="x") asentarCajon(!(closeProg>0.35 || flick));
-    setDrawerOpen(!(closeProg>0.35 || flick));
-    setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
+    const dist=-dDX.current, dt=Math.max(1,Date.now()-dT.current);
+    const cierra=dist/(drawerRec.current||dW())>.35 || dist>24&&dist/dt>.35;
+    if(dAx.current==="x") asentarCajon(!cierra);
+    setDrawerOpen(!cierra);
+    veloAjustes(!cierra);
     dAx.current=null;
   };
   // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
@@ -52746,11 +52759,15 @@ function App(){
     setDrawerOpen(false);
   };
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
+  const restauraCajon=function(){
+    cortarCajon();
+    const el=drawerRef.current;
+    if(el){ el.classList.remove("dragging"); el.style.transform=""; }
+    cajonRecorte(null);
+  };
   const drawerCancel=function(){
     if(!dDrag.current) return; dDrag.current=false; dAx.current=null; dDX.current=0;
-    cortarCajon();
-    if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-    cajonRecorte(null);
+    restauraCajon();
     freezeShell(false);
   };
   // Cerrar perfil tirando ABAJO (arriba→abajo): misma escala al avatar en reversa.
@@ -52921,7 +52938,7 @@ function App(){
        bloquearlo dejaba la app sorda al segundo intento (veredicto beta 2026-07-26). */
     if(!stay) profMarkBusy();
     setProfileOpen(stay);
-    setProfileProgress(stay?1:0);
+    veloPerfil(stay);
     pAx.current=null; pDY.current=0;
   };
 
@@ -54204,14 +54221,20 @@ function App(){
      a tiempo, sube siempre; y como el dedo afloja al levantarse, eso es un bache: 5,6 de 40 gestos seguidos, y así 1,5.
      `dt` va acotado: un fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto.
      Devuelve lo que falta en cada fotograma; 0, llegó. */
-  const muelleDesde=function(imp,toX){
+  const muelleDesde=function(imp,toX,compositor){
     const punto=1/(window.devicePixelRatio||1), lado=Math.sign(imp.x-toX);   // un punto real de la pantalla
     let falta=Math.abs(imp.x-toX), v=-imp.v*lado, antes=imp.t||performance.now();   // v>0: hacia su sitio
-    let queda=Math.min(540,300+falta);   // T, en ms: el 99 % del camino, en 500 como mucho
+    // En Ajustes conservar el tiempo según distancia y velocidad, dejando
+    // de los 295 ms tres pasos para los últimos tres puntos de pantalla.
+    if(compositor&&v<0) v=0;
+    let queda=compositor?Math.min(270,Math.max(145,2*falta/(Math.max(v,1.48)+.89))):Math.min(540,300+falta);   // T, en ms: el 99 % del camino, en 500 como mucho
     if(v>0) queda=Math.min(queda,3*falta/v);
     const n=Math.min(3,Math.max(2,v*queda/(falta||1))), cambio=.2*Math.max(Math.abs(v),n*falta/queda);
     return function(now){
-      const dt=Math.min(25,Math.max(0,now-antes)), f=dt*.12; antes=Math.max(antes,now);
+      // Al entregar el panel al compositor, continuar el primer paso a la
+      // velocidad pintada si aún queda espacio. La aceleración empieza después.
+      const dt=Math.min(25,Math.max(0,now-antes)), f=compositor&&antes===imp.t&&v>0?0:dt*.12;
+      antes=Math.max(antes,now);
       if(!dt) return lado*falta;
       // Frena hasta tres puntos antes y esos los anda de uno en uno: el final de una frenada seca se ve como un salto.
       let paso=Math.max(0,falta-3*punto)*(queda>dt?1-Math.pow(1-dt/queda,n):1); queda-=dt;
@@ -54310,7 +54333,6 @@ function App(){
      sobrevivió fue su maquinaria de estado, y cobraba peaje —`setShowDots(true)` al declararse el
      gesto horizontal y `setShowDots(false)` 1,1 s después—: DOS re-renders completos de App por
      cada pasada de dedo entre pestañas, para no pintar absolutamente nada. Retirado 2026-07-26. */
-  const drawerW=function(){ return window.innerWidth||360; };
   const onStart=(e)=>{
     if(e.touches&&e.touches.length>1) return;
     if(drawerOpen||profileOpen) return;
@@ -54555,10 +54577,7 @@ function App(){
       /* La guarda de eje retiene ~36 px antes de reclamar el gesto: pintar el delta crudo hacía
          aparecer Ajustes de golpe. Se pinta desde el ancla, igual que las pestañas; la decisión
          al soltar conserva `dx.current` para no endurecer la apertura (feedback 18/9, punto 22). */
-      const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
-      if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
-      cajonRecorte(rec*(1-prog));
-      sigueCajon(-(rec||drawerW())*(1-prog));
+      sigueCajon(ddx-ancla.current,false);
       if(!nativo&&e.cancelable) e.preventDefault();
       return;
     }
@@ -54632,16 +54651,16 @@ function App(){
       const open=profPasa(dist, dt, PROF_TH_OPEN);
       profileRelease(open, soltadoEn.current);
       setProfileOpen(open);
-      setProfileProgress(open?1:0);
+      veloPerfil(open);
       pDY.current=0;
     } else if(axis.current==="x"){
       if(gestureMode.current==="drawer"){
         freezeShell(false);
-        const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
+        const dw=drawerRec.current||dW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
         asentarCajon(open);
         setDrawerOpen(open);
-        setSettingsProgress(open?1:0);
+        veloAjustes(open);
       } else {
         // El desenfoque NO vuelve al soltar: el carrusel sigue moviéndose 0,42 s, y ahí es
         // donde más se nota. `asentarTrack` lo apaga al terminar; el timer es el respaldo.
@@ -54719,7 +54738,7 @@ function App(){
     if(gestureMode.current==="profile"){
       flushNavHide();   // el perfil no usa el overscroll inferior del host
       profileRelease(profileOpen);
-      setProfileProgress(profileOpen?1:0);   // el gesto no cuenta: se queda como estaba
+      veloPerfil(profileOpen);   // el gesto no cuenta: se queda como estaba
       pDY.current=0;
       dragging.current=false; axis.current=null; gestureMode.current=null;
       pararPintado();
@@ -54952,12 +54971,10 @@ function App(){
     }
     // Si Ajustes ya va hacia su sitio, el gesto cancelado es otro: se le deja llegar.
     if(!(cajonRaf.current||cajonAnim.current) || cajonHacia.current==null){
-      cortarCajon();
-      if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-      cajonRecorte(null);
+      restauraCajon();
     }
     freezeShell(false);
-    setSettingsProgress(drawerOpen?1:0);
+    veloAjustes(drawerOpen);
   };
 
   useEffect(function(){

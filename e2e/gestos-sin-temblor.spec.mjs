@@ -134,31 +134,36 @@ for (const [que, g] of Object.entries(GESTOS)) test(`pasar de pestaña y volver:
   }
 });
 
-for (const [que, g] of Object.entries(GESTOS)) test(`Ajustes entra y sale sin pararse al soltar: ${que}`, async ({ page }) => {
-  await abre(page);
-  for (const [sentido, x0, fin] of [[1, 60, 0], [-1, 330, -360]]) {
-    const a = await gesto(page, { ...g, pasos: g.pasos.map((v) => v * sentido), resto: g.resto * sentido, x0 });
-    const m = mira(a.x.map((v) => v.aj), a.k, sentido), quien = (sentido > 0 ? "entra " : "sale ") + que;
-    cuenta(quien, m, a.k);
-    exige(m, quien);
-    expect(await cajon(page)).toEqual({ x: fin, open: sentido > 0, dragging: false, estilo: "" });
-  }
-});
+function pruebaSueltaAjustes(compositor = false) {
+  for (const [que, g] of Object.entries(GESTOS)) test(`Ajustes entra y sale sin pararse al soltar: ${que}`, async ({ page }) => {
+    await abre(page);
+    for (const [sentido, x0, fin] of [[1, 60, 0], [-1, 330, -360]]) {
+      const a = await gesto(page, { ...g, pasos: g.pasos.map((v) => v * sentido), resto: g.resto * sentido, x0 });
+      const m = mira(a.x.map((v) => v.aj), a.k, sentido), quien = (sentido > 0 ? "entra " : "sale ") + que;
+      cuenta(quien, m, a.k);
+      if (compositor) expect.soft(Math.abs(m.av[a.k] - m.dedo), quien + ": primer avance al ritmo del dedo").toBeLessThanOrEqual(1);
+      exige(m, quien);
+      expect(await cajon(page)).toEqual({ x: fin, open: sentido > 0, dragging: false, estilo: "" });
+    }
+  });
 
-// Con otra letra el body lleva `zoom` y los px del panel no son los del dedo: se quedaba a 29 px y saltaba (26/12/2026).
-for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) test(`Ajustes con la letra ${letra}: ni salta al soltar ni al llegar`, async ({ page }) => {
-  await abre(page, letra);
-  expect(await page.evaluate(() => +getComputedStyle(document.body).zoom)).toBe(zoom);
-  for (const [sentido, x0, fin] of [[1, 60, 0], [-1, 330, -360]]) {
-    const pasos = [5, 12, 16, 16, 16, 15, 12].map((v) => v * sentido), a = await gesto(page, { x0, pasos, resto: 5 * sentido });
-    const m = mira(a.x.map((v) => v.aj), a.k, sentido), quien = (sentido > 0 ? "entra " : "sale ") + letra;
-    cuenta(quien, m, a.k);
-    exige(m, quien, { acel: 1.35, ultimo: 1.3 });
-    const c = await cajon(page);
-    expect(Math.abs(c.x - fin), quien + ": acaba en su sitio").toBeLessThan(0.5);
-    expect({ ...c, x: 0 }).toEqual({ x: 0, open: sentido > 0, dragging: false, estilo: "" });
-  }
-});
+  // Con otra letra el body lleva `zoom` y los px del panel no son los del dedo: se quedaba a 29 px y saltaba (26/12/2026).
+  for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) test(`Ajustes con la letra ${letra}: ni salta al soltar ni al llegar`, async ({ page }) => {
+    await abre(page, letra);
+    expect(await page.evaluate(() => +getComputedStyle(document.body).zoom)).toBe(zoom);
+    for (const [sentido, x0, fin] of [[1, 60, 0], [-1, 330, -360]]) {
+      const pasos = [5, 12, 16, 16, 16, 15, 12].map((v) => v * sentido), a = await gesto(page, { x0, pasos, resto: 5 * sentido });
+      const m = mira(a.x.map((v) => v.aj), a.k, sentido), quien = (sentido > 0 ? "entra " : "sale ") + letra;
+      cuenta(quien, m, a.k);
+      if (compositor) expect.soft(Math.abs(m.av[a.k] - m.dedo), quien + ": primer avance al ritmo del dedo").toBeLessThanOrEqual(1);
+      exige(m, quien, { acel: 1.35, ultimo: 1.3 });
+      const c = await cajon(page);
+      expect(Math.abs(c.x - fin), quien + ": acaba en su sitio").toBeLessThan(0.5);
+      expect({ ...c, x: 0 }).toEqual({ x: 0, open: sentido > 0, dragging: false, estilo: "" });
+    }
+  });
+}
+pruebaSueltaAjustes();
 
 test("con «reducir movimiento» del sistema, Ajustes no lleva muelle", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -212,6 +217,10 @@ test.describe("WebView Android con reloj rápido", () => {
       window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
     });
   });
+  // El scroll de página cambia en Android. El cajón sigue obedeciendo al dedo
+  // y debe pasar con compositor los mismos límites de aceleración y llegada.
+  pruebaSueltaAjustes(true);
+
   for(const letra of ["small","huge"]) test("una pausa al tomar ritmo no reinicia la llegada ya confiada al carril con letra "+letra, async ({page})=>{
     await abre(page,letra);
     const r=await page.evaluate(async ()=>{

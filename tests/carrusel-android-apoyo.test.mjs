@@ -1378,6 +1378,132 @@ function pantalla(t, { hz=120, reducida=false, filtro=false, ancho=360, zoom=1, 
     gira(x){w=x;giro();},ahora:()=>ahora,completa(){for(let i=0;i<55;i++){cuadro();eventos.scroll();eventos.scrollend();}}};
 }
 
+// Al volver a tocar una fila, llevarla a la vista puede ajustar los dos
+// ejes antes de entregar touchstart. Aún no hay un viaje lateral que agarrar.
+function tocaTrasBajar(t,inicial,hz){
+  const c=pantalla(t,{inicial,ancho:393,hz});
+  c.dedo("touchstart",168,490);
+  c.cuadro();
+  c.dedo("touchmove",170,450);
+  c.el.scrollTop=45;
+  c.dedo("touchend",170,450);
+  c.eventos.scrollend();
+  c.cuadro();
+  c.dedo("touchstart",197,614);
+  c.dedo("touchend",197,614);
+  assert.equal(c.el.style.scrollSnapType,"none");
+  return c;
+}
+for(const [i,signo] of [[3,-1],[1,1]]){
+  test("enfocar una fila tras bajar no roba el toque en la página "+i,t=>{
+    const c=tocaTrasBajar(t,i,120), centro=i*393;
+    c.el.scrollTop=135;
+    c.avanza(centro+18*signo);
+    c.eventos.scrollend();
+    c.dedo("touchstart",197,659);
+    c.dedo("touchend",197,659);
+    c.eventos.click({detail:1,stopPropagation:()=>assert.fail("se tragó el toque"),preventDefault:nada});
+    assert.equal(c.el.scrollLeft,centro);
+    assert.equal(c.el.scrollTop,135);
+    assert.deepEqual(c.marca,[]);
+    assert.deepEqual(c.ordenes,[]);
+    c.traza(signo);
+    c.completa();
+    assert.deepEqual(c.fin,[i+signo]);
+  });
+  test("tras bajar y tocar sigue valiendo la primera X que llega después de la suelta desde "+i,t=>{
+    const c=tocaTrasBajar(t,i,60);
+    c.traza(signo,{tardia:true});
+    const x=i*393+18*signo;
+    c.avanza(x);
+    assert.equal(c.el.scrollLeft,x);
+    c.avanza((i+signo)*393);
+    c.eventos.scrollend();
+    assert.deepEqual(c.fin,[i+signo]);
+  });
+}
+
+// El navegador puede agrupar todos los movimientos del gesto y pasar de
+// touchstart a touchend. Aun así se conocen los dos extremos y la duración.
+function todoAlLevantar(c,signo,tiempo=5,tipo="touchend",y=200){
+  const x=signo>0?300:60;
+  c.dedo("touchstart",x);
+  c.pasa(tiempo);
+  c.dedo(tipo,x-signo*183,y);
+}
+for(const signo of [-1,1]){
+  test("al agarrar una llegada vale el gesto completo que llega al levantar "+signo,t=>{
+    const inicio=signo>0?0:3, c=pantalla(t,{inicial:inicio,hz:60,temporizadores:true});
+    c.traza(signo);
+    c.avanza((inicio+signo)*360-signo*97);
+    assert.deepEqual(c.marca,[[inicio+signo,false]]);
+    todoAlLevantar(c,signo);
+    assert.deepEqual(c.marca,[[inicio+signo,false],[inicio+signo*2,false]]);
+    c.avanza((inicio+signo*2)*360);
+    c.eventos.scrollend();
+    c.completa();
+    assert.equal(c.el.scrollLeft,(inicio+signo*2)*360);
+    assert.deepEqual(c.fin,[inicio+signo*2]);
+    assert.equal(c.el.style.overflowX,"");
+    todoAlLevantar(c,signo,77);
+    c.avanza((inicio+signo*3)*360);
+    c.eventos.scrollend();
+    c.completa();
+    assert.deepEqual(c.marca.map(m=>m[0]),[inicio+signo,inicio+signo*2,inicio+signo*3]);
+    assert.equal(c.el.scrollLeft,(inicio+signo*3)*360);
+  });
+  test("sin movimiento intermedio y sin inercia se llega a una sola vecina "+signo,t=>{
+    const c=pantalla(t,{inicial:1,hz:60,temporizadores:true});
+    todoAlLevantar(c,signo,77);
+    // El navegador no devuelve ningún desplazamiento. No enviar tampoco
+    // eventos de scroll ficticios al reloj mientras se espera la recuperación.
+    for(let i=0;i<20;i++) c.cuadro();
+    c.completa();
+    assert.equal(c.el.scrollLeft,(1+signo)*360);
+    assert.deepEqual(c.fin,[1+signo]);
+    assert.deepEqual(c.marca.map(m=>m[0]),[1+signo]);
+  });
+}
+
+for(const caso of ["chip","cancelado","vertical","breve","dos dedos"]){
+  test("sin movimiento intermedio no fuerza una pasada en "+caso,t=>{
+    const c=pantalla(t,{inicial:1,hz:60,temporizadores:true,filtro:caso==="chip"});
+    c.dedo("touchstart",300);
+    if(caso==="dos dedos"){
+      c.eventos.touchstart({touches:[{clientX:300,clientY:200},{clientX:117,clientY:200}]});
+      c.eventos.touchend({touches:[{clientX:117,clientY:200}]});
+    }
+    c.pasa(5);
+    c.dedo(caso==="cancelado"?"touchcancel":"touchend",caso==="breve"?270:117,caso==="vertical"?414:200);
+    c.completa();
+    assert.equal(c.el.scrollLeft,360);
+    assert.deepEqual(c.marca,[]);
+    assert.deepEqual(c.fin,[]);
+  });
+}
+
+test("si se midió un reloj rápido, se aprovecha aunque falte el movimiento intermedio",t=>{
+  const c=pantalla(t);
+  c.dedo("touchstart",300);
+  for(let i=0;i<9;i++) c.cuadro();
+  c.dedo("touchend",117);
+  assert.deepEqual(c.marca,[[2,true]]);
+  c.completa();
+  assert.ok(c.ordenes.length>1);
+  assert.ok(c.ordenes.every(r=>r[2]==="instant"));
+  assert.equal(c.el.scrollLeft,720);
+  assert.deepEqual(c.fin,[2]);
+});
+
+test("sin movimiento intermedio y con movimiento reducido va directamente a la vecina",t=>{
+  const c=pantalla(t,{reducida:true});
+  todoAlLevantar(c,1);
+  assert.equal(c.el.scrollLeft,720);
+  assert.deepEqual(c.fin,[2]);
+  assert.deepEqual(c.marca,[[2,false]]);
+  assert.ok(c.ordenes.every(r=>r[2]==="instant"));
+});
+
 for(const signo of [-1,1]) test("al soltar a 120 Hz conserva la velocidad y llega sin reanudar el viaje anterior "+signo,t=>{
   const c=pantalla(t);
   c.traza(signo);
