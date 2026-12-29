@@ -8044,10 +8044,14 @@ function traspasoPropioDerivado(e,s,seguro){
 /* EL PAGO DE LA TARJETA DE CRÉDITO NO ES OTRO GASTO (decisión del dueño, 21/12/2026). Las compras contaron el día que
    se hicieron; sumar además el cargo que las liquida las cuenta dos veces. Se DERIVA al leer, como los traspasos
    propios (`traspasosPropiosDe`): ni fila, ni nube, ni saldo, que el dinero sí sale de la cuenta.
-   · "seguro": lo dice el texto (S1) y el importe es, al céntimo, lo comprado con tarjeta menos lo devuelto en UN periodo
-     de un mes cerrado antes del cargo (S3), y en uno solo. No suma.
+   · "seguro": lo dice el texto (S1) y nada más que eso, y el importe es, al céntimo, lo comprado con tarjeta menos lo
+     devuelto en UN periodo de un mes cerrado antes del cargo (S3), y en uno solo. No suma.
    · "duda": lo dice el texto y hay compras con tarjeta, pero no cuadra: aplazado, primer mes a medias, una tarjeta de
      débito a la vista y otra de crédito que el banco no pasa, o dos periodos que dan lo mismo. Cuenta como siempre.
+   CUADRAR UNA VEZ NO BASTA (29/12/2026): una compra de débito de 40 € y la liquidación de 40 € de otra tarjeta daban 0 €
+   gastados. Hacen falta tres compras; dos si están en otra cuenta que el cargo; una, si esa cuenta apunta además el abono.
+   EL CARGO Y SU ABONO SALEN JUNTOS O NO SALE NINGUNO (29/12/2026): con el abono escrito de otra forma salía solo el cargo
+   y el abono borraba compras de verdad. Una entrada del mismo importe que no se sabe qué es deja el cargo en duda.
    · null: lo demás. Sin compras a la vista, el cargo es el único rastro del gasto y cuenta.
    Solo cargos desde el estreno, para no mover meses cerrados. Con marca de recibo, deuda o meta, manda la marca.
    S2 (qué cuenta es de una tarjeta) falta: su tipo aún no llega al móvil. Irá en `esCompraTarjeta` y en lo aplazado. */
@@ -8061,25 +8065,43 @@ const PAGO_TARJETA_S1={
   entre:"de|del|la|las|su|sus|contrato|mensual|credito",
   tarjeta:"tarjetas?|tarj|visa|mastercard",
   literal:"t visa classic",
-  no:"compras?|comision(?:es)?|mantenimiento|cuota anual|emision|renovacion|intereses"
+  no:"compras?|comision(?:es)?|mantenimiento|cuota anual|emision|renovacion|intereses",
+  // Lo que puede acompañar al pago. Cualquier otra palabra es de un comercio: «CARGO TARJETA GIMNASIO» es una compra.
+  resto:"t|classic|recobro|sepa|banco|n|num|numero|ref|referencia|[x\\d]+",
+  abono:"abonos?|devolucion|anulacion|recibid[oa]|gracias|por|en|cuenta|payment|received|thank|you|pagament|rebut"
 };
 const PAGO_TARJETA_RE=new RegExp("\\b(?:"+PAGO_TARJETA_S1.cobro+")(?: (?:"+PAGO_TARJETA_S1.entre+"))* (?:"+PAGO_TARJETA_S1.tarjeta+")\\b|^(?:"+PAGO_TARJETA_S1.literal+")\\b");
 const PAGO_TARJETA_NO_RE=new RegExp("\\b(?:"+PAGO_TARJETA_S1.no+")\\b");
+const PAGO_TARJETA_SOLO=[PAGO_TARJETA_S1.cobro,PAGO_TARJETA_S1.entre,PAGO_TARJETA_S1.tarjeta,PAGO_TARJETA_S1.resto].join("|");
+const PAGO_TARJETA_SOLO_RE=new RegExp("^(?:"+PAGO_TARJETA_SOLO+")$"), PAGO_TARJETA_ABONO_RE=new RegExp("^(?:"+PAGO_TARJETA_SOLO+"|"+PAGO_TARJETA_S1.abono+")$");
+const PAGO_TARJETA_RECIBIDO_RE=/\b(?:recibid[oa]|gracias|received|rebut)\b/;
 // La misma señal que el servidor pone en `card` (enablebanking.ts): la fila de Gastos no la guarda, su texto sí.
 const COMPRA_TARJETA_RE=/tarj|\b(?:card|pos|purchase)\b/;
 const PAGO_TARJETA_DESDE="2026-12-01";
 // Se cierra una vez al mes: el último cierre antes del cargo queda, como mucho, a 31 días.
-const PAGO_TARJETA_CIERRE_DIAS=31, PAGO_TARJETA_ABONO_DIAS=3;
+const PAGO_TARJETA_CIERRE_DIAS=31;
+// El abono llega entre tres días antes y siete después. Más lejos, hasta un mes, ya solo da para dudar.
+const PAGO_TARJETA_ABONO_ANTES=3, PAGO_TARJETA_ABONO_DIAS=7, PAGO_TARJETA_ABONO_DESDE="2026-11-24";
 const PAGO_TARJETA_SI="tarjetaSi", PAGO_TARJETA_NO="tarjetaNo";
 const pagosTarjetaCache=new WeakMap();
 // Solo lo que dice el banco: ni el nombre ni la nota que haya puesto la persona.
+function pagoTarjetaCampos(e){ return [e.obName!=null&&String(e.obName).trim()?e.obName:e.merchant,e.noteEdited?"":e.note,e.concept].filter(Boolean); }
 function pagoTarjetaTexto(e){
-  const x=[e.obName!=null&&String(e.obName).trim()?e.obName:e.merchant,e.noteEdited?"":e.note,e.concept].filter(Boolean).join(" ");
+  const x=pagoTarjetaCampos(e).join(" ");
   return /tarj|visa|mastercard|card|pos|purchase/i.test(x)?recNorm(x):"";
 }
 function esTextoPagoTarjeta(n){ return !!n&&PAGO_TARJETA_RE.test(n)&&!PAGO_TARJETA_NO_RE.test(n); }
-function esCompraTarjeta(n){
-  return !!n&&COMPRA_TARJETA_RE.test(n)&&!esTextoPagoTarjeta(n)&&!isAtmWithdrawal(n)&&(/\bcompras?\b/.test(n)||!PAGO_TARJETA_NO_RE.test(n));
+/* ¿Dice eso y nada más? El nombre del propio banco no es un comercio, y lo que va tras « · » en la nota es el código del
+   apunte, no un nombre. */
+function pagoTarjetaSolo(e,re){
+  const banco=recNorm(String(expenseBankOf(e)||"").replace(/_/g," ")).split(" ");
+  return recNorm(pagoTarjetaCampos(e).map(function(x){ return x===e.note?String(x).split(" · ")[0]:x; }).join(" ")).split(" ").every(function(w){ return re.test(w)||banco.indexOf(w)>=0; });
+}
+// Lo que parece un pago pero nombra un comercio es una compra. Un abono sin «compra» no es una devolución: no se resta.
+function esCompraTarjeta(e){
+  const n=pagoTarjetaTexto(e), dice=/\bcompras?\b/.test(n);
+  if(!n||!COMPRA_TARJETA_RE.test(n)||isAtmWithdrawal(n)||!dice&&(PAGO_TARJETA_NO_RE.test(n)||e.amount<0&&/\b(?:abonos?|recibid[oa]|gracias|received|rebut)\b/.test(n))) return false;
+  return !(esTextoPagoTarjeta(n)&&pagoTarjetaSolo(e,e.amount<0?PAGO_TARJETA_ABONO_RE:PAGO_TARJETA_SOLO_RE));
 }
 // Primer día del periodo que cierra el día `fin`: el siguiente al cierre del mes anterior. Cerrando a fin de mes, también el día 1.
 function pagoTarjetaInicios(fin){
@@ -8088,43 +8110,78 @@ function pagoTarjetaInicios(fin){
   if(d===new Date(Date.UTC(y,m+1,0)).getUTCDate()) out.push(Date.UTC(y,m,1)/864e5);
   return out;
 }
+/* LA OTRA MITAD DEL PAGO: la cuenta de la tarjeta lo apunta como abono, o el banco lo devuelve y lo reintenta. A cada cargo,
+   las entradas de su importe en su banco: primero una a uno, por cercanía, y las que sobran con el más cercano. La
+   devolución de una compra, un bizum y lo que ya es un traspaso no son el abono de nada. */
+function pagoTarjetaAbonos(cargos,abonos){
+  const pares=[];
+  cargos.forEach(function(k){
+    k.abonos=[];
+    abonos.forEach(function(a){
+      if(a.b!==k.b||a.c!==-k.c||a.d<k.d-PAGO_TARJETA_ABONO_DIAS||a.d>k.d+PAGO_TARJETA_CIERRE_DIAS) return;
+      const n=recNorm(pagoTarjetaCampos(a.x).join(" ")), solo=pagoTarjetaSolo(a.x,PAGO_TARJETA_ABONO_RE);
+      a.dice=a.si||solo&&esTextoPagoTarjeta(n); a.recibido=solo&&PAGO_TARJETA_RECIBIDO_RE.test(n); a.vuelve=DEVOLUCION_CONCEPTO_RE.test(n);
+      if(a.dice||!CAT_NEUTRAS[a.x.category]&&!/\b(?:compras?|bizum)\b/.test(n)) pares.push({k:k,a:a,d:Math.abs(a.d-k.d)});
+    });
+  });
+  pares.sort(function(p,q){ return p.d-q.d; });
+  [true,false].forEach(function(uno){ pares.forEach(function(p){ if(!p.a.de&&!(uno&&p.k.abonos.length)){ p.a.de=p.k; p.k.abonos.push(p.a); } }); });
+}
+/* ¿Se sabe que es el suyo? Lo dice su texto, o llega a la cuenta donde están las compras que paga, diga lo que diga. En la
+   cuenta que paga, «ABONO EN CUENTA» es dinero que entra. Con el «Sí» de la persona basta con que sea otra cuenta. */
+function pagoTarjetaEsSuAbono(k,a,tarjeta){
+  const misma=!!a.a&&a.a===k.a;
+  if(String(a.x.date).slice(0,10)<PAGO_TARJETA_DESDE) return false;
+  if(k.si&&(a.dice||a.recibido&&!misma)) return true;
+  if(a.d<k.d-PAGO_TARJETA_ABONO_ANTES||a.d>k.d+PAGO_TARJETA_ABONO_DIAS) return false;
+  return a.dice||!misma&&(a.recibido||k.si||!!tarjeta&&a.a===tarjeta&&!a.vuelve);
+}
 function pagosTarjetaCalc(s){
   const out=new Map(), deleted=expenseDeletedSet(s), cargos=[], abonos=[], compras=[];
   // Lo que respondió la persona manda sobre la cuenta. «Sí» vale aunque luego cambie la nota o falten las compras.
-  const dicho=new Set((s.reciboNo||[]).filter(function(k){ return k.indexOf(PAGO_TARJETA_SI+"|")===0||k.indexOf(PAGO_TARJETA_NO+"|")===0; }));
+  const dicho=new Set((Array.isArray(s.reciboNo)?s.reciboNo:[]).filter(function(k){ return k.indexOf(PAGO_TARJETA_SI+"|")===0||k.indexOf(PAGO_TARJETA_NO+"|")===0; }));
   const dijo=function(x,que){ return dicho.size>0&&dicho.has(que+"|"+reciboNoIdentidad(x)); };
   s.expenses.forEach(function(x){
-    if(!x||String(x.date||"").slice(0,10)<PAGO_TARJETA_DESDE||!esFilaDeBanco(x)||x.possibleDup||expenseIsTombstoned(x,deleted)) return;
+    // Un abono de antes del estreno se mira para dudar de su cargo, pero no se quita: es de un mes cerrado.
+    if(!x||String(x.date||"").slice(0,10)<(x.amount<0?PAGO_TARJETA_ABONO_DESDE:PAGO_TARJETA_DESDE)||!esFilaDeBanco(x)||x.possibleDup||expenseIsTombstoned(x,deleted)) return;
     if(x.reciboId||x.debtId||x.goalId||x.metaPend) return;
     const c=ownTransferCents(x), d=diaCivilDe(x);
     if(!c||!isFinite(d)||dijo(x,PAGO_TARJETA_NO)) return;
-    const si=dijo(x,PAGO_TARJETA_SI);
-    if(!si&&!esTextoPagoTarjeta(pagoTarjetaTexto(x))) return;
-    (c>0?cargos:abonos).push({id:String(x.id),c:c,d:d,b:expenseBankOf(x),si:si});
+    const si=dijo(x,PAGO_TARJETA_SI), k={id:String(x.id),c:c,d:d,b:expenseBankOf(x),a:String(x.obAcc||""),si:si,x:x};
+    if(c<0) abonos.push(k);
+    else if(si||esTextoPagoTarjeta(pagoTarjetaTexto(x))){ k.solo=pagoTarjetaSolo(x,PAGO_TARJETA_SOLO_RE); cargos.push(k); }
   });
   if(!cargos.length) return out;
+  pagoTarjetaAbonos(cargos,abonos);
   const desde=Math.min.apply(null,cargos.map(function(k){ return k.d; }))-2*PAGO_TARJETA_CIERRE_DIAS;
   // Un posible repetido también es una compra del banco: cuenta en Gastos por el aviso con el que casa.
   s.expenses.forEach(function(x){
-    if(!x||!esFilaDeBanco(x)||expenseIsTombstoned(x,deleted)) return;
+    if(!x||!esFilaDeBanco(x)||expenseIsTombstoned(x,deleted)||dijo(x,PAGO_TARJETA_SI)) return;
     const d=diaCivilDe(x), c=ownTransferCents(x);
-    if(d>=desde&&c&&esCompraTarjeta(pagoTarjetaTexto(x))) compras.push({id:String(x.id),c:c,d:d,b:expenseBankOf(x),a:String(x.obAcc||"")});
+    if(d>=desde&&c&&esCompraTarjeta(x)) compras.push({id:String(x.id),c:c,d:d,b:expenseBankOf(x),a:String(x.obAcc||"")});
   });
   cargos.forEach(function(k){
     const banco=compras.filter(function(p){ return p.b===k.b&&p.d<k.d&&p.d>=k.d-2*PAGO_TARJETA_CIERRE_DIAS; });
     if(!k.si&&!banco.length) return;
     // Cada cuenta por su lado (la de débito no entra en el recibo de la de crédito) y el banco entero.
-    const cuentas=Array.from(new Set(banco.map(function(p){ return p.a; }))), vistas=new Set();
+    const cuentas=Array.from(new Set(banco.map(function(p){ return p.a; }))), vistas=new Map();
     [banco].concat(cuentas.map(function(a){ return banco.filter(function(p){ return p.a===a; }); })).forEach(function(g){
       for(let fin=k.d-1;fin>=k.d-PAGO_TARJETA_CIERRE_DIAS;fin--) pagoTarjetaInicios(fin).forEach(function(ini){
         const v=g.filter(function(p){ return p.d>=ini&&p.d<=fin; });
-        if(v.length&&v.reduce(function(t,p){ return t+p.c; },0)===k.c) vistas.add(v.map(function(p){ return p.id; }).sort().join("|"));
+        if(v.length&&v.reduce(function(t,p){ return t+p.c; },0)===k.c) vistas.set(v.map(function(p){ return p.id; }).sort().join("|"),v);
       });
     });
-    const seguro=k.si||vistas.size===1;
+    const v=vistas.size===1?vistas.values().next().value:[], n=v.filter(function(p){ return p.c>0; }).length;
+    const deCuentas=Array.from(new Set(v.map(function(p){ return p.a; }).filter(Boolean)));
+    // La cuenta de la tarjeta: la de todas sus compras, si no es la que paga.
+    const tarjeta=n&&k.a&&deCuentas.length===1&&deCuentas[0]!==k.a&&v.every(function(p){ return p.a; })?deCuentas[0]:"";
+    const suyos=k.abonos.filter(function(a){ return pagoTarjetaEsSuAbono(k,a,tarjeta); }), sinTexto=suyos.filter(function(a){ return !a.dice; });
+    const prueba=n>=3&&deCuentas.length<2||n>=2&&tarjeta||tarjeta&&suyos.some(function(a){ return a.a===tarjeta; });
+    const seguro=k.si||k.solo&&prueba&&suyos.length===k.abonos.length&&sinTexto.length<2;
+    // Con un comercio en el texto solo se pregunta si cuadran varias compras: el gimnasio de cada mes cuadra con el anterior.
+    if(!seguro&&!k.solo&&n<2) return;
     out.set(k.id,{c:k.c,v:seguro?"seguro":"duda"});
-    // La otra mitad del mismo pago: la cuenta de la tarjeta lo apunta como abono, o el banco lo devuelve y lo reintenta.
-    if(seguro) abonos.forEach(function(a){ if(a.b===k.b&&a.c===-k.c&&Math.abs(a.d-k.d)<=PAGO_TARJETA_ABONO_DIAS) out.set(a.id,{c:a.c,v:"seguro"}); });
+    if(seguro) suyos.forEach(function(a){ out.set(a.id,{c:a.c,v:"seguro"}); });
   });
   return out;
 }

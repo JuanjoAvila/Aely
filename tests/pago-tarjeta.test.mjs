@@ -46,6 +46,8 @@ function cifras(c,filas,ciclo,cambios){
     entrado:{gastos:gastos.otrosIngresos,inicio:mes.otrosIngresos,dias:-suma(dias.filter(x=>x<0))||0,servidor:srv.income,widget:foto.entrado},entranPlan:plan.entra/100,margen:mes.against};
 }
 
+// La app sin la regla: lo que se cuenta «como siempre».
+const SIN_REGLA=cargar((f,s)=>f==="08-motor-bank.js"?s.replace("function pagoDeTarjeta(e,s){\n","function pagoDeTarjeta(e,s){\n  return null;\n"):s);
 function suite(c){
   const fallos=[], caso=(nombre,fn)=>{ try{ fn(); }catch(e){ fallos.push(nombre+": "+e.message.split("\n")[0]); } };
   const es=(nombre,filas,esperado,id="liq")=>caso(nombre,()=>{ const s=estado(filas), e=s.expenses.find(x=>x.id===id); assert.equal(c.pagoDeTarjeta(e,s),esperado); });
@@ -67,9 +69,9 @@ function suite(c){
   es("débito a la vista y crédito que el banco no pasa",compras(CC).concat(liq(412.3)),"duda");
   es("débito en la corriente y crédito en su cuenta",compras(TJ).concat(compra("deb","2026-11-12",33.3,CC),liq(230)),"seguro");
   es("primer mes a medias",compras(TJ).slice(1).concat(liq(230)),"duda");
-  es("dos periodos que dan lo mismo",[compra("p1","2026-11-01",30,TJ),compra("p2","2026-11-10",100,TJ),compra("p3","2026-12-01",30,TJ),liq(130)],"duda");
-  es("dos meses de compras no son un recibo",[compra("o1","2026-10-10",100,TJ),compra("o2","2026-11-20",130,TJ),liq(230)],"duda");
-  es("un periodo de hace tres meses, tampoco",[compra("s1","2026-08-20",230,TJ),compra("n1","2026-11-20",15,TJ),liq(230)],"duda");
+  es("dos periodos que dan lo mismo",[compra("p1","2026-11-01",30,TJ),compra("p2","2026-11-10",60,TJ),compra("p4","2026-11-12",40,TJ),compra("p3","2026-12-01",30,TJ),liq(130)],"duda");
+  es("dos meses de compras no son un recibo",[compra("o1","2026-10-10",60,TJ),compra("o3","2026-10-12",40,TJ),compra("o2","2026-11-20",130,TJ),liq(230)],"duda");
+  es("un periodo de hace tres meses, tampoco",[compra("s1","2026-08-18",100,TJ),compra("s2","2026-08-19",70,TJ),compra("s3","2026-08-20",60,TJ),compra("n1","2026-11-20",15,TJ),liq(230)],"duda");
   es("antes del estreno no se toca",[compra("o1","2026-10-10",100,TJ),compra("o2","2026-10-20",130,TJ),fila("liq","2026-11-30",230,LIQ,CC)],null);
   es("una compra de otro banco no cuadra el recibo",compras(TJ).map(x=>Object.assign({},x,{ent:"santander"})).concat(liq(230)),null);
   for(const marca of [{reciboId:"r"},{debtId:"d"},{goalId:"g"}]) es("manda la marca "+Object.keys(marca)[0],compras(TJ).concat(liq(230,LIQ,marca)),null);
@@ -78,6 +80,52 @@ function suite(c){
   for(const no of ["LIQUIDACION CUENTA 123","LIQUIDACION PERIODICA PRESTAMO","COMISION DE EMISION Y RENOVACION","CUOTA IMPAGADA PRESTAMO","LIQUIDACION","CARGO TARJETA COMISION DE EMISION Y RENOVACION","PAGO CON TARJETA TIENDA"]) es("NO «"+no+"»",compras(TJ).concat(liq(230,no)),null);
   es("lo que escribe la persona no decide",compras(TJ).concat(liq(230,"ADEUDO SINTETICO",{note:"pago tarjeta",noteEdited:true})),null);
   es("devuelto y reintentado: los tres apuntes",compras(TJ).concat(liq(230),fila("dev","2026-12-06",-230,LIQ,CC),fila("rec","2026-12-09",230,"RECOBRO DE "+LIQ,CC)),"seguro","dev");
+  /* EL CARGO Y SU ABONO, LOS DOS O NINGUNO (29/12/2026): la cuenta de la tarjeta lo apunta con otro texto o días después. En Mi
+     ciclo, donde lo que entra resta, lo que se compara con el límite son 40 € en todos los casos. */
+  const abo=(date,texto,acc,importe=180.5,extra)=>fila("abo",date,-importe,texto,acc,extra), DOCE=compras(TJ).concat(liq(180.5));
+  const pareja=(nombre,filas,esperado)=>{ es(nombre+": el cargo",filas,esperado); es(nombre+": su abono",filas,esperado==="seguro"?"seguro":null,"abo"); };
+  const CICLO=[];
+  for(const texto of ["PAGO RECIBIDO GRACIAS","ABONO EN CUENTA","ABONO","TARJETA 0000",LIQ]) for(const [date,v] of [["2026-12-02","seguro"],["2026-12-05","seguro"],["2026-12-10","seguro"],["2026-12-12","seguro"],["2026-12-18","duda"]]){
+    pareja("abono «"+texto+"» el "+date,DOCE.concat(abo(date,texto,TJ)),v); CICLO.push([texto+" "+date,DOCE.concat(abo(date,texto,TJ)),v]);
+  }
+  for(const [texto,acc,v] of [["ABONO EN CUENTA",CC,"duda"],["PAGO RECIBIDO GRACIAS",CC,"duda"],["TRANSFERENCIA RECIBIDA",CC,"duda"],["ABONO EN CUENTA",undefined,"duda"],["PAGO RECIBIDO GRACIAS",undefined,"seguro"],["DEVOLUCION TIENDA SINTETICA",TJ,"duda"],[LIQ,CC,"seguro"]]){
+    pareja("abono «"+texto+"» en "+(acc||"cuenta sin saber"),DOCE.concat(abo("2026-12-06",texto,acc)),v); CICLO.push([texto+" "+acc,DOCE.concat(abo("2026-12-06",texto,acc)),v]);
+  }
+  pareja("dos entradas del mismo importe: no se sabe cuál es",DOCE.concat(abo("2026-12-05","ABONO EN CUENTA",TJ),fila("ab2","2026-12-07",-180.5,"ABONO EN CUENTA",TJ)),"duda");
+  pareja("el abono es de antes del estreno: no se toca noviembre",[compra("t1","2026-11-05",120,TJ),compra("t2","2026-11-14",60.5,TJ),fila("liq","2026-12-01",180.5,LIQ,CC),abo("2026-11-30","ABONO EN CUENTA",TJ)],"duda");
+  es("un bizum de ese importe no es el abono",DOCE.concat(abo("2026-12-06","BIZUM DE ANA",CC)),"seguro");
+  es("ni la devolución de una compra",DOCE.concat(abo("2026-12-06","DEVOLUCION COMPRA TARJ. 0000 TIENDA",TJ)),"seguro");
+  es("ni lo que ya es un traspaso",DOCE.concat(abo("2026-12-06","TRANSFERENCIA RECIBIDA",CC,180.5,{category:"traspaso"})),"seguro");
+  es("el abono del mes anterior no es una devolución",compras(TJ).concat(liq(230),fila("ant","2026-11-06",-75,"ABONO TARJETA 0000",TJ)),"seguro");
+  for(const [nombre,filas,v] of CICLO) for(const ciclo of [false,true]) caso("los dos o ninguno, "+nombre+(ciclo?" (Mi ciclo)":" (mes)"),()=>{
+    const x=cifras(c,filas,ciclo);
+    if(ciclo) assert.equal(x.margen,40,"lo que se compara con el límite");
+    if(v==="seguro") assert.equal([x.gastado.gastos,x.gastado.plan,x.gastado.servidor,x.entrado.gastos,x.entranPlan].join(),[40,40,40,0,cifras(c,filas.filter(f=>f.id!=="abo"),ciclo).entranPlan].join());
+    else assert.equal(JSON.stringify(x),JSON.stringify(cifras(SIN_REGLA,filas,ciclo)),"con la duda, como sin la regla");
+  });
+  // CON UN COMERCIO EN EL TEXTO ES UNA COMPRA, y se cuenta (29/12/2026).
+  const gim=(id,date)=>fila(id,date,30,"CARGO TARJETA GIMNASIO",CC), BAR=[compra("b0","2026-11-12",12,CC),fila("liq","2026-12-05",12,"PAGO TARJETA 0000 BAR",CC)];
+  const GIM=[compra("g0","2026-11-12",30,CC),gim("liq","2026-12-10")];
+  es("el gimnasio y otra compra de lo mismo",GIM,null);
+  es("el gimnasio de cada mes",[gim("g0","2026-11-10"),gim("liq","2026-12-10")],null);
+  es("el bar",BAR,null);
+  es("el comercio, en el concepto",compras(TJ).slice(0,1).concat(liq(120,"PAGO TARJETA",{concept:"BAR SINTETICO"})),null);
+  es("varias compras y una palabra de más: pregunta",compras(TJ).concat(liq(230,"LIQUIDACION TARJETA NOVIEMBRE")),"duda");
+  es("el nombre del propio banco no es un comercio",compras(TJ).concat(liq(230,"PAGO TARJETA SABADELL")),"seguro");
+  es("ni el código del apunte",compras(TJ).concat(liq(230,LIQ,{note:LIQ+" · Adeudo en cuenta"})),"seguro");
+  es("y esa compra entra en el recibo que la paga",[fila("t1","2026-11-05",120,"CARGO TARJETA GIMNASIO",TJ),compra("t2","2026-11-14",60.5,TJ),liq(180.5)],"seguro");
+  // CUADRAR UNA VEZ NO BASTA: una compra de débito y la liquidación, por lo mismo, de una tarjeta que el banco no pasa.
+  const DEB=[compra("d1","2026-11-12",40,CC),liq(40)];
+  es("una compra de débito",DEB,"duda");
+  es("dos en la cuenta que paga",[compra("d1","2026-11-12",20,CC),compra("d2","2026-11-19",20,CC),liq(40)],"duda");
+  es("una en otra cuenta",[compra("d1","2026-11-12",40,TJ),liq(40)],"duda");
+  es("una en la cuenta que además apunta el abono",[compra("d1","2026-11-12",40,TJ),liq(40),abo("2026-12-06","ABONO EN CUENTA",TJ,40)],"seguro");
+  es("juntando la de débito y la de crédito",compras(TJ).slice(0,2).concat(compra("d1","2026-11-12",49.5,CC),liq(230)),"duda");
+  for(const ciclo of [false,true]) for(const [nombre,filas,gastado] of [["el gimnasio",GIM,30],["el bar",BAR,12],["la compra de débito",DEB,40]]) caso("se cuenta como sin la regla: "+nombre+(ciclo?" (Mi ciclo)":" (mes)"),()=>{
+    const x=cifras(c,filas,ciclo);
+    assert.equal(Object.values(x.gastado).slice(0,6).join(),Array(6).fill(gastado).join()); // el widget pide la fila t4
+    assert.equal(JSON.stringify(x),JSON.stringify(cifras(SIN_REGLA,filas,ciclo)));
+  });
   caso("se calcula una vez por lista",()=>{ const s=estado(compras(TJ).concat(liq(230))); assert.equal(c.pagosTarjetaDe(s),c.pagosTarjetaDe(Object.assign({},s,{budget:1}))); });
   // LAS SUMAS: [gastado, ha entrado] en Gastos, Inicio, Plan, los días, las categorías, el servidor y el widget.
   const ABONO=fila("abo","2026-12-05",-230,LIQ,TJ);
@@ -135,6 +183,14 @@ function suite(c){
     assert.equal([v(no),v(no,"abo"),v(abo),v(abo,"abo")].join(),",,seguro,");
     assert.equal(c.expenseBucket(de(no),no),"cuenta");
   });
+  caso("el «Sí» se lleva también el abono con otro texto, pero no lo que entra en la cuenta que paga",()=>{
+    const con=(texto,acc)=>{ const s=dice(estado(grandes.concat(liq(108.5),abo("2026-12-09",texto,acc,108.5))),true); return [v(s),v(s,"abo")].join(); };
+    assert.equal([con("ABONO EN CUENTA",TJ),con("ABONO EN CUENTA"),con("ABONO EN CUENTA",CC)].join(" "),"seguro,seguro seguro,seguro seguro,");
+  });
+  caso("dos pagos iguales y dos abonos: el «Sí» de uno se lleva solo el suyo",()=>{
+    const s=dice(estado(grandes.concat(liq(108.5),Object.assign(liq(108.5),{id:"liq2",obOrd:2,extId:"liq2"}),abo("2026-12-05",LIQ,TJ,108.5),Object.assign(abo("2026-12-05",LIQ,TJ,108.5),{id:"ab2",obOrd:2,extId:"ab2"}))),true);
+    assert.equal([v(s),v(s,"liq2"),[v(s,"abo"),v(s,"ab2")].filter(x=>x==="seguro").length].join(),"seguro,duda,1");
+  });
   for(const ciclo of [false,true]) caso("la respuesta, en todas las sumas"+(ciclo?" (Mi ciclo)":" (mes)"),()=>{
     const d=[compra("g1","2026-11-05",300,TJ),compra("t4","2026-12-06",40,TJ),liq(108.5)], g=(filas,si)=>Object.values(cifras(c,filas,ciclo,(({reciboNo,reciboNoAt})=>({reciboNo,reciboNoAt}))(dice(estado(filas),si))).gastado).join();
     assert.equal(g(d,true),Array(7).fill(40).join(),"«Sí»: como si lo hubiera sabido sola");
@@ -181,12 +237,36 @@ assert.deepEqual(suite(cargar()),[]);
 
 const I="01-i18n.js", G="04-tab-gastos.js", M="08-motor-bank.js", P="17-plan-reparto.js";
 const MUTANTES=[
-  ["sin S3",M,"const seguro=k.si||vistas.size===1;","const seguro=true;"],
-  ["dos periodos valen",M,"const seguro=k.si||vistas.size===1;","const seguro=k.si||vistas.size>=1;"],
-  ["sin S1",M,"    if(!si&&!esTextoPagoTarjeta(pagoTarjetaTexto(x))) return;\n",""],
+  ["sin S3",M,"const seguro=k.si||k.solo&&prueba&&","const seguro=k.si||k.solo&&"],
+  ["dos periodos valen",M,"const v=vistas.size===1?","const v=vistas.size>=1?"],
+  ["sin S1",M,"else if(si||esTextoPagoTarjeta(pagoTarjetaTexto(x))){","else{"],
+  ["da igual que nombre un comercio",M,"k.solo=pagoTarjetaSolo(x,PAGO_TARJETA_SOLO_RE);","k.solo=true;"],
+  ["un comercio que cuadra pregunta siempre",M,"    if(!seguro&&!k.solo&&n<2) return;\n",""],
+  ["un comercio no pregunta nunca",M,"if(!seguro&&!k.solo&&n<2) return;","if(!seguro&&!k.solo) return;"],
+  ["el banco es un comercio",M,"re.test(w)||banco.indexOf(w)>=0;","re.test(w);"],
+  ["el código del apunte es un comercio",M,'x===e.note?String(x).split(" · ")[0]:x;',"x;"],
+  ["lo que nombra un comercio no es una compra",M,"return !(esTextoPagoTarjeta(n)&&pagoTarjetaSolo(e,e.amount<0?PAGO_TARJETA_ABONO_RE:PAGO_TARJETA_SOLO_RE));","return !esTextoPagoTarjeta(n);"],
+  ["una compra basta",M,"const prueba=n>=3&&","const prueba=n>=1&&"],
+  ["dos bastan en la cuenta que paga",M,"n>=2&&tarjeta||","n>=2&&deCuentas.length<2||"],
+  ["el abono en la cuenta de la tarjeta no prueba nada",M,"||tarjeta&&suyos.some(function(a){ return a.a===tarjeta; });",";"],
+  ["compras de dos cuentas",M,"n>=3&&deCuentas.length<2||","n>=3||"],
+  ["sale el cargo y el abono no",M,"suyos.length===k.abonos.length&&",""],
+  ["dos abonos posibles",M,"&&sinTexto.length<2;",";"],
+  ["el abono, solo por su texto",M,"||!!tarjeta&&a.a===tarjeta&&!a.vuelve);",");"],
+  ["una devolución pasa por abono",M,"&&a.a===tarjeta&&!a.vuelve);","&&a.a===tarjeta);"],
+  ["el abono, solo a tres días",M,"PAGO_TARJETA_ABONO_DIAS=7,","PAGO_TARJETA_ABONO_DIAS=3,"],
+  ["el abono, solo el mismo día o después",M,"PAGO_TARJETA_ABONO_ANTES=3,","PAGO_TARJETA_ABONO_ANTES=0,"],
+  ["lo que entra en la cuenta que paga es el abono",M,"return a.dice||!misma&&(","return a.dice||("],
+  ["un bizum deja la duda",M,"\\b(?:compras?|bizum)\\b/.test(n)) pares","\\b(?:compras?)\\b/.test(n)) pares"],
+  ["un traspaso deja la duda",M,"if(a.dice||!CAT_NEUTRAS[a.x.category]&&","if(a.dice||"],
+  ["el abono se resta de las compras",M,"||e.amount<0&&/\\b(?:abonos?|recibid[oa]|gracias|received|rebut)\\b/.test(n))) return false;",")) return false;"],
+  ["un abono de antes del estreno se quita",M,"  if(String(a.x.date).slice(0,10)<PAGO_TARJETA_DESDE) return false;\n",""],
+  ["un abono de antes del estreno no se mira",M,"(x.amount<0?PAGO_TARJETA_ABONO_DESDE:PAGO_TARJETA_DESDE)","PAGO_TARJETA_DESDE"],
+  ["dos abonos para el mismo pago",M,"[true,false].forEach(function(uno)","[false].forEach(function(uno)"],
+  ["el «Sí» no se lleva el abono sin nombre",M,"(a.recibido||k.si||","(a.recibido||"],
   ["sin las palabras que lo niegan",M,"&&!PAGO_TARJETA_NO_RE.test(n); }\n","; }\n"],
   ["periodo sin principio",M,"return p.d>=ini&&p.d<=fin;","return p.d<=fin;"],
-  ["cierre sin límite",M,"const PAGO_TARJETA_CIERRE_DIAS=31,","const PAGO_TARJETA_CIERRE_DIAS=400,"],
+  ["cierre sin límite",M,"const PAGO_TARJETA_CIERRE_DIAS=31;","const PAGO_TARJETA_CIERRE_DIAS=400;"],
   ["sin la fecha de estreno",M,'const PAGO_TARJETA_DESDE="2026-12-01";','const PAGO_TARJETA_DESDE="2000-01-01";'],
   ["sin mirar la cuenta",M,"[banco].concat(cuentas.map(","[banco].concat([].map("],
   ["sin mirar las marcas",M,"    if(x.reciboId||x.debtId||x.goalId||x.metaPend) return;\n    const c=ownTransferCents(x), d=diaCivilDe(x);\n    if(!c||!isFinite(d)||dijo(","    const c=ownTransferCents(x), d=diaCivilDe(x);\n    if(!c||!isFinite(d)||dijo("],
@@ -202,8 +282,8 @@ const MUTANTES=[
   ["el abono abre el mes",M,'&&pagoDeTarjeta(e,s)!=="seguro"; }; }',"; }; }"],
   ["el recibo enlazado a mano, sin su marca",M,'&&!(pagoDeTarjeta(x, s)==="seguro"&&expenseCountsCash(x, s))',""],
   // Lo que responde la persona.
-  ["el «Sí» no vale",M,"const seguro=k.si||vistas.size===1;","const seguro=vistas.size===1;"],
-  ["el «Sí», solo si el banco lo sigue llamando así",M,"if(!si&&!esTextoPagoTarjeta(","if(!esTextoPagoTarjeta("],
+  ["el «Sí» no vale",M,"const seguro=k.si||k.solo&&","const seguro=k.solo&&"],
+  ["el «Sí», solo si el banco lo sigue llamando así",M,"else if(si||esTextoPagoTarjeta(","else if(esTextoPagoTarjeta("],
   ["el «Sí», solo con las compras delante",M,"if(!k.si&&!banco.length) return;","if(!banco.length) return;"],
   ["ignorar el «No»",M,"||dijo(x,PAGO_TARJETA_NO)) return;",") return;"],
   ["una respuesta no quita la otra",M,"const sin=Object.assign({},s,reciboNoPon(s,[(si?PAGO_TARJETA_NO:PAGO_TARJETA_SI)+id],false,t));","const sin=s;"],
@@ -232,6 +312,7 @@ const SIN_TARJETA={
   "débito y una devolución":[[NOMINA].concat(compras(CC),compra("dv","2026-12-10",-15.25,CC))],
   "textos que hablan de tarjetas":[[NOMINA].concat(compras(CC),fila("x1","2026-12-05",230,"PAGO CON TARJETA TIENDA",CC),fila("x2","2026-12-06",230,"CARGO TARJETA COMISION DE EMISION Y RENOVACION",CC),
     fila("x3","2026-12-07",180.5,"LIQUIDACION PERIODICA PRESTAMO",CC),fila("x4","2026-12-08",230,"LIQUIDACION CUENTA 123",CC),fila("x5","2026-12-09",-180.5,"ABONO SINTETICO",CC))],
+  "compras que parecen el pago por el importe":[[NOMINA].concat(compras(CC),fila("x1","2026-12-05",230,"CARGO TARJETA GIMNASIO",CC),fila("x2","2026-12-06",180.5,"PAGO TARJETA 0000 BAR",CC),fila("x3","2026-12-07",230,"TARJETA 0000",CC))],
   "lo escrito a mano":[[NOMINA].concat(compras(CC),{id:"m1",ent:"sabadell",date:"2026-12-05T12:00:00.000Z",amount:230,merchant:LIQ,category:"otros",source:"manual"},fila("m2","2026-12-06",230,"ADEUDO SINTETICO",CC,{note:"pago tarjeta",noteEdited:true}))],
   "dos bancos y un traspaso propio":[[NOMINA].concat(compras(CC),TR("r1","2026-12-04",33.33,"CAFE SINTETICO"),fila("s1","2026-12-09",200,"TRANSFERENCIA A CUENTA PROPIA",CC,{category:"traspaso"}),TR("s2","2026-12-09",-200,"TRANSFERENCIA RECIBIDA",{category:"traspaso"})),DOS],
   "recibo, cuota, meta e inversión":[[NOMINA].concat(compras(CC),fila("rc","2026-12-02",55.4,"LUZ SINTETICA",CC,{reciboId:"rl",category:"recibos"}),fila("cu","2026-12-03",120,"PRESTAMO SINTETICO",CC,{debtId:"d1",category:"deudas"}),
@@ -253,6 +334,8 @@ const DE_LA_400={
     "24.75, 0, 24.75 | otros 40 | sabadell 2975.25 | 2975.25, 2975.25"],
   "textos que hablan de tarjetas":["910.5, 180.5, 910.5 | otros 910.5 | sabadell 2270 | 2270, 2270",
     "910.5, 180.5, 730 | otros 910.5 | sabadell 2270 | 2270, 2270"],
+  "compras que parecen el pago por el importe":["680.5, 0, 680.5 | otros 680.5 | sabadell 2319.5 | 2319.5, 2319.5",
+    "680.5, 0, 680.5 | otros 680.5 | sabadell 2319.5 | 2319.5, 2319.5"],
   "lo escrito a mano":["500, 0, 500 | otros 500 | sabadell 2500 | 2500, 2500",
     "500, 0, 500 | otros 500 | sabadell 2500 | 2500, 2500"],
   "dos bancos y un traspaso propio":["73.33, 0, 73.33 | otros 73.33 | sabadell 2760, trade_republic 1066.67 | 3826.67, 3826.67",
@@ -265,7 +348,7 @@ const DE_LA_400={
 const distintasDeLa400=c=>Object.keys(SIN_TARJETA).flatMap(k=>[false,true].filter((ciclo,i)=>fotoSinTarjeta(c,SIN_TARJETA[k],ciclo)!==DE_LA_400[k][i]).map(ciclo=>k+(ciclo?" (Mi ciclo)":" (mes)")+": "+fotoSinTarjeta(c,SIN_TARJETA[k],ciclo)));
 assert.deepEqual(distintasDeLa400(conTotales()),[],"sin tarjeta de crédito, todo como en la 4.26.400");
 const ROTOS=[
-  ["una comisión de la tarjeta pasa por su pago",M,"&&!PAGO_TARJETA_NO_RE.test(n); }\n","; }\n"],
+  ["una compra pasa por el pago",M,"k.solo=pagoTarjetaSolo(x,PAGO_TARJETA_SOLO_RE);","k.solo=true;"],
   ["vale lo que escribe la persona",M,"!esFilaDeBanco(x)||x.possibleDup||",'x.possibleDup||'],
   ["todo cargo que cuadra es el pago",M,"function esTextoPagoTarjeta(n){ return !!n&&PAGO_TARJETA_RE.test(n)","function esTextoPagoTarjeta(n){ return !!n"],
   ["Gastos deja fuera lo que no es de la tarjeta",I,' && pagoDeTarjeta(e, s)!=="seguro";',' && pagoDeTarjeta(e, s)==="duda";'],

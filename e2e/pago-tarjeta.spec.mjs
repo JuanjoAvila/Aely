@@ -119,6 +119,26 @@ test("★ en Mi ciclo, el «Sí» quita también su abono y el ciclo vuelve a em
   await total(page, "43,20 €");
 });
 
+/* 29/12/2026: la cuenta de la tarjeta apunta el abono con otro texto y cinco días después. Salía el cargo y el abono seguía
+   restando, así que las compras del mes desaparecían. Y un comercio en el texto es una compra. */
+test("★ en Mi ciclo, el pago sale con su abono aunque se llame de otra forma, y el gimnasio sigue contando", async ({ page }) => {
+  const en = (f, obAcc) => Object.assign({}, f, { obAcc });
+  await page.clock.install({ time: now });
+  await seedLoggedInDashboard(page, { __seedOnce: true, budget: 0, fixed: [], debts: [], goals: [], oneoffs: [], flows: [], bankTx: [],
+    accounts: [{ id: "sb", ent: "sabadell", name: "Cuenta", value: 3000, role: "ambos", spendFrom: true }],
+    settings: { autoPrices: false, theme: "green", lang: "es", expenseBanks: ["sabadell"] },
+    expenses: COMPRAS.map((f) => en(f, "uid-tarjeta")).concat([pago(230), CAFE, fila("nom", "11-28", -1500, "NOMINA SINTETICA", "ingreso"),
+      fila("g0", "11-10", 30, "CARGO TARJETA GIMNASIO"), fila("g1", "12-10", 30, "CARGO TARJETA GIMNASIO")].map((f) => en(f, "uid-corriente")),
+      en(fila("abo", "12-10", -230, "ABONO EN CUENTA", "ingreso"), "uid-tarjeta")) });
+  await page.goto("/");
+  await aGastos(page);
+  await gastosPeriodo(page, "cycle");
+  await total(page, "73,20 €");
+  await gastosRoot(page).locator(".searchbar-in").fill("gimnasio");
+  await expect(gastosRoot(page).locator("button.v4-mov").filter({ hasText: "GIMNASIO" }).first()).not.toHaveClass(/v4-mov-skip/);
+  await expect(gastosRoot(page)).not.toContainText("¿Pago de tarjeta?");
+});
+
 const TEXTOS = {
   es: { fila: "¿Pago de tarjeta?", gris: "Pago de tarjeta · no cuenta", q: "¿Es el pago de tu tarjeta?", sub: "Las compras con tarjeta ya cuentan una a una.", si: "Sí, es el pago", no: "No",
     seguro: "Es el pago de tu tarjeta: no suma, porque sus compras ya cuentan. Si lleva intereses, tampoco se cuentan.", noEs: "No es esto" },
