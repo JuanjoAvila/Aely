@@ -60,6 +60,6 @@ for (const ciclo of [true, false]) {
   test((ciclo ? "Mi ciclo" : "mes natural") + " en Balance: la devolución no es un ingreso", async ({ page }) => {
     await abre(page, estado(ciclo, "net"));
     await gastos(page, ciclo);
-    await expect(gastosRoot(page)).toContainText(ciclo ? /entran otros 30,00\s*€ − salen 80,00\s*€/ : /entran 1\.530,00\s*€ − salen 80,00\s*€/);
+    await expect(gastosRoot(page)).toContainText(ciclo ? /entran otros 30,00\s*€ − sale 80,00\s*€/ : /entra 1\.530,00\s*€ − sale 80,00\s*€/);
   });
 }

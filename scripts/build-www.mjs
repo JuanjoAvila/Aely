@@ -19,8 +19,7 @@ const src = join(root, "public");
 const dst = join(root, "www");
 
 if (existsSync(dst)) rmSync(dst, { recursive: true, force: true });
-// Las posturas de la despensa (1,4 MB) no van en la app: las baja quien las necesita, una vez (src/lazy/despensa-gestos.js).
-cpSync(src, dst, { recursive: true, filter: (f) => !/despensa-\w+\.bin$/.test(f) });
+cpSync(src, dst, { recursive: true });
 
 const version = readFileSync(join(root, "VERSION"), "utf8").trim();
 

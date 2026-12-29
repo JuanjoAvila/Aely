@@ -157,8 +157,7 @@ tus arreglos ya pueden estar hechos, y tu bump de versión le BAJARÍA la versi�
 4. **`npm test` falla en `docs-frescura` en cualquier rama que no se llame literalmente `beta`.**
    Es la excepción por diseño («no hay código publicable sin subir VERSION»), no es tu commit.
 5. **En un portátil no se ven los problemas de rendimiento del móvil.** Cero tareas largas hasta
-   estrangular la CPU x6 por CDP. Método completo y trampas en
-   [docs/TESTING.md](docs/TESTING.md) (`AGENTS.md` §7) y [docs/RENDIMIENTO.md](docs/RENDIMIENTO.md) (§7 bis).
+   estrangular la CPU x6 por CDP. Método completo y trampas en `AGENTS.md` §7 y §7 bis.
 6. **Antes de `beta` corre muy poco** (orden de Juanjo, 22/12/2026: menos de 10 minutos): sintaxis y
    build, un paquete fijo de datos y dinero y las pruebas que TÚ escribes en
    `pruebas-beta/<VERSION>.json`. Sin esa lista el push sale rojo (`npm run beta:lista` la comprueba).
@@ -226,14 +225,13 @@ escalado, el backlog largo) y cómo le gusta trabajar a él. **Se regenera con `
 público — si añades un tipo de dato nuevo, añade su filtro en `scripts/sync-memoria.mjs`.
 
 Si aprendes algo que le habría ahorrado tiempo a la siguiente sesión, **escríbelo aquí mismo**.
-La norma completa está en [docs/DOCUMENTAR.md](docs/DOCUMENTAR.md) (`AGENTS.md` §6 ter).
+La norma completa está en `AGENTS.md` §6 ter.
 
 ## 6. Estado y pendientes
 
 `docs/ROADMAP.md` es la foto de ahora: qué versión va por dónde, qué está hecho y qué falta.
 La cola reconciliada y los encargos pendientes viven en **[docs/BACKLOG.md](docs/BACKLOG.md)**.
-`CHANGELOG.md` es el porqué de cada cosa. `AGENTS.md` son las reglas de la casa,
-con un índice que dice qué hoja de `docs/` abrir para cada cosa (probar, publicar, rendimiento…).
+`CHANGELOG.md` es el porqué de cada cosa. `AGENTS.md` son las reglas de la casa.
 Los tres se mantienen al día en cada tanda — si no cuadran con `VERSION`, `npm test` te lo dice.
 
 **Qué versión hay hoy:** no lo pone aquí a propósito. Este párrafo decía «4.18.2 en `beta`» desde

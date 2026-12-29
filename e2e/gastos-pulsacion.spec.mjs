@@ -59,18 +59,7 @@ test("deslizar desde el borde derecho de una fila cambia a Plan sin levantarla n
     window.__filas = 0;
     const orig = React.createElement;
     React.createElement = function (tipo) { if (tipo && tipo.type && tipo.type.name === "MovRow" || tipo && tipo.name === "MovRow") window.__filas++; return orig.apply(this, arguments); };
-    // Antes que la app: en captura y en `window`, la cuenta se cierra en el instante en que se levanta el dedo.
-    window.addEventListener("touchend", () => { window.__filasConDedo = window.__filas; }, { capture: true, once: true });
   });
-  /* Recién abierta, la lista se repinta sola dos o tres veces en los primeros 5 s, sin que nadie la toque (medido el
-     24/12/2026: 12 de 12). Con la máquina cargada una caía con el dedo puesto. Se empieza con 3 s seguidos de calma. */
-  await page.evaluate(() => new Promise((ok) => {
-    let n = window.__filas, desde = performance.now();
-    const ojo = setInterval(() => {
-      if (window.__filas !== n) { n = window.__filas; desde = performance.now(); }
-      else if (performance.now() - desde > 3000) { clearInterval(ojo); window.__filas = 0; ok(); }
-    }, 100);
-  }));
   const p = { x: fila.derecha, y: fila.y };
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
   for (let i = 1; i <= 16; i++) {
@@ -80,9 +69,8 @@ test("deslizar desde el borde derecho de una fila cambia a Plan sin levantarla n
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   /* Se cuenta lo que pasó MIENTRAS el dedo estaba puesto. Después del cambio de pestaña la lista ya
      se repinta sola en una tarea ociosa (también con un toque en la barra, sin gesto ninguno), y
-     contarla aquí hacía el test una carrera contra ese reloj (1 de 70 pasadas). Leerla desde fuera
-     después de soltar seguía siendo esa carrera (CI del 22/12/2026: 102 filas); la cierra el `touchend`. */
-  expect(await page.evaluate(() => window.__filasConDedo), "la lista de Gastos no se repinta por deslizar sobre una fila").toBe(0);
+     contarla aquí hacía el test una carrera contra ese reloj (1 de 70 pasadas). */
+  expect(await page.evaluate(() => window.__filas), "la lista de Gastos no se repinta por deslizar sobre una fila").toBe(0);
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "plan");
   // Más que la espera de la pulsación: si algo hubiera quedado armado, ya se habría levantado.
   await page.waitForTimeout(700);

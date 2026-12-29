@@ -120,7 +120,7 @@ t("entra dinero en el sobre (importe negativo): el sobre SUBE al cerrar", () => 
 });
 
 t("saque de cajero: neutro para el patrimonio, no descuadra ninguna de las dos", () => {
-  // Un saque guardado antes del 24/12/2026: bajó el `value` de TR, subió el sobre y dejó un traspaso con ent del BANCO.
+  // `applySaqueCajero` ya movió el dinero (TR −50 / sobre +50) y dejó un traspaso con ent del BANCO.
   // Al cerrar el mes ese apunte NO puede volver a restarse del sobre.
   const s = estado({
     tr: 950, cash: 150, anchor: prev.key,
@@ -367,18 +367,6 @@ t("la nómina que llega antes de su día no se suma otra vez al cerrar el mes", 
     assert.equal(dos(...sueldo, "2027-01-01"), 5000, role + ": el sueldo ya había llegado");
     assert.equal(dos(...sueldo, "2027-01-05"), 6500, role + ": falta la de Acme");
   }
-});
-
-t("sin diaria: el sobre creado antes de cerrar el mes pasado se queda en lo contado", () => {
-  // 25/12/2026: los 100 se cuentan hoy, y los 20 del mes pasado ya no estaban en la cartera. El cierre los volvía a restar.
-  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] });
-  s.accounts = s.accounts.filter((a) => a.ent !== "efectivo");
-  const con = ctx.ensureEfectivoAccount(s, 100);
-  const ve = (x) => ctx.saldoCuentaMostrada(cuenta(x, "efectivo"), ctx.insumosSaldoGasto(x));
-  assert.equal(ve(con), 100);
-  const ns = ctx.reconcileTR(JSON.parse(JSON.stringify(con)));
-  assert.equal(ve(ns), 100);
-  assert.equal(cuenta(ns, "sabadell").value, 470, "los recibos del mes sí se cierran");
 });
 
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }

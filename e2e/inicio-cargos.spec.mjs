@@ -3,7 +3,7 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 // `late`: en Plan › Recibos v6, un recibo vencido sin cargo pasa a «Para revisar» con su motivo.
 // Inicio usa las palabras de Recibos (auditoría 14/11/2026): «Para revisar» y «No ha llegado».
-const labels={es:{overdue:"Por revisar",unknown:"No ha llegado",late:"No ha llegado"},en:{overdue:"To review",unknown:"Hasn't arrived",late:"Hasn't arrived"},ca:{overdue:"Per revisar",unknown:"No ha arribat",late:"No ha arribat"}};
+const labels={es:{overdue:"Para revisar",unknown:"No ha llegado",late:"No ha llegado"},en:{overdue:"To review",unknown:"Hasn't arrived",late:"Hasn't arrived"},ca:{overdue:"Per revisar",unknown:"No ha arribat",late:"No ha arribat"}};
 const fixed={id:"gas",name:"Gas ficticio",amount:42,freq:"mes",day:25,account:"sabadell",wait:2026*12+9};
 const tx={id:"gas-bank",ent:"sabadell",date:"2026-09-25",amount:42,merchant:"Gas ficticio",status:"BOOK"};
 
@@ -78,8 +78,7 @@ for(const lang of ["es","en","ca"]){
       let s=mcLoadRaw(mcStateKey());
       const bills=histFijosFromSelection([{merchant:"Netflix",amount:42,ent:"sabadell",date:"2026-09-25"}],[0]);
       const row={id:"netflix-wallet",merchant:"Netflix",amount:42,ent:"trade_republic",date:"2026-09-25",source:"wallet",category:categoryOfBankTx({merchant:"Netflix",card:true})};
-      /* Sin volcado: el guardado pendiente de la app (400 ms) pisaba lo sembrado al recargar (28/12/2026). */
-      s=Object.assign({},s,{fixed:bills,expenses:[row]});mcMarcarNoVolcar();mcSaveRaw(mcStateKey(),s);return {category:row.category,billCategory:bills[0].category};
+      s=Object.assign({},s,{fixed:bills,expenses:[row]});mcSaveRaw(mcStateKey(),s);return {category:row.category,billCategory:bills[0].category};
     });
     /* Desde #817 Netflix es «suscripciones», no «ocio»: lo que importa es que el comercio venga clasificado. */expect(seeded.category).toBe("suscripciones");expect(seeded.billCategory).toBeUndefined();await page.reload();await dismissNews(page);
     await expect(page.locator(ESTE_MES).filter({hasText:"Netflix"})).toHaveCount(0);
@@ -128,7 +127,7 @@ for(const lang of ["es","en","ca"]){
     const book=Object.assign({},tx,{id:"importado",ent:"trade_republic",date:"2026-09-25",merchant:"GAS FICTICIO SA"});
     const combined=await page.evaluate(book=>{const s=mcLoadRaw(mcStateKey()),added=importObExpenses(s,[book]);return {added:added.length,state:Object.assign({},s,{expenses:s.expenses.concat(added),bankTx:[book]})};},book);
     expect(combined.added).toBe(1);
-    await page.evaluate(s=>{mcMarcarNoVolcar();mcSaveRaw(mcStateKey(),s);},combined.state);await page.reload();await dismissNews(page);
+    await page.evaluate(s=>mcSaveRaw(mcStateKey(),s),combined.state);await page.reload();await dismissNews(page);
     await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:bill.name})).toHaveCount(1);
     expect(await page.evaluate(()=>mcLoadRaw(mcStateKey()).expenses.length)).toBe(2);
   });
