@@ -216,3 +216,58 @@ test("salir del banco de pruebas apaga el modo inicial", async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem("_mcSandboxVacio")),
     "si la bandera se queda puesta, al volver a entrar la nube seguiría cortada sin motivo").toBe(null);
 });
+
+/* SONDA de la causa de la 397. Solo en las ramas claude/causa-*, que no publican: apunta hora y texto de cada guardado y no
+   toca la app. Va al final para que las pruebas sigan en su línea. Todo se compara al acabar, no mientras se mide. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const S = { w: [], r: [], m: [], l: [] };
+    window.__sonda = S;
+    const ya = () => Math.round(performance.now());
+    const pon = Storage.prototype.setItem, lee = Storage.prototype.getItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).indexOf("micartera_") === 0) S.w.push([ya(), k, String(v), new Error().stack]);
+      return pon.apply(this, arguments);
+    };
+    Storage.prototype.getItem = function (k) {
+      if (k === "micartera_v3") S.r.push([ya(), new Error().stack]);
+      return lee.apply(this, arguments);
+    };
+    let vuelo;
+    Object.defineProperty(window, "__mcVuelo", { configurable: true, get() { return vuelo; }, set(v) { vuelo = v; S.m.push([ya(), "vuelo=" + v]); } });
+    ["mc-boot-ready", "mc-splash-gone", "mc-posada", "mc-open-settings"].forEach((n) => window.addEventListener(n, () => S.m.push([ya(), n])));
+    try {
+      new PerformanceObserver((o) => o.getEntries().forEach((e) => S.l.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: "longtask", buffered: true });
+    } catch (e) {}
+  });
+});
+test.afterEach(async ({ page }, info) => {
+  try {
+    // Solo en la prueba que falla, y ya comparada: se espera a ver el arranque entero, con el cambio de divisa.
+    if (info.title.includes("con sus gastos")) await page.waitForTimeout(Math.max(0, 7000 - (await page.evaluate(() => performance.now()))));
+    const r = await page.evaluate(() => {
+      const S = window.__sonda, antes = {};
+      const quien = (s) => String(s).split("\n").slice(2, 9).map((x) => (x.match(/at (?:async )?([\w$.]+)/) || [])[1] || "?").join("<");
+      const corto = (v) => { const j = JSON.stringify(v); return j === undefined ? "-" : j.length > 90 ? j.slice(0, 90) + "…(" + j.length + ")" : j; };
+      const guarda = S.w.slice(0, 60).map(([ms, k, v, s]) => {
+        let o; try { o = JSON.parse(v); } catch (e) { o = null; }
+        const p = antes[k]; antes[k] = o;
+        const f = { ms, k: k.replace("micartera_", ""), quien: quien(s) };
+        if (Array.isArray(o)) f.filas = o.length;
+        else if (!p || !o) f.campos = "primera vez";
+        else {
+          f.campos = {};
+          new Set(Object.keys(p).concat(Object.keys(o))).forEach((c) => {
+            if (JSON.stringify(p[c]) !== JSON.stringify(o[c])) f.campos[c] = corto(p[c]) + " -> " + corto(o[c]);
+          });
+        }
+        return f;
+      });
+      const red = performance.getEntriesByType("resource").filter((e) => /frankfurter|ajustes\.js/.test(e.name))
+        .map((e) => [e.name.split("?")[0].split("/").pop(), Math.round(e.startTime), Math.round(e.responseEnd)]);
+      return { marcas: S.m, guarda, lee: S.r.slice(0, 60).map(([ms, s]) => [ms, quien(s)]), red, atascos: S.l, fin: Math.round(performance.now()) };
+    });
+    console.log("SONDA " + JSON.stringify({ linea: info.line, prueba: info.title.slice(0, 50), intento: info.retry, estado: info.status, ...r }));
+  } catch (e) { console.log("SONDA fallo: " + String(e).slice(0, 300)); }
+});
