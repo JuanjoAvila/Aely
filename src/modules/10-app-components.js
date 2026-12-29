@@ -345,8 +345,6 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
 function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
-  // El importador de Revolut y la vista previa de los brókers van aparte: leídos en reposo, sus puertas abren sin espera.
-  useEffect(function(){ trozosCalienta([["importar-broker.js","BrokerImportHoja"]]); },[]);
   const [vis,setVis]=useState(false);
   const [links,setLinks]=useState(null);          // null = cargando
   const [aspsps,setAspsps]=useState(null);        // null = sin cargar

@@ -1,42 +1,21 @@
 [
  {
-  "v": "4.26.397",
+  "v": "4.26.399",
   "d": "2026-12-29",
   "t": {
-   "es": "Si tu nómina llega antes, Fuvy te pregunta",
-   "en": "If your salary comes early, Fuvy asks you",
-   "ca": "Si la teva nòmina arriba abans, Fuvy t'ho pregunta"
+   "es": "Vuelta a la versión anterior",
+   "en": "Back to the previous version",
+   "ca": "Tornada a la versió anterior"
   },
   "items": {
    "es": [
-    "Si tu nómina llega antes de su día y no está claro que sea la de este mes, Fuvy te lo pregunta en Gastos. Al contestar, no se cuenta dos veces.",
-    "La pregunta sigue ahí al cambiar de mes, y lo mismo si tienes dos sueldos en el mismo banco. Hasta que contestas, tus cifras no cambian.",
-    "La primera vez que abres Fuvy tras actualizar, la ardilla llega a su botón sin tirones también en móviles más lentos.",
-    "Si usas Fuvy en varios móviles, actualízalos todos el mismo día."
+    "Se retiran los últimos cambios mientras se revisan. Tus datos no se borran."
    ],
    "en": [
-    "If your salary arrives before its day and it is not clear that it is this month's, Fuvy asks you in Spending. Once you answer, it is not counted twice.",
-    "The question stays there when the month changes, also if you have two salaries in the same bank. Until you answer, your figures do not change.",
-    "The first time you open Fuvy after updating, the squirrel gets to its button smoothly on slower phones too.",
-    "If you use Fuvy on several phones, update them all on the same day."
+    "The latest changes are withdrawn while they are reviewed. Your data is not deleted."
    ],
    "ca": [
-    "Si la teva nòmina arriba abans del seu dia i no queda clar que sigui la d'aquest mes, Fuvy t'ho pregunta a Despeses. Quan contestes, no es compta dues vegades.",
-    "La pregunta continua allà en canviar de mes, també si tens dos sous al mateix banc. Fins que no contestes, les teves xifres no canvien.",
-    "La primera vegada que obres Fuvy després d'actualitzar, l'esquirol arriba al seu botó sense estrebades també en mòbils més lents.",
-    "Si fas servir Fuvy en diversos mòbils, actualitza'ls tots el mateix dia."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Si en Gastos te sale la pregunta de la nómina y es la de este mes, contesta «sí». BIEN: el saldo de tu cuenta es el de la app del banco. MAL: sale una nómina de más o de menos."
-   ],
-   "en": [
-    "If Spending asks you about your salary and it is this month's, answer “yes”. RIGHT: your account balance matches your bank's app. WRONG: there is one salary too many or too few."
-   ],
-   "ca": [
-    "Si a Despeses et surt la pregunta de la nòmina i és la d'aquest mes, contesta «sí». BÉ: el saldo del teu compte és el de l'app del banc. MALAMENT: hi ha una nòmina de més o de menys."
+    "Es retiren els últims canvis mentre es revisen. Les teves dades no s'esborren."
    ]
   }
  },

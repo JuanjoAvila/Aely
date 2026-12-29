@@ -260,7 +260,7 @@ assert.deepEqual(reales,[],"el motor de verdad pasa todos los casos");
 console.log("traspasos-tedeben-230: casos OK");
 
 const MUTANTES=[
-  ["B · sin el adelanto del mes anterior",'if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDe','if(false) flowFilasDe'],
+  ["B · sin el adelanto del mes anterior",'if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDelMes','if(false) flowFilasDelMes'],
   ["B · el mes vecino reclama el mismo movimiento",'&&flowEsSuMes(f,x,y,m)&&','&&'],
   ["B · el adelanto sin ventana",'if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas','if(rel!=null&&!usadas'],
   ["B · lo enlazado en el mes de al lado se ofrece otra vez",'    [antes,despues].forEach(function(v){ const l=flowLlegadaFila(o,v[0],v[1]); if(l) usadas.add(l.expenseId); });\n',''],

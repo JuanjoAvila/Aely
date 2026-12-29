@@ -865,7 +865,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     if(!sigue(state)) return;
     set(function(s){
       if(!sigue(s)) return s;
-      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,q.m,Date.now()):nominaDice(s,q.e,v,Date.now()));
+      const n=new Date();
+      return Object.assign({},s,q.f?adelantoDice(s,q.e,v.r,q.f.id,n.getFullYear()*12+n.getMonth()+1,n.getTime()):nominaDice(s,q.e,v,n.getTime()));
     });
     setUndoNomina({e:q.e,msg:msg,ad:!!q.f});
   };
