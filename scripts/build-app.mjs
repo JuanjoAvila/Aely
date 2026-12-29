@@ -130,10 +130,6 @@ console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)}
 const ajustes = fs.readFileSync(path.join(root, "src", "lazy", "ajustes.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ajustes.js"), ajustes);
 console.log(`  · public/ajustes.js (${(ajustes.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* Importar el fichero de un bróker (28/12/2026): la de Revolut y la vista previa. Lo pide «Mis bancos» en reposo; las puertas siguen en 05. */
-const importarBroker = fs.readFileSync(path.join(root, "src", "lazy", "importar-broker.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "importar-broker.js"), importarBroker);
-console.log(`  · public/importar-broker.js (${(importarBroker.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);

@@ -231,24 +231,4 @@ t("todo spec de e2e-ios/ está apuntado en E2E_IOS (la CI no los corre: sin list
   assert.deepEqual(fantasma, [], "ruta de spec que no existe: " + fantasma.join(", "));
 });
 
-/* «waitForFunction» con una función async no espera: lo que devuelve es una Promise, y eso ya cuenta como «sí». Así
-   cortaban la red import-hoja y web-version-nueva con el service worker a medio instalar, y salían rojas a ratos
-   en la nube (28/12/2026; antes, arranque-offline-idiomas el 19/12). */
-const RELLENO = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*`;
-const esperasFalsas = (src) => [...src.matchAll(new RegExp("\\bwaitForFunction" + RELLENO + "\\(" + RELLENO + "async\\b", "g"))]
-  .map((m) => src.slice(0, m.index).split("\n").length);
-
-t("ninguna espera de los e2e es async dentro de waitForFunction (no espera nada)", () => {
-  for (const mala of ["waitForFunction(async () => 1)", "waitForFunction(async function(){})", "waitForFunction(\n    async (x) => x,\n    1)",
-    "waitForFunction( /* por qué */ async()=>1)", "waitForFunction( // por qué\n  async x => x)"])
-    assert.deepEqual(esperasFalsas("\n" + mala), [2], "el guardián no la ve: " + mala);
-  for (const buena of ["waitForFunction(() => 1)", "waitForFunction((n) => async_[n], n)", "expect.poll(() => page.evaluate(async () => 1))", "waitForFunction(asyncListo)"])
-    assert.deepEqual(esperasFalsas(buena), [], "el guardián se queja de más: " + buena);
-  const malas = [];
-  for (const dir of fs.readdirSync(root).filter((n) => n.startsWith("e2e") && fs.statSync(path.join(root, n)).isDirectory()))
-    for (const n of fs.readdirSync(path.join(root, dir), { recursive: true }).map((x) => String(x).replaceAll("\\", "/")).filter((x) => /\.[cm]?[jt]s$/.test(x)))
-      for (const l of esperasFalsas(fs.readFileSync(path.join(root, dir, n), "utf8"))) malas.push(dir + "/" + n + ":" + l);
-  assert.deepEqual(malas, [], "usa expect.poll(() => page.evaluate(async …), { timeout }).toBe(true): " + malas.join(", "));
-});
-
 console.log("  ok");

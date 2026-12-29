@@ -4,7 +4,8 @@ const SYNC_SIN_NUBE={motivo:"sync-sin-nube"};
 // La cifra es la de «¿Te llega?», incluidas las cuotas sin día de planCoverState.
 function receiptEveProducer(state,totals,now){
   now=now||new Date();
-  const calculatedOn=dayKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
+  const dateKey=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+  const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
   const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
@@ -13,11 +14,11 @@ function receiptEveProducer(state,totals,now){
   return function(charge,bank){
     const due=new Date(totals.curYear,totals.curMonth-1,charge.day,12);
     const validDay=typeof charge.day==="number"&&Number.isInteger(charge.day)&&due.getFullYear()===totals.curYear&&due.getMonth()+1===totals.curMonth&&due.getDate()===charge.day;
-    const dueOn=validDay?dayKey(due):"";
+    const dueOn=validDay?dateKey(due):"";
     const name=String(charge.name||"?").replace(/[\r\n\u2028\u2029]+/g," ");
     const vals={name:name,x:eur(charge.amount)};
     const eve={v:1,title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",vals),coverage:"unknown",calculatedOn:calculatedOn,dueOn:dueOn};
-    if(!current||dueOn!==dayKey(tomorrow)||typeof bank!=="string"||!bank) return eve;
+    if(!current||dueOn!==dateKey(tomorrow)||typeof bank!=="string"||!bank) return eve;
     if(!Object.prototype.hasOwnProperty.call(byBank,bank)){
       const bal=totals.bankBal&&Object.prototype.hasOwnProperty.call(totals.bankBal,bank)?totals.bankBal[bank]:null;
       let bankOB=false, future=false;
