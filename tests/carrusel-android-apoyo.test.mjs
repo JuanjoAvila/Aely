@@ -952,6 +952,236 @@ test("dos avances con el nuevo dedo quieto sí detienen una inercia que no cedi�
   assert.equal(c.pendiente(), 720);
 });
 
+// Al invertir antes del último avance de la inercia se recibieron dos
+// posiciones en 33 ms. La segunda llegó justo antes del movimiento que el
+// navegador reconoció a los 41,74 ms y entregó a la aplicación a los 46,59.
+function vueltaConPrimerAvisoAnterior(t) {
+  const c = carril(t, {pausa: 286, retoca: false, primerCuadro: null});
+  c.avanza(622);
+  c.dedo("touchstart", 284, 376);
+  c.avanza(631);
+  c.dibuja(-9.3, 13.7);
+  c.avanza(654);
+  c.dibuja(7.4, 1.2);
+  assert.deepEqual(c.paradas, [[654, 140]]);
+  c.ocupadoHasta(26.1);
+  c.avanza(660);
+  c.ocupadoHasta(41.8);
+  c.avanza(666);
+  return c;
+}
+
+test("dos avisos tempranos de la ida dejan entrar la vuelta que ya empezó", t => {
+  const c = vueltaConPrimerAvisoAnterior(t);
+  c.ocupadoHasta(46.59);
+  c.invierte(41.9);
+  c.avanza(652);
+  assert.equal(c.renovaciones(), 0);
+  assert.deepEqual(c.paradas, [[654, 140]]);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("la primera bajada se conserva tras dos avisos tempranos de la ida", t => {
+  const c = vueltaConPrimerAvisoAnterior(t);
+  c.ocupadoHasta(46.59);
+  c.baja(41.9);
+  c.dibuja(58.5);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  assert.equal(c.el.scrollTop, 90);
+  assert.equal(c.el.scrollLeft, 720);
+});
+
+test("si se sigue sujetando la página, el avance posterior sí detiene la inercia", t => {
+  const c = vueltaConPrimerAvisoAnterior(t);
+  c.ocupadoHasta(58.5);
+  c.avanza(671);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[654, 140], [671, 140]]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("la vuelta conserva la X tras un intervalo completo de una inercia avanzada", t => {
+  const c = carril(t, {pausa: 353.7, retoca: false, primerCuadro: null});
+  c.avanza(676);
+  c.dedo("touchstart", 284, 443.7);
+  c.avanza(681);
+  c.dibuja(17.8, 1.8);
+  c.avanza(692);
+  c.dibuja(34.4, .8);
+  assert.deepEqual(c.paradas, [[692, 140]]);
+  assert.equal(c.el.style.overflowX, "");
+  c.ocupadoHasta(42.53);
+  c.invierte(41.9);
+  c.avanza(673);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("en una inercia reciente dos turnos completos siguen sujetando la página", t => {
+  for (const pausa of [24,80,144]) {
+    const c = carril(t, {pausa, primerCuadro: 17.8});
+    c.avanza(526);
+    c.dibuja(34.4, .8);
+    assert.deepEqual(c.paradas, [[526, 140]]);
+    assert.equal(c.renovaciones(), 1);
+    assert.equal(c.el.style.overflowX, "hidden");
+  }
+});
+
+test("con dos avances se detiene justo a los cuatro turnos cortos si el dedo sigue quieto", t => {
+  const c = vueltaConPrimerAvisoAnterior(t);
+  c.ocupadoHasta(47.99);
+  c.avanza(668);
+  assert.equal(c.renovaciones(), 0);
+  c.ocupadoHasta(48);
+  c.avanza(670);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[654, 140], [670, 140]]);
+});
+
+test("una lectura de la inercia que lleva una tarea de retraso no hace volver la imagen", t => {
+  const c = carril(t, {pausa: 370, retoca: false, primerCuadro: null});
+  c.avanza(675);
+  c.dedo("touchstart", 284, 460);
+  c.avanza(681);
+  c.dibuja(4.4, 3.7);
+  c.avanza(692);
+  c.dibuja(21.2, 2.1);
+  c.ocupadoHasta(40.5);
+  c.avanza(695);
+  c.ocupadoHasta(99.9);
+  c.avanza(698);
+  // El compositor ya va por 706. Llegan los avisos de antes del bloqueo.
+  assert.equal(c.renovaciones(), 0);
+  assert.deepEqual(c.paradas, [[692, 140]]);
+  c.ocupadoHasta(101);
+  c.avanza(706);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[692, 140], [706, 140]]);
+});
+
+test("incluso con avisos espaciados tras sujetar, el margen de la medida tardía solo vale una vez", t => {
+  const c = vueltaConPrimerAvisoAnterior(t);
+  c.ocupadoHasta(90);
+  c.avanza(673);
+  assert.equal(c.renovaciones(), 0);
+  c.ocupadoHasta(140);
+  c.avanza(686);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[654, 140], [686, 140]]);
+});
+
+// El primer aviso llegó a los 24,2 ms. A los 42 aún no se había
+// entregado el movimiento de los 41,8 ms. En la pantalla sí se veía.
+function apoyoConPrimerTurnoLargo(t, primero, segundo, entrega) {
+  const c = carril(t, {pausa: 254.88, retoca: false, primerCuadro: null});
+  c.avanza(639);
+  c.dedo("touchstart", 284, 344.88);
+  c.avanza(648);
+  c.dibuja(primero, 1.5);
+  c.avanza(660);
+  c.dibuja(segundo, entrega);
+  return c;
+}
+
+test("un primer turno de más de 24 ms aún puede adelantarse a la vuelta", t => {
+  const c = apoyoConPrimerTurnoLargo(t, 24.2, 40.9, .95);
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.style.overflowX, "");
+  c.ocupadoHasta(47.57);
+  c.invierte(41.8);
+  c.avanza(642);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("si se empieza a detener tarde también se detiene el segundo contacto quieto", t => {
+  const c = apoyoConPrimerTurnoLargo(t, 38.76, 55.4, 1.68);
+  assert.equal(c.renovaciones(), 1);
+  assert.equal(c.el.style.overflowX, "hidden");
+  assert.deepEqual(c.paradas, [[660, 140]]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("tras un primer turno largo se deja entrar la vuelta antes de los 48 ms", t => {
+  for (const ms of [47.99, 48]) {
+    const c = apoyoConPrimerTurnoLargo(t, 24.1, ms, .1);
+    assert.equal(c.renovaciones(), ms < 48 ? 0 : 1);
+    assert.equal(c.el.style.overflowX, ms < 48 ? "" : "hidden");
+  }
+});
+
+// Se agotó el plazo de la animación del navegador. La aplicación ya había
+// pedido terminar el recorrido y llevaba unos 68 ms en marcha al volver a
+// tocar. Si se trataba como una inercia de más de 144 ms avanzaba otros 17 px.
+function apoyoEnRecuperacion(t) {
+  const c = carril(t, {recuperacion: "en curso", pausa: 165, retoca: false, primerCuadro: null});
+  c.avanza(629);
+  c.dedo("touchstart", 284, 255);
+  return c;
+}
+
+test("un apoyo sobre la vuelta reanudada detiene la página antes de bajar la lista", t => {
+  const c = apoyoEnRecuperacion(t);
+  c.avanza(631);
+  c.dibuja(25.6, 1.9);
+  c.avanza(635);
+  c.dibuja(42.2, .7);
+  assert.equal(c.renovaciones(), 1);
+  assert.equal(c.el.style.overflowX, "hidden");
+  assert.deepEqual(c.paradas, [[635, 140]]);
+  c.baja(124);
+  c.el.scrollTop = 218;
+  c.dedo("touchend", 280, 400, 40);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 218);
+});
+
+test("en una recuperación con dos avisos rápidos no se espera al impulso ya vencido", t => {
+  const c = apoyoEnRecuperacion(t);
+  c.dibuja(1);
+  c.avanza(632);
+  c.dibuja(9.3);
+  assert.equal(c.el.style.overflowX, "hidden");
+  assert.deepEqual(c.paradas, [[632, 140]]);
+  c.baja(12);
+  c.el.scrollTop = 217;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 217);
+});
+
+test("si se invierte antes de detener la recuperación se conserva la vuelta", t => {
+  const c = apoyoEnRecuperacion(t);
+  c.dibuja(1);
+  c.invierte(7);
+  c.dibuja(9.3);
+  c.avanza(590);
+  assert.equal(c.renovaciones(), 0);
+  assert.deepEqual(c.paradas, []);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
 test("no se renueva la caja si la dirección ya está confirmada en el siguiente aviso", t => {
   const c = carril(t, {pausa: 304, primerCuadro: 3.2});
   c.avanza(676);
