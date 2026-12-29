@@ -33,15 +33,20 @@ var chatCifras={
     categorySpentByMonth(state,null,null,gastosMesVentana(ym)).forEach(function(r){ var k=catOf(r.id).id; c[k]=+((c[k]||0)+r.spent).toFixed(2); });
     return c;
   },
-  /* Lo que más ha subido, de enero al último mes cerrado: la diferencia exacta entre dos meses que se ven en las barras. Ni el mes en
-     curso ni el primero del historial, si empieza a medias, sirven para decir que algo sube. En enero y febrero no hay dos meses
-     cerrados del año: se miran los seis últimos. Si el mes del que tocaría hablar está en blanco, se habla del último con gastos, aunque
-     no quepa en las barras: «no hay gastos» solo cuando no los hay. */
+  /* En qué se va más el dinero (del último mes cerrado o, si no hay, de este), y detrás lo que más ha subido entre dos meses
+     enteros. Si el mes en curso ya supera al último cerrado en esa categoría, se dice (`cursoPasa`). Las barras resaltan el pico
+     real (`sel`), no un mes más bajo que los de al lado. Si solo hay importes en otra moneda sin cambio conocido (`sinCambio`),
+     no se inventa nada (`id: null`, cifra «—»). */
   gasto:function(state,ms){
-    var hoy=madridYmdParts(ms==null?Date.now():ms), yms=[hoy.ym], i, k, sube=null, tot={};
+    var hoy=madridYmdParts(ms==null?Date.now():ms), yms=[hoy.ym], i, k, sube=null, subeEmp=[];
     while(yms.length<(hoy.m>2?hoy.m:6)) yms.unshift(gastosYmPrev(yms[0]));
-    var pri=Infinity, ult=null;
+    var pri=Infinity, ult=null, sinCambio=0;
+    (state.bankTx||[]).forEach(function(x){
+      if(x&&x.origCur&&!x.amount&&!(x.origAmount<0)) sinCambio++;
+    });
     (state.expenses||[]).forEach(function(e){
+      if(!e) return;
+      if(e.origCur&&!(e.amount>0)&&!(e.origAmount<0)&&expenseCountsBudget(e,state)){ sinCambio++; return; }
       var x=dateMs(e.date), ym;
       if(!(e.amount>0)||!(x<pri||ult==null||x>ult.x)||!expenseCountsBudget(e,state)) return;
       if(x<pri) pri=x;
@@ -53,11 +58,23 @@ var chatCifras={
     var de=cerrados[0], a=cerrados[cerrados.length-1];
     if(cerrados.length>1) for(k in meses[a]){
       var x=Math.round(meses[a][k]*100)-Math.round((meses[de][k]||0)*100);
-      if(x>0&&(!sube||x>sube.x)) sube={x:x,id:k};
+      if(x>0){
+        if(!sube||x>sube.x){ sube={x:x,id:k}; subeEmp=[k]; }
+        else if(x===sube.x) subeEmp.push(k);
+      }
     }
-    // Sin subida: en qué se va más, del último mes cerrado o, si no hay, de este.
-    var en=cerrados.length?a:yms.length-1, top=null, mira=function(){
-      for(k in meses[en]||{}) if(meses[en][k]>0&&(!top||meses[en][k]>meses[en][top])) top=k;
+    if(subeEmp.length>1){ subeEmp.sort(); sube.id=subeEmp[0]; }
+    // En qué se va más: del último mes cerrado o, si no hay, de este.
+    var en=cerrados.length?a:yms.length-1, top=null, topC=0, empate=[], mira=function(){
+      top=null; topC=0; empate=[];
+      for(k in meses[en]||{}){
+        var c=Math.round((meses[en][k]||0)*100);
+        if(c>0){
+          if(c>topC){ topC=c; empate=[k]; }
+          else if(c===topC) empate.push(k);
+        }
+      }
+      if(empate.length){ empate.sort(); top=empate[0]; }
     };
     mira();
     var ultimo=!top&&!!ult;
@@ -66,9 +83,18 @@ var chatCifras={
       if(en<0){ en=0; yms=[ult.ym]; meses=[chatCifras.mes(state,ult.ym)]; cerrados=[]; }
       mira();
     }
-    var id=sube?sube.id:top;
-    return {id:id,sube:sube?sube.x/100:null,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,hoy:hoy,
-      vals:id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; })};
+    var id=top, vals=id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; });
+    var curso=yms.indexOf(hoy.ym);
+    var cursoPasa=id!=null&&cerrados.length>0&&en===a&&curso>=0&&vals[curso]!=null&&Math.round(vals[curso]*100)>Math.round((vals[a]||0)*100)?vals[curso]:null;
+    // Barra resaltada: el pico real de la gráfica (en empate, el más reciente), nunca un valle entre dos mayores.
+    var sel=en, picoC=-1;
+    for(i=0;i<vals.length;i++){
+      if(vals[i]==null) continue;
+      var vc=Math.round(vals[i]*100);
+      if(i===curso?vc>picoC:vc>=picoC){ picoC=vc; sel=i; }
+    }
+    return {id:id,empate:empate.length>1?empate:null,sube:sube?sube.x/100:null,subeId:sube?sube.id:null,subeEmpate:subeEmp.length>1?subeEmp:null,
+      cursoPasa:cursoPasa,sinCambio:sinCambio,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,sel:sel,hoy:hoy,vals:vals};
   },
   /* Cuánto se eriza la cola con la barra `i`: 0 en la más baja y 1 en la más alta, como en la maqueta. Con valor/máximo el mes más barato
      salía ya a dos tercios. Los meses vacíos (null) no cuentan, ni `curso`, el mes sin acabar: el

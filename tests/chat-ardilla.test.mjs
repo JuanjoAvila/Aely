@@ -22,7 +22,7 @@ const MUT=[
   ["n<yms.length-1&&","" ],
   ["&&ini.d<=3",""],
   ["(hoy.m>2?hoy.m:6)","hoy.m"],
-  ["if(x>0&&(!sube||x>sube.x))","if(!sube||x>sube.x)"],
+  ["if(x>0){","if(true){"],
   ['hay&&f.cue!=="help_cue_end_ok"',"false"],
   ["limite:state.budget>0?lim:null","limite:lim>0?lim:null"],
   ["d.limite===0?","false?"],
@@ -176,11 +176,11 @@ const anyo=[g("a1",9,2,100,"super"),g("a2",9,9,29.96,"suscripciones"),g("b1",10,
 const enGastos=(s,ym,id,m)=>ct(((m||c).categorySpentByMonth(s,null,null,(m||c).gastosMesVentana(ym)).find(r=>(m||c).catOf(r.id).id===id)||{spent:0}).spent);
 caso("«¿En qué se me va?» compara los meses cerrados con las cifras de Categorías",()=>{
   const s=base({expenses:anyo}), q=c.chatCifras.gasto(s);
-  assert.equal(q.id,"suscripciones"); assert.equal(ct(q.sube),1499);
+  assert.equal(q.id,"super"); assert.equal(q.subeId,"suscripciones"); assert.equal(ct(q.sube),1499);
   assert.deepEqual([q.yms[q.de],q.yms[q.en]],["2026-09","2026-10"],"noviembre va por la mitad: no se compara aunque sea lo que más sube");
   q.yms.forEach((ym,i)=>{ if(q.vals[i]!=null) assert.equal(ct(q.vals[i]),enGastos(s,ym,q.id),ym); });
-  assert.deepEqual(euros(di("dinero",s).frase),[1499]);
-  const br=di("dinero",s).tarjeta.barras; assert.equal(q.yms[br.curso],"2026-11","la cola no cuenta el mes en curso"); assert.equal(frase(di("dinero",s).frase),"Lo que más te ha subido: Suscripciones. En octubre, 14,99 € más que en septiembre.");
+  assert.deepEqual(euros(di("dinero",s).frase),[11000,50000,1499]);
+  const br=di("dinero",s).tarjeta.barras; assert.equal(q.yms[br.curso],"2026-11","la cola no cuenta el mes en curso"); assert.equal(frase(di("dinero",s).frase),"En octubre, donde más se te va: Supermercado, 110,00 €. En noviembre ya llevas 500,00 €. Lo que más sube: Suscripciones (+14,99 € desde septiembre).");
   const al=x=>{ const r=di("dinero",x); return r.tarjeta.barras.al(r.datos.de).sub; };
   assert.equal(al(s),"Desde aquí comparo");
   assert.equal(al(base({expenses:[g("e0",1,2,20,"super"),g("e1",10,5,30,"super")]})),"Así empezó el año");
@@ -193,7 +193,7 @@ caso("Un solo mes, nada subido y cartera vacía: se dice tal cual",()=>{
   const uno=di("dinero",base({expenses:[g("a",11,4,45.67,"super")]}));
   assert.equal(uno.datos.comparados,false); assert.deepEqual(euros(uno.frase),[4567]); assert.ok(!uno.tarjeta.barras);
   const nada=di("dinero",base({expenses:[g("a",9,2,50,"super"),g("b",10,2,50,"super"),g("c",11,2,90,"super")]}));
-  assert.equal(nada.datos.sube,null); assert.equal(nada.datos.comparados,true); assert.match(frase(nada.frase),/^Nada ha subido/); assert.deepEqual(euros(nada.frase),[5000]);
+  assert.equal(nada.datos.sube,null); assert.equal(nada.datos.comparados,true); assert.match(frase(nada.frase),/Nada ha subido desde septiembre/); assert.deepEqual(euros(nada.frase),[5000,9000]);
   const cero=di("dinero",base({expenses:[]})); assert.equal(cero.tarjeta.cifra,null); assert.deepEqual(euros(cero.frase),[]);
 });
 caso("«Mes a medias» es solo el primero del historial si empezó después del día 3; un mes entero nunca",()=>{
