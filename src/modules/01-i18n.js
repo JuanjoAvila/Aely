@@ -266,6 +266,8 @@ const LANG = {
     f_withdraw_ok:"Marcar como traspaso",
     f_withdraw_pending:"Guardando la retirada…",
     f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",f_dividendo:"Dividendo reinvertido: entró y salió el mismo importe. No cuenta.",f_dividendo_no:"No es un dividendo",f_dividendo_sigue:"Vuelve a contar en {cat}", f_dividendo_si:"¿Es un dividendo reinvertido?",
+    f_tarjeta_q:"¿Es el pago de tu tarjeta?", f_tarjeta_sub:"Las compras con tarjeta ya cuentan una a una.", f_tarjeta_si:"Sí, es el pago", f_tarjeta_no:"No es esto",
+    f_tarjeta_seguro:"Es el pago de tu tarjeta: no suma, porque sus compras ya cuentan. Si lleva intereses, tampoco se cuentan.",
     f_withdraw_unconfirmed:"Puede que no se haya guardado",
     f_withdraw_error:"Puede que no se haya guardado. Actualiza los movimientos y vuelve a intentarlo.",
     f_withdraw_cash_limit:"Esto no suma en tu efectivo. Apúntalo a mano en Cartera.",
@@ -622,6 +624,8 @@ const LANG = {
     f_withdraw_ok:"Mark as transfer",
     f_withdraw_pending:"Saving the withdrawal…",
     f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",f_dividendo:"Reinvested dividend: the same amount came in and went out. Not counted.",f_dividendo_no:"Not a dividend",f_dividendo_sigue:"Counts again in {cat}", f_dividendo_si:"Is it a reinvested dividend?",
+    f_tarjeta_q:"Is this your credit card bill?", f_tarjeta_sub:"Your card purchases already count one by one.", f_tarjeta_si:"Yes, it’s the bill", f_tarjeta_no:"That’s not it",
+    f_tarjeta_seguro:"This is your credit card bill: it isn’t added, because its purchases already count. If it includes interest, that isn’t counted either.",
     f_withdraw_unconfirmed:"May not be saved",
     f_withdraw_error:"It may not have been saved. Update your transactions and try again.",
     f_withdraw_cash_limit:"This doesn't add to your cash. Add it by hand in Portfolio.",
@@ -967,6 +971,8 @@ const LANG = {
     f_withdraw_ok:"Marca com a traspàs",
     f_withdraw_pending:"Desant la retirada…",
     f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",f_dividendo:"Dividend reinvertit: va entrar i sortir el mateix import. No compta.",f_dividendo_no:"No és un dividend",f_dividendo_sigue:"Torna a comptar a {cat}", f_dividendo_si:"És un dividend reinvertit?",
+    f_tarjeta_q:"És el pagament de la teva targeta?", f_tarjeta_sub:"Les compres amb targeta ja compten una a una.", f_tarjeta_si:"Sí, és el pagament", f_tarjeta_no:"No és això",
+    f_tarjeta_seguro:"És el pagament de la teva targeta: no suma, perquè les seves compres ja compten. Si porta interessos, tampoc no es compten.",
     f_withdraw_unconfirmed:"Potser no s'ha desat",
     f_withdraw_error:"Potser no s'ha desat. Actualitza els moviments i torna-ho a provar.",
     f_withdraw_cash_limit:"Això no suma al teu efectiu. Apunta-ho a mà a Cartera.",
@@ -2191,7 +2197,7 @@ Object.assign(LANG.es,{gv5_spent_in:"gastado en {mes}", gv5_net_in:"balance de {
   gv5_more:"{x} más que en {mes}", gv5_less:"{x} menos que en {mes}", gv5_same:"igual que en {mes}",
   gv5_more_sd:"{x} más que en {mes} a estas alturas", gv5_less_sd:"{x} menos que en {mes} a estas alturas", gv5_same_sd:"igual que en {mes} a estas alturas",
   gv5_cycle:"en tu ciclo", gv5_all:"todo el histórico",
-  gv5_no_cuentan:"{x} · no cuentan", gv5_traspasos:"Traspasos", gv5_plan_open:"Abrir en Plan · {x}", gv5_end:"Hasta aquí: {d}",
+  gv5_no_cuentan:"{x} · no cuentan", gv5_no_cuenta:"{x} · no cuenta", gv5_traspasos:"Traspasos", gv5_plan_open:"Abrir en Plan · {x}", gv5_end:"Hasta aquí: {d}",
   gv5_net_sub:"entran {i} − salen {g}", gv5_net_sub_ciclo:"entran otros {i} − salen {g}", gv5_han_entrado:"Han entrado {x}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
 Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {mes}",
   gv5_hasta_dia:"through day {d}", gv5_hasta:"through {d}",
@@ -2199,7 +2205,7 @@ Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {m
   gv5_more:"{x} more than in {mes}", gv5_less:"{x} less than in {mes}", gv5_same:"same as in {mes}",
   gv5_more_sd:"{x} more than {mes} at this point", gv5_less_sd:"{x} less than {mes} at this point", gv5_same_sd:"same as {mes} at this point",
   gv5_cycle:"in your cycle", gv5_all:"all history",
-  gv5_no_cuentan:"{x} · don't count", gv5_traspasos:"Transfers", gv5_plan_open:"Open in Plan · {x}", gv5_end:"That's everything: {d}",
+  gv5_no_cuentan:"{x} · don't count", gv5_no_cuenta:"{x} · doesn't count", gv5_traspasos:"Transfers", gv5_plan_open:"Open in Plan · {x}", gv5_end:"That's everything: {d}",
   gv5_net_sub:"in {i} − out {g}", gv5_net_sub_ciclo:"other income {i} − out {g}", gv5_han_entrado:"{x} came in", gv5_favor:"in your favour", gv5_meses:"Months", gv5_periodo:"Period", gv5_p_months:"Months", gv5_p_range:"Range"});
 Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {mes}",
   gv5_hasta_dia:"fins al dia {d}", gv5_hasta:"fins al {d}",
@@ -2207,7 +2213,7 @@ Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {m
   gv5_more:"{x} més que al {mes}", gv5_less:"{x} menys que al {mes}", gv5_same:"igual que al {mes}",
   gv5_more_sd:"{x} més que al {mes} a aquestes alçades", gv5_less_sd:"{x} menys que al {mes} a aquestes alçades", gv5_same_sd:"igual que al {mes} a aquestes alçades",
   gv5_cycle:"al teu cicle", gv5_all:"tot l'historial",
-  gv5_no_cuentan:"{x} · no compten", gv5_traspasos:"Traspassos", gv5_plan_open:"Obre al Pla · {x}", gv5_end:"Fins aquí: {d}",
+  gv5_no_cuentan:"{x} · no compten", gv5_no_cuenta:"{x} · no compta", gv5_traspasos:"Traspassos", gv5_plan_open:"Obre al Pla · {x}", gv5_end:"Fins aquí: {d}",
   gv5_net_sub:"entren {i} − surten {g}", gv5_net_sub_ciclo:"entren altres {i} − surten {g}", gv5_han_entrado:"Han entrat {x}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
 // «Es aportación a la meta X» en la ficha de un gasto y su fila gris de Metas (24/10/2026).
 Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elige la meta: no contará como gasto y sumará a lo ahorrado.",
@@ -2370,7 +2376,7 @@ Object.assign(LANG.es,{
   // Por qué un movimiento no se come el presupuesto (2026-08-17). Van en la línea pequeña de la
   // fila, así que cortos; el filtro usa los mismos cajones con nombre largo (g_bk_*).
   g_dividendo:"Dividendo reinvertido", g_skip_neutra:"no es un gasto", g_skip_otrobanco:"no es del día a día",
-  g_skip_posible:"tócalo: ¿mismo o distinto?", g_skip_deuda:"ya cuenta en el Plan", g_recibo_de:"Recibo: {name}", g_recibo_quiza:"¿Recibo: {name}?", g_filters_debts:"Cuotas",
+  g_skip_posible:"tócalo: ¿mismo o distinto?", g_skip_deuda:"ya cuenta en el Plan", g_skip_tarjeta:"Pago de tarjeta", g_tarjeta_quiza:"¿Pago de tarjeta?", g_recibo_de:"Recibo: {name}", g_recibo_quiza:"¿Recibo: {name}?", g_filters_debts:"Cuotas",
   g_dup_title:"¿Es el mismo movimiento?",
   g_dup_sub:"El banco lo mandó otra vez sin nombre. Si es el mismo, se borra el que no tiene nombre; si no, cuentan los dos.",
   g_dup_same:"Es el mismo",
@@ -2422,7 +2428,7 @@ Object.assign(LANG.en,{
   done:"Done ✓", drag_hint:"press and hold a card to move it",
   g_cycle:"My cycle", g_all:"All", g_custom:"Range…", g_allcats:"All",
   g_dividendo:"Reinvested dividend", g_skip_neutra:"not spending", g_skip_otrobanco:"not day-to-day",
-  g_skip_posible:"tap: same or different?", g_skip_deuda:"already in your Plan", g_recibo_de:"Bill: {name}", g_recibo_quiza:"Bill: {name}?", g_filters_debts:"Instalments",
+  g_skip_posible:"tap: same or different?", g_skip_deuda:"already in your Plan", g_skip_tarjeta:"Card bill", g_tarjeta_quiza:"Card bill?", g_recibo_de:"Bill: {name}", g_recibo_quiza:"Bill: {name}?", g_filters_debts:"Instalments",
   g_dup_title:"Is this the same transaction?",
   g_dup_sub:"The bank sent it again with no name. If it's the same, the one with no name is deleted; if not, both count.",
   g_dup_same:"Same one",
@@ -2473,7 +2479,7 @@ Object.assign(LANG.ca,{
   done:"Fet ✓", drag_hint:"mantén premuda una targeta per moure-la",
   g_cycle:"El meu cicle", g_all:"Tot", g_custom:"Rang…", g_allcats:"Totes",
   g_dividendo:"Dividend reinvertit", g_skip_neutra:"no és una despesa", g_skip_otrobanco:"no és del dia a dia",
-  g_skip_posible:"toca'l: mateix o diferent?", g_skip_deuda:"ja compta al Pla", g_recibo_de:"Rebut: {name}", g_recibo_quiza:"Rebut: {name}?", g_filters_debts:"Quotes",
+  g_skip_posible:"toca'l: mateix o diferent?", g_skip_deuda:"ja compta al Pla", g_skip_tarjeta:"Pagament de targeta", g_tarjeta_quiza:"Pagament de targeta?", g_recibo_de:"Rebut: {name}", g_recibo_quiza:"Rebut: {name}?", g_filters_debts:"Quotes",
   g_dup_title:"És el mateix moviment?",
   g_dup_sub:"El banc l'ha enviat un altre cop sense nom. Si és el mateix, s'esborra el que no té nom; si no, compten tots dos.",
   g_dup_same:"És el mateix",
@@ -3524,8 +3530,9 @@ function expenseCountsBudget(e, s){
   // restándolo (mismo motivo que la cuota de deuda). Solo la marca, igual que el servidor
   // (`esAportacionAMeta`), que no sabe qué metas existen: así los dos dan la misma cifra.
   if(metaDeGasto(e)) return false;
-  // Ni el cargo que el Plan ya cuenta en Recibos aunque la fila no lleve marca (bug 3, 21/12/2026).
-  return expenseCountsCash(e, s) && !reciboSinMarca(e, s);
+  // Ni el cargo que el Plan ya cuenta en Recibos aunque la fila no lleve marca (bug 3, 21/12/2026), ni el pago
+  // seguro de la tarjeta, que sus compras ya contaron (`pagoDeTarjeta`, 22/12/2026).
+  return expenseCountsCash(e, s) && !reciboSinMarca(e, s) && pagoDeTarjeta(e, s)!=="seguro";
 }
 /* ¿Este gasto es una aportación a una meta? → el id de la meta, o null. La marca vale sola: con
    cuota o recibo la fila es de ellos (una marca por gasto), igual que al subirla a la nube. */
@@ -3545,6 +3552,7 @@ function metaDeGasto(e){
      "otrobanco" → gasto real, pero de un banco que no es de gasto diario (los recibos).
      "recibo"    → el cargo de un recibo o puntual del Plan: se ve, y ya cuenta allí (12/10/2026).
      "meta"      → dinero que va a una meta: se ve, y suma a la meta, no al gasto (24/10/2026).
+     "tarjeta"   → el pago seguro de la tarjeta de crédito, o su abono: las compras ya contaron (22/12/2026).
      "cuenta"  → lo que de verdad se come el presupuesto del mes.
    Devuelve una etiqueta, no un booleano: la fila necesita decir POR QUÉ, y el filtro necesita
    agrupar por lo mismo. Una sola función para las dos cosas, para que no se separen. */
@@ -3562,14 +3570,15 @@ function expenseBucket(e, s){
     if(CAT_HOGAR_IN[e.category]) return "ingreso";
     if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
     if(!expenseCountsCash(e, s)) return "otrobanco";
-    return "ingreso";
+    return pagoDeTarjeta(e, s)==="seguro" ? "tarjeta" : "ingreso";
   }
   if(e.debtId) return "deuda";        // cuota de una deuda: ya cuenta en el Plan (4.21.0)
   if(cargoDeRecibo(e, s)) return "recibo";
   if(metaDeGasto(e)) return "meta";
   if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
   if(!expenseCountsCash(e, s)) return "otrobanco";
-  return reciboSinMarca(e, s) ? "recibo" : "cuenta";
+  if(reciboSinMarca(e, s)) return "recibo";
+  return pagoDeTarjeta(e, s)==="seguro" ? "tarjeta" : "cuenta";
 }
 /* ¿ESTE CARGO ES EL DE UN RECIBO DEL PLAN? → el recibo (o puntual), o null (12/10/2026).
    LA puerta única: la usan las cifras (`expenseCountsCash`), el cajón, el anclaje del saldo, el
@@ -6368,7 +6377,7 @@ Object.assign(LANG.es,{
   rpt_n_deuda_1:"1 deuda",
   rpt_n_deudas:"{n} deudas",
   rpt_sin_aportacion:"Sin aportación",
-  rpt_aho_detectado:"Este mes has invertido {x}: puedes ponerlo como aportación.",
+  rpt_aho_detectado:"Este mes has invertido {x}.", rpt_aho_anadir:"Añadir {x}",
   rpt_n_ritmo:"{n} con aportación",
   rpt_plan_mensual:"Plan mensual",
   bud_ahorro_mes:"Ahorro al mes",
@@ -6472,7 +6481,7 @@ Object.assign(LANG.en,{
   rpt_n_deuda_1:"1 debt",
   rpt_n_deudas:"{n} debts",
   rpt_sin_aportacion:"No contribution",
-  rpt_aho_detectado:"You invested {x} this month: you can set it as a contribution.",
+  rpt_aho_detectado:"You invested {x} this month.", rpt_aho_anadir:"Add {x}",
   rpt_n_ritmo:"{n} with a contribution",
   rpt_plan_mensual:"Monthly plan",
   bud_ahorro_mes:"Savings per month",
@@ -6576,7 +6585,7 @@ Object.assign(LANG.ca,{
   rpt_n_deuda_1:"1 deute",
   rpt_n_deudas:"{n} deutes",
   rpt_sin_aportacion:"Sense aportació",
-  rpt_aho_detectado:"Aquest mes has invertit {x}: pots posar-ho com a aportació.",
+  rpt_aho_detectado:"Aquest mes has invertit {x}.", rpt_aho_anadir:"Afegeix {x}",
   rpt_n_ritmo:"{n} amb aportació",
   rpt_plan_mensual:"Pla mensual",
   bud_ahorro_mes:"Estalvi al mes",
