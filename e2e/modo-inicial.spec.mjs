@@ -12,6 +12,8 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
  * cartera real. Se comprueba leyendo las dos claves de localStorage por separado.
  */
 async function ajustes(page, estado) {
+  /* Sin red de divisas: el cambio llega cuando quiere y obligaba a no mirarlo, y es dinero (29/12/2026). */
+  await page.route("**/api.frankfurter.dev/**", (r) => r.abort());
   await seedLoggedInDashboard(page, estado);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
@@ -20,19 +22,30 @@ async function ajustes(page, estado) {
   await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
 }
 
-/* La app se guarda sola al arrancar (el mes de presupuesto, los logros y la divisa) unos 400 ms después de pintar.
+/* La app se guarda sola al arrancar (el mes de presupuesto y los logros) unos 400 ms después de pintar.
    Si caía entre la foto de antes y la de después, «la cartera real no se toca» salía rojo sin que el vaciado la tocara
    (4.26.397, 28/12/2026). En un móvil lento el dueño y el histórico de saldos llegan en el guardado siguiente: se
    espera a tener los tres, y las dos fotos van en la misma llamada que el vaciado: mientras corre, ningún otro
-   guardado de la app (la divisa, la copia del día) puede meterse en medio.
+   guardado de la app (la copia del día) puede meterse en medio.
    La foto es de TODO lo que no es del banco de pruebas: con solo la cartera y los gastos, borrar el histórico de
    saldos de verdad salía verde. */
-const LO_APUNTA_LA_APP = ["_stateSync", "_goalSync", "_planSync", "_savedAt", "lastSync", "lastBackup", "fx", "fxRates", "fxDate"];
-async function vaciaMirandoLaReal(page) {
+const LO_APUNTA_LA_APP = ["_stateSync", "_goalSync", "_planSync", "lastSync", "lastBackup"];
+async function realAsentada(page) {
   await page.waitForFunction(() => {
     const s = mcLoadRaw("micartera_v3");
     return "budgetByMonth" in s && !!s._historyOwner && Object.values(s.accountBalanceHistory || {}).some((dias) => dias.length > 0);
   });
+  return page.evaluate(() => mcLoadRaw("micartera_v3"));
+}
+/* La cartera ENTERA sigue igual. Fuera solo lo que la app apunta por su cuenta en los guardados que vienen detrás: la
+   hora de la nube y de la copia. De eso se mira que no se haya borrado. */
+function mismaCartera(luego, antes) {
+  const sinLoSuyo = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !LO_APUNTA_LA_APP.includes(k)));
+  expect(sinLoSuyo(luego)).toEqual(sinLoSuyo(antes));
+  for (const k of LO_APUNTA_LA_APP) if (antes[k]) expect(luego[k], k).toBeTruthy();
+}
+async function vaciaMirandoLaReal(page) {
+  await realAsentada(page);
   const fotos = await page.evaluate(() => {
     const foto = () => Object.fromEntries(Object.keys(localStorage).filter((k) => !/^(micartera_sandbox|_mcSandbox)/.test(k)).sort().map((k) => [k, localStorage.getItem(k)]));
     const antes = foto(), leida = mcLoadRaw("micartera_v3");
@@ -41,11 +54,8 @@ async function vaciaMirandoLaReal(page) {
   });
   for (const k of ["micartera_v3", "micartera_v3_exp", "micartera_v3_balhist"]) expect(fotos.antes[k], k).toBeTruthy();
   expect(fotos.despues).toEqual(fotos.antes);
-  /* Y si el vaciado dejara algo para después, la cartera ENTERA sigue igual en la lectura siguiente. Fuera solo lo que
-     la app apunta por su cuenta en los guardados que vienen detrás: la hora de la nube y de la copia, y el cambio. */
-  const sinLoSuyo = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !LO_APUNTA_LA_APP.includes(k)));
-  const luego = await page.evaluate(() => mcLoadRaw("micartera_v3"));
-  expect(sinLoSuyo(luego)).toEqual(sinLoSuyo(fotos.leida));
+  // Y si el vaciado dejara algo para después, se ve en la lectura siguiente.
+  mismaCartera(await page.evaluate(() => mcLoadRaw("micartera_v3")), fotos.leida);
   return fotos.leida;
 }
 
@@ -124,8 +134,11 @@ test("★ y la cartera REAL sigue intacta, con sus gastos", async ({ page }) => 
     real.expenses = [{ id: "r1", amount: 40, cat: "casa", date: "2026-09-02" }];
     mcSaveRaw("micartera_v3", real);
   });
+  // La foto, antes de usar las pruebas: guardar en ellas tampoco puede rozar la de verdad.
+  const antes = await realAsentada(page);
   await conPruebasUsadas(page);
   const real = await vaciaMirandoLaReal(page);
+  mismaCartera(real, antes);
   expect(real.expenses.map((e) => e.id)).toEqual(["r1"]);
   expect(real.accounts[0].value).toBe(4321);
 });
