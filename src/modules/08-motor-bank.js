@@ -7902,7 +7902,7 @@ function adelantoPreguntas(s,nowMs){
       const v=reparto.find(function(p){ return p.x===x; }), suya=v&&caben.find(function(c){ return c.f.id===v.f.id&&c.o===(v.sig?sig:este); });
       // De esta y no de aquella: con su importe justo, o porque el banco nombra a su pagador, y la otra no. Si ya contestó, o a la otra la pagó ese mismo el mes pasado y a esta no, no basta.
       const gana=function(c,k){ return !dicho&&(c.paga||!k.paga)&&(c.casi&&!k.casi||c.pal&&!k.pal&&!k.casi); };
-      const otras=caben.filter(function(c){ return c!==suya&&!c.ya&&!yaNo(c,x)&&(c.lejos||!(suya&&gana(suya,c))); });
+      const otras=caben.filter(function(c){ return c!==suya&&!c.ya&&(c.lejos||!(suya&&gana(suya,c))); });
       // La de este mes se suma en su día y no se quita hasta el cierre: esa se pregunta aunque solo pueda ser de una.
       if(suya&&!otras.length&&(v.sig||!suya.falta)) return;
       const q=suya&&v.dos&&suya.falta?suya:otras.filter(function(c){ return c.falta&&(c.lejos||!caben.some(function(k){ return k!==c&&gana(k,c); })); }).sort(orden)[0];
@@ -7911,13 +7911,6 @@ function adelantoPreguntas(s,nowMs){
       if(flowGemelaDe(s,q.f,q.o[0],q.o[1],hoy,ps)||flowNombraPersona(s,x,null,ps)) return;
       out.push({tipo:"adelanto",e:x,f:q.f,dia:q.p,m:q.o[0]*12+q.o[1],ns:[],ss:[],g:g,conflicto:!!g&&g.r==="conflicto",ord:[q.suyo?0:1,q.dif,-q.d]});
     });
-    // Si ya dijo que lo de este pagador no es de esa entrada y tiene la suya, no se le vuelve a preguntar cada mes (28/12/2026).
-    function yaNo(c,x){
-      const w=nominaPalabras(flowQuien(x)), es=function(f){ return nominaPalabras(f.name).some(function(k){ return w.indexOf(k)>=0; }); };
-      return !c.paga&&nominaPalabras(c.f.name).length>0&&!es(c.f)&&suyas.some(es)&&adelantoDichos(s).some(function(d){
-        const z=d.v.r==="no"&&adelantoNegadas(d.v).indexOf(String(c.f.id))>=0&&adelantoDe(s,d.v.e).r==="no"&&adelantoFila(s,d.v);
-        return !!z&&z.id!==x.id&&flowQuien(z)===flowQuien(x); });
-    }
     // La que ya tiene la suya: anclada, enlazada, contestada o con otra fila que casa con ella y con ninguna más.
     function yaTiene(f,o,x){
       const c=flowConfirmedDay(f,o[0],o[1]);
