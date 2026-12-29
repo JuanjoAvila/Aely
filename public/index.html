@@ -236,7 +236,7 @@
   .ts-hint{font-size:12.5px;color:var(--muted-2);margin:4px 0 14px;}
   .ask-points{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:10px;}
   .ask-points li{display:grid;gap:2px;font-size:13px;line-height:1.4;color:var(--muted-2);animation:askPt .32s cubic-bezier(.2,.8,.2,1) both;}
-  .ask-points li:nth-child(2){animation-delay:.05s;} .ask-points li:nth-child(3){animation-delay:.1s;}
+  .ask-points li:nth-child(2){animation-delay:.05s;} .ask-points li:nth-child(3){animation-delay:.1s;} .ask-points li:nth-child(4){animation-delay:.15s;} .ask-points li:nth-child(5){animation-delay:.2s;} .ask-points li:nth-child(n+6){animation-delay:.25s;}
   .ask-points b{font-size:12px;font-weight:600;color:var(--text,inherit);}
   @keyframes askPt{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
   @media (prefers-reduced-motion:reduce){.ask-points li{animation:none;}}
@@ -13219,8 +13219,9 @@ function expenseCountsBudget(e, s){
   // restándolo (mismo motivo que la cuota de deuda). Solo la marca, igual que el servidor
   // (`esAportacionAMeta`), que no sabe qué metas existen: así los dos dan la misma cifra.
   if(metaDeGasto(e)) return false;
-  // Ni el cargo que el Plan ya cuenta en Recibos aunque la fila no lleve marca (bug 3, 21/12/2026).
-  return expenseCountsCash(e, s) && !reciboSinMarca(e, s);
+  // Ni el cargo que el Plan ya cuenta en Recibos aunque la fila no lleve marca (bug 3, 21/12/2026), ni el pago
+  // seguro de la tarjeta, que sus compras ya contaron (`pagoDeTarjeta`, 22/12/2026).
+  return expenseCountsCash(e, s) && !reciboSinMarca(e, s) && pagoDeTarjeta(e, s)!=="seguro";
 }
 /* ¿Este gasto es una aportación a una meta? → el id de la meta, o null. La marca vale sola: con
    cuota o recibo la fila es de ellos (una marca por gasto), igual que al subirla a la nube. */
@@ -13240,6 +13241,7 @@ function metaDeGasto(e){
      "otrobanco" → gasto real, pero de un banco que no es de gasto diario (los recibos).
      "recibo"    → el cargo de un recibo o puntual del Plan: se ve, y ya cuenta allí (12/10/2026).
      "meta"      → dinero que va a una meta: se ve, y suma a la meta, no al gasto (24/10/2026).
+     "tarjeta"   → el pago seguro de la tarjeta de crédito, o su abono: las compras ya contaron (22/12/2026).
      "cuenta"  → lo que de verdad se come el presupuesto del mes.
    Devuelve una etiqueta, no un booleano: la fila necesita decir POR QUÉ, y el filtro necesita
    agrupar por lo mismo. Una sola función para las dos cosas, para que no se separen. */
@@ -13257,14 +13259,15 @@ function expenseBucket(e, s){
     if(CAT_HOGAR_IN[e.category]) return "ingreso";
     if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
     if(!expenseCountsCash(e, s)) return "otrobanco";
-    return "ingreso";
+    return pagoDeTarjeta(e, s)==="seguro" ? "tarjeta" : "ingreso";
   }
   if(e.debtId) return "deuda";        // cuota de una deuda: ya cuenta en el Plan (4.21.0)
   if(cargoDeRecibo(e, s)) return "recibo";
   if(metaDeGasto(e)) return "meta";
   if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
   if(!expenseCountsCash(e, s)) return "otrobanco";
-  return reciboSinMarca(e, s) ? "recibo" : "cuenta";
+  if(reciboSinMarca(e, s)) return "recibo";
+  return pagoDeTarjeta(e, s)==="seguro" ? "tarjeta" : "cuenta";
 }
 /* ¿ESTE CARGO ES EL DE UN RECIBO DEL PLAN? → el recibo (o puntual), o null (12/10/2026).
    LA puerta única: la usan las cifras (`expenseCountsCash`), el cajón, el anclaje del saldo, el
@@ -19723,8 +19726,9 @@ function gastosFilaCat(id, sub){
    lo que entra en negativo, como `budgetRowSigned`. La aportación a una meta (`meta`) tampoco suma:
    la tanda 6 nació antes que ese cajón y, con un filtro de la hoja, la cifra y el total del día la
    contaban aunque su tarjeta dijera que no cuenta (integración de la 4.26.172). No está entre los
-   chips de «Qué contar», así que con filtro nunca suma, igual que en el presupuesto. */
-const GX_NO_SUMA={neutra:1, otrobanco:1, posible:1, deuda:1, recibo:1, meta:1};
+   chips de «Qué contar», así que con filtro nunca suma, igual que en el presupuesto. El pago seguro
+   de la tarjeta (`tarjeta`), igual: sus compras ya están en la lista (22/12/2026). */
+const GX_NO_SUMA={neutra:1, otrobanco:1, posible:1, deuda:1, recibo:1, meta:1, tarjeta:1};
 function gastosFilaVista(filtrados, cajones){
   const en=new Set(filtrados);
   return function(e, st){
@@ -20434,6 +20438,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     set(function(s){ const r=(ad?adelantoDeshace:nominaDeshace)(s,e,Date.now()); return r?Object.assign({},s,r):s; });
     setUndoNomina(null);
   };
+  // Lo que responde sobre el pago de su tarjeta (22/12/2026). Tampoco toca la fila, y no avisa: la ficha cambia al momento.
+  const respondeTarjeta=function(ex,si){ set(function(s){ return Object.assign({},s,pagoTarjetaPon(s,ex,si,Date.now())); }); };
   /* «Es la cuota de…» desde la ficha (4.22.2, su rechazo: «no la puedo cambiar manualmente?»).
      La fila va a «Deudas» con esa deuda y el comercio se aprende para el mes que viene. */
   /* Tocar la deuda que ya está encendida porque la enlazó el MOTOR la confirma a mano (`debtManual`):
@@ -20872,7 +20878,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const mad=madridYmdParts(Date.now()), madridDay=mad.ym+"-"+mad.d;
   const cycle=useMemo(()=>cycleEnabled?budgetPaydayOf(stateDef,null,expensesDef)
     :lastPaydayOf(expensesDef,null,expenseDeletedSet(lapidasDef),noEsTraspasoDerivado(stateDef)),
-    [lapidasDef,state.flows,cycleEnabled,todayKey]);
+    // `reciboNo`: un «Sí, es el pago» quita también su abono, que podía ser quien abría el ciclo (22/12/2026).
+    [lapidasDef,state.flows,state.reciboNo,cycleEnabled,todayKey]);
   // Bancos presentes en el período (o configurados como gasto) → chips de filtro.
   // "_manual" = apuntados a mano / sin banco conocido (no mezclar con OB).
   // Chips de banco: baratos y SIEMPRE visibles (no dependen de heavyOk → sin flash).
@@ -21925,7 +21932,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           const next=Object.assign({},current);delete next[key];return next;
         });});
       },
-      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, deshaceNomina:deshaceNomina, setApp:set
+      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, deshaceNomina:deshaceNomina, respondeTarjeta:respondeTarjeta, setApp:set
     }),
     undoNomina && !undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"nomina-undo"},
@@ -22269,7 +22276,9 @@ function gxFilaInfo(e, s, l10n){
   const bucket=expenseBucket(e, s), gris=grisDeGasto(e, bucket, s);
   const l=e.debtId&&filterSelLabel("debt:"+e.debtId,s.debts)||subEtiqueta(e,s)||null;
   // En una aportación, la «etiqueta» es la meta (o el bróker): la fila suelta (buscando) y la gris dicen cuál.
-  const recibo=dividendoReinvertido(e,s)?t("g_dividendo"):gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e):reciboEtiqueta(s,e);
+  // Lo que solo parece el pago de la tarjeta suma como siempre, pero lo pregunta (22/12/2026).
+  const recibo=dividendoReinvertido(e,s)?t("g_dividendo"):gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e)
+    :bucket==="cuenta"&&pagoDeTarjeta(e,s)==="duda"?t("g_tarjeta_quiza"):reciboEtiqueta(s,e);
   // El dividendo es el TÍTULO: el banco solo dice «Movimiento», y detrás de categoría y banco se cortaba a 360 px.
   // Con un nombre puesto por la persona manda ese nombre.
   const titulo=recibo&&recibo===t("g_dividendo")&&!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant)&&/^movimiento$/i.test(comercioVisto(e,s.merchantAlias).trim())?recibo:null;
@@ -22524,7 +22533,8 @@ function GxCifra({n, favor}){
 // Los traspasos, los últimos y sin enlace: son dinero tuyo entre tus cuentas y no viven en ningún
 // sitio que abrir (petición del dueño, 31/10/2026: «abajo, plegados, como Deudas · no cuentan»).
 const GX_GRIS={deuda:{lab:"v4_plan_deudas",seg:"deudas",ord:1}, meta:{lab:"v4_plan_metas",seg:"metas",ord:2},
-  inversion:{lab:"tab_inv",cartera:true,ord:3}, traspaso:{lab:"gv5_traspasos",sinIr:true,ord:4}};
+  inversion:{lab:"tab_inv",cartera:true,ord:3}, traspaso:{lab:"gv5_traspasos",sinIr:true,ord:4},
+  tarjeta:{lab:"g_skip_tarjeta",uno:true,sinIr:true,ord:5}};
 /* ¿Es un cargo que no suma al día (recibo, cuota, meta o inversión)? → su clase, o null. Los
    recibos dan "recibo" aunque ya no se agrupen: con filtro de categoría siguen fuera igual que
    antes. Sale del cajón (`expenseBucket`), así que no
@@ -22534,7 +22544,7 @@ const GX_GRIS={deuda:{lab:"v4_plan_deudas",seg:"deudas",ord:1}, meta:{lab:"v4_pl
    una venta o un rescate (entra dinero) no puede sumarse a un total de aportaciones. La venta
    sigue como tarjeta atenuada con su «no es un gasto»; el traspaso tiene su bloque (31/10/2026). */
 function grisDeGasto(e, bucket, s){
-  if(bucket==="recibo"||bucket==="deuda"||bucket==="meta") return bucket;
+  if(bucket==="recibo"||bucket==="deuda"||bucket==="meta"||bucket==="tarjeta") return bucket;
   if(bucket==="neutra" && e && e.category==="inversion" && (e.amount||0)>0) return "inversion";
   // El dividendo reinvertido no es un traspaso: la salida va con las inversiones y la entrada, suelta y atenuada, como una venta.
   if(bucket==="neutra" && e && dividendoReinvertido(e, s)) return (e.amount||0)>0?"inversion":null;
@@ -22580,7 +22590,7 @@ function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
   return React.createElement("div",{className:"gx-gris"+(open?" abierto":""),"data-gris":g.kind},
     React.createElement("button",{type:"button",className:"gx-gris-h","aria-expanded":open,onClick:toggle},
       React.createElement("span",{className:"gx-gris-dot gx-gris-dot-"+g.kind,"aria-hidden":true}),
-      React.createElement("span",{className:"gx-gris-t"},tf("gv5_no_cuentan",{x:t(def.lab)})),
+      React.createElement("span",{className:"gx-gris-t"},tf(def.uno?"gv5_no_cuenta":"gv5_no_cuentan",{x:t(def.lab)})),
       !mixto&&React.createElement("span",{className:"gx-gris-amt num"},(g.entra?"+":"")+eur(g.total)),
       React.createElement("span",{className:"gx-gris-n num"},g.items.length)),
     React.createElement("div",{className:"gx-gris-body","aria-hidden":!open},
@@ -22843,11 +22853,12 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, ti
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
   // genérico que hacía que una inversión y un recibo de Sabadell parecieran lo mismo.
-  const skip=bucket==="neutra"||bucket==="otrobanco"||bucket==="posible"||bucket==="deuda"||bucket==="recibo"||bucket==="meta";
+  const skip=bucket==="neutra"||bucket==="otrobanco"||bucket==="posible"||bucket==="deuda"||bucket==="recibo"||bucket==="meta"||bucket==="tarjeta";
   // El recibo dice CUÁL es, y si solo lo parece lo pregunta: «no cuenta» a secas haría dudar. La
   // aportación, igual: a qué meta va.
   // Una aportación a un bróker dice adónde fue si se sabe (`inversionEtiqueta`); si no, «no es un gasto».
-  const skipTxt=!skip||titulo?"":(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
+  // Lo único que dice una fila que sí cuenta es «¿Pago de tarjeta?» (`gxFilaInfo`).
+  const skipTxt=!skip?(bucket==="cuenta"&&recibo||""):titulo?"":(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
   /* Sin fecha: la fila siempre va bajo la cabecera de su día, y «22/9 · Sabadell» debajo de
      «mar 22 sept» repetía lo mismo (auditoría de diseño 233, DIS-13). El banco solo si en lo que
      se ve hay más de uno (`conBanco`); y si no queda nada que decir, la línea ni se pinta. */
@@ -23080,7 +23091,7 @@ function reciboConImporte(state,f,x){
   const a=f.freq?occAmountIn(f,Number(ds.slice(5,7)),Number(ds.slice(0,4))):Number(f.amount);
   return a>0?f.name+" · "+eur(a):f.name;
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, deshaceNomina, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, deshaceNomina, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, respondeTarjeta, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -23280,6 +23291,15 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{style:{marginBottom:8}},tf(paymentRelation&&paymentRelation.kind==="fixed"&&paymentRelation.id===reciboDe.id?"f_recibo_marca":"f_recibo_quiza",{name:reciboMarca})),
     React.createElement("div",{className:"v4-chips wrap"},reciboSi,
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-no",onClick:function(){ quitarRecibo(exp); }},t("f_recibo_no"))));
+  /* El pago de la tarjeta de crédito: la duda pregunta (y mientras tanto suma) y el seguro dice por qué no suma. Manda el
+     cajón: si la fila ya es otra cosa (recibo, cuota, traspaso), aquí no se pregunta nada. */
+  const cajon=expenseBucket(exp,state), tarjetaDuda=cajon==="cuenta"&&pagoDeTarjeta(exp,state)==="duda";
+  const tarjetaChip=function(id,txt,si){ return React.createElement("button",{type:"button",className:"v4-chip","data-testid":id,onClick:function(){ respondeTarjeta(exp,si); }},txt); };
+  const tarjetaAviso=respondeTarjeta&&(tarjetaDuda||cajon==="tarjeta")&&React.createElement("div",{className:"hint","data-testid":"exp-tarjeta",style:{margin:"0 0 12px",padding:"10px 12px",borderRadius:12,background:"var(--surface-2)"}},
+    tarjetaDuda&&React.createElement("div",{style:{fontWeight:600,marginBottom:4}},t("f_tarjeta_q")),
+    React.createElement("div",{style:{marginBottom:8}},t(tarjetaDuda?"f_tarjeta_sub":"f_tarjeta_seguro")),
+    React.createElement("div",{className:"v4-chips wrap"},tarjetaDuda&&tarjetaChip("exp-tarjeta-si",t("f_tarjeta_si"),true),
+      tarjetaChip("exp-tarjeta-no",t(tarjetaDuda?"f_no":"f_tarjeta_no"),false)));
   const dividendo=!!dividendoReinvertido(exp,state), dividendoOfrece=!dividendo&&!!(dividendoPosible(exp,state)||dividendoDescartado(exp,state)), parDerivado=dividendo||!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   // Lo que contestó de esta nómina, con su vuelta atrás. En la salida se queda «No es un traspaso»: la nómina puede ser la misma y la salida, otra.
   const nomDicha=nominaDicha(state,exp), nomEs=nomDicha&&(nomDicha.r==="no"?"nq_f_no":String(nomDicha.e.id)===String(exp.id)?"nq_f_e":"nq_f_s");
@@ -23293,7 +23313,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     parDerivado&&noEsTraspaso&&nomEs!=="nq_f_e"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t(dividendo?"f_dividendo_no":"f_traspaso_no")),
     dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion",true); }},t("f_dividendo_si")),
     React.createElement(Pliega,{open:calOpen},React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }})),
-    duplicate,paired,reciboAviso,
+    duplicate,paired,reciboAviso,tarjetaAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
     exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),
     sourceActionStatus&&sourceActionStatus.id===exp.id&&React.createElement("div",{role:"status","data-testid":"exp-source-save-status"},React.createElement("div",null,t(sourceActionStatus.status==="pending"?"f_source_pending":"f_source_save_error")),sourceActionStatus.status==="error"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-source-refresh",onClick:function(){refreshSourceAction().catch(function(){});}},t("f_source_refresh"))),
@@ -28080,8 +28100,9 @@ function reciboNoPon(s,claves,vetar,ahora){
    sin que nada lo diga, mientras que un veto viejo de un cargo de hace meses ya no se vuelve a ver
    (revisión de la 231). */
 /* Tampoco caducan «no es un traspaso mío» (`traspasoNo|…`) ni las parejas de dividendo, que empiezan igual: si cayeran,
-   una pareja volvería sola y la otra se quedaría sin contar. */
-function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
+   una pareja volvería sola y la otra se quedaría sin contar. Ni lo que respondió del pago de la tarjeta
+   (`tarjetaSi|…`, `tarjetaNo|…`): cambiaría lo gastado de un mes ya mirado. */
+function reciboNoEsAlias(k){ k=String(k); return /^tarjeta(?:Si|No)\|/.test(k)||k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
 /* Las decisiones de pago (`pagoDec|`) y elecciones de conflicto (`pagoRes|`) viven fuera del tope de 400
    tanto en `reciboNo` como en `reciboNoAt` (sus bajas conservan la hora aunque caduquen otras marcas). */
 function reciboNoTope(no,at){
@@ -32559,7 +32580,8 @@ function marcarCargosEnlazados(s, y, m, today, soloId, antes){
     const x=(s.expenses||[]).find(function(r){ return r && r.id===p.expenseId; });
     if(!x||soloId!=null&&x.id!==soloId||x.reciboId||porId[x.id]||!admiteMarcaDe(x, f)) return;
     // Solo donde cuenta dos veces: en una cuenta de recibos la fila ya no suma y se queda como está.
-    if(!expenseCountsBudget(x, s)) return;
+    // El pago seguro de la tarjeta no es gasto pero sí baja el saldo: sin la marca, lo restarían la fila y el recibo.
+    if(!expenseCountsBudget(x, s)&&!(pagoDeTarjeta(x, s)==="seguro"&&expenseCountsCash(x, s))) return;
     const st=fixedPaymentState(s, f, y, m, today);
     if(!st.proof||st.proof.kind!=="expense"||st.proof.expenseId!==x.id) return;
     porId[x.id]=Object.assign({}, x, { reciboId:f.id });
@@ -33661,6 +33683,8 @@ function budgetRowSigned(e, state, period, delSet){
   // balance elegido por el dueño, incluso si superan las compras del período.
   if(period.cycle && e.amount<0){
     if(CAT_NEUTRAS[e.category] || e.possibleDup || expenseIsTombstoned(e,delSet) || traspasoPropioDerivado(e,state)) return 0;
+    // El abono de un pago seguro de la tarjeta es su otra mitad, no dinero que entra.
+    if(pagoDeTarjeta(e,state)==="seguro") return 0;
     /* Un ingreso grande genérico que no abre el ciclo (`esIngresoGrandeDeCiclo`) no devuelve margen y
        tampoco suma aquí: si sumara, la cabecera de Gastos y los días saldrían «+496 € a tu favor» con
        un margen que lo aparta (fallo 01/12/2026, 600 € de TR). UNA regla para el margen y la cifra. */
@@ -33717,7 +33741,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
   // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
   // y los grandes genéricos, que no devuelven margen).
-  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state);
+  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc)&&!deshaceCargoQueNoCuenta(e,state)&&pagoDeTarjeta(e,state)!=="seguro";
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && (esNomina(e,flows)||esPagaExtra(e,state)));
 }
@@ -33763,6 +33787,8 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, rel
        (bug 3, 21/12/2026). Viaja con los traspasos para que el widget la deje fuera también. */
     // El cargo de un recibo que casó solo, igual: sube a la nube sin marca y el widget solo lo sabe por esta lista.
     if(sinEnlazar.has(e)||reciboSinMarca(e,state)){ traspasos.push(keyOfExpense(e)); return; }
+    // Y el pago seguro de la tarjeta con su abono: sus compras ya contaron, y casarlo con ellas solo sabe la app.
+    if(pagoDeTarjeta(e,state)==="seguro"){ traspasos.push(keyOfExpense(e)); return; }
     /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
        ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
        2026-11-28). `budgetRowSigned` ya no lo suma (ni al margen ni a la cifra); sus claves
@@ -35130,8 +35156,175 @@ function traspasoPropioDerivado(e,s,seguro){
   const pares=traspasosPropiosDe(s);
   return pares.size>0&&(seguro?pares.seguros:pares).get(String(e.id))===ownTransferCents(e);
 }
+/* EL PAGO DE LA TARJETA DE CRÉDITO NO ES OTRO GASTO (decisión del dueño, 21/12/2026). Las compras contaron el día que
+   se hicieron; sumar además el cargo que las liquida las cuenta dos veces. Se DERIVA al leer, como los traspasos
+   propios (`traspasosPropiosDe`): ni fila, ni nube, ni saldo, que el dinero sí sale de la cuenta.
+   · "seguro": lo dice el texto (S1) y nada más que eso, y el importe es, al céntimo, lo comprado con tarjeta menos lo
+     devuelto en UN periodo de un mes cerrado antes del cargo (S3), y en uno solo. No suma.
+   · "duda": lo dice el texto y hay compras con tarjeta, pero no cuadra: aplazado, primer mes a medias, una tarjeta de
+     débito a la vista y otra de crédito que el banco no pasa, o dos periodos que dan lo mismo. Cuenta como siempre.
+   CUADRAR UNA VEZ NO BASTA (29/12/2026): una compra de débito de 40 € y la liquidación de 40 € de otra tarjeta daban 0 €
+   gastados. Hacen falta tres compras; dos si están en otra cuenta que el cargo; una, si esa cuenta apunta además el abono.
+   EL CARGO Y SU ABONO SALEN JUNTOS O NO SALE NINGUNO (29/12/2026): con el abono escrito de otra forma salía solo el cargo
+   y el abono borraba compras de verdad. Una entrada del mismo importe que no se sabe qué es deja el cargo en duda.
+   · null: lo demás. Sin compras a la vista, el cargo es el único rastro del gasto y cuenta.
+   Solo cargos desde el estreno, para no mover meses cerrados. Con marca de recibo, deuda o meta, manda la marca.
+   S2 (qué cuenta es de una tarjeta) falta: su tipo aún no llega al móvil. Irá en `esCompraTarjeta` y en lo aplazado. */
+/* S1: las palabras del pago, todas en esta lista. Literales comprobados: Santander, «LIQUIDACION CONTRATO TARJETA»,
+   «LIQUIDACION DE LA TARJETA DE CREDITO» y «RECOBRO DE LIQUIDACIÓN CONTRATO TARJETA», el reintento del mismo cobro
+   (extractos de 2010 y 2012 citados en foros públicos); CaixaBank, «T. VISA CLASSIC» (#937). De los demás bancos no hay
+   ninguno: recibo, adeudo, cargo, pago y extracto son una suposición hasta ver un extracto suyo.
+   El cobro va pegado a la tarjeta, con solo `entre` por medio: «pago con tarjeta» o «pago en … tarj.» son compras. */
+const PAGO_TARJETA_S1={
+  cobro:"recibos?|adeudos?|cargos?|pagos?|liquidacion(?:es)?|extractos?",
+  entre:"de|del|la|las|su|sus|contrato|mensual|credito",
+  tarjeta:"tarjetas?|tarj|visa|mastercard",
+  literal:"t visa classic",
+  no:"compras?|comision(?:es)?|mantenimiento|cuota anual|emision|renovacion|intereses",
+  // Lo que puede acompañar al pago. Cualquier otra palabra es de un comercio: «CARGO TARJETA GIMNASIO» es una compra.
+  resto:"t|classic|recobro|sepa|banco|n|num|numero|ref|referencia|[x\\d]+",
+  abono:"abonos?|devolucion|anulacion|recibid[oa]|gracias|por|en|cuenta|payment|received|thank|you|pagament|rebut"
+};
+const PAGO_TARJETA_RE=new RegExp("\\b(?:"+PAGO_TARJETA_S1.cobro+")(?: (?:"+PAGO_TARJETA_S1.entre+"))* (?:"+PAGO_TARJETA_S1.tarjeta+")\\b|^(?:"+PAGO_TARJETA_S1.literal+")\\b");
+const PAGO_TARJETA_NO_RE=new RegExp("\\b(?:"+PAGO_TARJETA_S1.no+")\\b");
+const PAGO_TARJETA_SOLO=[PAGO_TARJETA_S1.cobro,PAGO_TARJETA_S1.entre,PAGO_TARJETA_S1.tarjeta,PAGO_TARJETA_S1.resto].join("|");
+const PAGO_TARJETA_SOLO_RE=new RegExp("^(?:"+PAGO_TARJETA_SOLO+")$"), PAGO_TARJETA_ABONO_RE=new RegExp("^(?:"+PAGO_TARJETA_SOLO+"|"+PAGO_TARJETA_S1.abono+")$");
+const PAGO_TARJETA_RECIBIDO_RE=/\b(?:recibid[oa]|gracias|received|rebut)\b/;
+// La misma señal que el servidor pone en `card` (enablebanking.ts): la fila de Gastos no la guarda, su texto sí.
+const COMPRA_TARJETA_RE=/tarj|\b(?:card|pos|purchase)\b/;
+const PAGO_TARJETA_DESDE="2026-12-01";
+// Se cierra una vez al mes: el último cierre antes del cargo queda, como mucho, a 31 días.
+const PAGO_TARJETA_CIERRE_DIAS=31;
+// El abono llega entre tres días antes y siete después. Más lejos, hasta un mes, ya solo da para dudar.
+const PAGO_TARJETA_ABONO_ANTES=3, PAGO_TARJETA_ABONO_DIAS=7, PAGO_TARJETA_ABONO_DESDE="2026-11-24";
+const PAGO_TARJETA_SI="tarjetaSi", PAGO_TARJETA_NO="tarjetaNo";
+const pagosTarjetaCache=new WeakMap();
+// Solo lo que dice el banco: ni el nombre ni la nota que haya puesto la persona.
+function pagoTarjetaCampos(e){ return [e.obName!=null&&String(e.obName).trim()?e.obName:e.merchant,e.noteEdited?"":e.note,e.concept].filter(Boolean); }
+function pagoTarjetaTexto(e){
+  const x=pagoTarjetaCampos(e).join(" ");
+  return /tarj|visa|mastercard|card|pos|purchase/i.test(x)?recNorm(x):"";
+}
+function esTextoPagoTarjeta(n){ return !!n&&PAGO_TARJETA_RE.test(n)&&!PAGO_TARJETA_NO_RE.test(n); }
+/* ¿Dice eso y nada más? El nombre del propio banco no es un comercio, y lo que va tras « · » en la nota es el código del
+   apunte, no un nombre. */
+function pagoTarjetaSolo(e,re){
+  const banco=recNorm(String(expenseBankOf(e)||"").replace(/_/g," ")).split(" ");
+  return recNorm(pagoTarjetaCampos(e).map(function(x){ return x===e.note?String(x).split(" · ")[0]:x; }).join(" ")).split(" ").every(function(w){ return re.test(w)||banco.indexOf(w)>=0; });
+}
+// Lo que parece un pago pero nombra un comercio es una compra. Un abono sin «compra» no es una devolución: no se resta.
+function esCompraTarjeta(e){
+  const n=pagoTarjetaTexto(e), dice=/\bcompras?\b/.test(n);
+  if(!n||!COMPRA_TARJETA_RE.test(n)||isAtmWithdrawal(n)||!dice&&(PAGO_TARJETA_NO_RE.test(n)||e.amount<0&&/\b(?:abonos?|recibid[oa]|gracias|received|rebut)\b/.test(n))) return false;
+  return !(esTextoPagoTarjeta(n)&&pagoTarjetaSolo(e,e.amount<0?PAGO_TARJETA_ABONO_RE:PAGO_TARJETA_SOLO_RE));
+}
+// Primer día del periodo que cierra el día `fin`: el siguiente al cierre del mes anterior. Cerrando a fin de mes, también el día 1.
+function pagoTarjetaInicios(fin){
+  const f=new Date(fin*864e5), y=f.getUTCFullYear(), m=f.getUTCMonth(), d=f.getUTCDate();
+  const out=[Date.UTC(y,m-1,Math.min(d,new Date(Date.UTC(y,m,0)).getUTCDate()))/864e5+1];
+  if(d===new Date(Date.UTC(y,m+1,0)).getUTCDate()) out.push(Date.UTC(y,m,1)/864e5);
+  return out;
+}
+/* LA OTRA MITAD DEL PAGO: la cuenta de la tarjeta lo apunta como abono, o el banco lo devuelve y lo reintenta. A cada cargo,
+   las entradas de su importe en su banco: primero una a uno, por cercanía, y las que sobran con el más cercano. La
+   devolución de una compra, un bizum y lo que ya es un traspaso no son el abono de nada. */
+function pagoTarjetaAbonos(cargos,abonos){
+  const pares=[];
+  cargos.forEach(function(k){
+    k.abonos=[];
+    abonos.forEach(function(a){
+      if(a.b!==k.b||a.c!==-k.c||a.d<k.d-PAGO_TARJETA_ABONO_DIAS||a.d>k.d+PAGO_TARJETA_CIERRE_DIAS) return;
+      const n=recNorm(pagoTarjetaCampos(a.x).join(" ")), solo=pagoTarjetaSolo(a.x,PAGO_TARJETA_ABONO_RE);
+      a.dice=a.si||solo&&esTextoPagoTarjeta(n); a.recibido=solo&&PAGO_TARJETA_RECIBIDO_RE.test(n); a.vuelve=DEVOLUCION_CONCEPTO_RE.test(n);
+      if(a.dice||!CAT_NEUTRAS[a.x.category]&&!/\b(?:compras?|bizum)\b/.test(n)) pares.push({k:k,a:a,d:Math.abs(a.d-k.d)});
+    });
+  });
+  pares.sort(function(p,q){ return p.d-q.d; });
+  [true,false].forEach(function(uno){ pares.forEach(function(p){ if(!p.a.de&&!(uno&&p.k.abonos.length)){ p.a.de=p.k; p.k.abonos.push(p.a); } }); });
+}
+/* ¿Se sabe que es el suyo? Lo dice su texto, o llega a la cuenta donde están las compras que paga, diga lo que diga. En la
+   cuenta que paga, «ABONO EN CUENTA» es dinero que entra. Con el «Sí» de la persona basta con que sea otra cuenta. */
+function pagoTarjetaEsSuAbono(k,a,tarjeta){
+  const misma=!!a.a&&a.a===k.a;
+  if(String(a.x.date).slice(0,10)<PAGO_TARJETA_DESDE) return false;
+  if(k.si&&(a.dice||a.recibido&&!misma)) return true;
+  if(a.d<k.d-PAGO_TARJETA_ABONO_ANTES||a.d>k.d+PAGO_TARJETA_ABONO_DIAS) return false;
+  return a.dice||!misma&&(a.recibido||k.si||!!tarjeta&&a.a===tarjeta&&!a.vuelve);
+}
+function pagosTarjetaCalc(s){
+  const out=new Map(), deleted=expenseDeletedSet(s), cargos=[], abonos=[], compras=[];
+  // Lo que respondió la persona manda sobre la cuenta. «Sí» vale aunque luego cambie la nota o falten las compras.
+  const dicho=new Set((Array.isArray(s.reciboNo)?s.reciboNo:[]).filter(function(k){ return k.indexOf(PAGO_TARJETA_SI+"|")===0||k.indexOf(PAGO_TARJETA_NO+"|")===0; }));
+  const dijo=function(x,que){ return dicho.size>0&&dicho.has(que+"|"+reciboNoIdentidad(x)); };
+  s.expenses.forEach(function(x){
+    // Un abono de antes del estreno se mira para dudar de su cargo, pero no se quita: es de un mes cerrado.
+    if(!x||String(x.date||"").slice(0,10)<(x.amount<0?PAGO_TARJETA_ABONO_DESDE:PAGO_TARJETA_DESDE)||!esFilaDeBanco(x)||x.possibleDup||expenseIsTombstoned(x,deleted)) return;
+    if(x.reciboId||x.debtId||x.goalId||x.metaPend) return;
+    const c=ownTransferCents(x), d=diaCivilDe(x);
+    if(!c||!isFinite(d)||dijo(x,PAGO_TARJETA_NO)) return;
+    const si=dijo(x,PAGO_TARJETA_SI), k={id:String(x.id),c:c,d:d,b:expenseBankOf(x),a:String(x.obAcc||""),si:si,x:x};
+    if(c<0) abonos.push(k);
+    else if(si||esTextoPagoTarjeta(pagoTarjetaTexto(x))){ k.solo=pagoTarjetaSolo(x,PAGO_TARJETA_SOLO_RE); cargos.push(k); }
+  });
+  if(!cargos.length) return out;
+  pagoTarjetaAbonos(cargos,abonos);
+  const desde=Math.min.apply(null,cargos.map(function(k){ return k.d; }))-2*PAGO_TARJETA_CIERRE_DIAS;
+  // Un posible repetido también es una compra del banco: cuenta en Gastos por el aviso con el que casa.
+  s.expenses.forEach(function(x){
+    if(!x||!esFilaDeBanco(x)||expenseIsTombstoned(x,deleted)||dijo(x,PAGO_TARJETA_SI)) return;
+    const d=diaCivilDe(x), c=ownTransferCents(x);
+    if(d>=desde&&c&&esCompraTarjeta(x)) compras.push({id:String(x.id),c:c,d:d,b:expenseBankOf(x),a:String(x.obAcc||"")});
+  });
+  cargos.forEach(function(k){
+    const banco=compras.filter(function(p){ return p.b===k.b&&p.d<k.d&&p.d>=k.d-2*PAGO_TARJETA_CIERRE_DIAS; });
+    if(!k.si&&!banco.length) return;
+    // Cada cuenta por su lado (la de débito no entra en el recibo de la de crédito) y el banco entero.
+    const cuentas=Array.from(new Set(banco.map(function(p){ return p.a; }))), vistas=new Map();
+    [banco].concat(cuentas.map(function(a){ return banco.filter(function(p){ return p.a===a; }); })).forEach(function(g){
+      for(let fin=k.d-1;fin>=k.d-PAGO_TARJETA_CIERRE_DIAS;fin--) pagoTarjetaInicios(fin).forEach(function(ini){
+        const v=g.filter(function(p){ return p.d>=ini&&p.d<=fin; });
+        if(v.length&&v.reduce(function(t,p){ return t+p.c; },0)===k.c) vistas.set(v.map(function(p){ return p.id; }).sort().join("|"),v);
+      });
+    });
+    const v=vistas.size===1?vistas.values().next().value:[], n=v.filter(function(p){ return p.c>0; }).length;
+    const deCuentas=Array.from(new Set(v.map(function(p){ return p.a; }).filter(Boolean)));
+    // La cuenta de la tarjeta: la de todas sus compras, si no es la que paga.
+    const tarjeta=n&&k.a&&deCuentas.length===1&&deCuentas[0]!==k.a&&v.every(function(p){ return p.a; })?deCuentas[0]:"";
+    const suyos=k.abonos.filter(function(a){ return pagoTarjetaEsSuAbono(k,a,tarjeta); }), sinTexto=suyos.filter(function(a){ return !a.dice; });
+    const prueba=n>=3&&deCuentas.length<2||n>=2&&tarjeta||tarjeta&&suyos.some(function(a){ return a.a===tarjeta; });
+    const seguro=k.si||k.solo&&prueba&&suyos.length===k.abonos.length&&sinTexto.length<2;
+    // Con un comercio en el texto solo se pregunta si cuadran varias compras: el gimnasio de cada mes cuadra con el anterior.
+    if(!seguro&&!k.solo&&n<2) return;
+    out.set(k.id,{c:k.c,v:seguro?"seguro":"duda"});
+    if(seguro) suyos.forEach(function(a){ out.set(a.id,{c:a.c,v:"seguro"}); });
+  });
+  return out;
+}
+function pagosTarjetaDe(s){
+  const lista=s&&s.expenses;
+  if(!Array.isArray(lista)) return new Map();
+  const deleted=expenseDeletedSet(s), c=pagosTarjetaCache.get(lista);
+  if(c&&c.deleted===deleted&&c.no===s.reciboNo) return c.pagos;
+  const pagos=pagosTarjetaCalc(s);
+  pagosTarjetaCache.set(lista,{deleted:deleted,no:s.reciboNo,pagos:pagos});
+  return pagos;
+}
+// → "seguro", "duda" o null. Por id y céntimo, como `traspasoPropioDerivado`.
+function pagoDeTarjeta(e,s){
+  if(!e||!s) return null;
+  const p=pagosTarjetaDe(s).get(String(e.id));
+  return p&&p.c===ownTransferCents(e)?p.v:null;
+}
+/* Lo que responde en la ficha, en `reciboNo`: viaja entre móviles y, clave a clave, gana lo último que se dijo. La
+   contraria se levanta siempre, aunque aquí no conste: el otro móvil pudo decirla y aún no ha llegado. */
+function pagoTarjetaPon(s,e,si,ahora){
+  const id="|"+reciboNoIdentidad(e), t=ahora||Date.now();
+  const sin=Object.assign({},s,reciboNoPon(s,[(si?PAGO_TARJETA_NO:PAGO_TARJETA_SI)+id],false,t));
+  return reciboNoPon(sin,[(si?PAGO_TARJETA_SI:PAGO_TARJETA_NO)+id],true,t);
+}
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
-function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
+// El abono de un pago de la tarjeta, tampoco.
+function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s)&&pagoDeTarjeta(e,s)!=="seguro"; }; }
 /* ============================================================
    CONVIVENCIA: LA APORTACIÓN FIJA DEL HOGAR (01/12/2026)
    La persona con la que vives te pasa cada mes una cantidad fija (600 €) para los gastos de casa.
@@ -37563,7 +37756,7 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
    y no esté cumplida. */
 function metaNueva(f){
   const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
-  const g={id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+  const g={id:f.id||uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
   return goalSyncEscribe(null,g,g.saved,"=",uid());
 }
 function metaCrear(s,g,ruleId){
@@ -37687,6 +37880,66 @@ const DEBT_ICO={
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
 const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
+/* Una deuda nueva y cómo entra en el estado. La usan la hoja de Deudas y «Pregúntame»: los dos
+   caminos dan el mismo objeto campo a campo (una sola regla, 28/12/2026). PURAS. */
+function deudaBancos(state){
+  // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
+  if(!((state&&state.accounts)||[]).length) return ["sin_banco","familia"];
+  const b=[]; (state.accounts||[]).forEach(function(a){ if(b.indexOf(a.ent)<0) b.push(a.ent); });
+  ["sabadell","trade_republic","familia"].forEach(function(x){ if(b.indexOf(x)<0) b.push(x); });
+  return b;
+}
+function deudaCuentaHabitual(state){
+  const banks=deudaBancos(state), n={};
+  ((state&&state.debts)||[]).forEach(function(d){ if(d&&d.account&&banks.indexOf(d.account)>=0) n[d.account]=(n[d.account]||0)+1; });
+  const top=Object.keys(n).sort(function(a,b){ return n[b]-n[a]; })[0];
+  if(top) return top;
+  const diaria=((state&&state.accounts)||[]).find(function(a){ return accDaily(a); });
+  return diaria&&diaria.ent||(((state&&state.accounts)||[]).length?DEBT_BLANK.account:"sin_banco");
+}
+function deudaNueva(form){
+  form=form||{};
+  const v=parseFloat(String(form.value).replace(',','.'))||0;
+  const months=parseInt(form.months,10)||0;
+  const balloon=parseFloat(String(form.balloon).replace(',','.'))||0;
+  const down=parseFloat(String(form.down).replace(',','.'))||0;
+  const paid=parseInt(form.paid,10)||0;
+  const viaMonthly=Math.max(0, v-balloon);                 // lo que cubren las cuotas (el resto = pago final)
+  let m=parseFloat(String(form.monthly).replace(',','.'))||0;
+  if(v<=0) return {error:"db_err_amount"};
+  if(m<=0 && months<=0) return {error:"db_err_quota"};
+  if(paid>0 && months>0 && paid>=months) return {error:"db_err_paid"};
+  if(balloon>0 && months<=0) return {error:"db_err_globo_plazo"};
+  const apr=planEditNumber(form.apr,true);
+  if(Number.isNaN(apr)) return {error:"plan_edit_invalid"};
+  // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+  // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+  if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
+  const it={id:form.id||uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
+  const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
+  if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+  else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+  // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+  if(apr!=null) it.apr=apr;
+  if(balloon>0) it.balloon=balloon;
+  if(down>0) it.downPayment=down;
+  // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
+  if(form.restarPres===true) it.restarPres=true;
+  // deuda ya empezada: retrasa el ancla tantos meses como cuotas pagadas para que
+  // debtPaidCount()===paid hoy (compensa el +1 que suma si la cuota de este mes ya pasó)
+  if(paid>0){ let anchor=ymNow()-paid; if(months>0 && it.day!=null && it.day<=madridYmdParts(Date.now()).d) anchor+=1; it.asOf=anchor; }
+  // Sin día de cobro ni cuotas pagadas, el día 1 de arriba lo pone la app: contaba como cobrada la cuota de
+  // este mes y 3.000 nacía debiendo 2.900 (primer día, 13/12/2026). La 1.ª cae el mes que viene, como en
+  // `deudaAPlazos`. Con el día tecleado manda lo pactado: si ya ha pasado, la de este mes cuenta (FIN36).
+  if(months>0&&paid===0&&!day) it.asOf=ymNow()+1;
+  if(months>0) it.startMonth=it.asOf;
+  if(months>0&&paid===0) it.startDay=netWorthDay(); // Con cuotas previas no conocemos el día de origen.
+  return {debt:it};
+}
+function deudaCrear(s, d){
+  if(!d||!d.id||(s.debts||[]).some(function(x){ return x&&x.id===d.id; })) return s;
+  return Object.assign({},s,{debts:(s.debts||[]).concat([d])});
+}
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -37713,57 +37966,16 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // día explícito y plazo: sin día la primera cuota cae el mes que viene.
   const diaAlta=adding&&cleanDay(form.day), plazoAlta=parseInt(form.months,10)||0;
   const cuentaEsteMes=diaAlta&&plazoAlta>0&&debtPaidCount({day:diaAlta,months:plazoAlta,asOf:ymNow()})>0;
-  // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
-  const banks=(function(){ if(!(state.accounts||[]).length) return ["sin_banco","familia"]; const b=[]; (state.accounts||[]).forEach(a=>{ if(b.indexOf(a.ent)<0) b.push(a.ent); }); ["sabadell","trade_republic","familia"].forEach(x=>{ if(b.indexOf(x)<0) b.push(x); }); return b; })();
-  // La cuenta con la que ya pagas tus deudas (la más repetida) o, si no hay, la del gasto diario: la hoja nace con ella elegida.
-  const cuentaHabitual=function(){
-    const n={}; state.debts.forEach(function(d){ if(d.account&&banks.indexOf(d.account)>=0) n[d.account]=(n[d.account]||0)+1; });
-    const top=Object.keys(n).sort(function(a,b){ return n[b]-n[a]; })[0];
-    if(top) return top;
-    const diaria=(state.accounts||[]).find(function(a){ return accDaily(a); });
-    return diaria&&diaria.ent||((state.accounts||[]).length?DEBT_BLANK.account:"sin_banco");
-  };
+  const banks=deudaBancos(state);
+  const cuentaHabitual=function(){ return deudaCuentaHabitual(state); };
   const total=state.debts.reduce((a,d)=>a+debtBalance(d),0);
   const addDebt=()=>{
     // La hoja baja animada con el formulario aún vivo: un segundo toque daba otra deuda igual
     // (revisión de dinero 235, M1). Desde el primer alta hasta que se desmonta, no se vuelve a crear.
     if(addedRef.current) return;
-    const v=parseFloat(String(form.value).replace(',','.'))||0;
-    const months=parseInt(form.months,10)||0;
-    const balloon=parseFloat(String(form.balloon).replace(',','.'))||0;
-    const down=parseFloat(String(form.down).replace(',','.'))||0;
-    const paid=parseInt(form.paid,10)||0;
-    const viaMonthly=Math.max(0, v-balloon);                 // lo que cubren las cuotas (el resto = pago final)
-    let m=parseFloat(String(form.monthly).replace(',','.'))||0;
-    if(v<=0){ showToast(t("db_err_amount")); return; }
-    if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
-    if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
-    if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
-    const apr=planEditNumber(form.apr,true);
-    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
-    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
-    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
-    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
-    const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
-    const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
-    if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
-    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
-    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
-    if(apr!=null) it.apr=apr;
-    if(balloon>0) it.balloon=balloon;
-    if(down>0) it.downPayment=down;
-    // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
-    if(form.restarPres===true) it.restarPres=true;
-    // deuda ya empezada: retrasa el ancla tantos meses como cuotas pagadas para que
-    // debtPaidCount()===paid hoy (compensa el +1 que suma si la cuota de este mes ya pasó)
-    if(paid>0){ let anchor=ymNow()-paid; if(months>0 && it.day!=null && it.day<=madridYmdParts(Date.now()).d) anchor+=1; it.asOf=anchor; }
-    // Sin día de cobro ni cuotas pagadas, el día 1 de arriba lo pone la app: contaba como cobrada la cuota de
-    // este mes y 3.000 nacía debiendo 2.900 (primer día, 13/12/2026). La 1.ª cae el mes que viene, como en
-    // `deudaAPlazos`. Con el día tecleado manda lo pactado: si ya ha pasado, la de este mes cuenta (FIN36).
-    if(months>0&&paid===0&&!day) it.asOf=ymNow()+1;
-    if(months>0) it.startMonth=it.asOf;
-    if(months>0&&paid===0) it.startDay=netWorthDay(); // Con cuotas previas no conocemos el día de origen.
-    set(s=>Object.assign({},s,{debts:s.debts.concat([it])}));
+    const r=deudaNueva(form);
+    if(r.error){ showToast(t(r.error)); return; }
+    set(s=>deudaCrear(s,r.debt));
     // Se vacía al terminar de bajar la hoja, no antes: si no, los campos se quedan en blanco a la vista.
     addedRef.current=true; if(addCloser.current) addCloser.current(); else { addedRef.current=false; setForm(DEBT_BLANK); setAdding(false); }
     showToast(t("db_added"));
@@ -38098,7 +38310,9 @@ function SavingsPlanCard({state, set, totals, showToast}){
       if(viene.length) row.viene=viene; else delete row.viene;
       return row;
     }).filter(function(a){ return a.amount>0 || prev[a.id]; });   // una fila nueva vacía no se guarda
-    set(function(s){ return Object.assign({},s,{aportaciones:next}); });
+    // Lo que llegó con el editor abierto («Añadir 100 €» en la hoja del Plan, otro móvil) no está en el borrador: guardar
+    // solo `next` se lo llevaba. Una fila quitada aquí sí está, marcada «fuera», y no vuelve.
+    set(function(s){ return Object.assign({},s,{aportaciones:next.concat((s.aportaciones||[]).filter(function(a){ return a&&!drafts.some(function(d){ return d.id===a.id; }); }))}); });
     setDrafts(null);
     if(showToast) showToast(t("sv_saved"));
   };
@@ -38986,6 +39200,7 @@ function planReparto(state, o){
       // La llegada de un traspaso entre tus bancos que el banco manda como «ingreso»: neutra solo con prueba de que es tuya.
       const propio=traspasoPropioDerivado(e,state,true);
       if(CAT_NEUTRAS[e.category]||propio){ if(e.category==="traspaso"||propio) traspaso+=repCts(-e.amount); return; }
+      if(pagoDeTarjeta(e,state)==="seguro") return; // la otra mitad del pago de la tarjeta: no entra nada
       const c=repCts(-e.amount);
       /* Los otros ingresos del día a día (`esOtroIngresoDeGastos`, la regla de Gastos) son dinero que ha entrado: van a
          «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
@@ -39325,6 +39540,17 @@ function limiteCuenta(sug, k){
   return {s:n[0], r:-n[1], d:-n[2], q:q, a:queda-sug.c<1000?0:q-Math.round(sug.c/100*k)};
 }
 
+/* La aportación que propone la hoja de Ahorro cuando no hay ninguna y en el periodo ya se ha invertido (petición del
+   dueño, 21/12/2026): lo detectado, en la bolsa de inversión, para que pase a plan sin cambiar el total. El banco solo si
+   todos esos movimientos salen del mismo y es un bróker; si no, «Sin banco» (`ent` vacío, como lo guarda la tarjeta: sin
+   el campo, su formulario pondría MyInvestor, que nadie ha dicho). null = nada que proponer. */
+function aportacionDetectada(state,r){
+  if(!r||!r.sinAportacion||!(r.inversion>0)) return null;
+  const bancos=(state.expenses||[]).filter(function(e){ return e&&r.inversionIds.indexOf(e.id)>=0; }).map(expenseBankOf);
+  const ent=bancos.every(function(b){ return b===bancos[0]; })?bancos[0]:"";
+  return {bolsa:"inversion",amount:r.inversion/100,ent:bolsaEnBroker({ent:ent})?ent:""};
+}
+
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
    Se guarda como un asiento NEGATIVO y sin meta en `reservaLog`, el registro que ya restan del límite la app, el servidor y las
    versiones anteriores: así suben a la vez Inicio, Gastos, Plan, el mes cerrado, la racha, el widget y los avisos, sin tocar
@@ -39537,12 +39763,20 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     /* El ahorro al mes es la suma del plan por bróker y banco (`SavingsPlanCard`, `state.aportaciones`), como antes del
        «Ahorro al mes» de la hoja del presupuesto (quitado el 30/11/2026 por orden del dueño). */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
+    const detectada=set?aportacionDetectada(state,r):null;
+    // Se mira otra vez DENTRO del updater: con dos toques seguidos el segundo llega antes de repintar y añadiría otra igual.
+    const anadirDetectada=function(){
+      const nueva=Object.assign({id:uid(),name:t("bolsa_inversion")},detectada);
+      set(function(s){ return (s.aportaciones||[]).some(function(a){ return a&&Number(a.amount)>0; })?s:Object.assign({},s,{aportaciones:(s.aportaciones||[]).concat([nueva])}); });
+      if(showToast) showToast(t("sv_saved"));
+    };
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
       React.createElement("div",{className:"rpt-sg"},/* Sin ninguna aportación, «0,00 €» parecía un fallo con dinero ya invertido (bug 2, 21/12/2026): se dice que
-           no hay plan y, si hay algo invertido, se sugiere lo detectado sin inventar un plan. */
+           no hay plan y, si hay algo invertido, se propone añadir lo detectado: entra al plan solo si se toca el botón. */
         r.sinAportacion?rptKv(t("bud_ahorro_mes"),t("rpt_sin_aportacion"),"sinap"):rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),
         r.sinAportacion&&r.inversion>0?React.createElement("div",{className:"hint",key:"sug","data-testid":"rpt-aho-sugerencia"},tf("rpt_aho_detectado",{x:rptC(r.inversion)})):null,
+        detectada?React.createElement("button",{type:"button",className:"rpt-btn",key:"anadir","data-testid":"rpt-aho-anadir",style:{width:"100%",margin:"10px 0 14px"},onClick:anadirDetectada},tf("rpt_aho_anadir",{x:reservaEur(detectada.amount)})):null,
         rptKv(t("rpt_invertido"),rptC(r.inversion)),
         (r.inversionIds||[]).map(function(id){ const e=(state.expenses||[]).find(function(x){ return x&&x.id===id; });
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
@@ -42617,7 +42851,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c06347121da81bf80045a002ed2d2759f2eff0ba43accb53c5807171b28f2f74";
+var _rnSha="c6cb5bbfa13a6d65c2b25c8ffdf14fe6baa22920ef80a719b5e6862958051d57";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -43039,6 +43273,8 @@ function buildHouseholdSnapshot(state, totals, email){
     if(metaDeGasto(e)) return;
     // Dinero que cambia de cuenta: la foto del hogar lo enseñaría como gasto de «Otros».
     if(traspasoPropioDerivado(e,state)) return;
+    // El pago de la tarjeta reconocido: sus compras ya están aquí, cada una en su categoría (29/12/2026).
+    if(pagoDeTarjeta(e,state)==="seguro") return;
     const k=e.category||"otros";
     byCat[k]=(byCat[k]||0)+e.amount;
   });
@@ -43047,14 +43283,15 @@ function buildHouseholdSnapshot(state, totals, email){
   }).sort(function(a,b){ return b.spent-a.spent; }).slice(0,8);
   /* «Gastado» = el bruto menos las patas de un traspaso entre tus cuentas (derivado al leer): con las patas en
      meses distintos (31/10 y 02/11) el bruto de noviembre queda en negativo y no cuadra con el desglose.
-     Sin tocar `thisMonthSpent` ni los saldos; nunca por debajo de 0. */
-  let gastadoHogar=Number(totals.thisMonthSpent||0);
-  if(gastadoHogar!==0){
-    (state.expenses||[]).forEach(function(e){
-      if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&traspasoPropioDerivado(e,state)) gastadoHogar-=Number(e.amount)||0;
-    });
-    gastadoHogar=Math.max(0,gastadoHogar);
-  }
+     Sin tocar `thisMonthSpent` ni los saldos; nunca por debajo de 0.
+     Tampoco el pago de la tarjeta, ni su abono: el cargo contaba otra vez las compras y el abono solo, al mes
+     siguiente, las borraba; por eso se mira también con el bruto en 0 justos (29/12/2026). */
+  const bruto=Number(totals.thisMonthSpent||0);
+  let gastadoHogar=bruto;
+  (state.expenses||[]).forEach(function(e){
+    if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&((bruto!==0&&traspasoPropioDerivado(e,state))||pagoDeTarjeta(e,state)==="seguro")) gastadoHogar-=Number(e.amount)||0;
+  });
+  gastadoHogar=Math.max(0,gastadoHogar);
   // Fijos: total mensual + top 5 (nombre + importe, sin cuentas bancarias)
   const fixedTop=(state.fixed||[]).map(function(f){
     // Misma mensualidad que el total de arriba (`fixedMonthlyOf`): respeta los importes por cobro.

@@ -138,7 +138,7 @@ check('buscar: lista y suma literal',()=>{
   assert.equal(pide('¿cuánto he gastado este mes?'),null,'esa cifra la da Inicio');});
 check('lo que aún no sabe hacer lo dice',()=>{
   for(const f of ['el de 60 me lo prestó mi hijo','el cargo de 230 es la liquidación de la tarjeta','borra el cargo de 25','el cargo de 60 es para la meta']) dice(f,'as_fuera');
-  assert.equal(dice('crea un recibo','as_crear').abrir,'recibo');assert.equal(dice('new goal','as_crear').abrir,'meta');});
+  assert.equal(dice('crea un recibo','as_crear').abrir,'recibo');assert.equal(api.interpreta('new goal',estado(),AHORA).borrador.tipo,'meta');});
 check('las preguntas de ayuda siguen siendo de la ayuda',()=>{
   for(const f of ['','hola','¿cómo creo una meta?','¿es seguro conectar el banco?','how do I add a bill','la piscina es cara','por qué va lento','borrar mi cuenta','¿cuánto puedo gastar?','muéstrame el tema oscuro','com puc canviar d\'idioma','no me sale el banco','cambiar idioma'])
     assert.equal(pide(f),null,f);});
@@ -290,7 +290,7 @@ await checka('ejecutor: traspaso y efectivo abren la tarjeta de la app y aquí n
   const p=pide('el cargo de 2.700 es un traspaso',s);a.pide('el cargo de 2.700 es un traspaso');assert.deepEqual(a.propios,p.propuesta?[uuid(SALE)]:[]);
   await pausa(30);assert.equal(a.tarjetas.length,0);assert.equal(a.st.current,s);assert.deepEqual(nube,[]);assert.equal(a.vistosPorSetCat.length,0);});
 await checka('ejecutor: buscar pinta las filas y crear ofrece la pantalla, sin tarjeta',async()=>{
-  const a=await app();a.pide('busca tienda');assert.equal(a.ultimo().extra.hijos[0].length,2);a.pide('crea un recibo');assert.equal(a.ultimo().action,'receipts');a.pide('crea una meta');assert.equal(a.ultimo().action,'goals');
+  const a=await app();a.pide('busca tienda');assert.equal(a.ultimo().extra.hijos[0].length,2);a.pide('crea un recibo');assert.equal(a.ultimo().action,'receipts');a.pide('crea una meta');assert(a.ultimo().extra&&a.ultimo().extra.props['data-testid']==='asist-cancelar');a.pide('cancelar');
   assert.equal(a.tarjetas.length,0);assert(a.dichos.every(d=>d.low===false));});
 raiz.unmount();
 console.log(checks+' checks OK');

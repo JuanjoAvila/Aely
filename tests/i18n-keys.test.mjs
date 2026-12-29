@@ -46,6 +46,13 @@ function loadLang() {
   // sin esta línea de salida, sandbox.LANG sale undefined.
   vm.runInNewContext(src + "\n;globalThis.LANG=LANG;", sandbox, { filename: "src/modules/01-i18n.js" });
   if (!sandbox.LANG || !sandbox.LANG.es) throw new Error("el sandbox no expuso LANG");
+  // Un trozo aparte puede traer sus propios textos para no engordar la portada (asistente.js, crear
+  // deudas y metas): se suman aquí y pasan por las mismas cuatro comprobaciones que los demás.
+  for (const f of fs.readdirSync(lazyDir).filter((x) => x.endsWith(".js"))) {
+    const trozo = fs.readFileSync(path.join(lazyDir, f), "utf8");
+    for (const m of trozo.matchAll(/Object\.assign\(LANG\.(es|en|ca)\|\|\{\},(\{[\s\S]*?\n\s*\})\);/g))
+      Object.assign(sandbox.LANG[m[1]], vm.runInNewContext("(" + m[2] + ")", {}, { filename: f }));
+  }
   return sandbox.LANG;
 }
 

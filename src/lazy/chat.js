@@ -258,15 +258,26 @@
     },[]);
     /* El hilo va pegado abajo mientras es corto: al llegar la respuesta, lo que ya estaba subía 466 px de un fotograma a otro
        (barrido del 26/12/2026). La foto se hace al dibujar, con la página aún como estaba: cada cosa se desliza desde donde se
-       veía, y lo nuevo viaja con lo que tiene encima. Si lo que cambia es el alto del hilo (el teclado), no se toca. */
-    var foto=function(){ var l=log.current; return l&&{alto:l.clientHeight,y:l.scrollTop,l:[].map.call(l.children,function(x){ return [x,x.offsetTop]; })}; }, antes=foto();
+       veía, y lo nuevo viaja con lo que tiene encima. Si lo que cambia es el alto del hilo (el teclado), no se toca.
+       Todo sale a la vez y con la misma curva, así que lo que no se pisa al salir no se pisa nunca. Lo que ya estaba debajo de
+       algo nuevo no cabe donde estaba («Hecho.» nacía encima de las preguntas, 29/12/2026): entra detrás, apareciendo. */
+    var viajes=React.useRef(new WeakMap());
+    var foto=function(){ var l=log.current; return l&&{alto:l.clientHeight,y:l.scrollTop,l:[].map.call(l.children,function(x){ return [x,x.offsetTop,x.offsetHeight]; })}; }, antes=foto();
     React.useLayoutEffect(function(){
-      var ya=foto(), d=0;
+      var ya=foto(), d=0, fin=-1e9, va=viajes.current;
       if(!antes||antes.alto!==ya.alto||mcReduced()) return;
-      ya.l.forEach(function(a){
-        var v=antes.l.find(function(b){ return b[0]===a[0]; });
-        if(v) d=v[1]-antes.y-(a[1]-ya.y);
-        if(Math.abs(d)>1&&a[0].animate) a[0].animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.22,.61,.36,1)",composite:"add"});
+      var l=ya.l.map(function(a){ var v=antes.l.find(function(b){ return b[0]===a[0]; }); return {el:a[0],y:a[1],alto:a[2],d:v&&v[1]-antes.y-(a[1]-ya.y),igual:v&&v[2]===a[2]}; });
+      if(l.length===antes.l.length&&l.every(function(x){ return x.igual&&Math.abs(x.d)<=1; })) return;
+      l.forEach(function(x){
+        // Lo que le quedaba por andar del viaje anterior, para seguir desde donde se ve.
+        var a=va.get(x.el), p=a&&a.v.playState==="running"?a.v.effect.getComputedTiming().progress:null, suyo=x.d==null?null:x.d+(p==null?0:a.d*(1-p)), tarde=suyo!=null&&x.y+suyo<fin-1;
+        if(suyo!=null&&!tarde) d=suyo;
+        fin=x.y+x.alto+d;
+        if(a){ a.v.cancel(); va.delete(x.el); }
+        if(!x.el.animate) return;
+        var como={duration:320,easing:"cubic-bezier(.22,.61,.36,1)"};
+        if(tarde) x.el.animate([{opacity:0},{opacity:1}],como);
+        if(Math.abs(d)>1) va.set(x.el,{d:d,v:x.el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],Object.assign({composite:"add"},como))});
       });
     });
     // Lo último que ha preguntado, arriba; lo que le contesta, debajo. El final, por las cajas: lo que aún viaja alarga scrollHeight.

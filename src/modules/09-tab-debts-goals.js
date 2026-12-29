@@ -614,7 +614,7 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
    y no esté cumplida. */
 function metaNueva(f){
   const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
-  const g={id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+  const g={id:f.id||uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
   return goalSyncEscribe(null,g,g.saved,"=",uid());
 }
 function metaCrear(s,g,ruleId){
@@ -738,6 +738,66 @@ const DEBT_ICO={
   card:[["rect",{x:2.5,y:5,width:19,height:14,rx:2}],["path",{d:"M2.5 10h19M6 15h4"}]]
 };
 const DEBT_BLANK={name:"",value:"",monthly:"",months:"",day:"",account:"sabadell",down:"",balloon:"",paid:"",apr:"",restarPres:false};
+/* Una deuda nueva y cómo entra en el estado. La usan la hoja de Deudas y «Pregúntame»: los dos
+   caminos dan el mismo objeto campo a campo (una sola regla, 28/12/2026). PURAS. */
+function deudaBancos(state){
+  // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
+  if(!((state&&state.accounts)||[]).length) return ["sin_banco","familia"];
+  const b=[]; (state.accounts||[]).forEach(function(a){ if(b.indexOf(a.ent)<0) b.push(a.ent); });
+  ["sabadell","trade_republic","familia"].forEach(function(x){ if(b.indexOf(x)<0) b.push(x); });
+  return b;
+}
+function deudaCuentaHabitual(state){
+  const banks=deudaBancos(state), n={};
+  ((state&&state.debts)||[]).forEach(function(d){ if(d&&d.account&&banks.indexOf(d.account)>=0) n[d.account]=(n[d.account]||0)+1; });
+  const top=Object.keys(n).sort(function(a,b){ return n[b]-n[a]; })[0];
+  if(top) return top;
+  const diaria=((state&&state.accounts)||[]).find(function(a){ return accDaily(a); });
+  return diaria&&diaria.ent||(((state&&state.accounts)||[]).length?DEBT_BLANK.account:"sin_banco");
+}
+function deudaNueva(form){
+  form=form||{};
+  const v=parseFloat(String(form.value).replace(',','.'))||0;
+  const months=parseInt(form.months,10)||0;
+  const balloon=parseFloat(String(form.balloon).replace(',','.'))||0;
+  const down=parseFloat(String(form.down).replace(',','.'))||0;
+  const paid=parseInt(form.paid,10)||0;
+  const viaMonthly=Math.max(0, v-balloon);                 // lo que cubren las cuotas (el resto = pago final)
+  let m=parseFloat(String(form.monthly).replace(',','.'))||0;
+  if(v<=0) return {error:"db_err_amount"};
+  if(m<=0 && months<=0) return {error:"db_err_quota"};
+  if(paid>0 && months>0 && paid>=months) return {error:"db_err_paid"};
+  if(balloon>0 && months<=0) return {error:"db_err_globo_plazo"};
+  const apr=planEditNumber(form.apr,true);
+  if(Number.isNaN(apr)) return {error:"plan_edit_invalid"};
+  // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
+  // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
+  if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
+  const it={id:form.id||uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
+  const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
+  if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
+  else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
+  // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
+  if(apr!=null) it.apr=apr;
+  if(balloon>0) it.balloon=balloon;
+  if(down>0) it.downPayment=down;
+  // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
+  if(form.restarPres===true) it.restarPres=true;
+  // deuda ya empezada: retrasa el ancla tantos meses como cuotas pagadas para que
+  // debtPaidCount()===paid hoy (compensa el +1 que suma si la cuota de este mes ya pasó)
+  if(paid>0){ let anchor=ymNow()-paid; if(months>0 && it.day!=null && it.day<=madridYmdParts(Date.now()).d) anchor+=1; it.asOf=anchor; }
+  // Sin día de cobro ni cuotas pagadas, el día 1 de arriba lo pone la app: contaba como cobrada la cuota de
+  // este mes y 3.000 nacía debiendo 2.900 (primer día, 13/12/2026). La 1.ª cae el mes que viene, como en
+  // `deudaAPlazos`. Con el día tecleado manda lo pactado: si ya ha pasado, la de este mes cuenta (FIN36).
+  if(months>0&&paid===0&&!day) it.asOf=ymNow()+1;
+  if(months>0) it.startMonth=it.asOf;
+  if(months>0&&paid===0) it.startDay=netWorthDay(); // Con cuotas previas no conocemos el día de origen.
+  return {debt:it};
+}
+function deudaCrear(s, d){
+  if(!d||!d.id||(s.debts||[]).some(function(x){ return x&&x.id===d.id; })) return s;
+  return Object.assign({},s,{debts:(s.debts||[]).concat([d])});
+}
 function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,tabs,onAbrirReparto}){
   // Una corrección de saldo desde otro dispositivo nunca debe dejar una obligación activa oculta.
   const visibleDebts=state.debts.filter(function(d){ return !d.archivedAt || debtBalance(d)>0.005; });
@@ -764,57 +824,16 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   // día explícito y plazo: sin día la primera cuota cae el mes que viene.
   const diaAlta=adding&&cleanDay(form.day), plazoAlta=parseInt(form.months,10)||0;
   const cuentaEsteMes=diaAlta&&plazoAlta>0&&debtPaidCount({day:diaAlta,months:plazoAlta,asOf:ymNow()})>0;
-  // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
-  const banks=(function(){ if(!(state.accounts||[]).length) return ["sin_banco","familia"]; const b=[]; (state.accounts||[]).forEach(a=>{ if(b.indexOf(a.ent)<0) b.push(a.ent); }); ["sabadell","trade_republic","familia"].forEach(x=>{ if(b.indexOf(x)<0) b.push(x); }); return b; })();
-  // La cuenta con la que ya pagas tus deudas (la más repetida) o, si no hay, la del gasto diario: la hoja nace con ella elegida.
-  const cuentaHabitual=function(){
-    const n={}; state.debts.forEach(function(d){ if(d.account&&banks.indexOf(d.account)>=0) n[d.account]=(n[d.account]||0)+1; });
-    const top=Object.keys(n).sort(function(a,b){ return n[b]-n[a]; })[0];
-    if(top) return top;
-    const diaria=(state.accounts||[]).find(function(a){ return accDaily(a); });
-    return diaria&&diaria.ent||((state.accounts||[]).length?DEBT_BLANK.account:"sin_banco");
-  };
+  const banks=deudaBancos(state);
+  const cuentaHabitual=function(){ return deudaCuentaHabitual(state); };
   const total=state.debts.reduce((a,d)=>a+debtBalance(d),0);
   const addDebt=()=>{
     // La hoja baja animada con el formulario aún vivo: un segundo toque daba otra deuda igual
     // (revisión de dinero 235, M1). Desde el primer alta hasta que se desmonta, no se vuelve a crear.
     if(addedRef.current) return;
-    const v=parseFloat(String(form.value).replace(',','.'))||0;
-    const months=parseInt(form.months,10)||0;
-    const balloon=parseFloat(String(form.balloon).replace(',','.'))||0;
-    const down=parseFloat(String(form.down).replace(',','.'))||0;
-    const paid=parseInt(form.paid,10)||0;
-    const viaMonthly=Math.max(0, v-balloon);                 // lo que cubren las cuotas (el resto = pago final)
-    let m=parseFloat(String(form.monthly).replace(',','.'))||0;
-    if(v<=0){ showToast(t("db_err_amount")); return; }
-    if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
-    if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
-    if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
-    const apr=planEditNumber(form.apr,true);
-    if(Number.isNaN(apr)){ showToast(t("plan_edit_invalid")); return; }
-    // Sin cuota escrita: la del banco si puso el interés; al 0 %, (financiado − pago final) / plazo.
-    // Con un pago final mayor que la deuda esa cuota salía negativa (−79,69).
-    if(months>0 && m<=0) m=+(apr>=0.01&&balloon<=v?debtCuotaExacta(v,apr/1200,months,balloon):viaMonthly/months).toFixed(2);
-    const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
-    const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
-    if(months>0){ it.months=months; it.amort=+(viaMonthly/months).toFixed(2); }   // amortiza principal lineal; el pago final limpia el resto
-    else it.saldoBanco=true;   // el saldo lo acaba de escribir: si luego pone el interés, no se le pregunta
-    // Sin interés no se guarda el campo: vacío es «no lo sé», no un 0 %. Con plazo se guarda y la cuenta no cambia.
-    if(apr!=null) it.apr=apr;
-    if(balloon>0) it.balloon=balloon;
-    if(down>0) it.downPayment=down;
-    // «Restar del presupuesto» desde el alta: el mismo campo que enciende la ficha de la deuda.
-    if(form.restarPres===true) it.restarPres=true;
-    // deuda ya empezada: retrasa el ancla tantos meses como cuotas pagadas para que
-    // debtPaidCount()===paid hoy (compensa el +1 que suma si la cuota de este mes ya pasó)
-    if(paid>0){ let anchor=ymNow()-paid; if(months>0 && it.day!=null && it.day<=madridYmdParts(Date.now()).d) anchor+=1; it.asOf=anchor; }
-    // Sin día de cobro ni cuotas pagadas, el día 1 de arriba lo pone la app: contaba como cobrada la cuota de
-    // este mes y 3.000 nacía debiendo 2.900 (primer día, 13/12/2026). La 1.ª cae el mes que viene, como en
-    // `deudaAPlazos`. Con el día tecleado manda lo pactado: si ya ha pasado, la de este mes cuenta (FIN36).
-    if(months>0&&paid===0&&!day) it.asOf=ymNow()+1;
-    if(months>0) it.startMonth=it.asOf;
-    if(months>0&&paid===0) it.startDay=netWorthDay(); // Con cuotas previas no conocemos el día de origen.
-    set(s=>Object.assign({},s,{debts:s.debts.concat([it])}));
+    const r=deudaNueva(form);
+    if(r.error){ showToast(t(r.error)); return; }
+    set(s=>deudaCrear(s,r.debt));
     // Se vacía al terminar de bajar la hoja, no antes: si no, los campos se quedan en blanco a la vista.
     addedRef.current=true; if(addCloser.current) addCloser.current(); else { addedRef.current=false; setForm(DEBT_BLANK); setAdding(false); }
     showToast(t("db_added"));
@@ -1149,7 +1168,9 @@ function SavingsPlanCard({state, set, totals, showToast}){
       if(viene.length) row.viene=viene; else delete row.viene;
       return row;
     }).filter(function(a){ return a.amount>0 || prev[a.id]; });   // una fila nueva vacía no se guarda
-    set(function(s){ return Object.assign({},s,{aportaciones:next}); });
+    // Lo que llegó con el editor abierto («Añadir 100 €» en la hoja del Plan, otro móvil) no está en el borrador: guardar
+    // solo `next` se lo llevaba. Una fila quitada aquí sí está, marcada «fuera», y no vuelve.
+    set(function(s){ return Object.assign({},s,{aportaciones:next.concat((s.aportaciones||[]).filter(function(a){ return a&&!drafts.some(function(d){ return d.id===a.id; }); }))}); });
     setDrafts(null);
     if(showToast) showToast(t("sv_saved"));
   };

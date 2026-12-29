@@ -201,6 +201,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const dialogRef=useRef(null);
   const swipe=useSheetSwipe(true, onClose);
   const requestClose=function(){ swipe.close(onClose); };
+  useEffect(function(){ return function(){ if(MC_ASIST.api&&MC_ASIST.api.limpia) MC_ASIST.api.limpia(); }; },[]);
   useBackClose(true, requestClose);
   useEffect(function(){
     var root=dialogRef.current;

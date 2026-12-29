@@ -33,15 +33,20 @@ var chatCifras={
     categorySpentByMonth(state,null,null,gastosMesVentana(ym)).forEach(function(r){ var k=catOf(r.id).id; c[k]=+((c[k]||0)+r.spent).toFixed(2); });
     return c;
   },
-  /* Lo que más ha subido, de enero al último mes cerrado: la diferencia exacta entre dos meses que se ven en las barras. Ni el mes en
-     curso ni el primero del historial, si empieza a medias, sirven para decir que algo sube. En enero y febrero no hay dos meses
-     cerrados del año: se miran los seis últimos. Si el mes del que tocaría hablar está en blanco, se habla del último con gastos, aunque
-     no quepa en las barras: «no hay gastos» solo cuando no los hay. */
+  /* En qué se va más el dinero (del último mes cerrado o, si no hay, de este), y detrás lo que más ha subido entre dos meses
+     enteros. Si el mes en curso ya supera al último cerrado en esa categoría, se dice (`cursoPasa`). Las barras resaltan el pico
+     real (`sel`), no un mes más bajo que los de al lado. Si solo hay importes en otra moneda sin cambio conocido (`sinCambio`),
+     no se inventa nada (`id: null`, cifra «—»). */
   gasto:function(state,ms){
-    var hoy=madridYmdParts(ms==null?Date.now():ms), yms=[hoy.ym], i, k, sube=null, tot={};
+    var hoy=madridYmdParts(ms==null?Date.now():ms), yms=[hoy.ym], i, k, sube=null, subeEmp=[];
     while(yms.length<(hoy.m>2?hoy.m:6)) yms.unshift(gastosYmPrev(yms[0]));
-    var pri=Infinity, ult=null;
+    var pri=Infinity, ult=null, sinCambio=0;
+    (state.bankTx||[]).forEach(function(x){
+      if(x&&x.origCur&&!x.amount&&!(x.origAmount<0)) sinCambio++;
+    });
     (state.expenses||[]).forEach(function(e){
+      if(!e) return;
+      if(e.origCur&&!(e.amount>0)&&!(e.origAmount<0)&&expenseCountsBudget(e,state)){ sinCambio++; return; }
       var x=dateMs(e.date), ym;
       if(!(e.amount>0)||!(x<pri||ult==null||x>ult.x)||!expenseCountsBudget(e,state)) return;
       if(x<pri) pri=x;
@@ -53,11 +58,23 @@ var chatCifras={
     var de=cerrados[0], a=cerrados[cerrados.length-1];
     if(cerrados.length>1) for(k in meses[a]){
       var x=Math.round(meses[a][k]*100)-Math.round((meses[de][k]||0)*100);
-      if(x>0&&(!sube||x>sube.x)) sube={x:x,id:k};
+      if(x>0){
+        if(!sube||x>sube.x){ sube={x:x,id:k}; subeEmp=[k]; }
+        else if(x===sube.x) subeEmp.push(k);
+      }
     }
-    // Sin subida: en qué se va más, del último mes cerrado o, si no hay, de este.
-    var en=cerrados.length?a:yms.length-1, top=null, mira=function(){
-      for(k in meses[en]||{}) if(meses[en][k]>0&&(!top||meses[en][k]>meses[en][top])) top=k;
+    if(subeEmp.length>1){ subeEmp.sort(); sube.id=subeEmp[0]; }
+    // En qué se va más: del último mes cerrado o, si no hay, de este.
+    var en=cerrados.length?a:yms.length-1, top=null, topC=0, empate=[], mira=function(){
+      top=null; topC=0; empate=[];
+      for(k in meses[en]||{}){
+        var c=Math.round((meses[en][k]||0)*100);
+        if(c>0){
+          if(c>topC){ topC=c; empate=[k]; }
+          else if(c===topC) empate.push(k);
+        }
+      }
+      if(empate.length){ empate.sort(); top=empate[0]; }
     };
     mira();
     var ultimo=!top&&!!ult;
@@ -66,9 +83,18 @@ var chatCifras={
       if(en<0){ en=0; yms=[ult.ym]; meses=[chatCifras.mes(state,ult.ym)]; cerrados=[]; }
       mira();
     }
-    var id=sube?sube.id:top;
-    return {id:id,sube:sube?sube.x/100:null,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,hoy:hoy,
-      vals:id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; })};
+    var id=top, vals=id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; });
+    var curso=yms.indexOf(hoy.ym);
+    var cursoPasa=id!=null&&cerrados.length>0&&en===a&&curso>=0&&vals[curso]!=null&&Math.round(vals[curso]*100)>Math.round((vals[a]||0)*100)?vals[curso]:null;
+    // Barra resaltada: el pico real de la gráfica (en empate, el más reciente), nunca un valle entre dos mayores.
+    var sel=en, picoC=-1;
+    for(i=0;i<vals.length;i++){
+      if(vals[i]==null) continue;
+      var vc=Math.round(vals[i]*100);
+      if(i===curso?vc>picoC:vc>=picoC){ picoC=vc; sel=i; }
+    }
+    return {id:id,empate:empate.length>1?empate:null,sube:sube?sube.x/100:null,subeId:sube?sube.id:null,subeEmpate:subeEmp.length>1?subeEmp:null,
+      cursoPasa:cursoPasa,sinCambio:sinCambio,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,sel:sel,hoy:hoy,vals:vals};
   },
   /* Cuánto se eriza la cola con la barra `i`: 0 en la más baja y 1 en la más alta, como en la maqueta. Con valor/máximo el mes más barato
      salía ya a dos tercios. Los meses vacíos (null) no cuentan, ni `curso`, el mes sin acabar: el
@@ -555,15 +581,26 @@ var chatElla=(function(){
     },[]);
     /* El hilo va pegado abajo mientras es corto: al llegar la respuesta, lo que ya estaba subía 466 px de un fotograma a otro
        (barrido del 26/12/2026). La foto se hace al dibujar, con la página aún como estaba: cada cosa se desliza desde donde se
-       veía, y lo nuevo viaja con lo que tiene encima. Si lo que cambia es el alto del hilo (el teclado), no se toca. */
-    var foto=function(){ var l=log.current; return l&&{alto:l.clientHeight,y:l.scrollTop,l:[].map.call(l.children,function(x){ return [x,x.offsetTop]; })}; }, antes=foto();
+       veía, y lo nuevo viaja con lo que tiene encima. Si lo que cambia es el alto del hilo (el teclado), no se toca.
+       Todo sale a la vez y con la misma curva, así que lo que no se pisa al salir no se pisa nunca. Lo que ya estaba debajo de
+       algo nuevo no cabe donde estaba («Hecho.» nacía encima de las preguntas, 29/12/2026): entra detrás, apareciendo. */
+    var viajes=React.useRef(new WeakMap());
+    var foto=function(){ var l=log.current; return l&&{alto:l.clientHeight,y:l.scrollTop,l:[].map.call(l.children,function(x){ return [x,x.offsetTop,x.offsetHeight]; })}; }, antes=foto();
     React.useLayoutEffect(function(){
-      var ya=foto(), d=0;
+      var ya=foto(), d=0, fin=-1e9, va=viajes.current;
       if(!antes||antes.alto!==ya.alto||mcReduced()) return;
-      ya.l.forEach(function(a){
-        var v=antes.l.find(function(b){ return b[0]===a[0]; });
-        if(v) d=v[1]-antes.y-(a[1]-ya.y);
-        if(Math.abs(d)>1&&a[0].animate) a[0].animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.22,.61,.36,1)",composite:"add"});
+      var l=ya.l.map(function(a){ var v=antes.l.find(function(b){ return b[0]===a[0]; }); return {el:a[0],y:a[1],alto:a[2],d:v&&v[1]-antes.y-(a[1]-ya.y),igual:v&&v[2]===a[2]}; });
+      if(l.length===antes.l.length&&l.every(function(x){ return x.igual&&Math.abs(x.d)<=1; })) return;
+      l.forEach(function(x){
+        // Lo que le quedaba por andar del viaje anterior, para seguir desde donde se ve.
+        var a=va.get(x.el), p=a&&a.v.playState==="running"?a.v.effect.getComputedTiming().progress:null, suyo=x.d==null?null:x.d+(p==null?0:a.d*(1-p)), tarde=suyo!=null&&x.y+suyo<fin-1;
+        if(suyo!=null&&!tarde) d=suyo;
+        fin=x.y+x.alto+d;
+        if(a){ a.v.cancel(); va.delete(x.el); }
+        if(!x.el.animate) return;
+        var como={duration:320,easing:"cubic-bezier(.22,.61,.36,1)"};
+        if(tarde) x.el.animate([{opacity:0},{opacity:1}],como);
+        if(Math.abs(d)>1) va.set(x.el,{d:d,v:x.el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],Object.assign({composite:"add"},como))});
       });
     });
     // Lo último que ha preguntado, arriba; lo que le contesta, debajo. El final, por las cajas: lo que aún viaja alarga scrollHeight.
@@ -621,20 +658,103 @@ var chatElla=(function(){
   function mayus(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
   function mesDe(ym,este){ return monthLong(+ym.slice(5,7)-1)+(ym.slice(0,4)===este?"":" "+ym.slice(0,4)); }
 
+  // Textos propios de «¿En qué se me va el dinero?» en es/en/ca: viven aquí aparte para no engordar el index.
+  var TXT={
+    es:{
+      y:" y ",
+      est:"Donde más se te va: {c}",
+      est_emp:"Empate: {c}",
+      top:"En {en}, donde más se te va: {c}, {x}.",
+      top_hoy:"En {en}, donde más llevas: {c}, {x}.",
+      top_emp:"En {en}, empate en cabeza: {c}, {x} cada una.",
+      top_ult:"Tu último mes con gastos es {en}: lo que más, {c}, {x}.",
+      top_ult_emp:"Tu último mes con gastos es {en}: empate entre {c}, {x} cada una.",
+      curso:"En {m} ya llevas {x}.",
+      sube:"Lo que más sube: {c} (+{x} desde {de}).",
+      sube_misma:"También es lo que más sube: +{x} desde {de}.",
+      nada:"Nada ha subido desde {de}.",
+      pronto:"Faltan dos meses enteros para ver qué sube.",
+      fx:"Hay gastos en otra moneda sin cambio conocido, así que no me invento el importe.",
+      fx_sub:"Sin cambio de moneda",
+      fx_n1:"1 compra sin cambio de moneda (—).",
+      fx_n:"{n} compras sin cambio de moneda (—)."
+    },
+    en:{
+      y:" and ",
+      est:"Top spend: {c}",
+      est_emp:"Tied: {c}",
+      top:"In {en}, your top spend: {c}, {x}.",
+      top_hoy:"In {en}, your top spend so far: {c}, {x}.",
+      top_emp:"In {en}, tied at the top: {c}, {x} each.",
+      top_ult:"Your last month with spending is {en}: top spend, {c}, {x}.",
+      top_ult_emp:"Your last month with spending is {en}: tied between {c}, {x} each.",
+      curso:"In {m} you're already at {x}.",
+      sube:"Biggest rise: {c} (+{x} since {de}).",
+      sube_misma:"Also the biggest rise: +{x} since {de}.",
+      nada:"Nothing went up since {de}.",
+      pronto:"Need two full months to see what went up.",
+      fx:"There is spending in another currency without an exchange rate, so I won't guess the amount.",
+      fx_sub:"No exchange rate",
+      fx_n1:"1 purchase without exchange rate (—).",
+      fx_n:"{n} purchases without exchange rate (—)."
+    },
+    ca:{
+      y:" i ",
+      est:"On més se te'n va: {c}",
+      est_emp:"Empat: {c}",
+      top:"On més se te'n va ({en}): {c}, {x}.",
+      top_hoy:"On més portes ({en}): {c}, {x}.",
+      top_emp:"Empat al capdavant ({en}): {c}, {x} cadascuna.",
+      top_ult:"El teu últim mes amb despeses és {en}: el que més, {c}, {x}.",
+      top_ult_emp:"El teu últim mes amb despeses és {en}: empat entre {c}, {x} cadascuna.",
+      curso:"Aquest {m} ja portes {x}.",
+      sube:"El que més puja: {c} (+{x} des de {de}).",
+      sube_misma:"També és el que més puja: +{x} des de {de}.",
+      nada:"No ha pujat res des de {de}.",
+      pronto:"Falten dos mesos sencers per veure què puja.",
+      fx:"Hi ha despeses en una altra moneda sense canvi conegut, així que no m'invento l'import.",
+      fx_sub:"Sense canvi de moneda",
+      fx_n1:"1 compra sense canvi de moneda (—).",
+      fx_n:"{n} compres sense canvi de moneda (—)."
+    }
+  };
+  function tx(k,v){
+    var d=TXT[typeof CURLANG==="string"&&TXT[CURLANG]?CURLANG:"es"], s=d[k]||TXT.es[k]||k;
+    return v?s.replace(/\{(\w+)\}/g,function(_,n){ return v[n]!=null?v[n]:"{"+n+"}"; }):s;
+  }
+  function trozosTx(k,v,negrita){
+    return tx(k,Object.assign({},v,{x:"\u0001"})).split("\u0001").reduce(function(a,s,i){ return i?a.concat({b:nb(negrita)},s):a.concat(s); },[]);
+  }
+  function une(ids){
+    var l=ids.map(catName);
+    return l.length>1?l.slice(0,-1).join(", ")+tx("y")+l[l.length-1]:l[0];
+  }
+
   C.pregunta("dinero",function(){ return t("ch_q_dinero"); },function(){
     var d=C.cifras.gasto(C.estado()||{}), y=d.hoy.ym.slice(0,4);
-    if(d.id==null) return {datos:d,estado:"",frase:t("ch_d_vacio"),tarjeta:{titulo:t("ch_d_titulo"),cifra:null,sub:t("ch_d_vacio_sub")}};
-    var nombre=catName(d.id), mes=function(i){ return mesDe(d.yms[i],y); }, v0=d.de==null?null:d.vals[d.de], hay=d.vals.filter(function(v){ return v!=null; }).length;
+    if(d.id==null){
+      if(d.sinCambio) return {datos:d,estado:"",frase:tx("fx"),tarjeta:{titulo:t("ch_d_titulo"),cifra:null,sub:tx("fx_sub")}};
+      return {datos:d,estado:"",frase:t("ch_d_vacio"),tarjeta:{titulo:t("ch_d_titulo"),cifra:null,sub:t("ch_d_vacio_sub")}};
+    }
+    var nombre=d.empate?une(d.empate):catName(d.id), mes=function(i){ return mesDe(d.yms[i],y); }, v0=d.de==null?null:d.vals[d.de], hay=d.vals.filter(function(v){ return v!=null; }).length;
     var al=function(i){
       var v=d.vals[i], curso=d.yms[i]===d.hoy.ym, x=v==null||v0==null?0:Math.round((v-v0)*100)/100;
       return {lado:mes(i),cifra:v,bien:x<=0&&v!=null&&v0!=null&&!curso,
         sub:v==null?t("ch_d_sin"):curso?tf("ch_d_curso",{d:d.hoy.d}):d.ultimo&&i===d.en?t("ch_d_ult"):d.yms[i]===d.medias?t("ch_d_medias"):v0==null||i===d.de?t(d.yms[i].slice(5)==="01"?"ch_d_enero":"ch_d_base"):x?tf(x>0?"ch_d_mas":"ch_d_menos",{x:eur(Math.abs(x)),m:mes(d.de)}):tf("ch_d_igual",{m:mes(d.de)})};
     };
-    var uno=al(d.en);
+    var enHoy=d.yms[d.en]===d.hoy.ym, claveTop=d.ultimo?(d.empate?"top_ult_emp":"top_ult"):d.empate?"top_emp":enHoy?"top_hoy":"top";
+    var partes=trozosTx(claveTop,{c:nombre,en:mes(d.en)},eur(d.vals[d.en]));
+    if(d.cursoPasa!=null) partes=partes.concat(" ",trozosTx("curso",{m:mes(d.yms.indexOf(d.hoy.ym))},eur(d.cursoPasa)));
+    if(d.sube!=null){
+      if(!d.empate&&!d.subeEmpate&&d.subeId===d.id) partes=partes.concat(" ",tx("sube_misma",{x:nb(eur(d.sube)),de:mes(d.de)}));
+      else partes=partes.concat(" ",tx("sube",{c:d.subeEmpate?une(d.subeEmpate):catName(d.subeId),x:nb(eur(d.sube)),de:mes(d.de)}));
+    }else if(d.comparados) partes=partes.concat(" ",tx("nada",{de:mes(d.de)}));
+    else if(!d.ultimo) partes=partes.concat(" ",tx("pronto"));
+    var uno=al(d.en), nota=d.sinCambio?tx(d.sinCambio===1?"fx_n1":"fx_n",{n:d.sinCambio}):null;
     return {datos:d,gesto:"",
-      estado:d.sube!=null?tf("ch_d_est_sube",{c:nombre}):d.ultimo?"":d.comparados?t("ch_d_est_nada"):t("ch_d_est_pronto"),
-      frase:d.sube!=null?trozos("ch_d_sube",{c:nombre,de:mes(d.de),en:mes(d.en)},eur(d.sube)):trozos(d.ultimo?"ch_d_ultimo":d.comparados?"ch_d_nada":"ch_d_pronto",{c:nombre,de:d.de==null?"":mes(d.de),en:mes(d.en)},eur(d.vals[d.en])),
-      tarjeta:Object.assign({titulo:nombre},hay>1?{barras:{vals:d.vals,letras:d.yms.map(function(ym){ return monthLong(+ym.slice(5,7)-1).charAt(0).toUpperCase(); }),sel:d.en,curso:d.yms.indexOf(d.hoy.ym),al:al}}:{lado:uno.lado,cifra:uno.cifra,sub:uno.sub})};
+      estado:d.ultimo?"":tx(d.empate?"est_emp":"est",{c:nombre}),
+      frase:partes,
+      tarjeta:Object.assign({titulo:catName(d.id),nota:nota},hay>1?{barras:{vals:d.vals,letras:d.yms.map(function(ym){ return monthLong(+ym.slice(5,7)-1).charAt(0).toUpperCase(); }),sel:d.sel,curso:d.yms.indexOf(d.hoy.ym),al:al}}:{lado:uno.lado,cifra:uno.cifra,sub:uno.sub})};
   });
 
   /* El límite no lo dice todo: con él de sobra, la cuenta de los recibos puede acabar en rojo. Lo que la ayuda ya contestaba a esta

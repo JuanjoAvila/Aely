@@ -114,14 +114,15 @@ test.describe("Cada cifra, la de su pantalla", () => {
   test("«¿En qué se me va el dinero?» son las Categorías de Gastos, mes a mes", async ({ page }) => {
     await abre(page);
     const r = await pregunta(page, "dinero"), barras = r.locator(".ch-barras"), cifra = r.locator(".ch-cifra");
-    const sube = await lee(negrita(r)), nov = await lee(cifra), meses = { "2026-11": nov };
+    const topNov = await lee(negrita(r).first()), yaDic = await lee(negrita(r).nth(1)), dic = await lee(cifra), meses = { "2026-12": dic };
+    await expect(r.locator(".ch-dice")).toContainText("Supermercado");
+    await expect(r.locator(".ch-dice")).toContainText("Suscripciones");
     await barras.focus();
-    for (const ym of ["2026-10", "2026-09"]) { await page.keyboard.press("ArrowLeft"); meses[ym] = await lee(cifra); }
+    for (const ym of ["2026-11", "2026-10", "2026-09"]) { await page.keyboard.press("ArrowLeft"); meses[ym] = await lee(cifra); }
     await page.keyboard.press("ArrowLeft");
     await expect(cifra, "de agosto no hay movimientos").toHaveText("—");
-    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
-    meses["2026-12"] = await lee(cifra);
-    expect(sube).toBe(meses["2026-11"] - meses["2026-09"]);
+    expect(topNov).toBe(meses["2026-11"]);
+    expect(yaDic).toBe(meses["2026-12"]);
     await cierra(page);
     await pestana(page, "gastos");
     await gastosSeccion(page, "cats");
@@ -129,8 +130,19 @@ test.describe("Cada cifra, la de su pantalla", () => {
       const mes = gastosRoot(page).locator(`.gx-mes[data-ym="${ym}"]`);
       if ((await mes.getAttribute("aria-pressed")) !== "true") await gastosTocaMes(mes);
       await expect(mes).toHaveAttribute("aria-pressed", "true");
-      await expect.poll(() => lee(gastosRoot(page).locator('.v4-gastos-cat[data-cat="suscripciones"] .v4-gastos-cat-amt')), { message: ym }).toBe(meses[ym]);
+      await expect.poll(() => lee(gastosRoot(page).locator('.v4-gastos-cat[data-cat="super"] .v4-gastos-cat-amt')), { message: ym }).toBe(meses[ym]);
     }
+  });
+  test("«¿En qué se me va el dinero?» no resalta 285 como pico en [20, 20, 170, 360, 285, 365]", async ({ page }) => {
+    const serie = [[7, 20], [8, 20], [9, 170], [10, 360], [11, 285], [12, 365]].map(([m, v]) => g(`2026-${String(m).padStart(2, "0")}-02`, v, "super"));
+    await abre(page, cartera({ expenses: serie }), {}, "2026-12-28T12:00:00+01:00");
+    const r = await pregunta(page, "dinero");
+    await expect(r.locator(".ch-dice")).toContainText("noviembre");
+    await expect(r.locator(".ch-dice")).toContainText("285,00");
+    await expect(r.locator(".ch-dice")).toContainText("diciembre ya llevas");
+    await expect(r.locator(".ch-dice")).toContainText("365,00");
+    expect(await lee(r.locator(".ch-cifra"))).toBe(36500);
+    await expect(r.locator(".ch-th span")).toHaveText("diciembre");
   });
 });
 
@@ -407,11 +419,11 @@ test("la cola se eriza del mes más barato al más caro", async ({ page }) => {
   const b = await barras.boundingBox(), cdp = await page.context().newCDPSession(page), cuantas = await barras.locator("i").count();
   const en = (type, i) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + b.width * (i + .5) / cuantas, y: b.y + b.height / 2 }] });
   const giro = () => page.locator(".ch-ella .ard-cola").evaluate((el) => +(el.style.transform.match(/-?[\d.]+/) || [NaN])[0]);
-  // De alisada (7 grados) a erizada (-6). Septiembre es el más barato; octubre, algo más; noviembre, el más caro.
+  // De alisada (7 grados) a erizada (-6). En Supermercado, octubre (190,07) es el más barato; noviembre (201,33), intermedio; septiembre (210,40), el más caro.
   // Se empieza por el caro: parada ya está a 7 y el primer paso no diría nada.
-  await en("touchStart", 10); await expect.poll(giro).toBe(-6);
-  await en("touchMove", 8); await expect.poll(giro).toBe(7);
-  await en("touchMove", 9); await expect.poll(giro).toBeCloseTo(6.01, 1);
+  await en("touchStart", 8); await expect.poll(giro).toBe(-6);
+  await en("touchMove", 9); await expect.poll(giro).toBe(7);
+  await en("touchMove", 10); await expect.poll(giro).toBeCloseTo(-0.2, 1);
   await en("touchMove", 7); await expect.poll(giro, "un mes vacío").toBe(7);
   await en("touchEnd");
 });

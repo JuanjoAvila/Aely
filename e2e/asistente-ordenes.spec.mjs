@@ -298,3 +298,110 @@ for (const height of [844, 600]) {
     }
   });
 }
+
+test("crear deuda paso a paso desde «Pregúntame»: tarjeta, Sí, abrir y Deshacer", async ({ page }) => {
+  await abre(page);
+  const deudasAntes = await page.evaluate(() => MC_ASIST.st.current.debts.length);
+  await pide(page, "añádeme una deuda");
+  await expect(hoja(page).getByTestId("asist-cancelar")).toBeVisible();
+  await pide(page, "Préstamo moto");
+  await pide(page, "12.500 €");
+  await pide(page, "250 al mes");
+  await expect(tarjeta(page)).toBeVisible();
+  await expect(page.locator(".askback .ask-points")).toContainText("Préstamo moto");
+  await expect(page.locator(".askback .ask-points")).toContainText("12.500");
+  await expect(page.locator(".askback .ask-points")).toContainText("250");
+  await si(page).click();
+  await expect(frase(page)).toHaveText("Hecho.");
+  await expect(hoja(page).getByTestId("help-cta")).toBeVisible();
+  const creada = await page.evaluate(() => MC_ASIST.st.current.debts.find((d) => d.name === "Préstamo moto"));
+  expect(creada).toBeTruthy();
+  expect(creada.value).toBe(12500);
+  expect(creada.monthly).toBe(250);
+  expect(creada.apr).toBeUndefined();
+  expect(creada.months).toBeUndefined();
+  await deshacer(page).click();
+  await expect(frase(page)).toHaveText("Deshecho.");
+  expect(await page.evaluate(() => MC_ASIST.st.current.debts.length)).toBe(deudasAntes);
+});
+
+test("crear meta en una frase y cancelar sin tocar nada", async ({ page }) => {
+  await abre(page);
+  // Cancelar en medio del flujo no guarda nada
+  await pide(page, "¿Podría añadir una deuda?");
+  await expect(hoja(page).getByTestId("asist-cancelar")).toBeVisible();
+  await pide(page, "cancelar");
+  await expect(frase(page)).toContainText("Cancelado");
+  expect(await page.evaluate(() => MC_ASIST.st.current.debts.length)).toBe(1);
+
+  // Crear meta completa
+  await pide(page, "quiero ahorrar 1.200 € para un viaje en junio");
+  await expect(tarjeta(page)).toBeVisible();
+  await expect(page.locator(".askback .ask-points")).toContainText("Viaje");
+  await expect(page.locator(".askback .ask-points")).toContainText("1.200");
+  await si(page).click();
+  await expect(frase(page)).toHaveText("Hecho.");
+  await expect(hoja(page).getByTestId("help-cta")).toBeVisible();
+  const meta = await page.evaluate(() => MC_ASIST.st.current.goals.find((g) => g.name === "Viaje"));
+  expect(meta).toBeTruthy();
+  expect(meta.target).toBe(1200);
+  expect(meta.deadline).toBe("2027-06");
+  // Botón que la abre
+  await hoja(page).getByTestId("help-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+});
+
+/* «Hecho.» y sus botones nacían ENCIMA de «¿En qué se me va el dinero?» y tardaban 0,2 s en separarse (29/12/2026):
+   cada cosa del hilo se deslizaba por su cuenta. Se mira cada fotograma, no el final, que siempre sale bien. */
+for (const [width, cpu] of [[320, 1], [320, 6], [393, 1], [393, 6]]) {
+  test(`${width} px y CPU ${cpu}x: en ningún fotograma se pisa nada del chat, y las filas de la tarjeta salen en orden`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 844 });
+    // El reloj de la prueba cambia requestAnimationFrame por un temporizador; aquí hace falta el de verdad.
+    await page.addInitScript(() => { window.__raf = window.requestAnimationFrame.bind(window); });
+    await abre(page);
+    await page.evaluate(() => {
+      const m = (window.__pisa = { paso: "", n: {}, mal: {} });
+      const mira = () => {
+        const l = document.querySelector(".ch-log");
+        if (l && m.paso) {
+          m.n[m.paso] = (m.n[m.paso] || 0) + 1;
+          const c = [...l.children].map((x) => [x, x.getBoundingClientRect()]).filter((x) => x[1].height > 0);
+          for (let i = 1; i < c.length; i++) {
+            const px = Math.round(c[i - 1][1].bottom - c[i][1].top);
+            if (px > 1 && !(m.mal[m.paso]?.px >= px)) m.mal[m.paso] = { px, arriba: c[i - 1][0].textContent.slice(0, 40), abajo: c[i][0].textContent.slice(0, 40) };
+          }
+        }
+        window.__raf(mira);
+      };
+      window.__raf(mira);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu });
+    const paso = async (nombre, haz, espera) => {
+      await page.evaluate((x) => { window.__pisa.paso = x; }, nombre);
+      await haz();
+      await espera();
+      await page.waitForTimeout(700); // el deslizamiento dura 320 ms
+    };
+    const sale = (texto) => () => expect(frase(page)).toHaveText(texto);
+    const abreTarjeta = () => expect(tarjeta(page)).toBeVisible();
+    await paso("pide deuda", () => pide(page, "crea una deuda de 2.400 € del sofá a 24 meses el día 5"), abreTarjeta);
+    const filas = await page.locator(".askback .ask-points li").evaluateAll((l) => l.map((x) => parseFloat(getComputedStyle(x).animationDelay)));
+    expect(filas.length).toBeGreaterThan(3);
+    expect(filas, "cada fila sale después de la de encima").toEqual([...filas].sort((a, b) => a - b));
+    expect(new Set(filas.slice(0, 4)).size, "las cuatro primeras, de una en una").toBe(4);
+    await paso("sí a la deuda", () => si(page).click(), sale("Hecho."));
+    await paso("deshacer", () => deshacer(page).click(), sale("Deshecho."));
+    await paso("pide meta", () => pide(page, "crea una meta iPhone 16 de 900 €"), abreTarjeta);
+    await paso("no a la meta", () => no(page).click(), sale(T.es.nada));
+    await paso("pregunta que falta", () => pide(page, "añádeme una deuda"), () => expect(hoja(page).getByTestId("asist-cancelar")).toBeVisible());
+    await paso("cancelar", () => pide(page, "cancelar"), () => expect(frase(page)).toContainText("Cancelado"));
+    await paso("pregunta de un toque", () => hoja(page).locator(".ch-chip[data-pregunta]").first().click(), () => expect(hoja(page).locator(".ch-resp").last()).toBeVisible());
+    await paso("más", () => hoja(page).locator(".ch-mas").last().click(), () => expect(hoja(page).locator(".aely-help-topic").first()).toBeVisible());
+    const r = await page.evaluate(() => window.__pisa);
+    expect(Object.keys(r.n).length, "ha mirado los nueve pasos").toBe(9);
+    for (const k in r.n) expect(r.n[k], "fotogramas vistos en «" + k + "»").toBeGreaterThan(5);
+    expect(r.mal, "cosas que se pisan, en px").toEqual({});
+  });
+}
