@@ -43,6 +43,8 @@ function buildHouseholdSnapshot(state, totals, email){
     if(metaDeGasto(e)) return;
     // Dinero que cambia de cuenta: la foto del hogar lo enseñaría como gasto de «Otros».
     if(traspasoPropioDerivado(e,state)) return;
+    // El pago de la tarjeta reconocido: sus compras ya están aquí, cada una en su categoría (29/12/2026).
+    if(pagoDeTarjeta(e,state)==="seguro") return;
     const k=e.category||"otros";
     byCat[k]=(byCat[k]||0)+e.amount;
   });
@@ -51,14 +53,15 @@ function buildHouseholdSnapshot(state, totals, email){
   }).sort(function(a,b){ return b.spent-a.spent; }).slice(0,8);
   /* «Gastado» = el bruto menos las patas de un traspaso entre tus cuentas (derivado al leer): con las patas en
      meses distintos (31/10 y 02/11) el bruto de noviembre queda en negativo y no cuadra con el desglose.
-     Sin tocar `thisMonthSpent` ni los saldos; nunca por debajo de 0. */
-  let gastadoHogar=Number(totals.thisMonthSpent||0);
-  if(gastadoHogar!==0){
-    (state.expenses||[]).forEach(function(e){
-      if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&traspasoPropioDerivado(e,state)) gastadoHogar-=Number(e.amount)||0;
-    });
-    gastadoHogar=Math.max(0,gastadoHogar);
-  }
+     Sin tocar `thisMonthSpent` ni los saldos; nunca por debajo de 0.
+     Tampoco el pago de la tarjeta, ni su abono: el cargo contaba otra vez las compras y el abono solo, al mes
+     siguiente, las borraba; por eso se mira también con el bruto en 0 justos (29/12/2026). */
+  const bruto=Number(totals.thisMonthSpent||0);
+  let gastadoHogar=bruto;
+  (state.expenses||[]).forEach(function(e){
+    if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&((bruto!==0&&traspasoPropioDerivado(e,state))||pagoDeTarjeta(e,state)==="seguro")) gastadoHogar-=Number(e.amount)||0;
+  });
+  gastadoHogar=Math.max(0,gastadoHogar);
   // Fijos: total mensual + top 5 (nombre + importe, sin cuentas bancarias)
   const fixedTop=(state.fixed||[]).map(function(f){
     // Misma mensualidad que el total de arriba (`fixedMonthlyOf`): respeta los importes por cobro.

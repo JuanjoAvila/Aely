@@ -241,7 +241,7 @@ const MUTANTES=[
   ["08-motor-bank.js","].concat(tras.length?[tras]:[]);","];"],
   ["08-motor-bank.js","&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });","&&true;"],
   ["08-motor-bank.js","k.indexOf(\"traspasoNo|\")===0; }","false; }"],
-  ["13-hogar.js","if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&traspasoPropioDerivado(e,state)) gastadoHogar-=Number(e.amount)||0;",""],
+  ["13-hogar.js","(bruto!==0&&traspasoPropioDerivado(e,state))||",""],
   ["13-hogar.js","gastadoHogar=Math.max(0,gastadoHogar);",""],
   ["13-hogar.js","if(traspasoPropioDerivado(e,state)) return;","" ],
   ["04-tab-gastos.js","Math.round(neto*100)<0","Math.round(neto*100)<=0"],

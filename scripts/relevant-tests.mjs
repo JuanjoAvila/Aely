@@ -237,6 +237,8 @@ export const E2E_MAP = [
   ...["01-i18n", "04-tab-gastos", "07-tab-patri-fijos", "08-motor-bank"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/gastos-nomina-adelantada.spec.mjs"] }; }),
   // El pago de la tarjeta de crédito: lo reconoce el motor, y se ve y se responde en Gastos.
   ...["01-i18n", "04-tab-gastos", "08-motor-bank"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/pago-tarjeta.spec.mjs"] }; }),
+  // Y en el Hogar, que suma por su cuenta: el motor lo reconoce, 13 lo publica y Compartido lo pinta.
+  ...["src/modules/08-motor-bank.js", "src/modules/13-hogar.js", "src/lazy/compartido.js"].map(function (f) { return { file: f, specs: ["e2e/hogar-pago-tarjeta.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».
