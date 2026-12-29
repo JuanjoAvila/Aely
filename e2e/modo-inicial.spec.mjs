@@ -20,13 +20,29 @@ async function ajustes(page, estado) {
   await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
 }
 
+/* La app se guarda sola al arrancar (el mes de presupuesto, los logros y la divisa) unos 400 ms después de pintar.
+   Si caía entre la foto de antes y la de después, «la cartera real no se toca» salía rojo sin que el vaciado la tocara
+   (4.26.397, 28/12/2026). Se espera a ese primer guardado, y las dos fotos van en la misma llamada que el vaciado:
+   mientras corre, ningún otro guardado de la app (la divisa, la copia del día) puede meterse en medio. */
+async function vaciaMirandoLaReal(page) {
+  await page.waitForFunction(() => "budgetByMonth" in JSON.parse(localStorage.getItem("micartera_v3")));
+  const fotos = await page.evaluate(() => {
+    const foto = () => ["micartera_v3", "micartera_v3_exp"].map((k) => localStorage.getItem(k));
+    const antes = foto(), leida = mcLoadRaw("micartera_v3");
+    mcSeedSandboxVacio();
+    return { antes, leida, despues: foto() };
+  });
+  expect(fotos.despues).toEqual(fotos.antes);
+  // Y si el vaciado dejara algo para después, lo suyo sigue igual en la lectura siguiente.
+  const luego = await page.evaluate(() => mcLoadRaw("micartera_v3"));
+  for (const k of ["budget", "accounts", "expenses"]) expect(luego[k], k).toEqual(fotos.leida[k]);
+  return fotos.leida;
+}
+
 test("★ la cartera REAL no se toca al sembrar la vacía", async ({ page }) => {
   await ajustes(page, { budget: 777, accounts: [{ id: "a1", ent: "sabadell", name: "Banco", value: 4321 }] });
 
-  const antes = await page.evaluate(() => localStorage.getItem("micartera_v3"));
-  await page.evaluate(() => mcSeedSandboxVacio());
-  const despues = await page.evaluate(() => localStorage.getItem("micartera_v3"));
-  expect(despues).toBe(antes);
+  expect((await vaciaMirandoLaReal(page)).budget).toBe(777);
 
   /* Y la de pruebas queda como recién instalada: sin datos y sin presupuesto.
      ⚠ Se lee por `mcLoadRaw`, NO por `localStorage.getItem` (10/9). Leyendo la clave a pelo se ve
@@ -98,10 +114,10 @@ test("★ y la cartera REAL sigue intacta, con sus gastos", async ({ page }) => 
     real.expenses = [{ id: "r1", amount: 40, cat: "casa", date: "2026-09-02" }];
     mcSaveRaw("micartera_v3", real);
   });
-  const antes = await page.evaluate(() => JSON.stringify(mcLoadRaw("micartera_v3")));
   await conPruebasUsadas(page);
-  await page.evaluate(() => mcSeedSandboxVacio());
-  expect(await page.evaluate(() => JSON.stringify(mcLoadRaw("micartera_v3")))).toBe(antes);
+  const real = await vaciaMirandoLaReal(page);
+  expect(real.expenses.map((e) => e.id)).toEqual(["r1"]);
+  expect(real.accounts[0].value).toBe(4321);
 });
 
 test("entrar al banco de pruebas COPIA los gastos reales, no una cartera a medias", async ({ page }) => {
