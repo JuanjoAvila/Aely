@@ -1,6 +1,6 @@
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). Fuera del index desde el 26/12/2026 (recorte de la portada):
    src/lazy/ajustes.js → public/ajustes.js. La puerta `SettingsPanel` sigue en 10-app-components. */
-function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+function SettingsHoja({state, vista, set, onClose, showToast, uid, onTutoriales, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -195,7 +195,8 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
     }).catch(function(){ setBankLinks(function(v){ return v||[]; }); }); };
     lee();
     window.addEventListener("mc-bank-links-changed",lee);
-    return function(){ window.removeEventListener("mc-bank-links-changed",lee); };
+    // El turno sube también al irse: lo pedido con la cuenta de antes no pinta sus bancos en la siguiente.
+    return function(){ vez++; window.removeEventListener("mc-bank-links-changed",lee); };
   },[uid]);
   // Botones de opción de los desplegables (tema, moneda, letra…). Los demás controles usan el
   // sistema de filas .set-row/.swx. Bajan de tamaño para no parecer listones (feedback 2026-07-18).
@@ -244,6 +245,21 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
   // recuerda el estado abierto entre sesiones — solo dentro de la sesión actual (grps en memoria).
   const isOpen=function(id){ const v=grps[id]; return v!=null ? v : false; };
   const toggleGrp=function(id){ const v=!isOpen(id); setGrps(function(g){ const n=Object.assign({},g); n[id]=v; return n; }); };
+  // «Ir a Ajustes» desde un aviso: deja abierta su sección y a la vista (solo se mueve el cajón, no la página).
+  useEffect(function(){
+    const h=function(e){
+      const id=e.detail;
+      setQ(""); setGrps(function(g){ const n=Object.assign({},g); n[id]=true; return n; });
+      setTimeout(function(){
+        const el=document.querySelector('.settings-push.open [data-grp="'+id+'"]'); if(!el) return;
+        let c=el.parentElement;
+        while(c&&!(c.scrollHeight>c.clientHeight&&/auto|scroll/.test(getComputedStyle(c).overflowY))) c=c.parentElement;
+        if(c) c.scrollTop+=el.getBoundingClientRect().top-c.getBoundingClientRect().top-72;
+      },360);
+    };
+    window.addEventListener("mc-settings-grupo",h);
+    return function(){ window.removeEventListener("mc-settings-grupo",h); };
+  },[]);
   let grpMatches=0;   // cuántos grupos pasan el filtro del buscador (para el «sin resultados»)
   const grp=function(id,icon,title,keywords,val){
     const kids=Array.prototype.slice.call(arguments,5);
@@ -255,7 +271,7 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
     // sentía «robótico» (feedback 2026-07-18). El contenido queda siempre montado (solo Ajustes,
     // coste asumible) y la altura transiciona suave en ambos sentidos.
     // Es una fila de la tarjeta de su `seccion`, no una tarjeta propia (DIS-40).
-    return React.createElement("div",{className:"set-sub"},
+    return React.createElement("div",{className:"set-sub","data-grp":id},
       React.createElement("button",{className:"set-row",onClick:function(){ toggleGrp(id); }},
         React.createElement("span",{className:"sr-ic"},setIco(id,icon)),
         React.createElement("span",{className:"sr-lb",style:{fontWeight:800}},title),
@@ -303,7 +319,7 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
       (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
     avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
-    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
+    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
@@ -581,13 +597,13 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
       ),
       React.createElement("div",{className:"hint",style:{padding:12}},t("st_widget_bank_hint"))
     ),
-    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tour empezar fácil easy start",null,
+    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tutoriales tutorials tour empezar fácil easy start",null,
       row("simple","🍃",t("st_simple_lbl"),null,function(){
         const sim=!simOn;
         setS({simpleMode:sim});
       }, sw(simOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
-      onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
+      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales)
     )),
     // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
     //  la app, no un ajuste. Ahora se abre desde Cartera → «Hogar y gastos compartidos».)
@@ -622,7 +638,7 @@ function SettingsHoja({state, set, onClose, showToast, uid, onTour, totals, refr
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
+      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(vista, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })

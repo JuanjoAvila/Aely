@@ -260,7 +260,7 @@ assert.deepEqual(reales,[],"el motor de verdad pasa todos los casos");
 console.log("traspasos-tedeben-230: casos OK");
 
 const MUTANTES=[
-  ["B · sin el adelanto del mes anterior",'if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDelMes','if(false) flowFilasDelMes'],
+  ["B · sin el adelanto del mes anterior",'if(planned!=null&&planned-FLOW_ADELANTO<1) flowFilasDe','if(false) flowFilasDe'],
   ["B · el mes vecino reclama el mismo movimiento",'&&flowEsSuMes(f,x,y,m)&&','&&'],
   ["B · el adelanto sin ventana",'if(rel!=null&&rel>=planned-FLOW_ADELANTO&&!usadas','if(rel!=null&&!usadas'],
   ["B · lo enlazado en el mes de al lado se ofrece otra vez",'    [antes,despues].forEach(function(v){ const l=flowLlegadaFila(o,v[0],v[1]); if(l) usadas.add(l.expenseId); });\n',''],
@@ -272,7 +272,7 @@ const MUTANTES=[
   ["C · la entrada no enseña el pago que casó «Te deben»",'  if(pago) return fila(pago,true);\n',''],
   ["C · gemela con cualquier importe",'(quien[0].c===c||quien[0].partes.indexOf(c)>=0)','true'],
   ["C · lo enlazado de otro mes paga también este",'if(x){ if(delMes(x)) forz','if(x){ if(true) forz'],
-  ["C · la gemela se queda el adelanto del mes anterior",'&&(!gem||String(x.date).slice(0,7)===ym)',''],
+  ["C · la gemela se queda el adelanto del mes anterior",'&&(!gem||diaMadrid(x.date).slice(0,7)===ym)',''],
   ["C · dos gemelas comparten un pago",'&&!usados.has(String(x.id))&&','&&'],
   ["A · pareja sin mirar que sea la única",'return salidas.length===1&&salidas[0]===e&&','return salidas.length>=1&&'],
   ["A · basta un traspaso previsto, aunque no vaya a su nombre",'if(tuyo&&previsto(e,null,true)) return true;','if(previsto(e,null,true)) return true;'],

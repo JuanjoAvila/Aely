@@ -319,11 +319,11 @@ const filaImportar = async (page) => {
 
 test("sin red desde antes de abrirlo: se abre desde Ajustes, lee el fichero y guarda", async ({ page, context }) => {
   await abrirAjustes(page, { expenses: YA_TENIA });
-  await page.waitForFunction(async () => {
+  await expect.poll(() => page.evaluate(async () => {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
     for (const k of await caches.keys()) if (await (await caches.open(k)).match("./import-hoja.js")) return true;
     return false;
-  }, null, { timeout: 30_000 });
+  }), { timeout: 30_000 }).toBe(true);
   expect(await page.evaluate(() => typeof hojaLeer), "no se carga hasta abrirlo").toBe("undefined");
   await context.setOffline(true);
   await (await filaImportar(page)).click();

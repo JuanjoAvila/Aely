@@ -1,0 +1,29 @@
+{
+  "que": "sacar del cajero, borrarlo o corregirlo, aquí o desde otro móvil, deja cuadrados la cuenta y el efectivo",
+  "e2e": [
+    "efectivo-apuntar",
+    "hist-pagos-mensuales",
+    "bancos-historico-filtro",
+    "persistencia",
+    "revisar-beta",
+    "smoke"
+  ],
+  "node": [
+    "efectivo",
+    "efectivo-cierre",
+    "hist-import-dup",
+    "tr-open-banking",
+    "merge-expenses-cloud",
+    "state-merge-3way",
+    "cascada-borrado",
+    "saldos-240",
+    "recibos-240-saldo",
+    "check-syntax",
+    "i18n-keys",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}
