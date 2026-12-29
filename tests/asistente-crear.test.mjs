@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {loadPureLogic} from '../scripts/load-pure-logic.mjs';
+import {FRASES} from './asistente-crear-frases.mjs';
 
 /* Crear deudas y metas desde «Pregúntame» (es, en, ca).
    Datos 100% inventados: prueba la misma función pura que la pantalla (deudaNueva/deudaCrear y
@@ -219,6 +220,63 @@ check('importes: 12.500 son doce mil quinientos y lo ilegible no se guarda', () 
   assert(pFin && pFin.propuesta && pFin.propuesta.herramienta === 'crearDeuda');
   assert.equal(pFin.propuesta.args.form.value, 12500);
   assert.equal(pFin.propuesta.args.form.monthly, 250);
+});
+
+// Lo que ha entendido, con el mismo formato que `FRASES`.
+const resumen = r => {
+  if (!r) return 'NULL';
+  const d = r.propuesta ? r.propuesta.args.form : (r.borrador && r.borrador.datos) || {};
+  const n = (k, l) => d[k] != null && d[k] !== '' && (d[k] !== 0 || k === 'apr') ? ';' + l + d[k] : '';
+  const cifras = n('value', 'v') + n('target', 't') + n('monthly', 'm') + n('months', 'p') + n('day', 'd') + n('apr', 'i') + n('deadline', 'f') + n('saved', 'a');
+  return r.propuesta ? d.name + cifras : '?' + cifras.slice(1);
+};
+const conCambio = casaInventada({ fxRates: { USD: 0.9, GBP: 1.2 } });
+const cadena = (frases, s = conCambio) => frases.reduce((r, f) => api.interpreta(f, s, AHORA, r && r.borrador), null);
+const fila = (r, k) => r.propuesta.puntos.some(x => JSON.stringify(x).includes('"' + k + '"'));
+
+for (const l of ['es', 'en', 'ca']) check('ES DINERO: ' + FRASES[l].length + ' frases en ' + l + ': la cifra dicha, o se pregunta', () => {
+  assert(FRASES[l].length >= 100, 'al menos cien frases en ' + l);
+  const mal = FRASES[l].map(([f, e]) => [f, e, resumen(api.interpreta(f, conCambio, AHORA))]).filter(x => x[1] !== x[2]);
+  assert.deepEqual(mal, []);
+});
+
+check('ES DINERO: respuestas paso a paso, dictadas o con duda', () => {
+  for (const [frases, e] of [
+    [['añádeme una deuda', 'Coche', 'ocho mil', 'cien'], 'Coche;v8000;m100'],
+    [['añádeme una deuda', 'Coche', '8 mil', '24 meses'], 'Coche;v8000;p24'],
+    [['añádeme una deuda', 'Coche', '8 mil', '24'], '?v8000'],
+    [['añádeme una deuda', 'Coche', '8 mil', 'en 24'], '?v8000'],
+    [['añádeme una deuda', 'Coche 8000', '8000', '100'], 'Coche;v8000;m100'],
+    [['añádeme una deuda', 'Coche 2019', '3k', '50'], 'Coche 2019;v3000;m50'],
+    [['añádeme una deuda', 'Coche', '12 cuotas de 100 €'], 'Coche;v1200;m100;p12'],
+    [['añádeme una deuda', 'Coche', '1000 dólares', '100'], 'Coche;v900;m100'],
+    [['añádeme una deuda', 'Coche', '1000 pesos'], '?'],
+    [['añádeme una deuda', 'Coche', '-500'], '?'],
+    [['añádeme una deuda', 'Coche', '500', '0'], '?v500'],
+    [['crea una meta', 'iPhone 16', '900'], 'iPhone 16;t900'],
+    [['crea una meta iPhone 16 900 €', '900'], 'iPhone 16;t900'],
+    [['create a debt', 'Car', 'five thousand', 'a hundred'], 'Car;v5000;m100'],
+    [['crea un deute', 'Cotxe', 'cinc mil', 'cent'], 'Cotxe;v5000;m100']
+  ]) assert.equal(resumen(cadena(frases)), e, frases.join(' / '));
+});
+
+check('ES DINERO: la tarjeta enseña el cambio de moneda, y sin tipo no guarda la cifra', () => {
+  const f = 'crea una deuda de 1.000 dólares con Ana, 100 € al mes';
+  const r = api.interpreta(f, conCambio, AHORA);
+  assert.equal(r.propuesta.args.form.value, 900);
+  assert(fila(r, 'as_p_cambio'), 'fila «Cambio» en la tarjeta');
+  const sin = api.interpreta(f, casaInventada(), AHORA);
+  assert(sin && !sin.propuesta && sin.frase.k === 'as_sin_cambio', 'sin tipo de cambio pregunta en euros');
+  assert.equal(sin.borrador.datos.value, undefined);
+});
+
+check('ES DINERO: con el día ya pasado avisa, antes del «Sí», de que la cuota de este mes cuenta como pagada', () => {
+  for (const f of ['deuda de 2.400 € del sofá a 24 meses el día 5', 'debt of €2,400 for the sofa over 24 months on day 5', 'deute de 2.400 € del sofà a 24 mesos el dia 5']) {
+    const verbo = f.startsWith('debt') ? 'create a ' : f.startsWith('deute') ? 'crea un ' : 'crea una ';
+    const r = api.interpreta(verbo + f, conCambio, AHORA);
+    assert(fila(r, 'db_this_month'), 'avisa: ' + f);
+    assert(!fila(api.interpreta(verbo + f.replace(/5$/, '20'), conCambio, AHORA), 'db_this_month'), 'con el día por llegar no avisa');
+  }
 });
 
 check('cancelar en cualquier paso', () => {
