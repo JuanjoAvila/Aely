@@ -22,20 +22,30 @@ async function ajustes(page, estado) {
 
 /* La app se guarda sola al arrancar (el mes de presupuesto, los logros y la divisa) unos 400 ms después de pintar.
    Si caía entre la foto de antes y la de después, «la cartera real no se toca» salía rojo sin que el vaciado la tocara
-   (4.26.397, 28/12/2026). Se espera a ese primer guardado, y las dos fotos van en la misma llamada que el vaciado:
-   mientras corre, ningún otro guardado de la app (la divisa, la copia del día) puede meterse en medio. */
+   (4.26.397, 28/12/2026). En un móvil lento el dueño y el histórico de saldos llegan en el guardado siguiente: se
+   espera a tener los tres, y las dos fotos van en la misma llamada que el vaciado: mientras corre, ningún otro
+   guardado de la app (la divisa, la copia del día) puede meterse en medio.
+   La foto es de TODO lo que no es del banco de pruebas: con solo la cartera y los gastos, borrar el histórico de
+   saldos de verdad salía verde. */
+const LO_APUNTA_LA_APP = ["_stateSync", "_goalSync", "_planSync", "_savedAt", "lastSync", "lastBackup", "fx", "fxRates", "fxDate"];
 async function vaciaMirandoLaReal(page) {
-  await page.waitForFunction(() => "budgetByMonth" in JSON.parse(localStorage.getItem("micartera_v3")));
+  await page.waitForFunction(() => {
+    const s = mcLoadRaw("micartera_v3");
+    return "budgetByMonth" in s && !!s._historyOwner && Object.values(s.accountBalanceHistory || {}).some((dias) => dias.length > 0);
+  });
   const fotos = await page.evaluate(() => {
-    const foto = () => ["micartera_v3", "micartera_v3_exp"].map((k) => localStorage.getItem(k));
+    const foto = () => Object.fromEntries(Object.keys(localStorage).filter((k) => !/^(micartera_sandbox|_mcSandbox)/.test(k)).sort().map((k) => [k, localStorage.getItem(k)]));
     const antes = foto(), leida = mcLoadRaw("micartera_v3");
     mcSeedSandboxVacio();
     return { antes, leida, despues: foto() };
   });
+  for (const k of ["micartera_v3", "micartera_v3_exp", "micartera_v3_balhist"]) expect(fotos.antes[k], k).toBeTruthy();
   expect(fotos.despues).toEqual(fotos.antes);
-  // Y si el vaciado dejara algo para después, lo suyo sigue igual en la lectura siguiente.
+  /* Y si el vaciado dejara algo para después, la cartera ENTERA sigue igual en la lectura siguiente. Fuera solo lo que
+     la app apunta por su cuenta en los guardados que vienen detrás: la hora de la nube y de la copia, y el cambio. */
+  const sinLoSuyo = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => !LO_APUNTA_LA_APP.includes(k)));
   const luego = await page.evaluate(() => mcLoadRaw("micartera_v3"));
-  for (const k of ["budget", "accounts", "expenses"]) expect(luego[k], k).toEqual(fotos.leida[k]);
+  expect(sinLoSuyo(luego)).toEqual(sinLoSuyo(fotos.leida));
   return fotos.leida;
 }
 
