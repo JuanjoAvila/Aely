@@ -1,0 +1,29 @@
+{
+  "que": "Marcar a mano una compra como Inversión solo suma al fondo del plan si es su aporte, y un movimiento que el banco pasa a otra cuenta no cuenta dos veces",
+  "e2e": [
+    "inversion-a-mano",
+    "gastos-inversion-gris",
+    "gastos-dividendo",
+    "recompensas-tr",
+    "gastos-traspaso-propio",
+    "gastos-cajones",
+    "gastos-concepto",
+    "listas-render",
+    "cartera-inversiones",
+    "cartera-uso-inversion",
+    "persistencia",
+    "apuntar-sheet"
+  ],
+  "node": [
+    "inversion-a-mano",
+    "cuenta-corregida",
+    "dividendo-reinvertido",
+    "refund-polarity",
+    "tr-monthly-invest-confirm",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

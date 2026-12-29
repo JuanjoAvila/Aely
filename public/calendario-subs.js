@@ -35,7 +35,7 @@ function csUltima(s,vale){
 function csTipoFijo(s,f){ const d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipo(f.name,f.category,d&&d.tipo); }
 function csYm(y,m){ return y*12+m-1; }
 function csAM(ym){ return {y:Math.floor(ym/12), m:ym%12+1}; }
-function csYmDe(ds){ return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
+function csYmDe(ds){ ds=diaMadrid(ds); return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
 function csFin(ym){ const a=csAM(ym); return new Date(a.y,a.m,0).getDate(); }
 function csCent(x){ return Math.round(Number(x)*100); }
 function csPone(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
@@ -343,7 +343,7 @@ function csModelo(s, subs, ahora){
     const o=items.find(function(o){ return o.serie===v&&!o.baja; });
     it.duda=o?{item:o}:null;
   });
-  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(String(r.e.date))===ym; }); };
+  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(diaMadrid(r.e.date))===ym; }); };
   const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,duda:!!it.duda,dos:!!it.dos},mas); };
   /* Un cobro que el banco apuntó del 1 al 4 cuando su día es a final de mes es el del mes de antes: el de
      este mes sigue pendiente. Solo si aquel mes no tuvo el suyo. */
@@ -365,7 +365,7 @@ function csModelo(s, subs, ahora){
   };
   const semanas=function(it,ym,imp){
     const out=[], ult=it.filas[it.filas.length-1]; if(!ult) return out;
-    const b=String(ult.e.date).slice(0,10).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
+    const b=diaMadrid(ult.e.date).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
     for(let d=1;d<=fin;d++){ const n=(Date.UTC(a.y,a.m-1,d)-base)/CS_DIA; if(n>0&&n%7===0) out.push(cobro(it,d,imp,false)); }
     return out;
   };
@@ -528,10 +528,12 @@ function calMotor(cv, o){
     limpio=false;
     const pc=lim(p/.86), c=V+1-pc*(2*V+1), R=16+(RADIO-16)*suave(p/.4), e=lim((p-.72)/.28);
     const fondo=2*RADIO+26, dyO=-58*Math.sin(Math.PI*Math.min(1,e*1.02))*(1-e*e*.4)+130*Math.pow(e,6), dzO=-fondo*suave(e/.8), giro=INC*suave(e/.7);
+    // Enrollada en diagonal es más ancha que el taco: al meterse detrás se estrecha, o los dos cabos se quedan asomando hasta que se posa.
+    const ancho=1-(1-W/2/U)*suave((e-.62)/.27);
     // incl gira −INC y el vuelo gira +giro: juntos, un solo ángulo sobre el centro de la hoja.
     const an=giro-INC, ca=Math.cos(an), sa=Math.sin(an);
     let y=-V, z=.8, f=0, k=0;
-    const punto=function(x,yy,zz,uv,vv,s){ vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
+    const punto=function(x,yy,zz,uv,vv,s){ x*=ancho; vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
     const fila=function(v0,s){ [-U,U].forEach(function(x){ punto(x,y,z,(x*CO+v0*SI+W/2)/W,(-x*SI+v0*CO+H/2)/H,s); }); };
     fila(-V,1);
     for(let i=0;i<N;i++){
@@ -592,9 +594,16 @@ function calHoja(o){
   const caja=function(g,x,y,w,h,r){ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else { g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); } };
   const agujeros=function(){ const n=Math.round((W-48)/27), l=[]; for(let i=0;i<=n;i++) l.push(24+i*(W-48)/n); return l; };
   const agujerea=function(g){ agujeros().forEach(function(x){ g.beginPath(); g.arc(x,11,3.6,0,7); g.fillStyle=css.bg; g.fill(); }); };
-  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q)]; })); };
+  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q),o.pinta(q).marca]; })); };
   // Las que piden respuesta llevan un punto. Las de dentro no preguntan nada en su casilla.
   const ojoDe=function(q){ return !q.dentro&&!!(q.ojo||q.duda||q.dos||q.item.vuelve); };
+  // Los logos, en vector: nítidos a cualquier tamaño y sin esperar a que cargue ninguna imagen.
+  const trazos=new Map();
+  const trazo=function(id){
+    let x=trazos.get(id); if(x) return x;
+    const T=window.mcMarcaTrazo(id); x={w:T[0],h:T[1],p:[]}; for(let i=2;i<T.length;i+=2) x.p.push(["#"+T[i],new Path2D(T[i+1])]);
+    trazos.set(id,x); return x;
+  };
   function hoja(k){
     let c=hojas.get(k); if(c) return c;
     c=document.createElement("canvas"); c.width=Math.round(W*DPR); c.height=Math.round(H*DPR);
@@ -627,18 +636,26 @@ function calHoja(o){
       }
       // Pagado si lo están todos los de ese día; delante, los que faltan.
       qs.sort(function(x,y){ return (x.pag-y.pag)||(x.dentro-y.dentro); });
-      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), sep=justa?4:5, halo=justa?1.5:2;
-      const r=!justa?(n>1?14:17):n>1?Math.min(11,medio-sep-halo):Math.min(12,medio-2.5);
+      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), halo=justa?1.5:2;
+      // Dos el mismo día: en diagonal, para que del de detrás se vea lo bastante como para saber qué logo es.
+      const r=!justa?(n>1?11.5:17):n>1?Math.min(9,medio*.6):Math.min(12,medio-2.5), dx=n<2?0:justa?medio-r-halo:8, dy=n<2?0:justa?2:2.5;
       for(let j=n-1;j>=0;j--){
-        const cx=p.x+(n>1?(j?sep:-sep):0), q=qs[j], s=o.pinta(q);
-        g.beginPath(); g.arc(cx,cy,r+(n>1&&!j?halo:0),0,7); g.fillStyle=css.surface; g.fill();
-        g.globalAlpha=q.pag?.62:1;
-        g.beginPath(); g.arc(cx,cy,q.dentro?r-.8:r,0,7);
-        if(q.dentro){ g.strokeStyle=s.color; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
-        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); }
-        g.font=r+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,cy+1.5); g.globalAlpha=1;
+        const cx=p.x+(j?dx:-dx), y=cy+(j?-dy:dy), q=qs[j], s=o.pinta(q);
+        const cuadro=function(m){ caja(g,cx-m,y-m,2*m,2*m,m*.55); }, m=q.dentro?r-3:r;
+        cuadro(r+(n>1&&!j?halo:0)); g.fillStyle=css.surface; g.fill();
+        g.globalAlpha=q.pag?.7:1;
+        if(q.dentro){ cuadro(r-.8); g.strokeStyle=css.muted; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
+        const T=s.marca&&trazo(s.marca); cuadro(m);
+        if(T){
+          const e=m*1.42/Math.max(T.w,T.h);
+          g.fillStyle="#fff"; g.fill(); g.strokeStyle="rgba(20,40,30,.14)"; g.lineWidth=.6; g.stroke();
+          g.save(); g.translate(cx-T.w*e/2,y-T.h*e/2); g.scale(e,e); T.p.forEach(function(x){ g.fillStyle=x[0]; g.fill(x[1]); }); g.restore();
+        }
+        else if(s.ini){ g.fillStyle=css["surface-2"]; g.fill(); g.strokeStyle=css.line; g.lineWidth=1; g.stroke(); g.font="800 "+m*.78+"px"+L; g.fillStyle=css.muted; g.fillText(s.ini,cx,y+.5); }
+        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); g.font=m*1.16+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,y+1.5); }
+        g.globalAlpha=1;
       }
-      if(hoy){ g.beginPath(); g.arc(p.x,cy,justa?Math.min(r+3,medio-1):r+3,0,7); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
+      if(hoy){ const m=Math.min(r+dx+3,medio-(justa?1:0)), v=r+dy+3; caja(g,p.x-m,cy-v,2*m,2*v,v*.55); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
       if(rev){ const ox=p.x-(justa?8:12), oy=cy-(justa?8:11); g.beginPath(); g.arc(ox,oy,justa?5.5:6.5,0,7); g.fillStyle=css.surface; g.fill(); g.beginPath(); g.arc(ox,oy,justa?4:4.5,0,7); g.fillStyle=css.tan; g.fill(); }
       // El número baja a la esquina (o debajo, si la casilla es justa); pagado, con su visto en menta.
       g.font="700 "+(justa?11.5:10.5)+"px"+L; const tw=g.measureText(d).width, cw=tw+(pag?17:8), qx=justa?p.x:Math.min(p.x+19-cw/2+3,W-3-cw/2), qy=justa?p.y+13.5:cy+12.5;
@@ -694,15 +711,30 @@ function calHoja(o){
      3,4 = la hoja del mes 3 enrollada un 40 % sobre la del 4. Adelante, atrás, dedo y toques seguidos son lo mismo: llevar
      `pos` hasta `meta`. */
   const pos={k:o.hoy.ym,seg:null,v:0};
-  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false;
+  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false, muelle=null, vistas=[], puesta=pos.k;
   // Un solo reloj por cuadro para la flecha, el dedo y varios toques seguidos.
   function late(ts){
     cuadro=0; if(pos.seg==null||!motor) return;
-    if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
-    if(sucio){ sucio=false; motor.pinta(avance(x0),pos.seg,pos.seg+1); }
-    if(pos.v) cuadro=requestAnimationFrame(late);
+    if(muelle){
+      const m=muelle; m.t+=antesT?Math.min(50,ts-antesT):8; antesT=ts;
+      const f=(m.d+(m.v+m.w*m.d)*m.t)*Math.exp(-m.w*m.t);
+      if(Math.abs(f)*W*.92*DPR<1){ aterriza(meta); return sigue(); }
+      x0=reloj(lim(meta+f-pos.seg)); sucio=true;
+    }
+    else if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
+    if(sucio){ sucio=false; vistas=vistas.slice(-2).concat([[ts,pos.seg+avance(x0)]]); motor.pinta(avance(x0),pos.seg,pos.seg+1); }
+    if(pos.v||muelle) cuadro=requestAnimationFrame(late);
   }
-  function mueve(x,v){ pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  function mueve(x,v){ muelle=null; pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  /* Al soltar, la hoja sigue a la velocidad que llevaba y frena hasta posarse. A ritmo fijo pasaba de 22 a 8 px por cuadro de
+     golpe, o se daba la vuelta de uno al siguiente, y llegaba a 8 puntos por cuadro para pararse en seco (28/12/2026). Posición y
+     velocidad salen de lo pintado, que es lo que se ve. La misma cuenta que el carrusel: cuanto más deprisa venga, antes se
+     posa; y si iba al revés, no se aleja más de unos 20 px. */
+  function suelto(ts){
+    if(pos.seg==null) return; const a=vistas[0], b=vistas[vistas.length-1], px=W*.92, hay=b&&b[1]>=pos.seg&&b[1]<=pos.seg+1;
+    const d=(hay?b[1]:pos.seg+avance(x0))-meta, v=hay&&b[0]>a[0]&&ts-b[0]<60?(b[1]-a[1])/(b[0]-a[0]):0;
+    mueve(x0,0); muelle={d:d,v:v,t:0,w:Math.min(.06,Math.max(.015,v*d<0?-3*v/d:Math.abs(v)*px/54))};
+  }
   function lista(k){ if(!motor.tiene(k)) motor.carga(k,hoja(k)); }
   function abre(seg,x){
     if(pos.seg!==seg){ lista(seg); lista(seg+1); pos.seg=seg; clearTimeout(vuelve); o.ardilla.classList.add("agachada"); }
@@ -710,7 +742,7 @@ function calHoja(o){
   }
   function posa(k){
     clearTimeout(vuelve); vuelve=setTimeout(function(){ if(pos.seg==null) o.ardilla.classList.remove("agachada"); },90);
-    pos.k=k; pos.seg=null; pos.v=0; pinta(k); o.cal.dataset.mes=k;
+    pos.k=k; pos.seg=null; pos.v=0; muelle=null; vistas=[]; pinta(k); o.cal.dataset.mes=k;
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
   /* La hoja la mueve el hilo principal: lo de React nunca cae en pleno vuelo, que es donde se notaba el tirón. Con la flecha la
@@ -719,7 +751,7 @@ function calHoja(o){
   let dicha=null;
   function di(k){ dicha=k; o.linea(k,1); }
   function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
-    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; o.posada(k); },40); };
+    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; if(dia==null){ puesta=k; o.posada(k); } },40); };
     if(debe) refresca(); if(!otra) return lista();
     o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
   },0); }
@@ -745,11 +777,13 @@ function calHoja(o){
   }
   function ve(k,conDedo){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
+    // Un mes es como una sección: vibra igual, uno por hoja, y no si la del dedo vuelve a su sitio.
+    if(k!==meta) mcTickHaptic();
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
-    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
+    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); puesta=k; o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
     // Con otra hoja aún en el aire (varios toques seguidos), la cifra espera a la última.
-    if(!conDedo){ if(pos.seg==null) di(k); o.fuera(); }
+    if(!conDedo){ if(pos.seg==null) di(k); puesta=null; o.fuera(); }
     sigue();
   }
 
@@ -767,7 +801,7 @@ function calHoja(o){
       if(!motor&&W) monta();
       dedo.plano=plano(); dedo.p0=pos.seg==null?pos.k:pos.seg+avance(x0); dedo.base=Math.round(dedo.p0);
       if(!dedo.plano&&pos.seg!=null) mueve(x0,0);
-      if(dia!=null){ elige(null); o.elige(null); }
+      if(dia!=null){ dedo.quita=true; elige(null); o.elige(null); }
     }
     dedo.r.push([e.timeStamp,e.clientX]); if(dedo.r.length>6) dedo.r.shift();
     dx/=dedo.z;
@@ -783,6 +817,9 @@ function calHoja(o){
     let m=e.type==="pointercancel"?q.base:Math.abs(v)>.35?(v<0?Math.floor(p)+1:Math.ceil(p)-1):Math.abs(p-q.base)>.3?(p>q.base?q.base+1:q.base-1):q.base;
     m=Math.max(q.base-1,Math.min(q.base+1,m));
     if(m!==meta) ve(m,true); else if(!plano()) sigue();
+    suelto(e.timeStamp);
+    // Si la hoja no ha llegado a moverse no hay nada que posar, y la lista se quedaba en el día que el dedo acaba de quitar.
+    if(q.quita&&pos.seg==null&&!tras) o.posada(meta);
   };
   // Con la hoja ya en el dedo, si este se tuerce hacia abajo no es además el tirón de sección.
   const suyo=function(e){ if(dedo&&dedo.on) e.stopPropagation(); };
@@ -821,8 +858,9 @@ function calHoja(o){
     paso:function(n){ ve(meta+n); },
     comido:function(e){ if(comeClic&&e.detail){ comeClic=false; return true; } return false; },
     mes:function(){ return meta; },
-    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior.
-    volando:function(){ return pos.seg!=null||!!tras; },
+    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior. Si la hoja solo vuelve a su sitio son los
+    // suyos, y se pueden tocar mientras se posa.
+    volando:function(){ return (pos.seg!=null||!!tras)&&(debe||puesta!==meta||pos.seg!=null&&!muelle); },
     // A la vista se monta el motor en reposo; lejos, se devuelve su memoria de vídeo.
     aLaVista:function(si){
       visto_=si; clearTimeout(ocio);
@@ -874,9 +912,6 @@ function calLetras(){
     '.cs-nueva{min-height:44px;margin-left:auto;padding:0 4px;border:0;background:none;display:flex;align-items:center;gap:6px;color:var(--mint-hi);font:700 14px Manrope,sans-serif;text-align:left;cursor:pointer;}.cs-nueva svg{flex:none;}'+
     '.cs-solo{display:flex;justify-content:center;margin-top:8px;}.cs-solo .cs-nueva{margin:0;}'+
     '.cs-fila{width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:12px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}'+
-    '.cs-ic{width:44px;height:44px;box-sizing:border-box;border-radius:22px;flex:none;display:grid;place-items:center;font-size:20px;}'+
-    // Lo que ya viene dentro de un recibo: aro a rayas, sin relleno y sin importe.
-    '.cs-ic.va{background:none!important;border:1.5px dashed;}'+
     /* El importe va al lado mientras la palabra más larga del nombre quepa entera; si no, baja él. Lo decide la letra pintada y no
        un ancho fijo: en Linux «Subscription» ocupa un pelo más y a 412 con Enorme se partía en la ficha (23/12/2026). */
     '.cs-tx{flex:1 1 min-content;min-width:0;max-width:calc(100% - 58px);display:flex;flex-direction:column;}.cs-cab .cs-tx{max-width:calc(100% - 66px);}'+
@@ -886,25 +921,23 @@ function calLetras(){
     '.cs-rev{color:var(--tan);font-weight:700;}'+
     '.cs-am{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;}'+
     ".cs-am b{font:600 19px/1.35 'Fraunces',Georgia,serif;white-space:nowrap;}"+
-    '.cs-pag .cs-ic{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
+    '.cs-va{display:grid;place-items:center;flex:none;border:1.5px dashed var(--muted);}.cs-pag>.ico-de,.cs-pag>.cs-va{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
     /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
        ancho y el importe baja. */
-    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
+    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila>.ico-de,.cs-estrecho .cs-fila>.cs-va{grid-row:1/3;}'+
     '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;}.cs-estrecho .cs-fila .cs-am>*{white-space:nowrap;}'+
     '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:14px;}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
-    '.cs-con{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);}'+
     ".cs-vacio{display:flex;flex-direction:column;align-items:center;gap:16px;padding:84px 20px;text-align:center;font:500 26px/1.2 'Fraunces',Georgia,serif;}"+
     '.cs-vacio div{width:76px;height:76px;border-radius:38px;display:grid;place-items:center;background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint-hi);}'+
     '.cs-ficha{display:flex;flex-direction:column;gap:14px;}'+
     '.cs-ficha h1{margin:0;font-size:20px;font-weight:700;line-height:1.35;outline:0;overflow-wrap:break-word;}'+
-    '.cs-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;}.cs-cab .cs-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}.cs-cab .cs-am b{font-size:24px;}'+
+    '.cs-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;}.cs-cab .cs-am b{font-size:24px;}'+
     '.cs-hist{background:var(--bg);border-radius:16px;padding:4px 0;}.cs-hist div{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}.cs-hist b{font-weight:600;white-space:nowrap;padding-left:8px;}'+
     '.cs-lleva{display:flex;flex-direction:column;gap:10px;}.cs-lleva>.cs-me{padding-left:4px;}.cs-lleva.una{flex-direction:row;align-items:center;justify-content:space-between;}'+
     '.cs-pills{display:flex;flex-wrap:wrap;gap:8px;}'+
-    '.cs-pill{min-height:44px;padding:0 15px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
-    '.cs-pill i{font-style:normal;font-size:17px;}'+
-    '.cs-pill.otra{border-style:dashed;border-color:var(--muted-2);background:none;}'+
+    '.cs-pill{min-height:44px;padding:0 15px 0 9px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
+    '.cs-pill.otra{padding-left:12px;border-style:dashed;border-color:var(--muted-2);background:none;}'+
     '.cs-pill.si{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface));}'+
     '.cs-mas{width:44px;height:44px;padding:0;border-radius:22px;display:grid;place-items:center;border:1.5px dashed var(--muted-2);background:none;color:inherit;cursor:pointer;}'+
     '.cs-pill,.cs-mas,.cs-que button{transition:transform .16s var(--ease);}.cs-pill:active,.cs-mas:active,.cs-que button:active{transform:scale(.95);}'+
@@ -918,7 +951,7 @@ function calLetras(){
     '.cs-btn{min-height:44px;width:100%;border:0;border-radius:16px;background:none;color:var(--muted);font:600 14px Manrope,sans-serif;cursor:pointer;}'+
     '.cs-btn:disabled{opacity:.45;cursor:default;}'+
     '.cs-btn.p{min-height:50px;background:var(--mint);color:var(--on-mint);font-weight:700;font-size:16px;}'+
-    '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
+    '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
     '.cs-snack{position:fixed;left:50%;bottom:calc(80px + var(--safe-bottom));z-index:205;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px 0 18px;border-radius:24px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;transform:translate(-50%,0);animation:cs-sube .28s var(--ease);}'+
     '.cs-snack span{min-width:0;padding:8px 12px 8px 0;}'+
     // El verde fijo se lee sobre el blanco de los temas oscuros; en el claro el aviso es oscuro y va en menta clara.
@@ -938,27 +971,7 @@ function calLetras(){
   document.head.appendChild(estilo);
 
   var h=React.createElement, DIA=864e5;
-  /* Icono y color por el nombre (`recNorm`): la categoría es la misma para casi todas y un calendario entero de televisores
-     no dice nada. Lo que no se reconoce lleva el de su categoría. */
-  var PINTAS=[
-    [/\b(spotify|music|musica|deezer|tidal|soundcloud)\b/,"🎧","#9BD0E0"],
-    [/\b(dazn|deporte|esports|sport|sports|nba|futbol)\b/,"⚽","#8FD694"],
-    [/\b(playstation|psn|xbox|nintendo|game pass|steam|gaming|juegos)\b/,"🎮","#7B8CDE"],
-    [/\b(icloud|google one|google storage|dropbox|onedrive|nube|cloud|nuvol|drive|backup)\b/,"☁️","#7FB5E8"],
-    [/\b(prensa|premsa|news|diario|periodico|times|revista|substack)\b/,"📰","#6A9FD8"],
-    [/\b(audible|kindle|storytel|libros|nextory|scribd)\b/,"📚","#E6C36A"],
-    [/\b(gimnasio|gym|fitness|basic fit|mcfit|strava)\b/,"🏋️","#E8A26A"],
-    [/\b(youtube|youtubepremium|twitch|video|videos|filmin|prime video|primevideo|amazon prime|amznprime)\b/,"🎬","#C58BE8"],
-    [/\b(netflix|hbo|hbomax|disney|disneyplus|series|skyshowtime|apple tv|movistar plus)\b/,"📺","#E86F8F"]
-  ];
-  var vistas=new Map();
-  function pinta(q){
-    var k=q.nombre+"|"+q.cat, p=vistas.get(k); if(p) return p;
-    var n=recNorm(q.nombre), x=PINTAS.find(function(y){ return y[0].test(n); });
-    if(x) p={icon:x[1],color:x[2]}; else { var c=catOf(q.cat); p={icon:c.icon,color:c.color}; }
-    vistas.set(k,p); return p;
-  }
-  // Lo que suele venir dentro de un recibo, por su nombre y con el icono de siempre: sin logos. Las cinco últimas, tras «Más».
+  // Lo que suele venir dentro de un recibo, por su nombre. Las cinco últimas, tras «Más».
   var CONOCIDAS=["Prime Video","Netflix","HBO Max","Disney+","SkyShowtime","Apple TV","DAZN","Movistar Plus+","Spotify","YouTube Premium","Filmin"], DE_ENTRADA=6;
   // Escrita a mano («netflix», «NETFLIX ») es la de la lista, con su nombre bien puesto.
   function nombreDe(x){ x=String(x||"").replace(/\s+/g," ").trim().slice(0,40); return CONOCIDAS.find(function(n){ return recNorm(n)===recNorm(x); })||x; }
@@ -971,6 +984,11 @@ function calLetras(){
   }
   function alta(x){ return x.charAt(0).toUpperCase()+x.slice(1); }
   function mesNom(ym){ return monthLong(csAM(ym).m-1); }
+  // Lo que ya viene dentro de otro recibo va con su aro a rayas y el cuadro más pequeño dentro.
+  function icono(nombre,cat,z,va){
+    var i=h(IconoDe,{nombre:nombre,cat:cat,size:va?z-9:z});
+    return va?h("span",{className:"cs-va",style:{width:z,height:z,borderRadius:z*0.275}},i):i;
+  }
   function euros(n){ return n==null?"—":eur(n); }
   function cuando(q,ym,hoy){
     if(q.pag||!q.dia) return ""; var a=csAM(ym), n=Math.round((Date.UTC(a.y,a.m-1,q.dia)-Date.UTC(hoy.y,hoy.m-1,hoy.d))/DIA);
@@ -1029,20 +1047,20 @@ function calLetras(){
   }
 
   function Fila(p){
-    var q=p.q, s=pinta(q), rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—", con=q.con?pinta({nombre:q.con,cat:q.item.va.cat}):null;
+    var q=p.q, rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—";
     return h("button",{type:"button",className:"cs-fila"+(q.pag?" cs-pag":""),"data-key":q.key,"data-testid":"sub-fila",onClick:function(){ p.abre(q.item); }},
-      h("span",{className:"cs-ic"+(q.dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
+      icono(q.nombre,q.cat,p.estrecho?36:44,q.dentro),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},q.nombre),
         h("span",{className:"cs-me"},q.sinRecibo?h("span",{className:"cs-rev"},t("cs_sinrecibo")):q.dentro?tf("cs_vacon",{x:q.con})
           :!rev?f:q.dos?h("span",{className:"cs-rev"},t("cs_dos")):h(React.Fragment,null,h("span",{className:"cs-rev"},t("cs_revisar"))," · "+f))),
-      h("span",{className:"cs-am"},q.dentro?h("span",{className:"cs-con","aria-hidden":true},con?con.icon:"—"):h("b",null,euros(q.imp)),
+      h("span",{className:"cs-am"},q.dentro?q.con?h(IconoDe,{nombre:q.con,cat:q.item.va.cat,size:26}):h("span",{"aria-hidden":true},"—"):h("b",null,euros(q.imp)),
         h("span",{className:"cs-me"+(q.pag&&!q.suelto?" cs-ok":"")},q.suelto?t("cs_aparte"):q.pag?"✓ "+t("cs_pagada"):cuando(q,p.ym,p.hoy))));
   }
 
   function Pregunta(p){
-    var f=p.f, s=pinta({nombre:f.name,cat:f.category||"telefonia"});
+    var f=p.f;
     return h("button",{type:"button",className:"cs-fila","data-testid":"sub-pregunta",onClick:p.abre},
-      h("span",{className:"cs-ic","aria-hidden":true,style:{background:s.color+"22"}},s.icon),
+      h(IconoDe,{nombre:f.name,cat:f.category||"telefonia",size:p.estrecho?36:44}),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},tf("cs_inc_q",{x:f.name})),
         h("span",{className:"cs-me"},h("span",{className:"cs-rev"},t("cs_revisar"))," · Prime Video, Netflix…")));
   }
@@ -1051,57 +1069,54 @@ function calLetras(){
      la suscripción cambia o se va, y la hoja se cierra enseñando la de antes. Lo que lleva «incluida» se elige marcando varias. */
   function Hoja(p){
     var open=!!p.f, swipe=useSheetSwipe(open,p.onClose); useBackClose(open,swipe.close);
-    var tit=React.useRef(null), id=React.useId(), alto=React.useRef(0), f=p.f;
+    var tit=React.useRef(null), id=React.useId(), f=p.f;
     React.useEffect(function(){ if(open&&tit.current) tit.current.focus({preventScroll:true}); },[open,f&&f.modo]);
-    // Al abrirse las opciones la hoja cambia de alto: salta a su sitio y se desliza, solo se mueve.
-    React.useLayoutEffect(function(){
-      var e=open&&swipe.sheetRef.current; if(!e){ alto.current=0; return; }
-      var a=alto.current, n=e.offsetHeight; alto.current=n;
-      if(a&&n!==a&&e.animate&&!mcReduced()) e.animate([{transform:"translateY("+(n-a)+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
-    });
     if(!open) return null;
     var hace=function(fn){ return function(){ if(p.pulsada()) return; if(fn()!==false) swipe.close(); }; };
     var cab=function(x){ return h("h1",{id:id,ref:tit,tabIndex:-1},x); };
     var cuerpo;
     if(f.modo==="info") cuerpo=[cab(t("cs_titulo")),h("div",{key:"l"},[
-        [h("i",{style:{background:"var(--mint)",color:"var(--on-mint)"}},p.m.hoy.d),t("cs_l_hoy")],[h("i",{style:{color:"var(--mint-hi)"}},"✓"),t("cs_l_pag")],
+        [h("i",{style:{borderRadius:16,background:"var(--mint)",color:"var(--on-mint)"}},p.m.hoy.d),t("cs_l_hoy")],[h("i",{style:{color:"var(--mint-hi)"}},"✓"),t("cs_l_pag")],
         [h("i",null,h("b",{style:{width:10,height:10,borderRadius:5,background:"var(--tan)"}})),t("cs_revisar")],[h("i",{style:{border:"1.5px dashed var(--muted)"}}),t("cs_l_dentro")]
       ].map(function(x,i){ return h("div",{key:i,className:"cs-clave"},x[0],x[1]); }))];
-    var pill=function(k,x,si,fn,cls){ return h("button",{key:k,type:"button",className:"cs-pill"+(si?" si":"")+(cls||""),"aria-pressed":si==null?undefined:si,onClick:fn},h("i",{"aria-hidden":true},pinta(x).icon),x.nombre); };
+    var pill=function(k,x,si,fn,cls){ return h("button",{key:k,type:"button",className:"cs-pill"+(si?" si":"")+(cls||""),"aria-pressed":si==null?undefined:si,onClick:fn},h(IconoDe,{nombre:x.nombre,cat:x.cat,size:26}),x.nombre); };
     // Recibos y suscripciones, cada grupo en su sitio.
     var sitios=function(es,fn){ return [false,true].map(function(sub){
       var l=f.donde.filter(function(o){ return !!o.sub===sub; });
-      return l.length>0&&h("div",{key:sub?"s":"r",className:"cs-pills","data-sitios":sub?"subs":"recibos"},l.map(function(o){ return pill(o.key,o,es===o.key,hace(function(){ return fn(o,es===o.key); })); }));
+      return l.length>0&&h("div",{key:sub?"s":"r",className:"cs-pills","data-sitios":sub?"subs":"recibos"},l.map(function(o){ return pill(o.key,o,es===o.key,hace(function(){ mcTickHaptic(); return fn(o,es===o.key); })); }));
     }); };
     if(f.modo==="nueva"){
       var sel=f.sel, propias=f.propias, l=CONOCIDAS.slice(0,f.mas?CONOCIDAS.length:DE_ENTRADA).concat(propias), rx=f.recibo;
       var otraMas=f.mas?t("rp5_otra"):t("cs_mas");
       cuerpo=[cab(rx?tf("cs_inc_q",{x:rx.name}):t("cs_cual")),
-        h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ p.elige(n); }); }).concat(
-          h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas))),
-        !rx&&sel.length>0&&h("div",{key:"l",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); })),
-        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
+        // Al abrirse más opciones crece solo su caja (Acomoda). Deslizar la hoja entera hacía bajar 187 px y volver a lo de
+        // debajo, que no se tenía que mover (26/12/2026).
+        h(Acomoda,{key:"p"},h("div",{className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ mcTickHaptic(); p.elige(n); }); }).concat(
+          h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas)))),
+        h(Pliega,{key:"l",hueco:14},!rx&&sel.length>0&&h("div",{className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); }))),
+        // Vibra lo que en Recibos: añadir y «Sí, es este». Abrir, decir que no, dar de baja y Deshacer, tampoco allí.
+        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ mcTickHaptic(); return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
         rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
     }
     else if(f.modo!=="info"){
-      var it=f.it, s=pinta(it), q=f.q, dentro=!!it.dentro, rec=dentro?it.va:it.dos?it.dos.va:null, dos=!!it.dos&&!dentro, act=p.acciones;
+      var it=f.it, q=f.q, dentro=!!it.dentro, rec=dentro?it.va:it.dos?it.dos.va:null, dos=!!it.dos&&!dentro, act=p.acciones;
       var dia=dentro&&it.recibo?dayIn(it.recibo):q&&q.dia, meta=dentro?(rec?tf("cs_vacon",{x:rec.nombre}):t("cs_sinrecibo")):frec(it);
       if(dia&&it.per!=="semana") meta+=" · "+tf("cs_dia",{d:dia});
       var otra=it.duda&&(it.duda.recibo||it.duda.item), otraNom=otra&&(otra.name||otra.nombre);
       var boton=function(k,txt,fn,cls){ return h("button",{key:k,type:"button",className:"cs-btn"+(cls||""),"data-sub-accion":k,onClick:hace(fn)},txt); };
       cuerpo=[
-        h("div",{key:"c",className:"cs-cab"},h("span",{className:"cs-ic"+(dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
+        h("div",{key:"c",className:"cs-cab"},icono(it.nombre,it.cat,52,dentro),
           h("div",{className:"cs-tx"},cab(it.nombre),h("span",{className:"cs-me"},meta)),
           !dentro&&h("span",{className:"cs-am"},h("b",null,euros(f.imp)))),
         it.vuelve&&h("div",{key:"v",className:"cs-dos"},h("span",{className:"cs-rev"},t("gv5_sub_vuelve"))),
         dos&&h("div",{key:"d",className:"cs-dos"},h("span",{className:"cs-rev"},t("cs_dos")),rec&&h("span",{className:"cs-me"},tf("cs_yava",{x:rec.nombre}))),
         otra&&h("div",{key:"m",className:"cs-lleva"},h("span",{className:"cs-me"},tf("cs_misma",{x:otraNom})),h("div",{className:"cs-que par"},
-          h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ return act.misma(it,true); })},t("cs_misma_si")),
+          h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ mcTickHaptic(); return act.misma(it,true); })},t("cs_misma_si")),
           h("button",{type:"button","data-sub-accion":"otra",onClick:hace(function(){ return act.misma(it,false); })},t("cs_misma_no")))),
-        !it.ojo&&(f.donde.length>0||rec)&&h("div",{key:"l",className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
+        !it.ojo&&(f.donde.length>0||rec)&&h(Acomoda,{key:"l"},h("div",{className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
           f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
           :h("div",{className:"cs-pills"},rec?pill(rec.key,rec,true,p.abreDonde)
-            :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6)))),
+            :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6))))),
         it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.slice(-3).reverse().map(function(r,i){
           return h("div",{key:i},h("span",null,new Date(r.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),h("b",null,eur(r.amount))); })),
         it.ojo&&h("div",{key:"q",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_que")),h("div",{className:"cs-que"},
@@ -1167,7 +1182,7 @@ function calLetras(){
     var f0=React.useState(null), ficha=f0[0], setFicha=f0[1];
     var s0=React.useState(null), snack=s0[0], setSnack=s0[1];
     var dicho=React.useRef(null), turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
-    var vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
+    var logos=useMarcas(), vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
     var donde=React.useMemo(function(){ return m.donde(null); },[m]);
 
@@ -1189,7 +1204,7 @@ function calLetras(){
     React.useLayoutEffect(function(){
       if(vacia) return undefined;
       var capa=raiz.current.parentElement, vivo=true, o={cal:R.cal,quieta:R.quieta,anillas:R.anillas,hueco:R.hueco,ardilla:R.ardilla,aro:R.aro,
-        ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:pinta, hoy:m.hoy, min:min, max:max,
+        ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:function(q){ return iconoDe(q.nombre,q.cat); }, hoy:m.hoy, min:min, max:max,
         linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; setDia(null); setVista({k:k,dia:null}); }};
       // En tableta se desliza la sección; en el móvil, la página.
       R.suelo=Suelo(function(){ return R.lista; },raiz.current.closest(document.documentElement.classList.contains("mc-ancho")?".gx-secc":".page"));
@@ -1211,7 +1226,7 @@ function calLetras(){
       R.o.hoy=m.hoy; R.o.min=min; R.o.max=max; antes.current=m;
       if(otro||lim) a.fuentes(); else a.refresca();
       if(!a.volando()) linea(a.mes());
-    },[m,min,max,p.l10n]);
+    },[m,min,max,p.l10n,logos]);
     React.useLayoutEffect(function(){ if(R.lista) R.lista.classList.remove("fuera"); },[vista]);
     // Antes de que nadie mida la página con la lista nueva: medirla ya la recoloca.
     React.useInsertionEffect(function(){ if(R.suelo) R.suelo.aguanta(); },[vista,m]);
@@ -1326,7 +1341,7 @@ function calLetras(){
         var n=nombreDe(raw); if(!n) return;
         enFicha(function(f){ return CONOCIDAS.concat(f.propias).indexOf(n)>=0?{}:{propias:f.propias.concat(n)}; }); elige(n,true);
       }); }});
-    var preguntas=m.preguntas.map(function(f){ return h(Pregunta,{key:"p:"+f.id,f:f,abre:function(){ apunta(f); }}); });
+    var preguntas=m.preguntas.map(function(f){ return h(Pregunta,{key:"p:"+f.id,f:f,estrecho:estrecho,abre:function(){ apunta(f); }}); });
     var nueva=donde.length>0&&h("button",{type:"button",className:"cs-nueva",onClick:function(){ apunta(null); }},cruz(2.6),t("cs_anade"));
     var aviso=snack&&ReactDOM.createPortal(h("div",{className:"cs-snack",role:"status","data-testid":"sub-aviso"},h("span",null,snack.txt),
       h("button",{type:"button",onClick:function(){ setSnack(null); snack.deshacer(); }},t("f_undo"))),document.body);
@@ -1349,7 +1364,7 @@ function calLetras(){
           var a=api.current; if(!a||a.comido(e)) return; var b=e.target.closest("button");
           if(b&&b.dataset.f){ if(!b.disabled) a.paso(+b.dataset.f); return; }
           if(a.volando()) return;
-          var d=b&&b.dataset.d&&+b.dataset.d!==dia?+b.dataset.d:null; if(d==null&&dia==null) return; a.elige(d); marca(d);
+          var d=b&&b.dataset.d&&+b.dataset.d!==dia?+b.dataset.d:null; if(d==null&&dia==null) return; mcTickHaptic(); a.elige(d); marca(d);
         }},
         // Con la letra Enorme el calendario mide menos de 320 y la ardilla pisaba la «i»: encoge con él.
         h("div",{className:"cs-ardilla",ref:refs.ardilla,"aria-hidden":true,style:{zoom:Math.max(.6,Math.min(1,(W-150)/170))}},h(Ardilla)),
@@ -1366,7 +1381,7 @@ function calLetras(){
       h("section",{className:"cs-lista",ref:refs.lista,"data-testid":"sub-lista"},h("div",{className:"cs-tit"},h("h2",null,titulo),nueva),
         // Se pregunta en el mes de hoy; mirando otro mes o un día, no.
         k===m.hoy.ym&&vista.dia==null&&preguntas,
-        l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre}); })),
+        l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre,estrecho:estrecho}); })),
       hoja,aviso);
   }
   window.calSubsModelo=csModelo;

@@ -49,10 +49,12 @@ function calMotor(cv, o){
     limpio=false;
     const pc=lim(p/.86), c=V+1-pc*(2*V+1), R=16+(RADIO-16)*suave(p/.4), e=lim((p-.72)/.28);
     const fondo=2*RADIO+26, dyO=-58*Math.sin(Math.PI*Math.min(1,e*1.02))*(1-e*e*.4)+130*Math.pow(e,6), dzO=-fondo*suave(e/.8), giro=INC*suave(e/.7);
+    // Enrollada en diagonal es más ancha que el taco: al meterse detrás se estrecha, o los dos cabos se quedan asomando hasta que se posa.
+    const ancho=1-(1-W/2/U)*suave((e-.62)/.27);
     // incl gira −INC y el vuelo gira +giro: juntos, un solo ángulo sobre el centro de la hoja.
     const an=giro-INC, ca=Math.cos(an), sa=Math.sin(an);
     let y=-V, z=.8, f=0, k=0;
-    const punto=function(x,yy,zz,uv,vv,s){ vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
+    const punto=function(x,yy,zz,uv,vv,s){ x*=ancho; vert[k++]=W/2+x*ca-yy*sa; vert[k++]=H/2+dyO+x*sa+yy*ca; vert[k++]=zz+dzO; vert[k++]=uv; vert[k++]=vv; vert[k++]=s; };
     const fila=function(v0,s){ [-U,U].forEach(function(x){ punto(x,y,z,(x*CO+v0*SI+W/2)/W,(-x*SI+v0*CO+H/2)/H,s); }); };
     fila(-V,1);
     for(let i=0;i<N;i++){
@@ -113,9 +115,16 @@ function calHoja(o){
   const caja=function(g,x,y,w,h,r){ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else { g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); } };
   const agujeros=function(){ const n=Math.round((W-48)/27), l=[]; for(let i=0;i<=n;i++) l.push(24+i*(W-48)/n); return l; };
   const agujerea=function(g){ agujeros().forEach(function(x){ g.beginPath(); g.arc(x,11,3.6,0,7); g.fillStyle=css.bg; g.fill(); }); };
-  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q)]; })); };
+  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q),o.pinta(q).marca]; })); };
   // Las que piden respuesta llevan un punto. Las de dentro no preguntan nada en su casilla.
   const ojoDe=function(q){ return !q.dentro&&!!(q.ojo||q.duda||q.dos||q.item.vuelve); };
+  // Los logos, en vector: nítidos a cualquier tamaño y sin esperar a que cargue ninguna imagen.
+  const trazos=new Map();
+  const trazo=function(id){
+    let x=trazos.get(id); if(x) return x;
+    const T=window.mcMarcaTrazo(id); x={w:T[0],h:T[1],p:[]}; for(let i=2;i<T.length;i+=2) x.p.push(["#"+T[i],new Path2D(T[i+1])]);
+    trazos.set(id,x); return x;
+  };
   function hoja(k){
     let c=hojas.get(k); if(c) return c;
     c=document.createElement("canvas"); c.width=Math.round(W*DPR); c.height=Math.round(H*DPR);
@@ -148,18 +157,26 @@ function calHoja(o){
       }
       // Pagado si lo están todos los de ese día; delante, los que faltan.
       qs.sort(function(x,y){ return (x.pag-y.pag)||(x.dentro-y.dentro); });
-      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), sep=justa?4:5, halo=justa?1.5:2;
-      const r=!justa?(n>1?14:17):n>1?Math.min(11,medio-sep-halo):Math.min(12,medio-2.5);
+      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), halo=justa?1.5:2;
+      // Dos el mismo día: en diagonal, para que del de detrás se vea lo bastante como para saber qué logo es.
+      const r=!justa?(n>1?11.5:17):n>1?Math.min(9,medio*.6):Math.min(12,medio-2.5), dx=n<2?0:justa?medio-r-halo:8, dy=n<2?0:justa?2:2.5;
       for(let j=n-1;j>=0;j--){
-        const cx=p.x+(n>1?(j?sep:-sep):0), q=qs[j], s=o.pinta(q);
-        g.beginPath(); g.arc(cx,cy,r+(n>1&&!j?halo:0),0,7); g.fillStyle=css.surface; g.fill();
-        g.globalAlpha=q.pag?.62:1;
-        g.beginPath(); g.arc(cx,cy,q.dentro?r-.8:r,0,7);
-        if(q.dentro){ g.strokeStyle=s.color; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
-        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); }
-        g.font=r+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,cy+1.5); g.globalAlpha=1;
+        const cx=p.x+(j?dx:-dx), y=cy+(j?-dy:dy), q=qs[j], s=o.pinta(q);
+        const cuadro=function(m){ caja(g,cx-m,y-m,2*m,2*m,m*.55); }, m=q.dentro?r-3:r;
+        cuadro(r+(n>1&&!j?halo:0)); g.fillStyle=css.surface; g.fill();
+        g.globalAlpha=q.pag?.7:1;
+        if(q.dentro){ cuadro(r-.8); g.strokeStyle=css.muted; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
+        const T=s.marca&&trazo(s.marca); cuadro(m);
+        if(T){
+          const e=m*1.42/Math.max(T.w,T.h);
+          g.fillStyle="#fff"; g.fill(); g.strokeStyle="rgba(20,40,30,.14)"; g.lineWidth=.6; g.stroke();
+          g.save(); g.translate(cx-T.w*e/2,y-T.h*e/2); g.scale(e,e); T.p.forEach(function(x){ g.fillStyle=x[0]; g.fill(x[1]); }); g.restore();
+        }
+        else if(s.ini){ g.fillStyle=css["surface-2"]; g.fill(); g.strokeStyle=css.line; g.lineWidth=1; g.stroke(); g.font="800 "+m*.78+"px"+L; g.fillStyle=css.muted; g.fillText(s.ini,cx,y+.5); }
+        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); g.font=m*1.16+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,y+1.5); }
+        g.globalAlpha=1;
       }
-      if(hoy){ g.beginPath(); g.arc(p.x,cy,justa?Math.min(r+3,medio-1):r+3,0,7); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
+      if(hoy){ const m=Math.min(r+dx+3,medio-(justa?1:0)), v=r+dy+3; caja(g,p.x-m,cy-v,2*m,2*v,v*.55); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
       if(rev){ const ox=p.x-(justa?8:12), oy=cy-(justa?8:11); g.beginPath(); g.arc(ox,oy,justa?5.5:6.5,0,7); g.fillStyle=css.surface; g.fill(); g.beginPath(); g.arc(ox,oy,justa?4:4.5,0,7); g.fillStyle=css.tan; g.fill(); }
       // El número baja a la esquina (o debajo, si la casilla es justa); pagado, con su visto en menta.
       g.font="700 "+(justa?11.5:10.5)+"px"+L; const tw=g.measureText(d).width, cw=tw+(pag?17:8), qx=justa?p.x:Math.min(p.x+19-cw/2+3,W-3-cw/2), qy=justa?p.y+13.5:cy+12.5;
@@ -215,15 +232,30 @@ function calHoja(o){
      3,4 = la hoja del mes 3 enrollada un 40 % sobre la del 4. Adelante, atrás, dedo y toques seguidos son lo mismo: llevar
      `pos` hasta `meta`. */
   const pos={k:o.hoy.ym,seg:null,v:0};
-  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false;
+  let meta=pos.k, dia=null, x0=0, cuadro=0, antesT=0, sucio=false, ocio=0, tras=0, vuelve=0, debe=false, muelle=null, vistas=[], puesta=pos.k;
   // Un solo reloj por cuadro para la flecha, el dedo y varios toques seguidos.
   function late(ts){
     cuadro=0; if(pos.seg==null||!motor) return;
-    if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
-    if(sucio){ sucio=false; motor.pinta(avance(x0),pos.seg,pos.seg+1); }
-    if(pos.v) cuadro=requestAnimationFrame(late);
+    if(muelle){
+      const m=muelle; m.t+=antesT?Math.min(50,ts-antesT):8; antesT=ts;
+      const f=(m.d+(m.v+m.w*m.d)*m.t)*Math.exp(-m.w*m.t);
+      if(Math.abs(f)*W*.92*DPR<1){ aterriza(meta); return sigue(); }
+      x0=reloj(lim(meta+f-pos.seg)); sucio=true;
+    }
+    else if(pos.v){ const d=antesT?Math.min(50,ts-antesT):8; antesT=ts; x0=lim(x0+pos.v*d/DUR); sucio=true; if(pos.v>0?x0>=1:x0<=0) return llega(); }
+    if(sucio){ sucio=false; vistas=vistas.slice(-2).concat([[ts,pos.seg+avance(x0)]]); motor.pinta(avance(x0),pos.seg,pos.seg+1); }
+    if(pos.v||muelle) cuadro=requestAnimationFrame(late);
   }
-  function mueve(x,v){ pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  function mueve(x,v){ muelle=null; pos.v=v; x0=x; sucio=true; if(!cuadro){ antesT=0; cuadro=requestAnimationFrame(late); } }
+  /* Al soltar, la hoja sigue a la velocidad que llevaba y frena hasta posarse. A ritmo fijo pasaba de 22 a 8 px por cuadro de
+     golpe, o se daba la vuelta de uno al siguiente, y llegaba a 8 puntos por cuadro para pararse en seco (28/12/2026). Posición y
+     velocidad salen de lo pintado, que es lo que se ve. La misma cuenta que el carrusel: cuanto más deprisa venga, antes se
+     posa; y si iba al revés, no se aleja más de unos 20 px. */
+  function suelto(ts){
+    if(pos.seg==null) return; const a=vistas[0], b=vistas[vistas.length-1], px=W*.92, hay=b&&b[1]>=pos.seg&&b[1]<=pos.seg+1;
+    const d=(hay?b[1]:pos.seg+avance(x0))-meta, v=hay&&b[0]>a[0]&&ts-b[0]<60?(b[1]-a[1])/(b[0]-a[0]):0;
+    mueve(x0,0); muelle={d:d,v:v,t:0,w:Math.min(.06,Math.max(.015,v*d<0?-3*v/d:Math.abs(v)*px/54))};
+  }
   function lista(k){ if(!motor.tiene(k)) motor.carga(k,hoja(k)); }
   function abre(seg,x){
     if(pos.seg!==seg){ lista(seg); lista(seg+1); pos.seg=seg; clearTimeout(vuelve); o.ardilla.classList.add("agachada"); }
@@ -231,7 +263,7 @@ function calHoja(o){
   }
   function posa(k){
     clearTimeout(vuelve); vuelve=setTimeout(function(){ if(pos.seg==null) o.ardilla.classList.remove("agachada"); },90);
-    pos.k=k; pos.seg=null; pos.v=0; pinta(k); o.cal.dataset.mes=k;
+    pos.k=k; pos.seg=null; pos.v=0; muelle=null; vistas=[]; pinta(k); o.cal.dataset.mes=k;
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
   /* La hoja la mueve el hilo principal: lo de React nunca cae en pleno vuelo, que es donde se notaba el tirón. Con la flecha la
@@ -240,7 +272,7 @@ function calHoja(o){
   let dicha=null;
   function di(k){ dicha=k; o.linea(k,1); }
   function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
-    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; o.posada(k); },40); };
+    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; if(dia==null){ puesta=k; o.posada(k); } },40); };
     if(debe) refresca(); if(!otra) return lista();
     o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
   },0); }
@@ -266,11 +298,13 @@ function calHoja(o){
   }
   function ve(k,conDedo){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
+    // Un mes es como una sección: vibra igual, uno por hoja, y no si la del dedo vuelve a su sitio.
+    if(k!==meta) mcTickHaptic();
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
-    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
+    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); puesta=k; o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
     // Con otra hoja aún en el aire (varios toques seguidos), la cifra espera a la última.
-    if(!conDedo){ if(pos.seg==null) di(k); o.fuera(); }
+    if(!conDedo){ if(pos.seg==null) di(k); puesta=null; o.fuera(); }
     sigue();
   }
 
@@ -288,7 +322,7 @@ function calHoja(o){
       if(!motor&&W) monta();
       dedo.plano=plano(); dedo.p0=pos.seg==null?pos.k:pos.seg+avance(x0); dedo.base=Math.round(dedo.p0);
       if(!dedo.plano&&pos.seg!=null) mueve(x0,0);
-      if(dia!=null){ elige(null); o.elige(null); }
+      if(dia!=null){ dedo.quita=true; elige(null); o.elige(null); }
     }
     dedo.r.push([e.timeStamp,e.clientX]); if(dedo.r.length>6) dedo.r.shift();
     dx/=dedo.z;
@@ -304,6 +338,9 @@ function calHoja(o){
     let m=e.type==="pointercancel"?q.base:Math.abs(v)>.35?(v<0?Math.floor(p)+1:Math.ceil(p)-1):Math.abs(p-q.base)>.3?(p>q.base?q.base+1:q.base-1):q.base;
     m=Math.max(q.base-1,Math.min(q.base+1,m));
     if(m!==meta) ve(m,true); else if(!plano()) sigue();
+    suelto(e.timeStamp);
+    // Si la hoja no ha llegado a moverse no hay nada que posar, y la lista se quedaba en el día que el dedo acaba de quitar.
+    if(q.quita&&pos.seg==null&&!tras) o.posada(meta);
   };
   // Con la hoja ya en el dedo, si este se tuerce hacia abajo no es además el tirón de sección.
   const suyo=function(e){ if(dedo&&dedo.on) e.stopPropagation(); };
@@ -342,8 +379,9 @@ function calHoja(o){
     paso:function(n){ ve(meta+n); },
     comido:function(e){ if(comeClic&&e.detail){ comeClic=false; return true; } return false; },
     mes:function(){ return meta; },
-    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior.
-    volando:function(){ return pos.seg!=null||!!tras; },
+    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior. Si la hoja solo vuelve a su sitio son los
+    // suyos, y se pueden tocar mientras se posa.
+    volando:function(){ return (pos.seg!=null||!!tras)&&(debe||puesta!==meta||pos.seg!=null&&!muelle); },
     // A la vista se monta el motor en reposo; lejos, se devuelve su memoria de vídeo.
     aLaVista:function(si){
       visto_=si; clearTimeout(ocio);

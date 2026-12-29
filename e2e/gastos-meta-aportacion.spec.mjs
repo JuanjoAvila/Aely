@@ -97,11 +97,11 @@ test("★ marcar un cargo como aportación: fila gris de Metas, no suma, la meta
   const fichaMeta = page.getByTestId("plan-meta-ficha");
   await expect(fichaMeta.getByTestId("goal-saved")).toHaveText("350 €");
   await expect(fichaMeta).toContainText("de 1.000 € · 35%");
-  await expect(fichaMeta.getByTestId("goal-from-gastos")).toHaveText("Desde Gastos250,00 €");
+  await expect(fichaMeta.getByTestId("goal-from-gastos")).toHaveText("Gastos marcados250,00 €");
   // Lo apuntado a mano NO cambia: el campo de la meta sigue diciendo 100.
   await page.locator('[data-act="ficha-editar"]').click();
   await expect(page.locator('[data-goal-field="saved"]')).toContainText("100");
-  await expect(page.getByTestId("goal-edit-from-gastos")).toHaveText("250,00 € desde Gastos");
+  await expect(page.getByTestId("goal-edit-from-gastos")).toHaveText("250,00 € en gastos marcados");
   await page.keyboard.press("Escape").catch(() => {});
   await page.goBack().catch(() => {});
 
@@ -140,7 +140,7 @@ test("una cuota o un apunte a mano no ofrecen la marca de meta", async ({ page }
   // La cuota: la fila se ve pero explica por qué no (una marca por gasto) y no hay metas que elegir.
   await (await gastosGrisFila(page, "PRESTAMO COCHE")).click();
   await page.getByTestId("exp-meta").click();
-  await expect(page.getByTestId("exp-meta-options")).toContainText("Cada gasto lleva una sola marca");
+  await expect(page.getByTestId("exp-meta-options")).toContainText("no puede ir también a una meta");
   await expect(page.getByTestId("exp-meta-viaje")).toHaveCount(0);
   await cierraFicha(page);
   // El apunte a mano: ni la fila.
