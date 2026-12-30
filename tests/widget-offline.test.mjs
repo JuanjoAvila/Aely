@@ -9,12 +9,12 @@ import { spawnSync } from "node:child_process";
 const root=path.resolve(import.meta.dirname,"..");
 const javaDir=path.join(root,"android/app/src/main/java/com/micartera/app");
 const listener=fs.readFileSync(path.join(javaDir,"TrExpenseListener.java"),"utf8");
-const constants=["OK","REINTENTAR","DESCARTAR","COLA_PREFS","COLA_MAX","COLA_TTL"].map(name=>{
-  const m=listener.match(new RegExp("^    private static final (?:int|long|String) "+name+"[^\\n]*?;","m"));
+const constants=["OK","REINTENTAR","DESCARTAR","COLA_PREFS","COLA_MAX","COLA_TTL","FILA"].map(name=>{
+  const m=listener.match(new RegExp("^    private static final (?:int|long|String|java.util.concurrent.locks.ReentrantLock) "+name+"[^\\n]*?;","m"));
   assert.ok(m,"falta la constante real "+name);
   return m[0];
 }).join("\n");
-const methods=["postIngest","encolar","vaciarCola","leerCola","splitIngest","readAll","stableEventId"].map(name=>{
+const methods=["postIngest","enviar","encolar","vaciarCola","leerCola","splitIngest","readAll","stableEventId"].map(name=>{
   const m=listener.match(new RegExp("^    (?:private |static )[^\\n]* "+name+"\\([^]*?^    }","m"));
   assert.ok(m,"falta el método real "+name);
   return m[0].replaceAll("android.content.SharedPreferences","Prefs").replaceAll("org.json.","");
@@ -80,11 +80,14 @@ public class ListenerOfflineTest {
   void handleResponse(String resp,long ticket,String event){received++;lastEvent=event;}
   ${methods}
   static void ok(boolean b){if(!b)throw new AssertionError("transición incorrecta");}
+  static volatile java.util.concurrent.CountDownLatch dentro, sigue;
   static class Connection extends HttpURLConnection {
     final ByteArrayOutputStream body=new ByteArrayOutputStream();
     Connection(URL u){super(u);}
     public void connect(){} public void disconnect(){} public boolean usingProxy(){return false;}
-    public OutputStream getOutputStream() throws IOException {sent++;if(offline)throw new IOException("offline sintético");return body;}
+    public OutputStream getOutputStream() throws IOException {sent++;
+      if(sigue!=null){dentro.countDown();try{sigue.await();}catch(InterruptedException e){throw new IOException(e);}}
+      if(offline)throw new IOException("offline sintético");return body;}
     public int getResponseCode(){lastBody=body.toString(StandardCharsets.UTF_8);return code;}
     public InputStream getInputStream(){return new ByteArrayInputStream(response.getBytes(StandardCharsets.UTF_8));}
     public InputStream getErrorStream(){return getInputStream();}
@@ -93,7 +96,7 @@ public class ListenerOfflineTest {
     URL.setURLStreamHandlerFactory(protocol->new URLStreamHandler(){protected URLConnection openConnection(URL u){return new Connection(u);}});
     ListenerOfflineTest app=new ListenerOfflineTest();
     long period=WidgetPeriod.monthStart(System.currentTimeMillis());
-    WidgetSnapshotArbiter.app(state,period,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","","");
+    WidgetSnapshotArbiter.app(state,period,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","","");
     String id=stableEventId("tr","fixture.package","fixture.key",12345);
     ok(id.equals(stableEventId("tr","fixture.package","fixture.key",12345)));
     ok(!id.equals(stableEventId("tr","fixture.package","fixture.key",12346)));
@@ -112,6 +115,15 @@ public class ListenerOfflineTest {
     reboot.vaciarCola(); ok(received==1); // una cola vacía no reenvía el pago
     code=429; ok(reboot.postIngest("https://fixture.invalid",body)==REINTENTAR);
     code=401; ok(reboot.postIngest("https://fixture.invalid",body)==DESCARTAR);
+    // #1106: TR y Wallet avisan a la vez. El segundo no pide su turno al widget hasta que el primero ha contestado.
+    dentro=new java.util.concurrent.CountDownLatch(1); sigue=new java.util.concurrent.CountDownLatch(1); code=200;
+    long antes=state.issued; int cerrados=finished;
+    Thread uno=new Thread(()->app.postIngest("https://fixture.invalid",body)), dos=new Thread(()->reboot.postIngest("https://fixture.invalid",body));
+    uno.start(); dentro.await(); dos.start();
+    while(dos.getState()==Thread.State.NEW||dos.getState()==Thread.State.RUNNABLE) Thread.sleep(5);
+    long enVuelo=state.issued-antes; sigue.countDown(); uno.join(); dos.join(); sigue=null;
+    if(enVuelo!=1) throw new AssertionError("dos envíos a la vez en vuelo");
+    ok(state.issued==antes+2 && finished==cerrados+2);
     System.out.println("  PASS: sin red, listener recreado, retry 503/429, recuperación 200 e identidad estable; sin mutación financiera por transporte");
   }
 }`);

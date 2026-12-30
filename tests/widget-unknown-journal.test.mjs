@@ -40,7 +40,7 @@ public class WidgetUnknownJournalTest {
 ${readWrite}
   static void ok(boolean v,String why){if(!v)throw new AssertionError(why);}
   static boolean photo(WidgetSnapshotArbiter.State s,String ack,String deleted){
-    return WidgetSnapshotArbiter.app(s,1,40,100,60.0,150.0,200.0,"trade_republic","Cuenta",ack,deleted);
+    return WidgetSnapshotArbiter.app(s,1,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta",ack,deleted);
   }
   static void lossProbe(){
     SharedPreferences disk=new SharedPreferences();

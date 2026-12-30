@@ -1,3 +1,8 @@
+## [4.26.402] — 2026-12-30 · Candidata de beta: el widget suma el pago con la app cerrada
+
+- **El widget al pagar con la app cerrada** (`WidgetSnapshotArbiter`, `MiCarteraWidget`, `TrExpenseListener`, #1106): se quedaba en «—» hasta abrir la app. El pago se suma a la cifra que ya enseñaba; «—» queda para cuando de verdad no se sabe. Con un servidor que no manda `gastado` hace lo mismo que antes.
+- **Nativo**: el cambio del widget es Java y necesita la APK 74, que va aparte. La parte web es la de la 4.26.401. Hasta que salga, beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.401] — 2026-12-30 · Candidata de beta: «Pregúntame» crea deudas y metas, y el pago de la tarjeta no cuenta dos veces
 
 - **Crear deudas y metas escribiendo** (`src/lazy/asistente.js`, `asistente-ejecutor.js`): antes solo mandaba a su pantalla. Pregunta lo que falta, enseña la tarjeta con las cifras y no guarda nada sin el «Sí»; se puede deshacer. El alta sale de una sola función, `deudaNueva` en `09-tab-debts-goals.js`, la misma que usa el formulario de Plan.

@@ -44,13 +44,13 @@ ${readWrite}
     SharedPreferences disk=new SharedPreferences(); write(disk.edit(),s); return read(disk);
   }
   static void photo(WidgetSnapshotArbiter.State s,long period,String ack,String deleted,String bank) {
-    ok(WidgetSnapshotArbiter.app(s,period,40,100,60.0,150.0,200.0,bank,"Cuenta",ack,deleted),"foto válida");
+    ok(WidgetSnapshotArbiter.app(s,period,40,null,100,60.0,150.0,200.0,bank,"Cuenta",ack,deleted),"foto válida");
   }
   static WidgetSnapshotArbiter.State base() {
     WidgetSnapshotArbiter.State s=new WidgetSnapshotArbiter.State(); photo(s,1,"","","trade_republic"); return s;
   }
   static boolean ing(WidgetSnapshotArbiter.State s,long ticket,long period,String id) {
-    return WidgetSnapshotArbiter.ingest(s,ticket,period,period,200,id,id+"Key",50,100,50,10,10,10,true,true);
+    return WidgetSnapshotArbiter.ingest(s,ticket,period,period,id,id+"Key",50,100,50,10,10,Double.NaN,Double.NaN,10,true,true);
   }
   public static void main(String[] args) {
     if(args.length>0&&args[0].equals("migration")) {
@@ -108,8 +108,8 @@ ${readWrite}
       WidgetSnapshotArbiter.State pending=base();
       long ticket=WidgetSnapshotArbiter.begin(pending);
       photo(pending,1,"","","trade_republic");
-      ok(WidgetSnapshotArbiter.ingest(pending,ticket,1,1,100,"known","knownKey",
-          50,100,50,Double.NaN,Double.NaN,10,true,true),"respuesta sin deltas");
+      ok(WidgetSnapshotArbiter.ingest(pending,ticket,1,1,"known","knownKey",
+          50,100,50,Double.NaN,Double.NaN,Double.NaN,Double.NaN,10,true,true),"respuesta sin deltas");
       ok(pending.unknownPending&&!pending.journalFull,"pendiente numérico sin bloqueo de formato");
       pending=restart(pending);
       if(serverRollover) ok(ing(pending,WidgetSnapshotArbiter.begin(pending),2,"later"),"rollover servidor");
@@ -131,7 +131,7 @@ ${readWrite}
       over.journalFull=true; over.unknownPending=true; over=restart(over);
       if(missing) {
         SharedPreferences disk=new SharedPreferences(); write(disk.edit(),over);
-        ok(!WidgetSnapshotArbiter.app(over,2,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"app no resetea si migración falla");
+        ok(!WidgetSnapshotArbiter.app(over,2,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"app no resetea si migración falla");
         writeBlocked(disk.edit(),over); over=read(disk);
         ok(over.journal.startsWith("missing\\t")&&!over.unknownLoss,"app fallida conserva las identidades originales");
       }
@@ -143,7 +143,7 @@ ${readWrite}
     for (String broken : new String[]{"damaged-entry","\\t10\\t10\\t10\\t1\\t1\\tkey"}) {
       WidgetSnapshotArbiter.State corrupt=base(); corrupt.journal=broken;
       SharedPreferences disk=new SharedPreferences(); write(disk.edit(),corrupt); corrupt=read(disk);
-      ok(!WidgetSnapshotArbiter.app(corrupt,1,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"journal corrupto falla");
+      ok(!WidgetSnapshotArbiter.app(corrupt,1,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"journal corrupto falla");
       writeBlocked(disk.edit(),corrupt); corrupt=read(disk);
       ok(corrupt.unknownLoss,"identidad ilegible queda señalada");
       ok(ing(corrupt,WidgetSnapshotArbiter.begin(corrupt),2,"later"),"periodo nuevo");
@@ -154,7 +154,7 @@ ${readWrite}
     for (int rollover : new int[]{0,1,2}) {
       WidgetSnapshotArbiter.State numeric=base(); numeric.journal="known\\tnot-a-number\\t10\\t10\\t1\\t1\\tknownKey";
       SharedPreferences disk=new SharedPreferences(); write(disk.edit(),numeric); numeric=read(disk);
-      ok(!WidgetSnapshotArbiter.app(numeric,1,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"cifra inválida falla");
+      ok(!WidgetSnapshotArbiter.app(numeric,1,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"cifra inválida falla");
       writeBlocked(disk.edit(),numeric); numeric=read(disk);
       ok(!numeric.unknownLoss,"identidad numérica conservada");
       if(rollover>0) {
@@ -167,7 +167,7 @@ ${readWrite}
       ok(!numeric.unknownPending&&!numeric.unknownLoss,"ACK exacto recupera la cifra dañada");
     }
     WidgetSnapshotArbiter.State badUnknown=base(); badUnknown.unknownJournal="unparseable";
-    ok(!WidgetSnapshotArbiter.app(badUnknown,1,40,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"journal desconocido ilegible");
+    ok(!WidgetSnapshotArbiter.app(badUnknown,1,40,null,100,60.0,150.0,200.0,"trade_republic","Cuenta","",""),"journal desconocido ilegible");
     SharedPreferences badDisk=new SharedPreferences(); writeBlocked(badDisk.edit(),badUnknown);
     ok(read(badDisk).unknownLoss&&read(badDisk).unknownPending,"fallo ilegible persiste pérdida");
     // Una identidad que excede el límite no deja ninguna fila: una foto sin ACK no la cubre.

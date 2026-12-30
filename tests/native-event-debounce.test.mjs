@@ -51,6 +51,10 @@ const tail = text => {
   // hay que saber cuándo conectó). No tocan hash, transporte, cola ni ACK; `vaciarCola` sigue
   // arrancando justo después y eso sí se coteja byte a byte.
   return normalized.slice(start)
+    // #1106: los envíos van en fila. Se quita solo la envoltura; el envío de dentro se coteja byte a byte.
+    .replace(/    \/\* De uno en uno: Trade Republic[^]*?FILA\.unlock\(\); }\n    }\n\n    private int enviar\(/, "    private int postIngest(")
+    // Y el reloj del servidor ya no llega al widget: no decide nada.
+    .replace("widgetTicket, periodStart,\n", "widgetTicket, periodStart, month.optLong(\"readAt\", 0),\n")
     // #966: el barrido al volver a la app necesita saber QUÉ lector está conectado; `instancia`
     // es otra marca de presencia como `conectado` y tampoco toca hash, transporte, cola ni ACK.
     .replace("        conectado = true;\n        instancia = this;\n", "        conectado = true;\n")
@@ -64,7 +68,13 @@ const tail = text => {
     // #754-6 paso 4b: la noti propia enseña el alias del comercio (`comercio_visto`); solo cambia
     // el texto mostrado, el id y el deep-link siguen con el código.
     .replace("            // #754-6: el nombre que él le puso a un comercio con código; ids y deep-link siguen con el código.\n            String visto = r.optString(\"comercio_visto\", comercio);\n", "")
-    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,");
+    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,")
+    // i313: `saveMonth` recibe también lo gastado y su parte. Son estas dos líneas, justo detrás de
+    // `againstDelta`, y solo leen la respuesta: no tocan hash, transporte, cola ni ACK.
+    .replace("                        month.has(\"againstDelta\") ? month.optDouble(\"againstDelta\", Double.NaN) : Double.NaN,\n"
+      + "                        // Un servidor anterior no los manda: el widget vuelve a pintar `spent`.\n"
+      + "                        month.optDouble(\"gastado\", Double.NaN), month.optDouble(\"gastadoDelta\", Double.NaN),\n",
+      "                        month.has(\"againstDelta\") ? month.optDouble(\"againstDelta\", Double.NaN) : Double.NaN,\n");
 };
 assert.equal(tail(listener.toString("utf8")), tail(baseline.stdout), "hash/transporte/cola/ACK deben conservarse");
 
