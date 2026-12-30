@@ -350,7 +350,7 @@ const drain=async()=>{for(let i=0;i<6;i++) await Promise.resolve();};
 await drain(); const tick=()=>{const [id,fn]=timers.entries().next().value;timers.delete(id);fn();};
 tick(); await drain(); assert.deepEqual(values,[]); assert.equal(waiting,1);
 tick(); await drain(); assert.deepEqual(values,[true]); assert.equal(requests,2); cleanup();
-assert.match(saveApp,/if \(!WidgetPeriod.clientV2\(contract\)\) \{ waiting\(ctx\); return; \}/);
+assert.match(saveApp,/if \(!WidgetPeriod.clientV2\(contract\)\) \{ unreadable\(ctx\); return; \}/);
 assert.match(build,/p.getBoolean\("negotiating", false\)/);
 assert.match(saveApp,/putBoolean\("negotiating", false\)/);
 console.log("  ✓ puente colgado: aviso, retry y contrato v2 sin fallback que degrade la foto");
@@ -360,7 +360,17 @@ assert.match(build,/p\.getBoolean\("journalFull", false\) \|\| p\.getBoolean\("u
 assert.match(build,/boolean sinDato = p\.getBoolean\("journalFull", false\)/);
 assert.match(build,/\|\| p\.getBoolean\("negotiating", false\)/);
 assert.match(build,/mesDistinto \? t\[WidgetPeriod\.SIN_DATOS\] : t\[WidgetPeriod\.ABRE_APP\]/);
-assert.match(build,/mesDistinto \|\| sinDato \? "—" : eur0\(spent\)/);
+// Compra 100, devolución 20 y Bizum recibido 30 con límite 800: «80 €» y «te quedan 750 €»
+// (regla del dueño, 21/12/2026). La cifra grande es lo gastado cuando lo hay; lo que se mide
+// contra el límite —«quedan», la barra y el pasado— sigue saliendo de `spent`.
+const pintado=build.replace(/\/\/.*/g,"");
+assert.match(pintado,/double spent = p\.getFloat\("spent", 0f\);/);
+assert.match(pintado,/boolean hasGastado = p\.contains\("gastado"\);\s*double grande = hasGastado \? p\.getFloat\("gastado", 0f\) : spent;/);
+assert.match(pintado,/R\.id\.w_amount, mesDistinto \|\| sinDato \? "—" : eur0\(grande\)\);/);
+assert.match(pintado,/boolean over = budget > 0 && spent > budget;/);
+assert.match(pintado,/double left = budget - spent;/);
+assert.match(pintado,/setProgressBar\(R\.id\.w_bar, 100, \(int\) Math\.max\(0, Math\.min\(100, Math\.round\(spent \/ budget \* 100\)\)\), false\)/);
+assert.equal(pintado.match(/\bgrande\b/g).length,2,"lo gastado solo se declara y se pinta: ni «quedan», ni barra, ni pasado");
 assert.match(applyMonth,/WidgetSnapshotArbiter\.pendingUnknown\(s, event, expenseKey\)/);
 console.log("  ✓ guion y aviso: solo bloqueo explícito; la ventana caducada usa otro texto");
 console.log("  ok");

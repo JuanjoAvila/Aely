@@ -416,7 +416,18 @@ public class TrExpenseListener extends NotificationListenerService {
     private static final int COLA_MAX = 30;
     private static final long COLA_TTL = 7L * 24 * 60 * 60 * 1000;   // una semana
 
+    /* De uno en uno: Trade Republic y Wallet avisan a la vez de la misma compra, y con dos envíos en vuelo no se
+       sabe qué pagos lleva el total que contesta cada uno. El widget decía 120 € por 130 € (29/12/2026). Por orden
+       de llegada, para que un pago nuevo no espere a la cola entera. */
+    private static final java.util.concurrent.locks.ReentrantLock FILA = new java.util.concurrent.locks.ReentrantLock(true);
+
     private int postIngest(String ingestUrl, String body) {
+        FILA.lock();
+        try { return enviar(ingestUrl, body); }
+        finally { FILA.unlock(); }
+    }
+
+    private int enviar(String ingestUrl, String body) {
         HttpURLConnection conn = null;
         long widgetTicket = MiCarteraWidget.beginIngest(this);
         try {
@@ -671,13 +682,15 @@ public class TrExpenseListener extends NotificationListenerService {
                     if (MiCarteraWidget.saveLegacyPayment(this, widgetTicket, eventAt, widgetEvent,
                             month.optString("expenseKey", ""), importe, r.optString("cat", ""), cashCounts)) return;
                 }
-                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart, month.optLong("readAt", 0),
+                MiCarteraWidget.saveMonth(this, widgetTicket, periodStart,
                         widgetEvent, month.optString("expenseKey", ""),
                         month.optDouble("spent", 0),
                         month.optDouble("budget", 0),
                         month.optDouble("budgetLeft", -1),   // −1 = ingest viejo, no lo manda
                         month.has("shownDelta") ? month.optDouble("shownDelta", Double.NaN) : Double.NaN,
                         month.has("againstDelta") ? month.optDouble("againstDelta", Double.NaN) : Double.NaN,
+                        // Un servidor anterior no los manda: el widget vuelve a pintar `spent`.
+                        month.optDouble("gastado", Double.NaN), month.optDouble("gastadoDelta", Double.NaN),
                         importe,
                         counts, cashCounts,
                         // `contract`/`periodKind` solo los manda un ingest v2 (INC-2909-01 E2).

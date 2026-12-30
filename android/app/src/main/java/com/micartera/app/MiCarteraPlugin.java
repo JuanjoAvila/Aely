@@ -215,6 +215,10 @@ public class MiCarteraPlugin extends Plugin {
     public void updateWidget(PluginCall call) {
         Context ctx = getContext();
         Double spent = bridgeDouble(call, "spent");
+        // Lo gastado de Inicio (compras menos devoluciones) es la cifra que se pinta; `spent` es lo
+        // comparado con el límite y de él salen «quedan» y la barra. También viaja `entrado`, que el
+        // widget no enseña. Una web anterior no los manda y todo sigue como estaba.
+        Double gastado = bridgeDouble(call, "gastado");
         Double budget = bridgeDouble(call, "budget");
         Double cash = bridgeDouble(call, "cash");
         // Las DOS piezas de «lo que te puedes permitir», por separado: lo que deja el presupuesto
@@ -230,7 +234,7 @@ public class MiCarteraPlugin extends Plugin {
         Number period = bridgeNumber(call, "periodStart");
         Number contract = bridgeNumber(call, "contract");
         MiCarteraWidget.saveApp(ctx, period != null ? period.longValue() : MiCarteraWidget.monthStart(System.currentTimeMillis()),
-                spent != null ? spent : 0, budget != null ? budget : 0,
+                spent != null ? spent : 0, gastado, budget != null ? budget : 0,
                 budgetLeft, safeLiq, cash, call.getString("cashEnt"), label,
                 call.getString("coveredEvents"), call.getString("deletedKeys"),
                 contract != null ? contract.intValue() : 0, call.getString("periodKind"),
