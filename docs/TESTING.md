@@ -2395,3 +2395,6 @@ dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a 
 `tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
 una persona cualquiera que lo diga cuente como antes. `tests/comision-cajero.test.mjs` vigila que lo que cobra el banco por sacar dinero
 sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo aunque nombre su comisión.
+
+
+Plan, días de calendario (30/12/2026): `tests/plan-enlazado-y-dias.test.mjs` incluye cambio de mes/año, hora de Madrid y esta semana; `e2e/plan-403-dias.spec.mjs` abre Plan en Mi ciclo a 360 px. El día contable no cambia.

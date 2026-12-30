@@ -637,7 +637,15 @@ function pr6Baja(name){
   const s=String(name||"").toLowerCase();
   return PR6_BAJA.find(function(b){ return b.re.test(s); })||null;
 }
-function planRecibosVista(pack, proof, today, avisos, pospuesto){
+// En Mi ciclo «today» puede ser cero (o el último día de otro mes): solo sirve para
+// el motor contable. Los rótulos cuentan días de calendario de Madrid, también al cambiar la hora.
+function planDiasHasta(x,y,m,ahora){
+  if(x.day==null) return null;
+  const h=madridYmdParts(ahora==null?Date.now():ahora), mes=mesDelDia(x,m);
+  const anyo=mes>m?y-1:y;
+  return (Date.UTC(anyo,mes-1,x.day)-Date.UTC(h.y,h.m-1,h.d))/864e5;
+}
+function planRecibosVista(pack, proof, today, avisos, pospuesto, y, m){
   avisos=avisos||{};
   pospuesto=pospuesto||{};
   const review=[], due=[], paid=[];
@@ -666,7 +674,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // Prioridad de la SPEC: primero lo que no se ha cobrado, luego lo que se cobró raro.
   const prio={trial:0,ghost:1,late:1,unconf:2,diff:2,up:2,cand:2,perm:3};
   review.sort(function(a,b){ return (prio[a.rv]-prio[b.rv])||byDay(a,b); });
-  const week=pack.pendingBills.filter(function(x){ return x.day!=null&&x.day-today>=0&&x.day-today<=6; }).length;
+  const week=pack.pendingBills.filter(function(x){ const n=y&&m?planDiasHasta(x,y,m):x.day==null?null:x.day-today; return n!=null&&n>=0&&n<=6; }).length;
   // Lo que se cobró de verdad: la fila ya decía «Cargo 54,71 € · Previsto 54,26 €» y la suma iba con
   // lo previsto (auditoría 226, P2-8). La diferencia se suma a tu parte; sin cargo del banco
   // (marcado a mano) cuenta lo previsto.
@@ -682,7 +690,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
    «vuelve a Pendiente» cuando cae en «Para revisar» (auditoría 9/11, P1-6). */
 function pr6DondeQueda(s, id, y, m, today){
   const pack=planChargesMonth(s,m,y,today), proof=paymentEvidenceUI(s,y,m,today);
-  const v=planRecibosVista(pack,proof,today,planRecibosAvisos(s,pack,proof,y,m,today),{});
+  const v=planRecibosVista(pack,proof,today,planRecibosAvisos(s,pack,proof,y,m,today),{},y,m);
   const en=function(l){ return l.some(function(x){ return x.id===id; }); };
   return en(v.review)?"review":en(v.paid)?"paid":"due";
 }
@@ -862,7 +870,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const [impOpen,setImpOpen]=useState(false);
   const [addNow,setAddNow]=useState(0);
   const importables=useMemo(function(){ return vacio?pr6Importables(state):[]; },[vacio,state.expenses,state.fixed]);
-  const v=useMemo(function(){ return planRecibosVista(pack,proof,today,avisos,pospuesto); },[pack,proof,today,avisos,pospuesto]);
+  const v=useMemo(function(){ return planRecibosVista(pack,proof,today,avisos,pospuesto,year,month); },[pack,proof,today,avisos,pospuesto,year,month]);
   // Pausados este mes: no suman ni salen como pendientes, pero se ven tachados en «Ya pagados»
   // para poder devolverlos al mes con un toque (SPEC §2.5). Solo la pausa: el que está en prueba
   // gratis no se cobra este mes y no hay nada que devolver; el prototipo ni lo enseña (`fromNext`).
@@ -976,9 +984,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const subOf=function(x){ return subPartes(x).join(" · "); };
   // Días que faltan; en la vista del mes siguiente, contados de calendario hasta ese día.
   const diasHasta=function(x){
-    if(x.day==null) return null;
-    if(!sig) return x.day-today;
-    return Math.round((new Date(sigY,sigM-1,x.day)-new Date(year,month-1,today))/864e5);
+    return planDiasHasta(x,sig?sigY:year,sig?sigM:month);
   };
   const cuando=function(x){
     const n=diasHasta(x);
