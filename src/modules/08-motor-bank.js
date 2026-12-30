@@ -8021,17 +8021,51 @@ function flowImporteContable(s,f,y,m){return f&&f.nominaMaterial&&Number(f.nomin
 function nominaProxMaterializa(s,ahora){
   if(!s||!(s.flows||[]).length||!(s.reciboNo||[]).length) return s;
   const h=madridYmdParts(ahora==null?Date.now():ahora),ym=h.y*12+h.m;
-  const flows=s.flows.map(function(f){
-    if(!f) return f;
-    const v=nominaProxActiva(s,f,ym), material=f.nominaMaterial, raiz=nominaProxRaiz(f);
-    if(!v&&(!material||Number(material.valor)!==Number(f.amount))) return f;
-    const importe=flowImporteEn(s,f,h.y,h.m), base=Number(f.amount);
-    if(importe===base) return f;
-    const n=Object.assign({},f,{amount:importe,nominaMaterial:{base:raiz,valor:importe,desde:v?v.desde:ym,previo:base,h:v?v.h:material&&material.h}});
-    if(f.paidYm===ym&&Number(f.paidAmount)===base) n.paidAmount=importe;
-    return n;
+  // Una materializacion tardia puede haber compensado la diferencia en value. Guardar esa
+  // compensacion por ficha y lectura permite deshacerla exactamente, sin tocar otros ingresos.
+  for(let i=0;i<s.flows.length;i++){
+    const f=s.flows[i];if(!f) continue;
+    const v=nominaProxActiva(s,f,ym), mat=f.nominaMaterial, ra=nominaProxRaiz(f);
+    if(!v&&(!mat||+mat.valor!==+f.amount)) continue;
+    const imp=flowImporteEn(s,f,h.y,h.m), ba=+f.amount;
+    if(imp===ba) continue;
+    const ent=flowBancoEntra(f), l=adelantoLectura(s,ent), a=cuentaDelNetoDeBanco(s.accounts,ent);
+    const b=mat&&nominaProxReg(s).baja.has(mat.h), r=l?l.r:0;
+    const nm={base:ra,valor:imp,desde:v?v.desde:ym,previo:ba,h:v?v.h:mat&&mat.h},n=Object.assign({},f,{amount:imp,nominaMaterial:nm});
+    if(f.paidYm===ym&&+f.paidAmount===ba) n.paidAmount=imp;
+    const ns=keepShownAcrossFlows(s,s.flows.map((q,j)=>j===i?n:q));
+    const an=cuentaDelNetoDeBanco(ns.accounts,ent);
+    if(a&&an){
+      if(b){
+        const m=(mat.desde-1)%12+1,y=(mat.desde-m)/12;
+        let aj=0;
+        if(l&&(l.y*12+l.m>mat.desde||l.y*12+l.m===mat.desde&&l.d>=flowDay(f,y,m))){
+          // Una lectura posterior manda: recuperar la cifra anterior a la baja, no la prevision.
+          const p=Object.assign({},s,{reciboNo:s.reciboNo.filter(k=>k!==NOMINA_PROX_NO+mat.h)}), ver=(q,z)=>saldoCuentaMostrada(q,insumosSaldoGasto(z));
+          aj=ver(a,p)-ver(an,ns);
+        }else if(r===(+mat.lectura||0)) aj=-(+mat.ajuste||0);
+        if(Math.abs(aj)>0.005) ns.accounts=ns.accounts.map(q=>q===an?conValor(q,+((+q.value||0)+aj).toFixed(2)):q);
+      }else{
+        nm.lectura=r;
+        nm.ajuste=+((+an.value||0)-(+a.value||0)).toFixed(2);
+      }
+    }
+    s=ns;
+  }
+  return s;
+}
+// La parte del importe cambiado que se llevo al value al cerrar un mes sin lectura nueva.
+// La llamada recibe las mismas entradas adelantadas que se van a quitar del neto.
+function nominaProxCierre(s,ent,y,m,van,r){
+  const l=new Date(r);
+  (s.flows||[]).forEach(function(f){
+    const a=f&&f.nominaMaterial;if(!a||+a.valor!==+f.amount||flowBancoEntra(f)!==ent||nominaProxReg(s).baja.has(a.h)) return;
+    const dif=(yy,mm)=>flowImporteContable(s,f,yy,mm)-nominaProxRaiz(f);
+    let d=flowOccursIn(f,m,y)?dif(y,m):0;
+    if(r&&l.getFullYear()===y&&l.getMonth()+1===m&&flowAdelantado(s,f,y,m)!=null) d-=dif(y,m);
+    van.forEach(function(x){if(x.f===f){const sig=x.sig?flowMesDespues(y,m):[y,m];d-=dif(sig[0],sig[1]);}});
+    if(d||(+a.lectura||0)!==r){f.nominaMaterial=Object.assign({},a,{lectura:r,ajuste:+(((+a.lectura||0)===r?+a.ajuste||0:0)+d).toFixed(2)});}
   });
-  return flows.some(function(f,i){return f!==s.flows[i];})?keepShownAcrossFlows(s,flows):s;
 }
 function flowImporteProximo(s,f,ahora){
   const h=madridYmdParts(ahora==null?Date.now():ahora),v=nominaProxActiva(s,f,h.y*12+h.m+1);
@@ -8056,10 +8090,10 @@ function nominaProxAdopta(s,ahora){
   const h=madridYmdParts(ahora==null?Date.now():ahora),ym=h.y*12+h.m,reg=nominaProxReg(s),claves=[];
   // El cliente anterior puede deshacer la respuesta sin conocer este registro: la baja ha de viajar tambien.
   reg.l.forEach(function(v){
-    if(!v.e||reg.baja.has(v.h)||v.desde<ym) return;
+    if(!v.e||reg.baja.has(v.h)) return;
     const f=(s.flows||[]).find(function(f){return f&&String(f.id)===v.f;});
-    const m=(v.desde-1)%12+1,y=(v.desde-m)/12,g=adelantoDe(s,v.e);
-    if(f&&g&&(g.r!=="si"||g.v.f!==v.f||g.v.m!==v.desde-1)&&!flowLlegoIn(s,f,y,m,v.desde===ym?h.d:0)) claves.push(NOMINA_PROX_NO+v.h);
+    const g=adelantoDe(s,v.e);
+    if(f&&g&&(g.r!=="si"||g.v.f!==v.f||g.v.m!==v.desde-1)) claves.push(NOMINA_PROX_NO+v.h);
   });
   (s.flows||[]).forEach(function(f){
     if(!f||f.kind!=="income"||f.once||f.hogar||new Set(flowMonths(f)).size!==12) return;
@@ -8090,7 +8124,7 @@ function adelantoDice(s,e,r,f,ym,ahora){
   const dicho=reciboNoPon(s,[ADELANTO_DICHO+(cerca?"7|":"|")+JSON.stringify(Object.assign({e:q,r:r,f:String(f),m:ym,p:g?g.cab.map(function(d){ return d.h; }).sort():[]},n.length?{n:n}:null,foto))],true,ahora||Date.now());
   let nuevo=Object.assign({},s,dicho,adelantoMueve(s,Object.assign({},s,dicho),e));
   if(r!=="si"&&g) g.cab.forEach(function(d){nuevo=nominaProxDeshacer(nuevo,d.h,ahora);});
-  nuevo=nominaProxAdopta(nuevo,ahora);
+  nuevo=nominaProxMaterializa(nominaProxAdopta(nuevo,ahora),ahora);
   return {reciboNo:nuevo.reciboNo,reciboNoAt:nuevo.reciboNoAt,accounts:nuevo.accounts,flows:nuevo.flows};
 }
 function adelantoDeshace(s,e,ahora){ const g=adelantoDe(s,nominaFila(e)); return g?adelantoDice(s,e,"nada",g.v.f,g.v.m,ahora):null; }

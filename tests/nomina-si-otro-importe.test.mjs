@@ -88,3 +88,38 @@ for(const when of ["last","first",null]){
  }
 }
 console.log("Nomina por dia, primer y ultimo laborable: legado, SI, deshacer, reapertura y saldos 30/31/1");
+
+// 241: Deshacer LA RESPUESTA despues del vencimiento, con y sin lectura posterior.
+for(const when of ["last","first",null]){
+ const st=estado(1685);if(when){delete st.flows[0].day;st.flows[0].when=when;}
+ // El primer laborable de enero es la entrada adelantada el 30/12; para ultimo/dia31 es diciembre.
+ const mes=when==="first"?2027*12+1:2026*12+12, siguiente=when==="first"?2:1, despues=siguiente+1;
+ const acepta=m=>copy(Object.assign({},st,m.adelantoDice(st,e,"si","nomina",mes,t)));
+ const oldSi=acepta(old),yes=acepta(c);
+ const abre=(m,s,y,mm,d)=>m.reconcileEarlyIncomeAnchors(m.reconcileTR(copy(s)),y,mm,d);
+ const ve=(m,s)=>m.saldoCuentaMostrada(s.accounts[0],m.insumosSaldoGasto(s));
+ const prev=Date.parse(`2027-0${siguiente}-01T12:00:00Z`),fin=Date.parse(`2027-0${despues}-01T12:00:00Z`);
+ const ca=cargarMotor(null,prev),cf=cargarMotor(null,fin);
+ const antes=abre(ca,yes,2027,siguiente,1), sinAntes=abre(ca,st,2027,siguiente,1);
+ const pagado=abre(cf,antes,2027,despues,1),sin=abre(cf,sinAntes,2027,despues,1);
+ const undo=Object.assign({},pagado,cf.adelantoDeshace(pagado,e,fin));
+ assert.equal(cf.flowImporteEn(undo,undo.flows[0],2027,despues),1685,when+" futura sin lectura");
+ assert.equal(ve(cf,undo),ve(cf,sin),when+" saldo sin lectura");
+ assert.equal(ve(cf,abre(cf,undo,2027,despues,1)),ve(cf,undo),when+" reapertura sin lectura");
+ const fecha=`2027-0${despues}-01T11:00:00Z`;
+ const leido=cf.applyBankBalances(pagado,[{aspsp:"Sabadell",ok:true,accountPhases:1,balanceAt:fecha,accounts:[{uid:"fake-1",iban:"fake-1",balanceOk:true,balanceAt:fecha,balances:[{type:"CLBD",amount:2100}]}]}]).state;
+ const des=Object.assign({},leido,cf.adelantoDeshace(leido,e,fin));
+ assert.equal(cf.flowImporteEn(des,des.flows[0],2027,despues),1685,when+" futura con lectura");
+ assert.equal(ve(cf,des),ve(cf,leido),when+" saldo con lectura");
+ const oldUndo=Object.assign({},oldSi,old.adelantoDeshace(oldSi,e,fin));
+ for(const a of [pagado,leido]){
+  const mix=abre(cf,Object.assign({},a,cf.reciboNoUnion(a,oldUndo)),2027,despues,1);
+  assert.equal(cf.flowImporteEn(mix,mix.flows[0],2027,despues),1685,when+" viejo deshacer futuro");
+  assert.equal(ve(cf,mix),a===leido?ve(cf,leido):ve(cf,sin),when+" viejo deshacer saldo");
+ }
+ const no=Object.assign({},pagado,cf.adelantoDice(pagado,e,"no","nomina",mes,fin));
+ assert.equal(cf.flowImporteEn(no,no.flows[0],2027,despues),1685,when+" no anula futuro");
+ const sinYNo=Object.assign({},sin,cf.adelantoDice(sin,e,"no","nomina",mes,fin));
+ assert.equal(ve(cf,no),ve(cf,sinYNo),when+" no conserva el importe equivocado");
+}
+console.log("Deshacer respuesta tras fecha: dia/first/last, con/sin lectura; mezcla y no");

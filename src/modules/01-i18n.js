@@ -4033,7 +4033,8 @@ function reconcileTR(s){
      Si a este móvil aún no le ha llegado el movimiento, vale lo que apuntó el que leyó (`adelantosLeidos`, 08). */
   const adelantado=function(a){
     if(!llevaNetoDeBanco(s.accounts, a)) return 0;
-    const van=entradasAdelantadasAlCerrar(s, a, ay, am+1, (devuelto.get(a)||{}).r||saldoLeidoDelBanco(s, a.ent, a));
+    const r=(devuelto.get(a)||{}).r||saldoLeidoDelBanco(s,a.ent,a)||0,van=entradasAdelantadasAlCerrar(s,a,ay,am+1,r);
+    nominaProxCierre(s,a.ent,ay,am+1,van,r);
     const d=conMarca.indexOf(a)>=0&&a.anclaReglas.d;
     if(d&&d.m===mk(ay,am)) d.l.forEach(function(q){
       const f=s.flows.find(function(z){ return z&&z.id===q[0]; }), sig=!!q[1];
