@@ -1,0 +1,53 @@
+# TEMPORAL: la cura de los gestos con «reducir movimiento», antes y despues. Solo en claude/nube-gestos-*; no llega a beta ni a main.
+name: nube-gestos
+on:
+  push:
+    branches: ['claude/nube-gestos-*']
+permissions:
+  contents: read
+jobs:
+  gestos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { caso: antes, android: "0", que: "gesto corto pasa|letra enorme, giro|reducir movimiento. con la app", veces: "3" }
+          - { caso: despues, android: "0", que: "gesto corto pasa|letra enorme, giro|reducir movimiento. con la app", veces: "10" }
+          - { caso: despues, android: "1", que: "gesto corto pasa|letra enorme, giro|reducir movimiento. con la app", veces: "10" }
+          - { caso: entero, android: "0", que: "", veces: "1" }
+          - { caso: entero, android: "1", que: "", veces: "1" }
+          - { caso: sonda-prueba, android: "0", que: "reduce=no", veces: "20" }
+          - { caso: sonda-prueba, android: "1", que: "reduce=no", veces: "20" }
+          - { caso: sonda-rapido, android: "0", que: "reduce=no", veces: "20" }
+          - { caso: sonda-rapido, android: "1", que: "reduce=no", veces: "20" }
+          - { caso: sonda-normal, android: "0", que: "reduce=no", veces: "20" }
+          - { caso: sonda-normal, android: "1", que: "reduce=no", veces: "20" }
+    name: ${{ matrix.caso }} android=${{ matrix.android }}
+    env:
+      CASO: ${{ matrix.caso }}
+      QUE: ${{ matrix.que }}
+      VECES: ${{ matrix.veces }}
+      MC_E2E_ANDROID: ${{ matrix.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - if: matrix.caso == 'antes'
+        run: git checkout 230267dbd8dde72a3f8656e847c684575e1cd62c -- src/modules/11-app-main.js
+      - run: node scripts/build-app.mjs
+      - run: |
+          set +e
+          case "$CASO" in
+            sonda-*) RITMO=${CASO#sonda-} npx playwright test e2e/zz-nube-gestos.spec.mjs -g "$QUE" --workers=1 --retries=0 --repeat-each="$VECES"; e=$?
+              cat test-results/sonda-*.jsonl | node -e 'let n=0,m=0,c=0;for(const l of require("fs").readFileSync(0,"utf8").trim().split("\n")){const o=JSON.parse(l);n++;if(o.pasaDeLaVecina)m++;if(o.a30.pestana!=="plan")c++}console.log("SONDA gestos",n,"pasan de Plan",m,"no acaban en Plan",c);process.exit(n&&!m&&!c?0:9)' || e=9 ;;
+            *) npx playwright test e2e/carrusel-al-dedo.spec.mjs ${QUE:+-g "$QUE"} --workers=1 --retries=0 --repeat-each="$VECES"; e=$? ;;
+          esac
+          exit $e
