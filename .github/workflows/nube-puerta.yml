@@ -1,0 +1,40 @@
+# TEMPORAL: solo gestionar-recibos-perezoso, antes y después de la cura. Solo en claude/nube-puerta-*; no llega a beta ni a main.
+name: nube-puerta
+on:
+  push:
+    branches: ['claude/nube-puerta-*']
+permissions:
+  contents: read
+jobs:
+  puerta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { caso: antes-android, android: "1", viejo: "1", que: "irse a otra pesta", veces: "5" }
+          - { caso: despues-android, android: "1", viejo: "", que: "irse a otra pesta", veces: "5" }
+          - { caso: despues-web, android: "", viejo: "", que: "irse a otra pesta", veces: "5" }
+          - { caso: entero-android, android: "1", viejo: "", que: "", veces: "1" }
+          - { caso: entero-web, android: "", viejo: "", que: "", veces: "1" }
+    name: ${{ matrix.caso }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install chromium --with-deps
+      - if: matrix.viejo == '1'
+        run: git checkout ef746c4909f01a6d6fb8ed21658ffc80c86c4fe4 -- src/modules/14-v4-screens.js
+      - run: npm run build
+      - name: prueba
+        env:
+          MC_E2E_ANDROID: ${{ matrix.android }}
+          QUE: ${{ matrix.que }}
+          VECES: ${{ matrix.veces }}
+        run: npx playwright test e2e/gestionar-recibos-perezoso.spec.mjs ${QUE:+-g "$QUE"} --repeat-each="$VECES" --workers=1 --retries=0
