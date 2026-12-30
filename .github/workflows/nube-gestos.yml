@@ -1,0 +1,70 @@
+# TEMPORAL: repite dos casos del carrusel y graba el viaje. Solo en claude/nube-gestos-*; no llega a beta ni a main.
+name: nube-gestos
+on:
+  push:
+    branches: ['claude/nube-gestos-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-gestos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  repite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { que: casos, copia: a, android: "0", w: "1" }
+          - { que: casos, copia: b, android: "0", w: "1" }
+          - { que: casos, copia: c, android: "0", w: "4" }
+          - { que: casos, copia: d, android: "1", w: "1" }
+          - { que: sonda, copia: prueba, android: "0", w: "1" }
+          - { que: sonda, copia: rapido, android: "0", w: "1" }
+          - { que: sonda, copia: normal, android: "0", w: "1" }
+          - { que: sonda, copia: prueba, android: "1", w: "1" }
+          - { que: sonda, copia: rapido, android: "1", w: "1" }
+          - { que: sonda, copia: normal, android: "1", w: "1" }
+    name: ${{ matrix.que }} ${{ matrix.copia }} android=${{ matrix.android }} w=${{ matrix.w }}
+    env:
+      QUE: ${{ matrix.que }}
+      RITMO: ${{ matrix.copia }}
+      W: ${{ matrix.w }}
+      MC_E2E_ANDROID: ${{ matrix.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # el ensamblado lee versiones viejas
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Chromium
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
+          sudo grep -rl "dl.google.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
+          npx playwright install chromium --with-deps
+      - run: node scripts/build-app.mjs
+      - name: Repetir
+        run: |
+          set +e
+          if [ "$QUE" = casos ]; then
+            npx playwright test e2e/carrusel-al-dedo.spec.mjs -g "letra enorme, giro y reducir|un toque en la barra durante el viaje" --workers="$W" $([ "$W" = 1 ] || echo --fully-parallel) --repeat-each=10 --retries=0 2>&1 | tee caso.log; e=${PIPESTATUS[0]}
+            echo "TABLA casos android=$MC_E2E_ANDROID w=$W | letra mal $(grep -aE '^ +(✘|x) ' caso.log | grep -c 'letra enorme') de 10 | barra mal $(grep -aE '^ +(✘|x) ' caso.log | grep -c 'un toque') de 10 | EXIT $e"
+            grep -aE "Received:|Expected:" caso.log | sort | uniq -c
+          else
+            npx playwright test e2e/zz-nube-gestos.spec.mjs --workers=1 --repeat-each=10 --retries=0; e=$?
+            node e2e/zz-nube-resumen.mjs || e=9
+          fi
+          exit $e
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: g-${{ strategy.job-index }}
+          path: |
+            test-results/sonda-*.jsonl
+            caso.log
+          if-no-files-found: ignore
+          retention-days: 3
