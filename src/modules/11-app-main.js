@@ -5109,11 +5109,21 @@ function App(){
   /* swipe — distingue eje vertical/horizontal, menos sensible */
   const startX=useRef(0), startY=useRef(0), startT=useRef(0), dx=useRef(0), axis=useRef(null), dragging=useRef(false), trackRef=useRef(null);
   const carril=useRef(null), avisoBarra=useRef(null), desdeInicio=useRef(false);
-  const nativo=useMemo(function(){
+  const cabeCarril=useMemo(function(){
     const c=window.Capacitor;
     return !!(c&&c.getPlatform&&c.getPlatform()==="android"&&!mcIsIOS()&&"onscrollend" in document
       &&typeof ResizeObserver==="function"&&CSS.supports("scroll-snap-stop","always"));
   },[]);
+  /* Con «reducir movimiento», ni carril del navegador ni su inercia: colocar Plan de golpe no la paraba, y un gesto corto
+     desde Gastos acababa en Cartera (30/12/2026). Ahí sigue el carrusel de siempre. El ajuste se puede cambiar con la app
+     abierta: la tira se monta de nuevo (`key`), porque cada camino deja lo suyo escrito en ella. */
+  const [sisReduce,setSisReduce]=useState(function(){ return window.matchMedia("(prefers-reduced-motion:reduce)").matches; });
+  useEffect(function(){
+    const q=window.matchMedia("(prefers-reduced-motion:reduce)"), mira=function(){ setSisReduce(q.matches); };
+    q.addEventListener("change",mira);
+    return function(){ q.removeEventListener("change",mira); };
+  },[]);
+  const nativo=cabeCarril&&!sisReduce&&!(state.settings&&state.settings.reduceMotion);
   // En el carril nativo tapar desde el primer arrastre con la misma
   // caja que ya intercepta los toques cuando el panel está abierto.
   // Evita cambiar pointer-events en cada página que se ve por debajo.
@@ -6034,7 +6044,7 @@ function App(){
      los recogiera. Los gestos de pestañas no volvían hasta cerrar y reabrir la app.
      A quien mordía: cualquiera que ESTRENA la app (su padre y su pareja, su primer día).
      (Faltaban estas deps; el efecto de arrastre de pestañas que las llevaba ya no existe.) */
-  },[locked, state.onboarded]);
+  },[nativo, locked, state.onboarded]);
   /* LOS MÁRGENES DEL iPAD TAMBIÉN SON DE LOS GESTOS (08/12/2026). En pantalla ancha la app vive en
      la columna de 520 px y a cada lado quedaban 157 px muertos (el 38 % del ancho en un iPad en
      vertical): deslizar ahí no cambiaba de pestaña, y desde el borde REAL de la pantalla Ajustes no
@@ -6078,6 +6088,13 @@ function App(){
   // menos trabajo de sobra en el hilo principal ahí es menos probable perderse ese frame. Llamarlo
   // también cuando el asentamiento viene de un swipe (que ya lo gestiona en `onEnd`) es inofensivo:
   // `navSinBlur`/`navSinBlurTrasTransicion` solo tocan una clase y un timer, sin efectos duplicados.
+  const eraNativo=useRef(nativo);
+  useLayoutEffect(function(){
+    if(eraNativo.current===nativo) return;
+    eraNativo.current=nativo;
+    cortarAsiento(); trackW.current=0; scrollHostOn.current=false;
+    if(!nativo) enterScrollHost(tabRef.current);
+  },[nativo]);
   useLayoutEffect(function(){
     const el=trackRef.current;
     if(!nativo||!el) return;
@@ -6457,7 +6474,7 @@ function App(){
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
     React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef,...cierreFondo},
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
-        React.createElement("div",{className:"track"+(nativo?" track-nativo":"")+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef,onScroll:nativo?onPageScroll:undefined}, paginas)
+        React.createElement("div",{key:nativo?"carril":"tira",className:"track"+(nativo?" track-nativo":"")+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef,onScroll:nativo?onPageScroll:undefined}, paginas)
       ),
       // Márgenes de pantalla ancha (iPad): ver `margenIzqRef`. En el móvil no se pintan.
       React.createElement("div",{className:"mc-margen mc-margen-izq",ref:margenIzqRef,"aria-hidden":"true"}),

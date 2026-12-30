@@ -742,6 +742,45 @@ test.describe("WebView Android", () => {
     await llega(page, "plan");
   });
 
+  /* Con «reducir movimiento», un gesto corto de Gastos a Plan se saltaba Plan y acababa en Cartera, siempre (30/12/2026): Plan se
+     colocaba de golpe y la inercia del dedo seguía empujando. Con el paso de un dedo, que a toda prisa no hay inercia. */
+  const corto = async (page, dedo, x0, x1) => {
+    await dedo("touchStart", x0);
+    for (let i = 1; i <= 8; ++i) { await page.waitForTimeout(14); await dedo("touchMove", x0 + (x1 - x0) * i / 8); }
+    await dedo("touchEnd");
+  };
+  const IDA = [["plan", 336, 206], ["cartera", 336, 206], ["plan", 60, 190], ["gastos", 60, 190]];
+  const vuelta = async (page, dedo) => {
+    for (const [id, x0, x1] of IDA) {
+      await corto(page, dedo, x0, x1);
+      await llega(page, id);
+      // Si aún empujara algo, a los 900 ms ya estaría en la siguiente.
+      await page.waitForTimeout(900);
+      await llega(page, id);
+    }
+  };
+  for (const letra of ["normal", "enorme"]) for (const reduce of ["no", "sistema", "ajuste"])
+    test("un gesto corto pasa una sola pestaña: letra " + letra + ", reducir " + reduce, async ({ page }) => {
+      if (reduce === "sistema") await page.emulateMedia({ reducedMotion: "reduce" });
+      const dedo = await abre(page, { settings: { ...(letra === "enorme" ? { textSize: "huge" } : {}), ...(reduce === "ajuste" ? { reduceMotion: true } : {}) } });
+      await expect(page.locator(".track-nativo")).toHaveCount(reduce === "no" ? 1 : 0);
+      await vuelta(page, dedo);
+    });
+
+  test("cambiar «reducir movimiento» con la app abierta cambia de camino y no mueve la pestaña", async ({ page }) => {
+    const dedo = await abre(page);
+    for (const pide of ["reduce", "no-preference"]) {
+      await page.emulateMedia({ reducedMotion: pide });
+      await expect(page.locator(".track-nativo")).toHaveCount(pide === "reduce" ? 0 : 1);
+      await llega(page, "gastos");
+      await vuelta(page, dedo);
+      await page.locator('.botnav-tab[data-tour="inicio"]').click();
+      await llega(page, "inicio");
+      await page.locator('.botnav-tab[data-tour="gastos"]').click();
+      await llega(page, "gastos");
+    }
+  });
+
   test.describe("ancho fraccionario en el carril del navegador", () => {
     test.use({ viewport:{ width:391, height:792 }, deviceScaleFactor:3.69 });
     test("no se acumula un píxel de error por pestaña", async ({ page }) => {
