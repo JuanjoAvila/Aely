@@ -13,6 +13,8 @@ function paymentLogic(change){
   const js=order.map(file=>{const code=source("src/modules/"+file);return change&&file==="08-motor-bank.js"?change(code):code;}).join("\n");
   const ctx=loadPureLogic(source("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js));
   vm.runInNewContext(source("src/modules/14-v4-screens.js"),ctx);
+  // El alta de «Tus recibos» va aparte del index desde el 30/12/2026.
+  vm.runInNewContext(source("src/lazy/gestionar-recibos.js"),ctx);
   ctx.Date=class extends Date { constructor(...args){ super(...(args.length?args:[new Date("2026-09-30T12:00:00+02:00").getTime()])); } };
   return ctx;
 }

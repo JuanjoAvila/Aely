@@ -117,7 +117,7 @@ function ttPlan(S,o){
   /* Las hojas de verdad, en seco: ni candado, ni Atrás, ni guardar. */
   const monta=(c,modo)=>{ const e=cuelga("tt-recibo"),r=ReactDOM.createRoot(e,{identifierPrefix:"tth"}),d=ttRecibos(modo==="edit"||c==="llega"?1:0,modo==="edit"),luz=ttLuz();hoja={e,r,c,modo};van=0;
     const com={state:d.state,set:nada,totals:d.totals,onClose:nada,ensayo:true};
-    ReactDOM.flushSync(()=>r.render(c==="llega"?E(LlegaSheet,Object.assign({pack:d.charges},com)):c==="todos"?E(BillsManagePush,Object.assign({open:true,onGoDebts:nada},com))
+    ReactDOM.flushSync(()=>r.render(c==="llega"?E(LlegaSheet,Object.assign({pack:d.charges},com)):c==="todos"?E(window.BillsManagePush,Object.assign({open:true,onGoDebts:nada},com))
       :E(window.ReciboPasos,Object.assign({mode:modo||"add",row:modo==="edit"?{kind:"fixed",id:luz.id,item:luz}:null,banks:["Banco Faro"],destinos:["Banco Faro"],onSaved:nada,onEditOther:nada,onRemove:nada},com))));
     /* la lista de verdad abriría la hoja de verdad: con la guía puesta no se llega a sus botones ni con un lector de pantalla */
     if(c==="todos"){ const b=app('[data-screen="bills-home"]');if(b)b.inert=true; } };
@@ -144,10 +144,10 @@ function ttPlan(S,o){
   const rellena=(c,n)=>async vale=>{ for(let f=va_[c]+1;f<=n;f++){ if(!quieto){ await espera(420);if(!vale())return; }pon(c,f); } };
   const tras_=async(ms)=>{ if(!g().ocupa())return;const id=g().id();ella.toque();await espera(quieto?200:ms);if(id===g().id()&&S.viva())g().avanza(); };
   const pestana=()=>caja&&caja.e.querySelector('[data-seg="'+ve+'"]');
-  const trae=()=>trozoCarga("recibo-pasos.js","ReciboPasos"), editar=o_=>Object.assign({pag:"Plan",antes:()=>plan("recibos",1),capa:"editar",foco:hr,como:"sobre"},o_);
+  const trae=()=>trozoCarga("recibo-pasos.js","ReciboPasos"), traeTodos=()=>Promise.all([trae(),trozoCarga("gestionar-recibos.js","BillsManagePush")]), editar=o_=>Object.assign({pag:"Plan",antes:()=>plan("recibos",1),capa:"editar",foco:hr,como:"sobre"},o_);
   const quien='[data-persona="tther"]', parte='[data-rp5-persona="tther"]', luz='[data-recibo="fixed_ttluz"]';
   const juego={
-  recibos:{puntos:4,trae,pasos:[
+  recibos:{puntos:4,trae:traeTodos,pasos:[
    {n:0,pag:"Plan",antes:()=>{ plan("recibos",0);sube('[data-testid="plan-todos"]'); },tocalo:1,foco:()=>p('[data-testid="plan-todos"]'),m:6,r:20,t:()=>tf("tt_plan_abre",{x:t("pr6_todos")})},
    {n:0,pag:"Todos",tocalo:1,foco:()=>app('[data-screen="bills-home"] .pr6-mg-add'),m:6,r:24,solo:true,t:()=>tf("tt_toca_x",{x:t("mg_anadir")})},
    {n:1,pag:"Plan",capa:"recibo",antes:()=>{ if(hoja)nombre(); },foco:enPaso(1),aro:()=>rp('[data-rp4="amount"]').parentElement,ar:20,am:6,como:"sobre",t:di("tt_rec_cuanto"),tras:teclea},

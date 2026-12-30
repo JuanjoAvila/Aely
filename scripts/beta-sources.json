@@ -137737,7 +137737,7 @@
         "function": "useEdgePageClose"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -143878,15 +143878,15 @@
         "function": "useSheetSwipe"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsItemSheet"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsAddWizard"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -148595,7 +148595,7 @@
   "gestionar-plan-ola-r2": {
     "web": [
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -174251,7 +174251,7 @@
         "function": "fixedAddPreview"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsAddWizard"
       },
       {
@@ -248488,7 +248488,7 @@
         "function": "rp4VistoEnBanco"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -257182,7 +257182,7 @@
         "function": "ReciboFicha"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -260216,7 +260216,7 @@
         "function": "RecibosImportSheet"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -260228,7 +260228,7 @@
         "function": "ReciboPasos"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsAddWizard"
       },
       {
@@ -268697,7 +268697,7 @@
         "function": "ReciboFicha"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -276877,7 +276877,7 @@
   "recibo-quitar-deshacer": {
     "web": [
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -287136,11 +287136,11 @@
         "function": "ReciboPasos"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsItemSheet"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsAddWizard"
       },
       {
@@ -290169,7 +290169,7 @@
   "recibos-retoques-229": {
     "web": [
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -293027,7 +293027,7 @@
         "function": "PlanRecibos"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -295881,7 +295881,7 @@
         "function": "PlanRecibos"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -299738,7 +299738,7 @@
         "function": "PlanRecibos"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {
@@ -321920,7 +321920,7 @@
         "function": "monthNetForAccount"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsItemSheet"
       },
       {
@@ -356337,7 +356337,7 @@
         "function": "deudaCargoEnlazado"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "function": "BillsManagePush"
       },
       {

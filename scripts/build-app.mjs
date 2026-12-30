@@ -155,6 +155,10 @@ console.log(`  · public/banco-pasos.js (${(bancoPasos.length / 1024).toFixed(0)
 const reciboPasos = fs.readFileSync(path.join(root, "src", "lazy", "recibo-pasos.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "recibo-pasos.js"), reciboPasos);
 console.log(`  · public/recibo-pasos.js (${(reciboPasos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Tus recibos», la pantalla de gestionarlos (30/12/2026). La puerta sigue en 14. */
+const gestionar = fs.readFileSync(path.join(root, "src", "lazy", "gestionar-recibos.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "gestionar-recibos.js"), gestionar);
+console.log(`  · public/gestionar-recibos.js (${(gestionar.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
 const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "informe.js"), informe);

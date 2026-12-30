@@ -295,7 +295,7 @@ check("unidad110 vigila controlador completo y sus entradas reales de App, Ask y
     ["src/modules/11-app-main.js","if(_mcBackCloseNative()) return;","if(false) return;"],
     ["src/modules/11-app-main.js","onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(true); }})","onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(false); }})"],
     ["src/modules/05-dialogs-inv.js","useBackClose(!!cur,function(){ if(cancelRef.current) cancelRef.current(); },cur);","useBackClose(!!cur,function(){ if(cancelRef.current) cancelRef.current(); });"],
-    ["src/modules/14-v4-screens.js","useBackClose(true,function(){ stepBackRef.current(); },step);","useBackClose(true,function(){ stepBackRef.current(); });"],
+    ["src/lazy/gestionar-recibos.js","useBackClose(true,function(){ stepBackRef.current(); },step);","useBackClose(true,function(){ stepBackRef.current(); });"],
   ]){
     assert.ok(read(target).includes(from),"mutante de entrada real: "+from);
     let changed;try{changed=betaRevision(id,f=>f===target?read(f).replace(from,to):read(f)).web;}

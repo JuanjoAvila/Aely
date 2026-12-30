@@ -767,7 +767,7 @@ export const E2E_MAP = [
   ...["01-i18n", "02-ui-shared", "03-tab-dash", "04-tab-gastos", "06-sync-brokers", "09-tab-debts-goals", "10-app-components", "11-app-main", "14-v4-screens", "15-import-hoja", "16-help-assistant", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
   { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
   // «Tus suscripciones» monta el calendario de verdad; «Tus recibos», la hoja del recibo. «Pregúntale a la ardilla» usa el estilo del chat.
-  ...["calendario-logica", "calendario-hoja", "calendario-subs", "recibo-pasos", "chat"].map((m) => ({ file: "src/lazy/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
+  ...["calendario-logica", "calendario-hoja", "calendario-subs", "recibo-pasos", "gestionar-recibos", "chat"].map((m) => ({ file: "src/lazy/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/beta-tirones.spec.mjs"] },
   { file: "src/modules/12-boot.js", specs: ["e2e/beta-tirones.spec.mjs"] },
@@ -791,6 +791,9 @@ export const E2E_MAP = [
   // Añadir y editar un recibo por pasos (25/12); su puerta sigue en 14 y la carga común, en 15.
   { file: "src/lazy/recibo-pasos.js", specs: ["e2e/recibo-pasos-perezoso.spec.mjs", "e2e/compartir-perezoso.spec.mjs", "e2e/plan-recibos-t4.spec.mjs", "e2e/plan-recibos-t5.spec.mjs", "e2e/plan-recibos-t6.spec.mjs", "e2e/recibo-anual-mes.spec.mjs", "e2e/recibo-dividido.spec.mjs", "e2e/recibo-vuelve-su-dia.spec.mjs", "e2e/recibos-renombrar.spec.mjs", "e2e/recibos-prueba-desliz.spec.mjs", "e2e/recibos-meses-a-mano.spec.mjs", "e2e/recibos-tres-y-duplicado.spec.mjs", "e2e/plan-hojas-anadir.spec.mjs", "e2e/recibos-apertura-ligera.spec.mjs"] },
   ...["14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/recibo-pasos-perezoso.spec.mjs"] })),
+  // «Tus recibos», la pantalla de gestionarlos (30/12); su puerta sigue en 14 y la carga común, en 15.
+  { file: "src/lazy/gestionar-recibos.js", specs: ["gestionar-recibos-perezoso", "compartir-perezoso", "plan-gestionar", "recibos-gestionar-v6", "recibo-pasos-perezoso", "backclose-handover", "plan-cover", "plan-native-wave", "ola-root", "recibos-apertura-ligera", "recibos-gestos", "recibos-renombrar", "recibos-escala-inicio", "plan-hojas-anadir", "lo-descuento-undo", "deudas-lo-descuento", "fin04-plan-three-way", "plan-recibos-t4", "plan-recibos-t5", "plan-recibos-t6"].map((n) => "e2e/" + n + ".spec.mjs") },
+  ...["14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/gestionar-recibos-perezoso.spec.mjs"] })),
   // Los pasos para conectar CaixaBank desde un móvil (26/12); la puerta en 08, los toques en 10 y 11, y la carga en 15.
   { file: "src/lazy/banco-pasos.js", specs: ["e2e/banco-pasos.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] },
   ...["08-motor-bank", "10-app-components", "11-app-main", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/banco-pasos.spec.mjs"] })),
