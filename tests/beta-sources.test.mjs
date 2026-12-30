@@ -378,6 +378,7 @@ const MUDADOPESO=new Map([
   ["src/modules/05-dialogs-inv.js|BROKER_FILE_CARDS",{file:"src/lazy/brokers.js",data:"BROKER_FILE_CARDS"}],
   ["src/modules/14-v4-screens.js|ReciboPasos",{file:"src/lazy/recibo-pasos.js",function:"ReciboPasos"}],
   ...["BillsManagePush","BillsItemSheet","BillsAddWizard"].map(n=>["src/modules/14-v4-screens.js|"+n,{file:"src/lazy/gestionar-recibos.js",function:n}]),
+  ["src/modules/14-v4-screens.js|  const stepRef=React.useRef(step), formRef=React.useRef(form);",{file:"src/lazy/gestionar-recibos.js",from:"  const stepRef=React.useRef(step), formRef=React.useRef(form);",to:"\n  // El primer paso ya sale con la ola:"}],
   ["src/modules/02-ui-shared.js|shareMonthReport",{file:"src/lazy/informe.js",function:"informeMes"}],
   ["src/modules/02-ui-shared.js|monthReportPreview",{file:"src/lazy/informe.js",function:"monthReportPreview"}],
   ["src/modules/02-ui-shared.js|saveMonthReport",{file:"src/lazy/informe.js",function:"saveMonthReport"}],

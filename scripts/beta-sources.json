@@ -111,7 +111,7 @@
         "to": "\n  useEffect(function(){"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/gestionar-recibos.js",
         "from": "  const stepRef=React.useRef(step), formRef=React.useRef(form);",
         "to": "\n  // El primer paso ya sale con la ola:"
       },
