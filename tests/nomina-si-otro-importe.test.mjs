@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import {cargarMotor,base} from "./helpers/plan-reparto-fixture.mjs";
+const t=Date.parse("2026-12-30T12:00:00Z"), mut=src=>src.replace('function nominaProxAdopta(s,ahora){','function nominaProxAdopta(s,ahora){return s;').replace(/const foto=r==="si"&&o\?\{[^\n]*:null;/,'const foto=null;');mut.modulo="08-motor-bank.js";
+const old=cargarMotor(mut,t), c=cargarMotor(null,t), copy=s=>JSON.parse(JSON.stringify(s));
+const e={id:"nom",ent:"sabadell",date:"2026-12-30T10:00:00Z",amount:-1735,merchant:"NOMINA EMPRESA EJEMPLO",obName:"NOMINA EMPRESA EJEMPLO",category:"ingreso",source:"ob",status:"BOOK",obAcc:"fake-1",extId:"fake-x"};
+const estado=amount=>base({flows:[{id:"nomina",kind:"income",name:"Nomina",amount,to:"sabadell",day:31}],expenses:[e],accounts:[{id:"s",ent:"sabadell",role:"fijos",value:210,bankIban:"fake-1",balSaldo:210,anclaReglas:{r:240,v:210,t:"2026-12-30T11:00:00Z"}}],settings:{},bankTx:[],_netoUnaCuenta:true,trAnchor:"2026-12",cierreSinDiaria:"2026-12"});
+const si=(m,s)=>copy(Object.assign({},s,m.adelantoDice(s,e,"si","nomina",2026*12+12,t)));
+let viejo=si(old,estado(1685)), nuevo=c.nominaProxAdopta(viejo,t), f=nuevo.flows[0];
+assert.equal(c.flowImporteEn(nuevo,f,2026,12),1685);assert.equal(c.flowImporteEn(nuevo,f,2027,1),1735);
+assert.equal(f.amount,1685);assert.deepEqual(copy(nuevo.accounts),copy(viejo.accounts));
+assert.equal(c.nominaProxAdopta(nuevo,t),nuevo,"una vez");
+const v=c.nominaProxVisible(nuevo,f,t);assert.equal(v.nuevo,1735);assert.equal(v.antes,1685);
+assert.equal(c.planChargesMonth(nuevo,1,2027,0).incomePending[0].amount,-1735);
+assert.equal(c.pendingWalkEvents(nuevo,2027,1,0).find(x=>x.id===f.id).amt,1735);
+const deshecho=c.nominaProxDeshacer(nuevo,v.h,t+1);assert.equal(c.flowImporteEn(deshecho,f,2027,1),1685);assert.equal(c.nominaProxAdopta(deshecho,t+2),deshecho);
+const mezcla=Object.assign({},viejo,c.reciboNoUnion(viejo,deshecho));assert.equal(c.flowImporteEn(mezcla,f,2027,1),1685);assert.equal(c.nominaProxAdopta(mezcla,t+3),mezcla);
+assert.equal(c.flowImporteEn(Object.assign({},viejo,c.reciboNoUnion(viejo,nuevo)),f,2027,1),1735,"viaja como la respuesta");
+const cerca=c.nominaProxAdopta(si(old,estado(1720)),t);assert.equal(c.flowImporteEn(cerca,cerca.flows[0],2027,1),1720,"no pisa correccion cercana");
+let manual=nuevo;c.patchFlowById(fn=>{manual=fn(manual);},f.id,{amount:1625});assert.equal(c.flowImporteEn(manual,manual.flows[0],2027,1),1625);assert.equal(c.nominaProxAdopta(manual,t+3),manual);
+const nueva=si(c,estado(1685));assert.equal(c.flowImporteEn(nueva,nueva.flows[0],2027,1),1735);
+const no=copy(Object.assign({},estado(1685),c.adelantoDice(estado(1685),e,"no","nomina",2026*12+12,t)));assert.equal(c.flowImporteEn(no,no.flows[0],2027,1),1685);
+for(const dia of ["2026-12-30","2026-12-31","2027-01-01"]){
+ const time=Date.parse(dia+"T12:00:00Z"), cc=cargarMotor(null,time), oo=cargarMotor(mut,time), [y,m,d]=dia.split("-").map(Number);
+ const abre=(m,s)=>m.reconcileEarlyIncomeAnchors(m.reconcileTR(copy(s)),y,m,d);
+ const cifra=(m,s)=>m.saldoCuentaMostrada(s.accounts[0],m.insumosSaldoGasto(s));
+ assert.equal(cifra(cc,abre(cc,nuevo)),cifra(oo,abre(oo,viejo)),dia);
+ const lectura=(m,s)=>m.applyBankBalances(abre(m,s),[{aspsp:"Sabadell",ok:true,accountPhases:1,balanceAt:dia+"T11:30:00Z",accounts:[{uid:"fake-1",iban:"fake-1",balanceOk:true,balanceAt:dia+"T11:30:00Z",balances:[{type:"CLBD",amount:210}]}]}]).state;
+ assert.equal(cifra(cc,lectura(cc,nuevo)),cifra(oo,lectura(oo,viejo)),dia+" lectura");
+}
+console.log("Nomina proxima: legado, SI/NO, deshacer, mezcla, edicion, tres fechas y lectura bancaria");
+// El limite del legado aceptado: una edicion anterior que difiera mas del 2 % se vuelve a adoptar
+// una vez; el registro nuevo deja que deshacer sea persistente y que una edicion posterior gane.
+let legadoEditado=si(old,estado(1645));old.patchFlowById(fn=>{legadoEditado=fn(legadoEditado);},"nomina",{amount:1685});
+const limite=c.nominaProxAdopta(legadoEditado,t);assert.equal(c.flowImporteEn(limite,limite.flows[0],2027,1),1735);
+assert.equal(c.flowImporteEn(c.nominaProxDeshacer(limite,c.nominaProxVisible(limite,limite.flows[0],t).h,t+1),limite.flows[0],2027,1),1685);
+const tfeb=Date.parse("2027-01-30T12:00:00Z"), c2=cargarMotor(null,tfeb),e2={...e,id:"nom2",extId:"fake-y",date:"2027-01-30T10:00:00Z",amount:-1815};
+const base2={...nuevo,expenses:[...nuevo.expenses,e2],accounts:[{...nuevo.accounts[0],anclaReglas:{r:240,v:210,t:"2027-01-30T11:00:00Z"}}]};
+const dos=copy(Object.assign({},base2,c2.adelantoDice(base2,e2,"si","nomina",2027*12+1,tfeb)));
+assert.equal(c2.flowImporteEn(dos,dos.flows[0],2027,1),1735);assert.equal(c2.flowImporteEn(dos,dos.flows[0],2027,2),1815);
+assert.equal(c2.flowImporteEn(c2.nominaProxDeshacer(dos,v.h,tfeb+1),dos.flows[0],2027,2),1815,"deshacer primero no pisa el ultimo");
+console.log("Limite legado y doble respuesta: queda la ultima");
+// El cambio se materializa DESPUES del cierre anterior, para que el cliente anterior que reciba
+// la nueva ficha no interprete la base reanclada con el importe viejo.
+const jan=Date.parse("2027-01-01T12:00:00Z"), cj=cargarMotor(null,jan), oj=cargarMotor(mut,jan);
+const j=cj.reconcileEarlyIncomeAnchors(cj.reconcileTR(copy(nuevo)),2027,1,1);
+assert.equal(j.flows[0].amount,1735);assert.equal(cj.flowImporteEn(j,j.flows[0],2026,12),1685);
+assert.equal(cj.saldoCuentaMostrada(j.accounts[0],cj.insumosSaldoGasto(j)),oj.saldoCuentaMostrada(j.accounts[0],oj.insumosSaldoGasto(j)));
+const cancelJan=cj.nominaProxDeshacer(j,v.h,jan+1);assert.equal(cancelJan.flows[0].amount,1685);assert.equal(cj.nominaProxAdopta(cancelJan,jan+2),cancelJan);
+const fin=Date.parse("2027-01-31T12:00:00Z"), cf=cargarMotor(null,fin);const jfin=cf.reconcileEarlyIncomeAnchors(cf.reconcileTR(copy(j)),2027,1,31);
+assert.equal(cf.saldoCuentaMostrada(jfin.accounts[0],cf.insumosSaldoGasto(jfin)),1945,"mes siguiente con apertura previa");
+console.log("Materializacion al cambiar de mes, deshacer tras reapertura y saldo al vencimiento");
+// Dos afirmaciones en el mismo mes, distinto movimiento. Solo la ultima propuesta se ve.
+const otro={...e,id:"otra-nomina",extId:"fake-z",amount:-1785};const sb={...nueva,expenses:[...nueva.expenses,otro]};
+const ss=Object.assign({},sb,c.adelantoDice(sb,otro,"si","nomina",2026*12+12,t+10));
+assert.equal(c.flowImporteEn(ss,ss.flows[0],2027,1),1785);
+assert.equal(c.flowImporteEn(c.nominaProxDeshacer(ss,c.nominaProxVisible(nueva,nueva.flows[0],t).h,t+11),ss.flows[0],2027,1),1785);
+console.log("Doble Si del mismo mes: gana el ultimo, Deshacer antiguo no lo pisa");
+const viejoUndo=Object.assign({},viejo,old.adelantoDeshace(viejo,e,t+11));
+const mergedUndo=Object.assign({},nuevo,c.reciboNoUnion(nuevo,viejoUndo)), cerrado=c.nominaProxAdopta(mergedUndo,t+12);
+assert.equal(c.flowImporteEn(cerrado,cerrado.flows[0],2027,1),1685,"el deshacer del cliente anterior cancela la proxima");
+assert.equal(c.nominaProxAdopta(cerrado,t+15),cerrado);
+console.log("Deshacer del cliente anterior viaja al nuevo");

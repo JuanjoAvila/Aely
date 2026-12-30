@@ -64,3 +64,21 @@ test("Mi ciclo en enero: enlace del 30 de diciembre de otro banco",async({page})
  await expect(page.getByTestId("flujo-mov")).toContainText("Ingreso otro banco");
  await expect(page.getByTestId("flujo-otro-banco")).toBeVisible(); await expect(page.getByTestId("flujo-nota-espera")).toBeVisible();
 });
+test("El Sí anterior se recupera: próxima nómina y Deshacer persistente",async({page})=>{
+ const clock=new Date("2026-12-30T12:00:00Z"); await page.clock.install({time:clock});
+ await page.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
+ const mov={id:"nom",ent:"sabadell",date:"2026-12-30T10:00:00Z",amount:-1735,merchant:"NOMINA EMPRESA EJEMPLO",obName:"NOMINA EMPRESA EJEMPLO",category:"ingreso",source:"ob",status:"BOOK",obAcc:"fake-1",extId:"fake-x"};
+ const clave="traspasoNo|adelanto7|"+JSON.stringify({e:[mov.id,JSON.stringify([mov.ent,mov.date.slice(0,10),mov.amount,mov.obName]),mov.obAcc,mov.extId],r:"si",f:"nomina",m:2026*12+12,p:[]});
+ await seedLoggedInDashboard(page,{__seedOnce:true,budget:890,bankTx:[],oneoffs:[],debts:[],goals:[],reservaLog:[],fixed:[],_netoUnaCuenta:true,trAnchor:"2026-12",cierreSinDiaria:"2026-12",reciboNo:[clave],reciboNoAt:{[clave]:+clock},
+ accounts:[{id:"s",ent:"sabadell",role:"fijos",value:210,bankIban:"fake-1",balSaldo:210,anclaReglas:{r:240,v:210,t:"2026-12-30T11:00:00Z"}}],expenses:[mov],flows:[{id:"nomina",kind:"income",name:"Nomina",amount:1685,to:"sabadell",day:31}],
+ settings:{autoPrices:false,theme:"green",lang:"es",simpleMode:false,budgetCycle:true,expenseBanks:["sabadell"]}});
+ await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible({timeout:30000}); await page.waitForFunction(()=>!document.getElementById("mc-load")); await dismissNews(page);
+ await page.locator('.botnav-tab[data-tour="plan"]').click();
+ const row=page.getByTestId("plan-income").locator('[data-flujo="flow_nomina"]');
+ await expect(row).toContainText(/1\.735,00/); await expect(row).toContainText("lo que aceptaste el 30"); await row.click();
+ await expect(page.getByTestId("flujo-proxima-nomina")).toBeVisible(); await expect(page.getByTestId("flujo-previa-cobrada")).toContainText("ya entró el 30");
+ await page.getByTestId("flujo-proxima-nomina").getByRole("button",{name:"Deshacer"}).click();
+ await expect(page.getByTestId("flujo-proxima-nomina")).toHaveCount(0); await expect(page.getByTestId("flujo-importe")).toContainText(/1\.685,00/);
+ await page.reload();await expect(page.locator(".botnav")).toBeVisible({timeout:30000});await page.waitForFunction(()=>!document.getElementById("mc-load"));await dismissNews(page);await page.locator('.botnav-tab[data-tour="plan"]').click();
+ await expect(page.getByTestId("plan-income").locator('[data-flujo="flow_nomina"]')).toContainText(/1\.685,00/);
+});

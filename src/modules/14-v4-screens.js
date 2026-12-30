@@ -1081,6 +1081,11 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
      diferente toda esa sección»): tocar abre su ficha, y lo que ha llegado pasa a «Ya ha entrado»
      con el movimiento que lo acredita en vez de desaparecer. */
   const flowsDone=pack.flowsDone||[];
+  const notaProx=function(x){const f=(state.flows||[]).find(function(f){return "flow_"+f.id===x.id;});return f&&nominaProxVisible(state,f);};
+  const textoProx=function(v){return v?tf("fl_prox_aceptada",{x:eur(v.nuevo),d:recDay(v.dia)}):"";};
+  // Boton hermano de la fila, no un boton dentro de otro (la nota debe poder leerse a 360 px).
+  const conProxima=function(x,row,v){return !v?row:React.createElement(React.Fragment,{key:x.id},row,
+    React.createElement("button",{className:"pr6-btn",type:"button","data-proxima-deshacer":x.id,onClick:function(){set(function(s){return nominaProxDeshacer(s,v.h,Date.now());});}},t("f_undo")));};
   const flowSub=function(x){
     const base=x.kind==="transfer"?tf("fl_de_a",{from:entOf(x.bank).label,to:x.to?entOf(x.to).label:"—"}):entOf(x.bank).label;
     // Aún no la cuenta el saldo, pero ya hay algo enlazado o marcado: se ve en la fila.
@@ -1093,15 +1098,17 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowAmt=function(x){ return (x.kind==="income"?"+":"")+eur(Math.abs(x.amount)); };
   const flowRow=function(x){
     const n=diasHasta(x);
-    const lbl=[x.name,flowSub(x),x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
-    return React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
+    const ajuste=notaProx(x), nota=textoProx(ajuste), sub=flowSub(x);
+    const lbl=[x.name,sub,nota,x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
+    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
         React.createElement("span",{className:"m"}, monthShort(mesDelDia(x,month)-1))),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
-        React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(flowSub(x).split(" · "),"pr6-cat"))),
-      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n));
+        React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(sub.split(" · "),"pr6-cat")),
+        nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
+      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n)),ajuste);
   };
   /* Lo que se ve en cada fila y el total de la cabecera salen de la MISMA cifra (su prueba de la 230:
      el total de arriba no era la suma de las filas): de una entrada con movimiento, lo que trajo el banco,
@@ -1110,15 +1117,16 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const entCifra=function(x){ return x.paidAmount>0?x.paidAmount:Math.abs(x.amount); };
   const entParcial=function(x){ return x.kind==="income"&&!!x.expenseId&&x.paidAmount>0&&Math.round(x.paidAmount*100)!==Math.round(Math.abs(x.amount)*100); };
   const entRow=function(x){
+    const ajuste=notaProx(x), nota=textoProx(ajuste);
     const how=x.aMano?t("pr6_a_mano_sub"):x.sinMov?t("fl_sin_mov").toLowerCase():entParcial(x)?tf("fl_llego_parcial",{x:eur(x.paidAmount),y:eur(Math.abs(x.amount))}):x.paidBank?tf("fl_mov_de",{bank:entOf(x.paidBank).label}):"";
-    return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
+    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"✓"),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub"},
           x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
-          how)),
-      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x)));
+          how),nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
+      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x))),ajuste);
   };
   const entTotal=Math.round(flowsDone.reduce(function(a,x){ return x.kind==="income"?a+entCifra(x):a; },0)*100)/100;
   const nPend=pack.pendingBills.length, nBills=nPend+pack.paidBills.length+pausados.length;
@@ -2006,7 +2014,8 @@ function NominaSheet({flowId, state, set, totals, onClose}){
   useBackClose(true,swipe.close);
   const f=(state.flows||[]).find(function(x){ return x.id===flowId; })||null;
   const dia0=f?flowDay(f,totals.curYear,totals.curMonth):null;
-  const [raw,setRaw]=useState(function(){ return f&&f.amount>0?String(+Number(f.amount).toFixed(2)).replace(".",numPadDecSep()):""; });
+  const previsto=f?flowImporteEn(state,f,totals.curYear,totals.curMonth):0;
+  const [raw,setRaw]=useState(function(){ return previsto>0?String(+previsto.toFixed(2)).replace(".",numPadDecSep()):""; });
   // El primer toque del teclado sustituye la cifra en vez de añadirse detrás (SPEC §7).
   const fresh=useRef(true);
   const [dia,setDia]=useState(dia0||1);
@@ -2028,7 +2037,7 @@ function NominaSheet({flowId, state, set, totals, onClose}){
   const guardar=function(){
     if(!(amt>0)) return;
     const patch={};
-    if(Math.abs(amt-Number(f.amount))>=0.005) patch.amount=+amt.toFixed(2);
+    if(Math.abs(amt-previsto)>=0.005) patch.amount=+amt.toFixed(2);
     // Sin día previsto solo se escribe uno si lo ha movido: el 1 del selector nadie lo ha elegido.
     if(dia0!=null?dia!==dia0:diaTocado.current){ patch.day=dia; patch.when=null; }
     if(Object.keys(patch).length) patchFlowById(set,f.id,patch);
@@ -2719,7 +2728,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     return flowFilasElegibles(state,f,y,m,today).filter(function(x){ return !(rechazo&&st&&st.expense&&x.id===st.expense.id); });
   },[paso,state,f,y,m,today,rechazo,st]);
   if(!f||!st) return null;
-  const target=Number(f.amount)||0, dayF=flowDay(f,y,m);
+  const target=flowImporteEn(state,f,y,m), dayF=flowDay(f,y,m), ajusteProx=nominaProxVisible(state,f);
   const bank=entra||sale||"sabadell";
   const dms=function(x){ return dateMs(diaMadrid(x.date)); };
   // Lista para elegir a mano, más ancha que el casado solo, como la de un recibo (SPEC §2.6.3).
@@ -2809,6 +2818,9 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
         React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, row.name),
         React.createElement("span",{className:"pr6-ficha-s"}, sub)),
       React.createElement("span",{className:"serif num pr6-ficha-a"+(tr?"":" pos"),"data-testid":"flujo-importe"}, (tr?"":"+")+eur(target))),
+    ajusteProx&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-proxima-nomina"},tf("fl_prox_aceptada",{x:eur(ajusteProx.nuevo),d:recDay(ajusteProx.dia)})+" · ",
+      React.createElement("button",{type:"button",className:"pr6-link","data-act":"deshacer-proxima",onClick:function(){set(function(s){return nominaProxDeshacer(s,ajusteProx.h,Date.now());});}},t("f_undo"))),
+    ajusteProx&&y*12+m>=ajusteProx.desde&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-previa-cobrada"},tf("fl_previa_cobrada",{m:monthLong(+ajusteProx.dia.slice(5,7)-1),d:recDay(ajusteProx.dia)})),
     late&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-nota"}, tf("pr6_nota_late",{d:dayF})),
     // Enlazado o marcado, pero el saldo la sigue esperando su día: se dice, para que la cifra no engañe.
     !flowLlegoIn(sE,f,y,m,today)&&prueba&&dayF!=null&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-nota-espera"}, tf("fl_cuenta_dia",{d:dayF})),

@@ -4041,7 +4041,7 @@ function reconcileTR(s){
     });
     if(!van.length) return 0;
     s.flows=s.flows.map(function(f){ return !van.some(function(x){ return x.sig&&x.f===f; }) ? f : Object.assign({}, f, {paidYm:ay*12+am+2, paidDay:1, paidBank:f.to||"sabadell", paidAmount:Number(f.amount)}); });
-    return van.reduce(function(n,x){ return n+Number(x.f.amount); }, 0);
+    return van.reduce(function(n,x){ const m0=am+(x.sig?1:0);return n+flowImporteContable(s,x.f,ay+Math.floor(m0/12),m0%12+1); }, 0);
   };
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
@@ -6367,6 +6367,7 @@ Object.assign(LANG.es,{
   rpt_sheet_title:"A dónde va tu nómina",
   rpt_entran:"Entran este mes",
   rpt_ya_tenias:"Ya tenías en {bank}", rpt_para_mes:"Para este mes", rpt_pendiente_anterior:"Pendiente del periodo anterior",
+  fl_prox_aceptada:"Próxima: {x}, lo que aceptaste el {d}", fl_previa_cobrada:"La de {m} ya entró el {d}",
   rpt_sobran:"Te sobran",
   rpt_rec:"Recibos",
   rpt_deu:"Deudas",
@@ -6472,6 +6473,7 @@ Object.assign(LANG.en,{
   rpt_sheet_title:"Where your salary goes",
   rpt_entran:"Coming in this month",
   rpt_ya_tenias:"Already in {bank}", rpt_para_mes:"For this month", rpt_pendiente_anterior:"Due from the previous period",
+  fl_prox_aceptada:"Next: {x}, accepted on the {d}", fl_previa_cobrada:"The {m} payment arrived on the {d}",
   rpt_sobran:"You have left",
   rpt_rec:"Bills",
   rpt_deu:"Debts",
@@ -6577,6 +6579,7 @@ Object.assign(LANG.ca,{
   rpt_sheet_title:"On va la teva nòmina",
   rpt_entran:"Entren aquest mes",
   rpt_ya_tenias:"Ja tenies a {bank}", rpt_para_mes:"Per a aquest mes", rpt_pendiente_anterior:"Pendent del període anterior",
+  fl_prox_aceptada:"Pròxima: {x}, el que vas acceptar el {d}", fl_previa_cobrada:"La de {m} ja va entrar el {d}",
   rpt_sobran:"Et sobren",
   rpt_rec:"Rebuts",
   rpt_deu:"Deutes",

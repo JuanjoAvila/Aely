@@ -1353,7 +1353,7 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
   // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
-    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
+    return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?flowImporteContable(s,f,y,m):0);
   },0)-cuotas, r=lecturaDeSusRecibos(s, ent);
   if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
@@ -1667,7 +1667,7 @@ function monthNetForAccount(s, ent, y, m, t, comoAntes){
   (s.flows||[]).forEach(function(f){
     if(!flowOccursIn(f,m,y)) return;
     const pd=flowDay(f,y,m), bd=flowConfirmedDay(f,y,m), dd=bd!=null?bd:pd;
-    if(f.kind==="income"){ if((f.to||"sabadell")===ent && hit(dd)) net += (f.amount||0); }
+    if(f.kind==="income"){ if((f.to||"sabadell")===ent && hit(dd)) net += flowImporteContable(s,f,y,m); }
     else if(f.kind==="transfer"){
       if((f.from||"sabadell")===ent && hit(pd)) net -= (f.amount||0);
       if(flowAbonaEn(s,f,y,m)===ent && hit(dd)) net += (f.amount||0);

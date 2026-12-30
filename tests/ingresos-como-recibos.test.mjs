@@ -220,7 +220,7 @@ const MUTANTES=[
   ["la vista no sigue al dinero pasado su día",'  if(cuenta) return {llego:true,day:planned,sinMov:true};',''],
   ["deshacer veta como «No es este»",'function flowDeshacer(s,flowId,y,m,foto,tras,ahora){','function flowDeshacer(s,flowId,y,m,foto,tras,ahora){ return flowDesenlazar(s,flowId,y,m,31,ahora);'],
   ["deshacer no repone los vetos de antes",'  if(poner.length) base=',' if(false) base='],
-  ["enlazar ancla un importe que no se parece",'\n    &&recAmtClose(Number(f.amount),Math.abs(Number(x.amount)))',''],
+  ["enlazar ancla un importe que no se parece",'\n    &&recAmtClose(flowImporteEn(s,f,y,m),Math.abs(Number(x.amount)))',''],
   ["enlazar ancla un adelanto de más de 7 días",'d<planned&&planned-d<=7','d<planned'],
   ["el motor da a una entrada el pago de una persona",'&&!flowNombraPersona(s,x,gem&&gem.id,ps)&&','&&'],
   ["«Te deben» cuenta lo enlazado a una entrada",'||deEntrada.has(String(e.id))) return;',') return;'],
