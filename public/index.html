@@ -53300,7 +53300,8 @@ function App(){
     leaveScrollHost();   // animar con transform, no con left
     el.classList.remove("dragging");
     const toX=-(i*(trackW.current||trackAnchoAhora()));
-    if(document.documentElement.classList.contains("reduce-motion")){
+    // El del sistema también, donde ha quitado el carril (30/12/2026): sin él, Plan entraba animado a quien pidió que no.
+    if(document.documentElement.classList.contains("reduce-motion")||cabeCarril&&mcReduced()){
       el.style.transform="translate3d("+toX+"px,0,0)";
       settleTo.current=-1;
       navSinBlur(false);
