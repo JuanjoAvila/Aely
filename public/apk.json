@@ -1,7 +1,7 @@
 {
-  "versionCode": 73,
-  "versionName": "4.26.314",
-  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.314/Aely-4.26.314.apk",
-  "sha256": "3a929df7927ecb2e1007e8bd0881e7416abf8933af0fa1c82634c6ae5eeb2dd1",
-  "notes": "APK 4.26.314 (73): se instala encima sin desinstalar ni perder datos. Abre del color de tu tema desde el segundo arranque, y en el móvil se queda en vertical."
+  "versionCode": 74,
+  "versionName": "4.26.402",
+  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.402/Aely-4.26.402.apk",
+  "sha256": "f9d88b894e9e2fe8f5c49a8894d58e8d26afdd2523402f86a3f99c067501f567",
+  "notes": "APK 4.26.402 (74): se instala encima sin desinstalar ni perder datos. El widget suma cada pago aunque Fuvy esté cerrada."
 }
