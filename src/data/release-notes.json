@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.402",
+  "d": "2026-12-30",
+  "t": {
+   "es": "El widget suma tus pagos con Fuvy cerrada",
+   "en": "The widget adds your payments with Fuvy closed",
+   "ca": "El giny suma els teus pagaments amb Fuvy tancada"
+  },
+  "items": {
+   "es": [
+    "En Android, el widget suma cada pago aunque Fuvy esté cerrada. Hace falta tener instalada la aplicación nueva."
+   ],
+   "en": [
+    "On Android, the widget adds each payment even when Fuvy is closed. You need the new application installed."
+   ],
+   "ca": [
+    "A Android, el giny suma cada pagament encara que Fuvy estigui tancada. Cal tenir instal·lada l'aplicació nova."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Android, solo con la aplicación nueva instalada: cierra Fuvy, paga algo y mira el widget. BIEN: la cifra sube ese importe. MAL: sale «—» o la cifra no es la de Fuvy al abrirla."
+   ],
+   "en": [
+    "On Android, only with the new application installed: close Fuvy, pay for something and look at the widget. RIGHT: the figure goes up by that amount. WRONG: it shows “—” or the figure is not the one in Fuvy when you open it."
+   ],
+   "ca": [
+    "A Android, només amb l'aplicació nova instal·lada: tanca Fuvy, paga alguna cosa i mira el giny. BÉ: la xifra puja aquest import. MALAMENT: surt «—» o la xifra no és la de Fuvy en obrir-la."
+   ]
+  }
+ },
+ {
   "v": "4.26.401",
   "d": "2026-12-30",
   "t": {

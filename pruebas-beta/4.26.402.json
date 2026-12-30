@@ -1,0 +1,29 @@
+{
+  "que": "El widget de Android suma el pago con la app cerrada (hace falta la APK 74); la parte web es la de la 4.26.401",
+  "e2e": [
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "widget-arbitraje",
+    "widget-puente-ciclo",
+    "widget-coherente",
+    "widget-notificacion-render",
+    "widget-offline",
+    "widget-unknown-journal",
+    "widget-unknown-loss",
+    "native-event-debounce",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "beta-rapida",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}
