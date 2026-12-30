@@ -38,3 +38,14 @@ for(const [clock,day] of [["2026-12-30T12:00:00Z",30],["2026-12-31T12:00:00Z",31
  if(day===30) assert.equal(c.flowEstadoMes(sin,sin.flows[0],2026,12,day).llego,false,"sin enlace no se adelanta");
 }
 console.log("Enlace manual previo: tres fechas, saldos y marcador iguales");
+const casoEnero=base({settings:{budgetCycle:true,expenseBanks:["sabadell"]},accounts:[{id:"sb",ent:"sabadell",role:"fijos",value:710},{id:"rev",ent:"revolut",role:"diario",value:412,spendFrom:true}],flows:[{id:"ing",kind:"income",name:"Ingreso periódico",amount:380,to:"sabadell",day:1,llegadas:{[2027*12+1]:{expenseId:"p",date:"2026-12-30",bank:"revolut",amount:380,ob:true}}}],expenses:[{id:"p",date:"2026-12-30T09:00:00Z",amount:-380,category:"ingreso",merchant:"Ingreso otro banco",ent:"revolut",source:"ob",status:"BOOK"},{id:"n",date:"2026-12-29T10:00:00Z",amount:-1700,category:"ingreso",merchant:"Nómina prueba",ent:"sabadell",source:"manual"}],bankTx:[]});
+for(const [clock,day] of [["2026-12-30T12:00:00Z",0],["2026-12-31T12:00:00Z",0],["2027-01-01T12:00:00Z",1]]){
+ const c=motor(clock), f=casoEnero.flows[0], mut=s=>s.replace('if(f.kind==="income"&&diaMadrid(enlazada.date)<=diaMadrid(new Date().toISOString()))','if(false)'); mut.modulo="08-motor-bank.js";
+ const anterior=cargarMotor(mut,Date.parse(clock));
+ assert.ok(c.flowEstadoMes(casoEnero,f,2027,1,day).llego,clock);
+ assert.equal(c.flowEstadoMes(casoEnero,f,2027,1,day).expense.id,"p");
+ assert.equal(c.planChargesMonth(casoEnero,1,2027,day).flowsDone[0].expenseId,"p");
+ const dinero=x=>JSON.stringify([x.monthNetForAccount(casoEnero,"sabadell",2027,1,day),x.pendingWalkEvents(casoEnero,2027,1,day),casoEnero.accounts.map(a=>x.saldoCuentaMostrada(a,x.insumosSaldoGasto(casoEnero)))]);
+ assert.equal(dinero(c),dinero(anterior),clock+": dinero igual al motor anterior");
+}
+console.log("Mi ciclo enero, enlace de otro banco: tres fechas y paridad monetaria");

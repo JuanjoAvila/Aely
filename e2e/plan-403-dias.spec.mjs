@@ -30,3 +30,18 @@ test("Enlace manual anterior: el ingreso ya ha entrado y la ficha conserva el mo
  await expect(page.getByTestId("flujo-mov")).toContainText("Ingreso prueba");
  await expect(page.getByTestId("flujo-nota-espera")).toBeVisible();
 });
+test("Mi ciclo en enero: enlace del 30 de diciembre de otro banco",async({page})=>{
+ await page.clock.install({time:new Date("2026-12-30T12:00:00Z")});
+ await page.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
+ await seedLoggedInDashboard(page,{__seedOnce:true,budget:890,bankTx:[],oneoffs:[],debts:[],goals:[],reservaLog:[],fixed:[],
+ accounts:[{id:"sb",ent:"sabadell",role:"fijos",value:710},{id:"rev",ent:"revolut",role:"diario",value:412,spendFrom:true}],
+ expenses:[{id:"p",date:"2026-12-30T09:00:00Z",amount:-380,category:"ingreso",merchant:"Ingreso otro banco",ent:"revolut",source:"ob",status:"BOOK"},{id:"n",date:"2026-12-29T10:00:00Z",amount:-1700,category:"ingreso",merchant:"Nómina prueba",ent:"sabadell",source:"manual"}],
+ flows:[{id:"ing",kind:"income",name:"Ingreso periódico",amount:380,to:"sabadell",day:1,llegadas:{[2027*12+1]:{expenseId:"p",date:"2026-12-30",bank:"revolut",amount:380,ob:true}}}],
+ settings:{autoPrices:false,theme:"green",lang:"es",simpleMode:false,budgetCycle:true,expenseBanks:["sabadell"]}});
+ await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible({timeout:30000}); await page.waitForFunction(()=>!document.getElementById("mc-load")); await dismissNews(page);
+ await page.locator('.botnav-tab[data-tour="plan"]').click();
+ const section=page.getByTestId("plan-entrado"); await expect(section).toBeVisible(); await expect(section).toContainText("Ya ha entrado"); await section.locator(".pr6-paid-h").click();
+ const row=section.locator('[data-flujo="flow_ing"]'); await expect(row).toContainText("30"); await expect(row).toContainText("dic"); await row.click();
+ await expect(page.getByTestId("flujo-mov")).toContainText("Ingreso otro banco");
+ await expect(page.getByTestId("flujo-otro-banco")).toBeVisible(); await expect(page.getByTestId("flujo-nota-espera")).toBeVisible();
+});
