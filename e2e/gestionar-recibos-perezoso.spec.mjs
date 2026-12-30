@@ -149,25 +149,35 @@ test.describe("tocar antes de que llegue", () => {
     await abierta(page);
     expect(errores).toEqual([]);
   });
-  /* La espera miraba la pestaña cada 150 ms, y quien se iba antes del primer vistazo no contaba como salir de Plan: la pantalla
-     se abría encima de Gastos. Los dos toques van desde la página, que desde aquí tardan más que eso. */
-  test("irse a otra pestaña nada más tocar también lo deja", async ({ page }) => {
-    const [errores, suelta] = await retenida(page);
-    await pestana(page, "plan").click();
-    await expect(todos(page)).toBeVisible();
-    await todos(page).evaluate((el) => {
-      el.click();
-      setTimeout(() => document.querySelector('.botnav-tab[data-tour="gastos"]').click(), 0);
+  /* En Android la barra no marca Plan hasta que la página para, y quien se iba antes no contaba como salir de Plan: la pantalla se
+     abría encima de Gastos (30/12). «Todos» se toca desde la página en cuanto existe, que desde aquí se tarda más que ese viaje. */
+  for (const ms of [0, 16, 50, 100, 200]) for (const llega of ["mucho después", "a la vez"]) {
+    test("irse a otra pestaña a los " + ms + " ms la deja, si llega " + llega, async ({ page }) => {
+      const [errores, suelta] = await retenida(page);
+      await page.exposeFunction("sueltaPieza", suelta);
+      await page.evaluate(async ([ms, aLaVez]) => {
+        const barra = (id) => document.querySelector('.botnav-tab[data-tour="' + id + '"]');
+        barra("plan").click();
+        let b; const fin = Date.now() + 5000;
+        while (!(b = document.querySelector('[data-seg="recibos"] [data-testid="plan-todos"]')) && Date.now() < fin) await new Promise(requestAnimationFrame);
+        b.click();
+        await new Promise((ok) => setTimeout(ok, ms));
+        barra("gastos").click();
+        if (aLaVez) window.sueltaPieza();
+      }, [ms, llega === "a la vez"]);
+      await expect(pestana(page, "gastos")).toHaveClass(/active/);
+      if (llega !== "a la vez") {
+        // Pasado de sobra el plazo de «Abriendo…» (300 ms): ni aviso ahora ni pantalla al llegar.
+        await page.waitForTimeout(800);
+        await expect(abriendo(page)).toHaveCount(0);
+        suelta();
+      }
+      await expect.poll(() => cargada(page)).toBe("function");
+      await page.waitForTimeout(500);
+      await expect(hub(page)).toHaveCount(0);
+      await expect(abriendo(page)).toHaveCount(0);
+      await expect(pestana(page, "gastos")).toHaveClass(/active/);
+      expect(errores).toEqual([]);
     });
-    await expect(pestana(page, "gastos")).toHaveClass(/active/);
-    // Pasado de sobra el plazo de «Abriendo…» (300 ms): ni aviso ahora ni pantalla al llegar.
-    await page.waitForTimeout(800);
-    await expect(abriendo(page)).toHaveCount(0);
-    suelta();
-    await expect.poll(() => cargada(page)).toBe("function");
-    await page.waitForTimeout(500);
-    await expect(hub(page)).toHaveCount(0);
-    await expect(pestana(page, "gastos")).toHaveClass(/active/);
-    expect(errores).toEqual([]);
-  });
+  }
 });

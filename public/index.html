@@ -46736,12 +46736,15 @@ function PuertaReciboPasos({p}){
 }
 
 /* LA PUERTA de «Tus recibos» (src/lazy/gestionar-recibos.js, peso 30/12/2026): se pide al ver Recibos, así que al tocar ya está y se
-   pinta como siempre. Si se toca antes, sale «Abriendo…» y el Atrás lo deja; y si mientras tanto se va a otra pestaña no se abre
-   encima de ella (desde Ajustes, Plan aún está entrando: cuenta desde que llega). Si no carga, se dice y deja reintentar. */
+   pinta como siempre. Si se toca antes, sale «Abriendo…» y el Atrás lo deja. Quien ha esperado solo la ve abrirse en Plan: tocar
+   otra pestaña la deja en el acto, porque en Android la barra no cambia hasta que la página para y mirarla no basta (30/12). Desde
+   Ajustes, Plan aún está entrando: se le espera, y si no llega se deja. Si no carga, se dice y deja reintentar. */
 function gestionarCarga(){ return trozoCarga("gestionar-recibos.js","BillsManagePush").catch(function(){}); }
 function PuertaGestionar(p){
-  const [vez,setVez]=useState(0), [falta,setFalta]=useState(false);
-  const esta=typeof window.BillsManagePush==="function", espera=!!p.open&&!esta;
+  const [vez,setVez]=useState(0), [falta,setFalta]=useState(false), [,repinta]=useState(0);
+  const esta=typeof window.BillsManagePush==="function", tarde=useRef(false);
+  if(!p.open) tarde.current=false; else if(!esta) tarde.current=true;
+  const espera=!!p.open&&tarde.current;
   const cierra=useRef(null); cierra.current=p.onClose;
   const [e,va,otra]=useTrozo("gestionar-recibos.js","BillsManagePush",espera,vez,function(){
     setFalta(true);
@@ -46750,12 +46753,19 @@ function PuertaGestionar(p){
   useBackClose(espera&&e==="tarda"&&!falta,function(){ cierra.current(); });
   useEffect(function(){
     if(!espera){ setFalta(false); return undefined; }
-    // Desde el toque, no desde el primer tic: quien se iba antes de los 150 ms no contaba como salir de Plan, y se le abría encima (30/12).
-    let enPlan=toqueSitio()[0]==="plan";
-    const iv=setInterval(function(){ if(toqueSitio()[0]==="plan") enPlan=true; else if(enPlan) cierra.current(); },150);
-    return function(){ clearInterval(iv); };
+    let enPlan=false, sin=0;
+    const mira=function(){
+      const llego=typeof window.BillsManagePush==="function";
+      if(toqueSitio()[0]==="plan"){ enPlan=true; if(llego){ tarde.current=false; repinta(function(n){ return n+1; }); } }
+      else if(enPlan||(llego&&++sin>10)) cierra.current();
+    };
+    const sale=function(ev){ const b=ev.target.closest(".botnav-tab"); if(b&&b.getAttribute("data-tour")!=="plan") cierra.current(); };
+    mira();
+    const iv=setInterval(mira,150);
+    document.addEventListener("click",sale,true);
+    return function(){ clearInterval(iv); document.removeEventListener("click",sale,true); };
   },[espera]);
-  if(esta) return React.createElement(window.BillsManagePush,p);
+  if(esta&&!espera) return React.createElement(window.BillsManagePush,p);
   if(!espera||falta) return null;
   if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
   return e==="tarda"?React.createElement(AbriendoTrozo):null;
