@@ -1,3 +1,10 @@
+## [4.26.403] — 2026-12-30 · Candidata de beta: Plan cuenta lo que ya tenías, y tres arreglos del día de cobro
+
+- **Lo que ya había en la cuenta de la nómina** (`17-plan-reparto.js`, `18`): el reparto empezaba cada mes en cero y decía «Te faltan» con saldo en el banco. Va en cifras aparte: `libre`, la despensa y el límite sugerido no cambian. Con la cuenta sin leer, compartida sin parte conocida o de una meta, no se enseña.
+- **El «Sí» a la nómina con otro importe** (`adelantoDice`, `08-motor-bank.js`): la ficha seguía en el importe viejo y volvía a preguntar cada mes. Las próximas pasan al aceptado, también con un «Sí» dado antes de esta versión, una sola vez y con «Deshacer». Límite: del «Sí» viejo no quedó rastro del importe de la ficha; si después se puso a mano otro a más del 2 %, se cambia una vez. Y si un móvil con la versión anterior cierra el mes, «Deshacer» pasado el cobro deja la diferencia en el saldo hasta la siguiente lectura del banco.
+- **El ingreso enlazado a mano** (`flowEstadoMes`, `08-motor-bank.js`): se queda en «Ya ha entrado» desde que se enlaza, aunque el saldo lo espere a su día. Solo cambia lo que se pinta: `flowLlegoIn` y los saldos siguen igual. Sustituye a la regla del 12/11/2026.
+- **Los días que faltan** (`planDiasHasta`, `14-v4-screens.js`): con «Mi ciclo» ya en el mes siguiente, «hoy» vale 0 y a todo le faltaba un día. Se cuentan con la fecha de Madrid; el día contable no cambia.
+
 ## [4.26.402] — 2026-12-30 · Candidata de beta: el widget suma el pago con la app cerrada
 
 - **El widget al pagar con la app cerrada** (`WidgetSnapshotArbiter`, `MiCarteraWidget`, `TrExpenseListener`, #1106): se quedaba en «—» hasta abrir la app. El pago se suma a la cifra que ya enseñaba; «—» queda para cuando de verdad no se sabe. Con un servidor que no manda `gastado` hace lo mismo que antes.

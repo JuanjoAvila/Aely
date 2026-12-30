@@ -1,5 +1,55 @@
 [
  {
+  "v": "4.26.403",
+  "d": "2026-12-30",
+  "t": {
+   "es": "Plan, al día cuando cobras",
+   "en": "Plan, up to date when you get paid",
+   "ca": "Pla, al dia quan cobres"
+  },
+  "items": {
+   "es": [
+    "«A dónde va tu nómina» cuenta también lo que ya tenías en esa cuenta antes de cobrar, en su propia línea.",
+    "Al decir que sí a una nómina que llegó con otro importe, la próxima ya sale con el nuevo. Se puede deshacer.",
+    "Un ingreso que enlazas a mano con su movimiento pasa a «Ya ha entrado» en el momento.",
+    "Los días que faltan para cada recibo se cuentan bien también a final de mes."
+   ],
+   "en": [
+    "“Where your salary goes” now also counts what you already had in that account before being paid, on its own line.",
+    "When you say yes to a salary that arrived with a different amount, the next one already shows the new amount. You can undo it.",
+    "Income you link by hand to its movement moves to the received section right away.",
+    "The days left until each bill are now right at the end of the month too."
+   ],
+   "ca": [
+    "«On va la teva nòmina» compta també el que ja tenies en aquell compte abans de cobrar, a la seva pròpia línia.",
+    "En dir que sí a una nòmina que va arribar amb un altre import, la pròxima ja surt amb el nou. Es pot desfer.",
+    "Un ingrés que enllaces a mà amb el seu moviment passa a «Ja ha entrat» al moment.",
+    "Els dies que falten per a cada rebut es compten bé també a final de mes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Plan > «A dónde va tu nómina». BIEN: bajo «Entran este mes» sale «Ya tenías en» tu banco, y la suma es lo que había al cobrar. MAL: falta la línea o la cifra de arriba no es la misma que la de la hoja.",
+    "Plan > «Lo que aún entrará» > tu nómina, si ya dijiste que sí a la última. BIEN: sale el importe que cobraste, con una línea que lo dice y «Deshacer». MAL: sigue el importe de antes o cambia el saldo de alguna cuenta.",
+    "Plan > «Ya ha entrado». BIEN: está el ingreso que enlazaste a mano, sin volver a enlazarlo. MAL: sigue en «Lo que aún entrará».",
+    "Plan, a fin de mes: mira un recibo del día 1. BIEN: el 30 pone «en 2 días» y el 31 «mañana». MAL: dice un día de menos."
+   ],
+   "en": [
+    "Plan > “Where your salary goes”. RIGHT: under this month's income there is a line with what you already had in your bank, and the total is what was there when you were paid. WRONG: the line is missing or the figure on top differs from the sheet.",
+    "Plan > income still to come > your salary, if you already said yes to the last one. RIGHT: it shows the amount you were paid, with a line saying so and “Undo”. WRONG: it keeps the old amount or an account balance changes.",
+    "Plan > income already received. RIGHT: the income you linked by hand is there, without linking it again. WRONG: it is still among the income to come.",
+    "Plan, at the end of the month: look at a bill due on the 1st. RIGHT: on the 30th it says “in 2 days” and on the 31st “tomorrow”. WRONG: it is one day short."
+   ],
+   "ca": [
+    "Pla > «On va la teva nòmina». BÉ: sota el que entra aquest mes surt el que ja tenies al teu banc, i la suma és el que hi havia en cobrar. MALAMENT: falta la línia o la xifra de dalt no és la mateixa que la del full.",
+    "Pla > el que encara entrarà > la teva nòmina, si ja vas dir que sí a l'última. BÉ: surt l'import que vas cobrar, amb una línia que ho diu i «Desfer». MALAMENT: continua l'import d'abans o canvia el saldo d'algun compte.",
+    "Pla > «Ja ha entrat». BÉ: hi ha l'ingrés que vas enllaçar a mà, sense tornar-lo a enllaçar. MALAMENT: continua entre el que encara ha d'entrar.",
+    "Pla, a final de mes: mira un rebut del dia 1. BÉ: el 30 posa «en 2 dies» i el 31 «demà». MALAMENT: diu un dia de menys."
+   ]
+  }
+ },
+ {
   "v": "4.26.402",
   "d": "2026-12-30",
   "t": {
