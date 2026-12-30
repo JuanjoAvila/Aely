@@ -2395,3 +2395,14 @@ dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a 
 `tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
 una persona cualquiera que lo diga cuente como antes. `tests/comision-cajero.test.mjs` vigila que lo que cobra el banco por sacar dinero
 sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo aunque nombre su comisión.
+
+
+Plan, días de calendario (30/12/2026): `tests/plan-enlazado-y-dias.test.mjs` incluye cambio de mes/año, hora de Madrid y esta semana; `e2e/plan-403-dias.spec.mjs` abre Plan en Mi ciclo a 360 px. El día contable no cambia.
+
+Plan, ingreso enlazado a mano (30/12/2026): la fila y la ficha acreditan la llegada, sin cambiar `flowLlegoIn`; se comprueba estado anterior, saldo y tres fechas en `tests/plan-enlazado-y-dias.test.mjs`.
+
+Plan, saldo inicial (30/12/2026): `tests/plan-ya-tenias.test.mjs` comprueba la lectura bancaria, cuenta inequívoca, movimientos vivos y conciliación al céntimo, recibo anterior pendiente, negativo sin lectura y los campos contables previos intactos. `e2e/plan-403-dias.spec.mjs` contrasta cabecera y hoja a 360 px; la línea no aparece si el saldo inicial no se puede acreditar.
+
+Plan, importe de la proxima nomina (30/12/2026): `tests/nomina-si-otro-importe.test.mjs` prueba respuesta antigua y nueva, dos respuestas, deshacer incluso desde cliente anterior, edicion posterior, lectura y cambio de mes. Registro duradero y materializacion al abrir el mes siguiente; los importes del mes cobrado se conservan. Se cubre la linea y el deshacer tras recargar en `e2e/plan-403-dias.spec.mjs`. Limite legado: una edicion anterior a la migracion que difiera mas del 2 % no se distingue de una ficha no editada; se adopta una vez con deshacer visible (decision del coordinador), la edicion posterior manda.
+
+La edicion de la proxima cantidad usa su valor proyectado en los editores y guarda solo ese periodo futuro. La prueba comprueba tanto antes del vencimiento como despues de cobrar, sin reescribir los centimos del mes anterior.

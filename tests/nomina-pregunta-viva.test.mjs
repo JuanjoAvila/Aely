@@ -135,7 +135,8 @@ const CASOS = [
       "0 5200 0 2193 7393 deshecho 5893",
       "0 5200 0?n0>f1@11 693?n0>f1@11 7393 deshecho 5893",
       "0 5200 0 2193 7393 deshecho 5893",
-      "0 5200 0 693 5893 deshecho 5893"]],
+      // EL SI cambia la siguiente nomina al importe aceptado; deshacer restaura la base.
+      "0 5200 0 693 5713 deshecho 5893"]],
   ["una sola, siempre adelantada",
     { rol: "ambos", entran: [["Sueldo", 2000, 5]],
     banco: [["2026-11-29", 1600, "ROBLE INDUSTRIAL", 0, "2026-12"], ["2026-12-31", 2300, "ROBLE INDUSTRIAL", 0, "2027-01"]],
@@ -252,7 +253,7 @@ const B = "08-motor-bank.js", P = "07-tab-patri-fijos.js", MUTANTES = [
   [B,"(accDaily(a)&&expenseCountsCash(x,s)||d<leido||d===leido&&!a.balanceStale);","true;"],
   [B,"const g=adelantoDe(s,nominaFila(x)); return !(g&&g.r===\"no\");","return true;"],
   [B,"if(p.k!==k||visto.has(p.x)) return false;","if(p.k!==k||visto.has(p.x)||de.has(p.x)) return false;"],
-  [B,"return y===l.y&&m===l.m&&flowDay(f,y,m)>l.d?Number(f.amount):0;","return 0;"],
+  [B,"return y===l.y&&m===l.m&&flowDay(f,y,m)>l.d?flowImporteContable(s,f,y,m):0;","return 0;"],
   [B,"cerro=dia>1?[]:","cerro=true?[]:"],
   [B,"if(no===flowNoDicho(n,f,e,ent)) return f;\n","return f;\n"],
   [B,"if(!tx||c==null&&flowEarlyBankTx(s,f,y,m,l.d)) return f;\n","return f;\n"],

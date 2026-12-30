@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAccounts,s.obLabels,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -44,11 +44,14 @@ function RptBarra({state,set,showToast,totals,onJump,openRef}){
 }
 /* La cifra y la cuenta de Recibos como botón: mismo dibujo de siempre. Abre la hoja de «A dónde va tu sueldo» (lo dice la
    «i» del título); si los ingresos no llegan al plan, la etiqueta del botón lo dice también para quien la lee en voz alta. */
+function rptResultadoCon(r){
+  return r.faltaCon>0?t("rpt_faltan")+" "+rptC(r.faltaCon):r.libreCon>0?t(r.sinPresupuesto?"rpt_libre_hasta":"rpt_sobran")+" "+rptC(r.libreCon):t("rpt_todo");
+}
 function PlanMesTap({state,totals,onOpen,children}){
   const r=useReparto(state,totals);
   return React.createElement("button",{type:"button",className:"pr6-sum-tap","data-testid":"plan-cifras","aria-haspopup":"dialog",
-    "aria-label":t("rpt_ver_reparto")+(r.falta>0?". "+t("rpt_faltan")+" "+rptC(r.falta):""),onClick:onOpen},
-    children);
+    "aria-label":t("rpt_ver_reparto")+(r.libreCon!=null&&(r.yaTenias!=null||r.faltaCon>0)?". "+rptResultadoCon(r):""),onClick:onOpen},
+    children,r.yaTenias!=null&&React.createElement("div",{className:"pr6-count","data-testid":"plan-reparto-res-cabecera"},rptResultadoCon(r)));
 }
 // El título de la cifra. En catalán, «a l'octubre» con los meses que empiezan por vocal; en los otros idiomas no toca nada.
 function planQuedaTxt(m){ return tf("v4_plan_left",{month:monthLong(m-1)}).replace(/ al (?=[aeiou])/," a l'"); }
@@ -157,7 +160,7 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
      céntimo y el resultado es el mismo número que la línea de la cabecera. Nada de «Otros»: lo que no existe no sale. */
   // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
   const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
-  const res=r.entra==null?null:r.falta>0?{l:t("rpt_faltan"),a:rptC(r.falta),c:"rojo"}:r.libre>0?{l:r.st==="nobud"?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libre),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
+  const res=r.entra==null?null:r.faltaCon>0?{l:t("rpt_faltan"),a:rptC(r.faltaCon),c:"rojo"}:r.libreCon>0?{l:r.sinPresupuesto?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libreCon),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
   // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
   const paso=function(x){
     return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
@@ -169,6 +172,9 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
     React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
       React.createElement("b",{className:"serif num","data-testid":"plan-reparto-entra"},r.entra==null?"—":rptC(r.entra))),
+    r.yaTenias!=null&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-ya-tenias"},React.createElement("span",null,tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label})),React.createElement("b",{className:"num"},rptC(r.yaTenias))),
+    r.yaTenias!=null&&r.pendienteAnterior>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-pendiente-anterior"},React.createElement("span",null,t("rpt_pendiente_anterior")),React.createElement("b",{className:"num"},"− "+rptC(r.pendienteAnterior))),
+    r.yaTenias!=null&&React.createElement("div",{className:"cas-entra","data-testid":"plan-reparto-total-con"},React.createElement("span",null,t("rpt_para_mes")),React.createElement("b",{className:"serif num"},rptC(r.totalCon))),
     React.createElement("div",{className:"cas-list","data-testid":"plan-cascada"},pasos.map(paso)),
     React.createElement("div",{className:"cas-res"+(res?" "+res.c:""),"data-testid":"plan-reparto-res"},
       React.createElement("span",{className:"cas-res-l"},res?res.l:t("rpt_wait")),
@@ -176,8 +182,8 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     /* La previsión, aparte y en una línea: lo que queda de presupuesto aún no se ha gastado, así que no entra en «Te sobran»
        (26/11), pero se dice qué pasaría si se gasta entero. */
     r.libre!=null&&r.previsto>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-prevision"},
-      React.createElement("span",null,tf(r.libreSiGastas<0?"rpt_si_gastas_falta":"rpt_si_gastas_sobra",{x:rptC(r.previsto)})),
-      React.createElement("b",{className:"num"},rptC(Math.abs(r.libreSiGastas)))),
+      React.createElement("span",null,tf(r.libreSiGastasCon<0?"rpt_si_gastas_falta":"rpt_si_gastas_sobra",{x:rptC(r.previsto)})),
+      React.createElement("b",{className:"num"},rptC(Math.abs(r.libreSiGastasCon)))),
     r.traspaso>0&&React.createElement("div",{className:"rpt-own"},React.createElement("span",null,t("rpt_traspaso")),React.createElement("s",null,rptC(r.traspaso))));
 }
 

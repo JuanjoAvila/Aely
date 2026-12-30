@@ -637,7 +637,15 @@ function pr6Baja(name){
   const s=String(name||"").toLowerCase();
   return PR6_BAJA.find(function(b){ return b.re.test(s); })||null;
 }
-function planRecibosVista(pack, proof, today, avisos, pospuesto){
+// En Mi ciclo «today» puede ser cero (o el último día de otro mes): solo sirve para
+// el motor contable. Los rótulos cuentan días de calendario de Madrid, también al cambiar la hora.
+function planDiasHasta(x,y,m,ahora){
+  if(x.day==null) return null;
+  const h=madridYmdParts(ahora==null?Date.now():ahora), mes=mesDelDia(x,m);
+  const anyo=mes>m?y-1:y;
+  return (Date.UTC(anyo,mes-1,x.day)-Date.UTC(h.y,h.m-1,h.d))/864e5;
+}
+function planRecibosVista(pack, proof, today, avisos, pospuesto, y, m){
   avisos=avisos||{};
   pospuesto=pospuesto||{};
   const review=[], due=[], paid=[];
@@ -666,7 +674,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // Prioridad de la SPEC: primero lo que no se ha cobrado, luego lo que se cobró raro.
   const prio={trial:0,ghost:1,late:1,unconf:2,diff:2,up:2,cand:2,perm:3};
   review.sort(function(a,b){ return (prio[a.rv]-prio[b.rv])||byDay(a,b); });
-  const week=pack.pendingBills.filter(function(x){ return x.day!=null&&x.day-today>=0&&x.day-today<=6; }).length;
+  const week=pack.pendingBills.filter(function(x){ const n=y&&m?planDiasHasta(x,y,m):x.day==null?null:x.day-today; return n!=null&&n>=0&&n<=6; }).length;
   // Lo que se cobró de verdad: la fila ya decía «Cargo 54,71 € · Previsto 54,26 €» y la suma iba con
   // lo previsto (auditoría 226, P2-8). La diferencia se suma a tu parte; sin cargo del banco
   // (marcado a mano) cuenta lo previsto.
@@ -682,7 +690,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
    «vuelve a Pendiente» cuando cae en «Para revisar» (auditoría 9/11, P1-6). */
 function pr6DondeQueda(s, id, y, m, today){
   const pack=planChargesMonth(s,m,y,today), proof=paymentEvidenceUI(s,y,m,today);
-  const v=planRecibosVista(pack,proof,today,planRecibosAvisos(s,pack,proof,y,m,today),{});
+  const v=planRecibosVista(pack,proof,today,planRecibosAvisos(s,pack,proof,y,m,today),{},y,m);
   const en=function(l){ return l.some(function(x){ return x.id===id; }); };
   return en(v.review)?"review":en(v.paid)?"paid":"due";
 }
@@ -862,7 +870,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const [impOpen,setImpOpen]=useState(false);
   const [addNow,setAddNow]=useState(0);
   const importables=useMemo(function(){ return vacio?pr6Importables(state):[]; },[vacio,state.expenses,state.fixed]);
-  const v=useMemo(function(){ return planRecibosVista(pack,proof,today,avisos,pospuesto); },[pack,proof,today,avisos,pospuesto]);
+  const v=useMemo(function(){ return planRecibosVista(pack,proof,today,avisos,pospuesto,year,month); },[pack,proof,today,avisos,pospuesto,year,month]);
   // Pausados este mes: no suman ni salen como pendientes, pero se ven tachados en «Ya pagados»
   // para poder devolverlos al mes con un toque (SPEC §2.5). Solo la pausa: el que está en prueba
   // gratis no se cobra este mes y no hay nada que devolver; el prototipo ni lo enseña (`fromNext`).
@@ -976,9 +984,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const subOf=function(x){ return subPartes(x).join(" · "); };
   // Días que faltan; en la vista del mes siguiente, contados de calendario hasta ese día.
   const diasHasta=function(x){
-    if(x.day==null) return null;
-    if(!sig) return x.day-today;
-    return Math.round((new Date(sigY,sigM-1,x.day)-new Date(year,month-1,today))/864e5);
+    return planDiasHasta(x,sig?sigY:year,sig?sigM:month);
   };
   const cuando=function(x){
     const n=diasHasta(x);
@@ -1075,6 +1081,8 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
      diferente toda esa sección»): tocar abre su ficha, y lo que ha llegado pasa a «Ya ha entrado»
      con el movimiento que lo acredita en vez de desaparecer. */
   const flowsDone=pack.flowsDone||[];
+  const notaProx=function(x){const f=(state.flows||[]).find(function(f){return "flow_"+f.id===x.id;});return f&&nominaProxVisible(state,f);};
+  const textoProx=function(v){return v?tf("fl_prox_aceptada",{x:eur(v.nuevo),d:recDay(v.dia)}):"";};
   const flowSub=function(x){
     const base=x.kind==="transfer"?tf("fl_de_a",{from:entOf(x.bank).label,to:x.to?entOf(x.to).label:"—"}):entOf(x.bank).label;
     // Aún no la cuenta el saldo, pero ya hay algo enlazado o marcado: se ve en la fila.
@@ -1087,14 +1095,16 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowAmt=function(x){ return (x.kind==="income"?"+":"")+eur(Math.abs(x.amount)); };
   const flowRow=function(x){
     const n=diasHasta(x);
-    const lbl=[x.name,flowSub(x),x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
+    const nota=textoProx(notaProx(x)), sub=flowSub(x);
+    const lbl=[x.name,sub,nota,x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
     return React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
         React.createElement("span",{className:"m"}, monthShort(mesDelDia(x,month)-1))),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
-        React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(flowSub(x).split(" · "),"pr6-cat"))),
+        React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(sub.split(" · "),"pr6-cat")),
+        nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
       pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n));
   };
   /* Lo que se ve en cada fila y el total de la cabecera salen de la MISMA cifra (su prueba de la 230:
@@ -1104,6 +1114,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const entCifra=function(x){ return x.paidAmount>0?x.paidAmount:Math.abs(x.amount); };
   const entParcial=function(x){ return x.kind==="income"&&!!x.expenseId&&x.paidAmount>0&&Math.round(x.paidAmount*100)!==Math.round(Math.abs(x.amount)*100); };
   const entRow=function(x){
+    const nota=textoProx(notaProx(x));
     const how=x.aMano?t("pr6_a_mano_sub"):x.sinMov?t("fl_sin_mov").toLowerCase():entParcial(x)?tf("fl_llego_parcial",{x:eur(x.paidAmount),y:eur(Math.abs(x.amount))}):x.paidBank?tf("fl_mov_de",{bank:entOf(x.paidBank).label}):"";
     return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"✓"),
@@ -1111,7 +1122,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub"},
           x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
-          how)),
+          how),nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
       React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x)));
   };
   const entTotal=Math.round(flowsDone.reduce(function(a,x){ return x.kind==="income"?a+entCifra(x):a; },0)*100)/100;
@@ -2000,7 +2011,8 @@ function NominaSheet({flowId, state, set, totals, onClose}){
   useBackClose(true,swipe.close);
   const f=(state.flows||[]).find(function(x){ return x.id===flowId; })||null;
   const dia0=f?flowDay(f,totals.curYear,totals.curMonth):null;
-  const [raw,setRaw]=useState(function(){ return f&&f.amount>0?String(+Number(f.amount).toFixed(2)).replace(".",numPadDecSep()):""; });
+  const previsto=f?flowImporteProximo(state,f):0;
+  const [raw,setRaw]=useState(function(){ return previsto>0?String(+previsto.toFixed(2)).replace(".",numPadDecSep()):""; });
   // El primer toque del teclado sustituye la cifra en vez de añadirse detrás (SPEC §7).
   const fresh=useRef(true);
   const [dia,setDia]=useState(dia0||1);
@@ -2022,7 +2034,7 @@ function NominaSheet({flowId, state, set, totals, onClose}){
   const guardar=function(){
     if(!(amt>0)) return;
     const patch={};
-    if(Math.abs(amt-Number(f.amount))>=0.005) patch.amount=+amt.toFixed(2);
+    if(Math.abs(amt-previsto)>=0.005) patch.amount=+amt.toFixed(2);
     // Sin día previsto solo se escribe uno si lo ha movido: el 1 del selector nadie lo ha elegido.
     if(dia0!=null?dia!==dia0:diaTocado.current){ patch.day=dia; patch.when=null; }
     if(Object.keys(patch).length) patchFlowById(set,f.id,patch);
@@ -2713,7 +2725,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     return flowFilasElegibles(state,f,y,m,today).filter(function(x){ return !(rechazo&&st&&st.expense&&x.id===st.expense.id); });
   },[paso,state,f,y,m,today,rechazo,st]);
   if(!f||!st) return null;
-  const target=Number(f.amount)||0, dayF=flowDay(f,y,m);
+  const target=flowImporteEn(state,f,y,m), dayF=flowDay(f,y,m), ajusteProx=nominaProxVisible(state,f);
   const bank=entra||sale||"sabadell";
   const dms=function(x){ return dateMs(diaMadrid(x.date)); };
   // Lista para elegir a mano, más ancha que el casado solo, como la de un recibo (SPEC §2.6.3).
@@ -2803,9 +2815,12 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
         React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, row.name),
         React.createElement("span",{className:"pr6-ficha-s"}, sub)),
       React.createElement("span",{className:"serif num pr6-ficha-a"+(tr?"":" pos"),"data-testid":"flujo-importe"}, (tr?"":"+")+eur(target))),
+    ajusteProx&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-proxima-nomina"},tf("fl_prox_aceptada",{x:eur(ajusteProx.nuevo),d:recDay(ajusteProx.dia)})+" · ",
+      React.createElement("button",{type:"button",className:"pr6-link","data-act":"deshacer-proxima",onClick:function(){set(function(s){return nominaProxDeshacer(s,ajusteProx.h,Date.now());});}},t("f_undo"))),
+    ajusteProx&&y*12+m>=ajusteProx.desde&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-previa-cobrada"},tf("fl_previa_cobrada",{m:monthLong(+ajusteProx.dia.slice(5,7)-1),d:recDay(ajusteProx.dia)})),
     late&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-nota"}, tf("pr6_nota_late",{d:dayF})),
     // Enlazado o marcado, pero el saldo la sigue esperando su día: se dice, para que la cifra no engañe.
-    !st.llego&&prueba&&dayF!=null&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-nota-espera"}, tf("fl_cuenta_dia",{d:dayF})),
+    !flowLlegoIn(sE,f,y,m,today)&&prueba&&dayF!=null&&React.createElement("div",{className:"pr6-nota","data-testid":"flujo-nota-espera"}, tf("fl_cuenta_dia",{d:dayF})),
     st.sinMov&&React.createElement("div",{className:"pr6-cargo","data-testid":"flujo-sin-mov"},
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, t("fl_sin_mov")),
@@ -3600,7 +3615,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
 }
 
 function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,review}){
-  const item=planReviewDraft(row.item,review);
+  const item=planReviewDraft(row.kind==="flow"&&Number.isFinite(row.monthly)?Object.assign({},row.item,{amount:Math.abs(row.monthly)}):row.item,review);
   const [reviewPatch,setReviewPatch]=React.useState({});
   const [reviewError,setReviewError]=React.useState("");
   const reviewCommit=usePlanEditSave({state:state,set:set,field:"fixed",item:row.item,review:review,onClose:onClose});

@@ -63,7 +63,7 @@ function budgetPaydayOf(state, nowMs, expenses){
 // Van con lo que él contestó a «¿Es la misma nómina?»: `suyas` lo son aunque su nombre no lo diga; `fuera` no abren el ciclo.
 function nominaFlowsOf(state){
   const flows=(state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&Number(f.amount)>=200; }), dicho=nominaRegistro(state);
-  flows.suyas=dicho.suyas; flows.fuera=dicho.fuera;
+  flows.suyas=dicho.suyas; flows.fuera=dicho.fuera; flows.estado=state;
   return flows;
 }
 /* ¿Este ingreso es la nómina? La MISMA identificación que abre Mi ciclo (`budgetPaydayOf`), sin
@@ -81,7 +81,7 @@ function esNomina(e, flows){
   if(!bank) return false;
   const d=parseDate(e.date), month=d.getMonth()+1, year=d.getFullYear();
   return flows.some(function(f){ return (f.to||"sabadell")===bank && flowOccursIn(f,month,year)
-    && recAmtClose(Number(f.amount),Math.abs(e.amount)) && recNameMatch(f.name,e.merchant); });
+    && recAmtClose(flowImporteEn(flows.estado,f,year,month),Math.abs(e.amount)) && recNameMatch(f.name,e.merchant); });
 }
 /* LA PAGA EXTRA Y LOS ATRASOS DE CONVENIO TAMBIÉN SON SUELDO (cuadre contra el banco, 26/12/2026). El banco no siempre escribe
    «nómina», y en el mes natural 980 € de paga extra devolvían todo el margen. Va aparte de `esNomina` a propósito: ni abre otro

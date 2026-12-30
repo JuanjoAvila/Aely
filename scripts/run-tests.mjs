@@ -259,6 +259,7 @@ const steps = [
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
   ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
+  ["nomina-si-otro-importe", ["node", "tests/nomina-si-otro-importe.test.mjs"]],
   ["nomina-adelantada-pregunta", ["node", "tests/nomina-adelantada-pregunta.test.mjs"]],
   // La nómina que llega antes, con otro nombre y otro importe, no se suma dos veces (28/12).
   ["nomina-nombre-aprendido", ["node", "tests/nomina-nombre-aprendido.test.mjs"]],
@@ -420,6 +421,8 @@ const steps = [
   ["import-docx-pdf", ["node", "tests/import-docx-pdf.test.mjs"]],
   ["hist-import-dup", ["node", "tests/hist-import-dup.test.mjs"]],
   ["plan-charges", ["node", "tests/plan-charges.test.mjs"]],
+  ["plan-ya-tenias", ["node", "tests/plan-ya-tenias.test.mjs"]],
+  ["plan-enlazado-y-dias", ["node", "tests/plan-enlazado-y-dias.test.mjs"]],
   ["plan-recibos-cerrado", ["node", "tests/plan-recibos-cerrado.test.mjs"]],
   ["mes-cerrado-cobrado", ["node", "tests/mes-cerrado-cobrado.test.mjs"]],
   ["plan-inversion-una-vez", ["node", "tests/plan-inversion-una-vez.test.mjs"]],

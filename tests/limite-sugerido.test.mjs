@@ -817,7 +817,7 @@ const MUTANTES=[
   ["Pendiente es solo la marca de la app", "&&(!e.status||String(e.status).toUpperCase()===\"BOOK\")", ""],
   ["Pendiente es solo el estado del banco", "!e.obPending&&(!e.status", "(!e.status"],
   ["Lo pendiente se quita sin dudar", "new Set())!==total) return null;", "new Set())==null) return null;"],
-  ["El traspaso que reconoce el Plan cuenta como sueldo", "&&!traspasoPropioDerivado(e,state,true);", ";"],
+  ["El traspaso que reconoce el Plan cuenta como sueldo", "const nom=e.amount<=-200&&esNomina(e,flows)&&!traspasoPropioDerivado(e,state,true);", "const nom=e.amount<=-200&&esNomina(e,flows);"],
   ["Cuenta el posible duplicado", "!!e&&!e.possibleDup&&", "!!e&&"],
   ["Cuenta lo que aún no ha llegado", "if(!(ms<=now)||!repViva", "if(!repViva"],
   ["Cuenta un cobro de menos de 200 €", "e.amount<=-200&&esNomina(e,flows)&&!t", "e.amount<0&&esNomina(e,flows)&&!t"],

@@ -244,6 +244,62 @@ function repCargosDeUnMes(state, P, aMano){
    test: trozos + libre = entra, al céntimo, en todos los estados. */
 // Un movimiento que cuenta: ni borrado, ni gemelo, ni posible duplicado. La misma regla para el reparto y para el límite sugerido.
 const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
+/* El saldo inicial del periodo es una cifra de PRESENTACION, no otro presupuesto.
+   Solo una cuenta de la nomina, y solo un saldo crudo cuya lectura se puede fechar: el value
+   dinamico o una correccion a mano no son un extracto. Si falta identidad, no adivinamos. */
+// El importador OB guarda a mediodia local una fecha sin hora; el saldo de esa lectura ya trae su dia.
+function repLeida(e,ms,lim){return e.source==="ob"?diaMadrid(e.date)<=diaMadrid(new Date(lim).toISOString()):ms<=lim;}
+function repYaTenias(state,P,now,flows,nominaLlego,delSet){
+  if(!nominaLlego) return null;
+  const filas=state.expenses||[], cuentas=state.accounts||[];
+  const noms=filas.filter(function(e){const ms=e&&dateMs(e.date);return repViva(e,delSet)&&nominaAsentada(e)&&ms>=P.startMs&&ms<P.gastoEndMs&&repLeida(e,ms,now)&&Number(e.amount)<=-200&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!traspasoPropioDerivado(e,state,true);});
+  if(!noms.length) return null;
+  const bancos=new Set(noms.map(expenseBankOf));
+  if(bancos.size!==1) return null;
+  const ent=noms.length&&expenseBankOf(noms[0]);
+  if(!ent) return null;
+  const delBanco=cuentas.filter(function(a){return a&&a.ent===ent;});
+  const extra=(state.obAccounts||[]).filter(function(a){return a&&entFromAspsp(a.aspsp)===ent&&!obAccountHidden(state,a);});
+  const asigna=function(e){
+    if(e.obAcc){const l=delBanco.filter(function(a){return accountOwnsMovement(a,"account",e.obAcc);});return l.length===1?l[0]:null;}
+    return delBanco.length===1&&!extra.length?delBanco[0]:null;
+  };
+  const a=asigna(noms[0]);
+  if(!a||noms.some(function(e){return asigna(e)!==a;})) return null;
+  // La parte patrimonial no demuestra la parte que le corresponde de cada movimiento.
+  const compartida=accountSharePct(state,a,"account");
+  if(compartida!=null&&compartida!==100||accountLooksJoint(a.name)||/joint|compart|shared|conjunt/i.test(a.name||"")||a.joint||a.shared||a.goalId||a.metaId||/ahorro|saving|estalvi|meta\b/i.test(a.name||"")||!accDaily(a)&&!accFixed(a)) return null;
+  if(!anclaConReglas(a)||!a.anclaReglas.t||a.balSaldo==null||!Number.isFinite(Number(a.balSaldo))) return null;
+  const leida=typeof a.anclaReglas.t==="number"?a.anclaReglas.t:Date.parse(a.anclaReglas.t);
+  const manual=typeof a.saldoLeidoAt==="number"?a.saldoLeidoAt:Date.parse(a.saldoLeidoAt||"");
+  if(!(leida>=P.startMs&&leida<=now)||manual>leida||noms.some(function(e){return !repLeida(e,dateMs(e.date),leida);})) return null;
+  let neto=0; const vistos=new Map(), ids=new Map();
+  for(const e of filas){
+    if(!repViva(e,delSet)||!nominaFirme(e)||expenseBankOf(e)!==ent) continue;
+    const ms=dateMs(e.date); if(!(ms>=P.startMs&&repLeida(e,ms,leida))) continue;
+    const q=asigna(e); if(q!==a){if(!q&&!e.obAcc) return null;continue;}
+    const c=Number(e.amount);if(!Number.isFinite(c)) return null;
+    const k=e.extId?JSON.stringify([e.obAcc||"",e.extId,c>0]):e.id!=null?"id:"+e.id:null;
+    const firma=JSON.stringify([ms,repCts(c)]);
+    if(e.id!=null&&ids.has(String(e.id))){if(ids.get(String(e.id))!==firma) return null;continue;}
+    if(k&&vistos.has(k)){if(vistos.get(k)!==firma) return null;continue;}
+    if(e.id!=null) ids.set(String(e.id),firma);
+    if(k) vistos.set(k,firma);
+    neto-=repCts(c);
+  }
+  // Un recibo vivia en el periodo anterior y aun no tiene cargo ni confirmacion: no dejar
+  // disponible esa parte del saldo. No incluir de nuevo un cargo del periodo actual.
+  const anterior=repPeriodo(state,P.startMs-1), pendientes=new Set();let pendiente=0;
+  for(const mm of anterior.meses){
+    const h=madridYmdParts(leida), d=mm.y*12+mm.m<h.y*12+h.m?31:mm.y===h.y&&mm.m===h.m?h.d:0, mes=planChargesMonth(state,mm.m,mm.y,d), proof=paymentEvidenceUI(state,mm.y,mm.m,d);
+    for(const x of mes.pendingBills.concat(mes.paidBills)){
+      if(!repEsRecibo(x)||x.bank!==ent||x.kind!=="fixed"&&!String(x.id).startsWith("fixed_")||proof.confirmed[x.id]!==false||x.day==null) continue;
+      if(!repEnPeriodo(anterior,mm.y,mm.m,x.day,true)||repEnPeriodo(P,mm.y,mm.m,x.day,true)) continue;
+      const k=x.id+"|"+mm.y+"|"+mm.m;if(pendientes.has(k)) continue;pendientes.add(k);pendiente+=repCosteRecibo(x);
+    }
+  }
+  return {c:repCts(a.balSaldo)-neto,ent:ent,pendiente:pendiente};
+}
 function planReparto(state, o){
   o=o||{};
   state=state||{};
@@ -431,7 +487,12 @@ function planReparto(state, o){
   else if(falta>0) st=saldoC==null?"faltan":(saldoC>=quedaC?"cubre":"nollega");
   else if(libre===0) st="todo";
   else if(bud==null) st="nobud";
-  return {periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
+  const tenias=entraC==null?null:repYaTenias(state,P,now,flows,nominaLlego,delSet);
+  const libreCon=tenias?libre+tenias.c-tenias.pendiente:libre;
+  return {yaTenias:tenias?tenias.c:null,yaTeniasEnt:tenias?tenias.ent:null,pendienteAnterior:tenias?tenias.pendiente:0,
+    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
+    libreSiGastasCon:libreCon==null?null:libreCon-gasQ,
+    periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,
     faltaP:faltaP,rec:recC,deu:deuC,met:metC,aho:ahoC,gas:gasC,gastado:gastado,contra:contra,presupuesto:lim,presupuestoRaw:limRaw,presupuestoBruto:bud,reservasC:reservasC,despensa:despensaC,inversion:inversion,ahoPlan:ahoPlan,bolsas:bolsas,ahoExtra:ahoExtra,
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
