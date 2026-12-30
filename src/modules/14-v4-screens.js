@@ -2014,7 +2014,7 @@ function NominaSheet({flowId, state, set, totals, onClose}){
   useBackClose(true,swipe.close);
   const f=(state.flows||[]).find(function(x){ return x.id===flowId; })||null;
   const dia0=f?flowDay(f,totals.curYear,totals.curMonth):null;
-  const previsto=f?flowImporteEn(state,f,totals.curYear,totals.curMonth):0;
+  const previsto=f?flowImporteProximo(state,f):0;
   const [raw,setRaw]=useState(function(){ return previsto>0?String(+previsto.toFixed(2)).replace(".",numPadDecSep()):""; });
   // El primer toque del teclado sustituye la cifra en vez de añadirse detrás (SPEC §7).
   const fresh=useRef(true);
@@ -3618,7 +3618,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
 }
 
 function BillsItemSheet({row, state, set, banks, simple, onClose, onRemove,review}){
-  const item=planReviewDraft(row.item,review);
+  const item=planReviewDraft(row.kind==="flow"&&Number.isFinite(row.monthly)?Object.assign({},row.item,{amount:Math.abs(row.monthly)}):row.item,review);
   const [reviewPatch,setReviewPatch]=React.useState({});
   const [reviewError,setReviewError]=React.useState("");
   const reviewCommit=usePlanEditSave({state:state,set:set,field:"fixed",item:row.item,review:review,onClose:onClose});

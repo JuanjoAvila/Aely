@@ -60,3 +60,13 @@ const mergedUndo=Object.assign({},nuevo,c.reciboNoUnion(nuevo,viejoUndo)), cerra
 assert.equal(c.flowImporteEn(cerrado,cerrado.flows[0],2027,1),1685,"el deshacer del cliente anterior cancela la proxima");
 assert.equal(c.nominaProxAdopta(cerrado,t+15),cerrado);
 console.log("Deshacer del cliente anterior viaja al nuevo");
+assert.equal(manual.flows[0].amount,1685,"editar la proxima no reescribe el mes cobrado");
+assert.equal(c.flowImporteEn(manual,manual.flows[0],2026,12),1685);
+assert.equal(c.flowImporteProximo(manual,manual.flows[0],t),1625);
+assert.deepEqual(copy(manual.accounts),copy(nuevo.accounts));
+console.log("Editar la siguiente cifra no cambia la ficha contable del mes cobrado");
+let despues=jfin;cf.patchFlowById(fn=>{despues=fn(despues);},"nomina",{amount:1665});
+assert.equal(cf.flowImporteEn(despues,despues.flows[0],2027,1),1735,"enero ya cobrado queda igual");
+assert.equal(cf.flowImporteEn(despues,despues.flows[0],2027,2),1665);
+assert.equal(cf.saldoCuentaMostrada(despues.accounts[0],cf.insumosSaldoGasto(despues)),1945);
+console.log("Edicion manual despues del cobro conserva enero y cambia febrero");

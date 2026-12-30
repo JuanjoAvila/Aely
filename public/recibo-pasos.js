@@ -17,7 +17,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
      regla (primer o último día hábil), como siempre; y un traspaso elige de qué cuenta sale y a cuál va. */
   const kind=edit?row.kind:(flujo?"flow":once?"oneoff":"fixed");
   const esFlujo=kind==="flow";
-  const it=edit?row.item:null;
+  const it=edit?(esFlujo&&Number.isFinite(row.monthly)?Object.assign({},row.item,{amount:Math.abs(row.monthly)}):row.item):null;
   const vivo=edit&&kind==="fixed"?(state.fixed||[]).find(function(e){ return e.id===row.id; })||it:it;
   /* Compartido (tanda 5): el importe que se teclea es lo que cobra el banco y tu parte sale del
      reparto. Uno compartido de antes (solo `bankAmount`, sin decir con quién) no se convierte

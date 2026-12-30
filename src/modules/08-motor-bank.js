@@ -8033,6 +8033,10 @@ function nominaProxMaterializa(s,ahora){
   });
   return flows.some(function(f,i){return f!==s.flows[i];})?keepShownAcrossFlows(s,flows):s;
 }
+function flowImporteProximo(s,f,ahora){
+  const h=madridYmdParts(ahora==null?Date.now():ahora),v=nominaProxActiva(s,f,h.y*12+h.m+1);
+  return v?v.nuevo:flowImporteEn(s,f,h.y,h.m);
+}
 function nominaProxVisible(s,f,ahora){
   const h=madridYmdParts(ahora==null?Date.now():ahora),ym=h.y*12+h.m;
   const v=nominaProxActiva(s,f,ym+1);if(!v||!v.cambio||v.desde<ym) return null;
@@ -9683,7 +9687,7 @@ function billsGroupRows(state, group, curMonth, curYear){
     return (state.flows||[]).filter(function(f){ return !flowOncePast(f,curYear,curMonth); })
       .map(function(f){
         const inc=f.kind==="income";
-        return {kind:"flow",id:f.id,item:f,name:f.name,monthly:inc?(function(){const v=nominaProxVisible(state,f);return v?v.nuevo:flowImporteEn(state,f,curYear,curMonth);})():-(f.amount||0),bank:inc?(f.to||"sabadell"):(f.from||"sabadell"),income:inc};
+        return {kind:"flow",id:f.id,item:f,name:f.name,monthly:inc?flowImporteProximo(state,f):-(f.amount||0),bank:inc?(f.to||"sabadell"):(f.from||"sabadell"),income:inc};
       });
   }
   /* «De una sola vez» de Tus recibos enseña también los que vienen (SPEC §3: «no se repiten»), no
@@ -10009,6 +10013,17 @@ function addFixedItem(set, item){
 }
 function patchFlowById(set, id, patch){
   set(function(s){
+    const f0=(s.flows||[]).find(function(f){return f&&f.id===id;});
+    const h=madridYmdParts(Date.now()), v=f0&&nominaProxActiva(s,f0,h.y*12+h.m+1);
+    // Si esta editando la proxima cantidad, no reescribir los meses ya cobrados con patchFlowById.
+    if(v&&Object.keys(patch).length===1&&Number(patch.amount)>0){
+      const n=Number(patch.amount),t=Date.now(); if(n===v.nuevo) return s;
+      const ym=h.y*12+h.m,desde=Math.max(v.desde,ym+(flowLlegoIn(s,f0,h.y,h.m,h.d)?1:0));
+      const dato={h:"manual-"+obConfirmedHash(JSON.stringify([v.h,n,t])),f:v.f,desde:desde,base:v.base,antes:v.nuevo,nuevo:n,cambio:false,dia:v.dia,orden:Math.max(t,v.orden+1)};
+      // Si el anterior ya era de un mes cobrado, conserva su historial y cambia solo lo que viene.
+      const claves=(desde===v.desde?[NOMINA_PROX_NO+v.h]:[]).concat(NOMINA_PROX+JSON.stringify(dato));
+      return nominaProxMaterializa(Object.assign({},s,reciboNoPon(s,claves,true,t)),t);
+    }
     const flows=(s.flows||[]).map(function(f){
       if(f.id!==id) return f;
       const n=Object.assign({},f,patch);
