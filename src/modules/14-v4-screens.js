@@ -3286,7 +3286,8 @@ function PuertaGestionar(p){
   useBackClose(espera&&e==="tarda"&&!falta,function(){ cierra.current(); });
   useEffect(function(){
     if(!espera){ setFalta(false); return undefined; }
-    let enPlan=false;
+    // Desde el toque, no desde el primer tic: quien se iba antes de los 150 ms no contaba como salir de Plan, y se le abría encima (30/12).
+    let enPlan=toqueSitio()[0]==="plan";
     const iv=setInterval(function(){ if(toqueSitio()[0]==="plan") enPlan=true; else if(enPlan) cierra.current(); },150);
     return function(){ clearInterval(iv); };
   },[espera]);

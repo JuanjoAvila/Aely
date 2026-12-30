@@ -149,4 +149,25 @@ test.describe("tocar antes de que llegue", () => {
     await abierta(page);
     expect(errores).toEqual([]);
   });
+  /* La espera miraba la pestaña cada 150 ms, y quien se iba antes del primer vistazo no contaba como salir de Plan: la pantalla
+     se abría encima de Gastos. Los dos toques van desde la página, que desde aquí tardan más que eso. */
+  test("irse a otra pestaña nada más tocar también lo deja", async ({ page }) => {
+    const [errores, suelta] = await retenida(page);
+    await pestana(page, "plan").click();
+    await expect(todos(page)).toBeVisible();
+    await todos(page).evaluate((el) => {
+      el.click();
+      setTimeout(() => document.querySelector('.botnav-tab[data-tour="gastos"]').click(), 0);
+    });
+    await expect(pestana(page, "gastos")).toHaveClass(/active/);
+    // Pasado de sobra el plazo de «Abriendo…» (300 ms): ni aviso ahora ni pantalla al llegar.
+    await page.waitForTimeout(800);
+    await expect(abriendo(page)).toHaveCount(0);
+    suelta();
+    await expect.poll(() => cargada(page)).toBe("function");
+    await page.waitForTimeout(500);
+    await expect(hub(page)).toHaveCount(0);
+    await expect(pestana(page, "gastos")).toHaveClass(/active/);
+    expect(errores).toEqual([]);
+  });
 });
