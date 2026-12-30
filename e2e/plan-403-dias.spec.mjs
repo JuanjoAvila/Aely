@@ -70,7 +70,7 @@ test("El Sí anterior se recupera: próxima nómina y Deshacer persistente",asyn
  const mov={id:"nom",ent:"sabadell",date:"2026-12-30T10:00:00Z",amount:-1735,merchant:"NOMINA EMPRESA EJEMPLO",obName:"NOMINA EMPRESA EJEMPLO",category:"ingreso",source:"ob",status:"BOOK",obAcc:"fake-1",extId:"fake-x"};
  const clave="traspasoNo|adelanto7|"+JSON.stringify({e:[mov.id,JSON.stringify([mov.ent,mov.date.slice(0,10),mov.amount,mov.obName]),mov.obAcc,mov.extId],r:"si",f:"nomina",m:2026*12+12,p:[]});
  await seedLoggedInDashboard(page,{__seedOnce:true,budget:890,bankTx:[],oneoffs:[],debts:[],goals:[],reservaLog:[],fixed:[],_netoUnaCuenta:true,trAnchor:"2026-12",cierreSinDiaria:"2026-12",reciboNo:[clave],reciboNoAt:{[clave]:+clock},
- accounts:[{id:"s",ent:"sabadell",role:"fijos",value:210,bankIban:"fake-1",balSaldo:210,anclaReglas:{r:240,v:210,t:"2026-12-30T11:00:00Z"}}],expenses:[mov],flows:[{id:"nomina",kind:"income",name:"Nomina",amount:1685,to:"sabadell",day:31}],
+ accounts:[{id:"s",ent:"sabadell",role:"fijos",value:210,bankIban:"fake-1",balSaldo:210,anclaReglas:{r:240,v:210,t:"2026-12-30T11:00:00Z"}}],expenses:[mov],flows:[{id:"nomina",kind:"income",name:"Nomina",amount:1685,to:"sabadell",when:"last"}],
  settings:{autoPrices:false,theme:"green",lang:"es",simpleMode:false,budgetCycle:true,expenseBanks:["sabadell"]}});
  await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible({timeout:30000}); await page.waitForFunction(()=>!document.getElementById("mc-load")); await dismissNews(page);
  await page.locator('.botnav-tab[data-tour="plan"]').click();

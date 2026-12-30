@@ -8002,7 +8002,7 @@ function nominaProxReg(s){
 }
 function nominaProxRaiz(f){const a=f&&f.nominaMaterial;return a&&Number(a.valor)===Number(f.amount)?Number(a.base):Number(f&&f.amount)||0;}
 function nominaProxActiva(s,f,ym){
-  if(!f||f.kind!=="income"||f.once||f.when) return null;
+  if(!f||f.kind!=="income"||f.once) return null;
   const reg=nominaProxReg(s), l=reg.l.filter(function(v){return v.f===String(f.id)&&v.desde<=ym&&v.base===nominaProxRaiz(f)&&!reg.baja.has(v.h);});
   l.sort(function(a,b){return b.desde-a.desde||b.orden-a.orden;});
   const v=l[0];return v&&!(l[1]&&l[1].desde===v.desde&&l[1].orden===v.orden&&l[1].nuevo!==v.nuevo)?v:null;
@@ -8062,7 +8062,7 @@ function nominaProxAdopta(s,ahora){
     if(f&&g&&(g.r!=="si"||g.v.f!==v.f||g.v.m!==v.desde-1)&&!flowLlegoIn(s,f,y,m,v.desde===ym?h.d:0)) claves.push(NOMINA_PROX_NO+v.h);
   });
   (s.flows||[]).forEach(function(f){
-    if(!f||f.kind!=="income"||f.once||f.when||f.hogar||new Set(flowMonths(f)).size!==12) return;
+    if(!f||f.kind!=="income"||f.once||f.hogar||new Set(flowMonths(f)).size!==12) return;
     const orden=function(d){return Number(s.reciboNoAt&&s.reciboNoAt[d.k]||0);};
     const l=adelantoDichos(s).filter(function(d){return d.v.f===String(f.id)&&d.v.r==="si"&&adelantoDe(s,d.v.e).r==="si";});
     l.sort(function(a,b){return b.v.m-a.v.m||orden(b)-orden(a);});

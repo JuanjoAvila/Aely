@@ -70,3 +70,21 @@ assert.equal(cf.flowImporteEn(despues,despues.flows[0],2027,1),1735,"enero ya co
 assert.equal(cf.flowImporteEn(despues,despues.flows[0],2027,2),1665);
 assert.equal(cf.saldoCuentaMostrada(despues.accounts[0],cf.insumosSaldoGasto(despues)),1945);
 console.log("Edicion manual despues del cobro conserva enero y cambia febrero");
+
+// 239/240: salario de primer/ultimo laborable y dia fijo, con la misma respuesta anterior.
+for(const when of ["last","first",null]){
+ const st=estado(1685);if(when){delete st.flows[0].day;st.flows[0].when=when;}
+ const anterior=si(old,st), adopt=c.nominaProxAdopta(anterior,t), flow=adopt.flows[0];
+ assert.equal(c.flowImporteEn(adopt,flow,2027,1),1735,String(when));
+ assert.equal(c.nominaProxAdopta(adopt,t+1),adopt);
+ const nuevoSi=si(c,st);assert.equal(c.flowImporteEn(nuevoSi,nuevoSi.flows[0],2027,1),1735);
+ const nota=c.nominaProxVisible(adopt,flow,t);assert.ok(nota);
+ const undo=c.nominaProxDeshacer(adopt,nota.h,t+2);
+ assert.equal(c.flowImporteEn(undo,flow,2027,1),1685);assert.equal(c.nominaProxAdopta(undo,t+3),undo);
+ for(const dia of ["2026-12-30","2026-12-31","2027-01-01"]){
+  const time=Date.parse(dia+"T12:00:00Z"),cc=cargarMotor(null,time),oo=cargarMotor(mut,time),[y,m,d]=dia.split("-").map(Number);
+  const cifra=(motor,s)=>{const a=motor.reconcileEarlyIncomeAnchors(motor.reconcileTR(copy(s)),y,m,d);return motor.saldoCuentaMostrada(a.accounts[0],motor.insumosSaldoGasto(a));};
+  assert.equal(cifra(cc,adopt),cifra(oo,anterior),String(when)+" "+dia);
+ }
+}
+console.log("Nomina por dia, primer y ultimo laborable: legado, SI, deshacer, reapertura y saldos 30/31/1");

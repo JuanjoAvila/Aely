@@ -34,3 +34,8 @@ assert.equal(z({accounts:[a,{...a,id:"otra",bankIban:"synthetic-2"}],expenses:[{
 assert.equal(z({accounts:[a,{...a,id:"otra",bankIban:"synthetic-2"}],expenses:[n,gasto,abono,txn("otra",7,999,{obAcc:"synthetic-2"})]}).yaTenias,r.yaTenias,"dos cuentas pero una identificada");
 assert.equal(z({expenses:[n,gasto,abono,{...gasto,amount:176}]}).yaTenias,null,"duplicado contradictorio: no se inventa");
 console.log("Ocho controles adicionales: anterior pendiente o cobrado, lectura e identidad");
+
+for(const when of ["last","first"]){
+ const zc=z({flows:[{id:"nomina",kind:"income",name:"Nomina prueba",amount:1950,to:"sabadell",when}]});
+ assert.equal(zc.yaTenias,r.yaTenias,when);
+}
