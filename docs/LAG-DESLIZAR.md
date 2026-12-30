@@ -190,6 +190,16 @@ Con los copos detenidos en el mismo instante, se compararon 8496 píxeles de la 
 
 En seis pares de series de 30 pasadas se midieron 19–20 capas en movimiento frente a 36–38. La diferencia de tiempo medio por imagen del gesto 30 respecto al tercero quedó por debajo del 1 % en la ruta nativa. En otras seis parejas, con recogida antes de empezar, el crecimiento de memoria privada de Chromium fue de +6,82 a +9,39 % frente a +10,50 a +12,66 %. JS y Blink vivos después de recoger objetos cambiaron entre +5,31 y +5,75 % con el carril nuevo. La suma instantánea de ambos alcanzó +13,38 %. Estos contadores cubren magnitudes distintas y dependen de la recolección de memoria.
 
+### Primer desplazamiento y lecturas tardías al soltar
+
+En Chromium de escritorio se reprodujeron dos retrocesos aunque la barra y el destino final fueran correctos. Si el primer avance del dedo solo cumplía por velocidad, el plazo podía vencer y dejar los anclajes en pausa. Cuando la suelta se recibía antes de la primera X, el controlador aplazaba la decisión. En dos de 16 pasadas de Plan a Gastos, la inercia llegó a Inicio y luego se corrigió una página entera. Ahora se confirma el viaje al levantar si ya había caducado el plazo y se tramita como un final en cola.
+
+Cuando la decisión estaba tomada, una tarea de 50 ms podía retrasar el segundo aviso de dibujo. Al pedir desde JavaScript el ajuste desde 611 px, el compositor ya iba por 491. Se compara la hora del aviso con la de su entrega. Si difieren más de 16 ms se espera una posición más y se vuelve a comprobar que el contacto y el destino sean los mismos. Con la tarea colocada en ese turno se pasó de 16 retrocesos de más de 1 px en 24 pasadas a ninguno de 24 al ensayar el cambio en memoria. Tres de las últimas repitieron dos imágenes. La prueba fuerza una separación de unos 35 ms en el envío del movimiento.
+
+En la parada del segundo contacto también se puede leer una X vieja. La primera llamada de dibujo puede llevar la hora de antes de tocar. Se usa el tiempo transcurrido desde el toque hasta el segundo aviso para decidir si basta la parada directa. Si la primera posición llega tarde, se conserva su hora para detectar una segunda demora sin esperar indefinidamente. Al dejar margen para bajar la lista se distingue si la página siguió avanzando. Si avanzó y el aviso final se retrasó, se confirma la posición antes de rehacer la caja. Un movimiento vertical durante esa espera cancela la parada.
+
+Las medidas anteriores son del PC. Una banda de color en cada página de prueba permitió ver que al cambiar de caja la imagen volvió de 705 a 597 px mientras la traza del compositor seguía marcando 705. El reloj de Node reproduce el orden de los avisos y el cambio de posición con datos inventados. La imagen dibujada requiere una prueba con navegador.
+
 ### Dos límites que solo aparecieron al ampliar las pruebas
 
 En el borde inferior, un arco de 55 px en horizontal y 10 en vertical que acaba empujando la lista mostraba la barra. La primera deriva horizontal podía activar la navegación durante el rebote. Se conserva la barra oculta hasta confirmar el cambio y se comprueba la dirección también al soltar. Una pasada recta de 38 px por 1 sigue moviendo la página enseguida. En Android se comprueba esa posición, porque la misma caja conserva la ola aunque ya esté desplazándose en horizontal.

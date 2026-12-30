@@ -2381,3 +2381,211 @@ test("el margen solo cubre la entrega del reloj, como mucho un periodo y sin ret
     assert.ok(!c.marca.some(([,ligera])=>ligera),args.join("/"));
   }
 });
+
+// El primer avance que cruza el umbral (23 px) llega agrupado. El plazo
+// de velocidad vence 1,7 ms antes de soltar. Tras un segundo turno de
+// dibujo bloqueado durante 50 ms, el hilo leía 611 cuando la imagen ya
+// había llegado a 491. La orden de ajuste salía de una posición vieja.
+function sueltaConPlazoVencido(t,signo) {
+  const inicial=signo<0?2:1, origen=inicial*360;
+  const c=pantalla(t,{inicial,hz:60,temporizadores:true});
+  const punto=x=>180-signo*x;
+  c.pasa(50.9);
+  c.dedo("touchstart",punto(0),200,50.9);
+  c.pasa(.47);
+  c.dedo("touchmove",punto(23),200,7.86);
+  c.pasa(16.88);
+  assert.equal(c.pausas(),1);
+  c.dedo("touchmove",punto(67),200,6.82);
+  c.avanza(origen+signo*60);
+  c.pasa(1.33);
+  c.dedo("touchmove",punto(77),200,1);
+  c.pasa(.65);
+  c.dedo("touchend",punto(77),200,1.42);
+  assert.deepEqual(c.marca,[[inicial+signo,false]]);
+  assert.deepEqual(c.ordenes,[]);
+  return {c,origen,inicial};
+}
+
+for(const signo of [-1,1]){
+  test("si el dibujo de la corrección llega tarde se confirma la posición antes de ajustar "+signo,t=>{
+    const {c,origen,inicial}=sueltaConPlazoVencido(t,signo);
+    const meta=inicial+signo;
+    c.avanza(origen+signo*71);
+    c.cuadro(14.78);
+    assert.deepEqual(c.ordenes,[]);
+    assert.equal(c.el.style.scrollSnapType,"none");
+    c.avanza(origen+signo*109);
+    c.cuadro(16.67,52);
+    assert.deepEqual(c.ordenes,[],"la posición de antes del bloqueo ya no es válida");
+    c.avanza(origen+signo*229);
+    c.cuadro();
+    assert.deepEqual(c.ordenes.map(o=>o.slice(1)),[[meta*360,"smooth"]]);
+    c.avanza(meta*360);
+    c.eventos.scrollend();
+    assert.deepEqual(c.fin,[meta]);
+    assert.equal(c.el.style.overflowX,"");
+  });
+  test("la corrección puntual no espera otro dibujo "+signo,t=>{
+    const {c,origen,inicial}=sueltaConPlazoVencido(t,signo);
+    c.avanza(origen+signo*71);
+    c.cuadro(14.78);
+    c.avanza(origen+signo*109);
+    c.cuadro(16.67);
+    assert.deepEqual(c.ordenes.map(o=>o.slice(1)),[[(inicial+signo)*360,"smooth"]]);
+  });
+  test("otro dedo puede invertir durante la confirmación de la orden tardía "+signo,t=>{
+    const {c,origen,inicial}=sueltaConPlazoVencido(t,signo);
+    c.avanza(origen+signo*71);
+    c.cuadro(14.78);
+    c.avanza(origen+signo*109);
+    c.cuadro(16.67,52);
+    c.avanza(origen+signo*229);
+    c.dedo("touchstart",180);
+    c.cuadro(2);
+    c.dedo("touchmove",180+signo*48);
+    assert.equal(c.el.style.overflowX,"");
+    c.avanza(origen+signo*181);
+    c.cuadro(16.67,52);
+    c.dedo("touchmove",180+signo*91);
+    c.dedo("touchend",180+signo*91);
+    c.cuadro();
+    c.cuadro();
+    assert.deepEqual(c.ordenes.filter(o=>o[2]==="smooth").map(o=>o[1]),[origen]);
+    c.avanza(origen);
+    c.eventos.scrollend();
+    assert.deepEqual(c.fin,[inicial]);
+    assert.equal(c.el.style.overflowX,"");
+  });
+}
+
+
+for(const signo of [-1,1]){
+  test("cuando vence el plazo antes de la primera X la inercia no cruza la vecina "+signo,t=>{
+    const inicial=2, meta=inicial+signo;
+    const c=pantalla(t,{inicial,hz:60,temporizadores:true});
+    const punto=x=>180-signo*x;
+    c.dedo("touchstart",punto(0));
+    c.pasa(44.34);
+    c.dedo("touchmove",punto(22),200,1);
+    c.pasa(23.64);
+    assert.equal(c.pausas(),1);
+    // El primer scroll llega después de la suelta. Chromium puede enviar
+    // con ella un último avance distinto del aviso anterior.
+    c.dedo("touchmove",punto(67),200,.6);
+    c.pasa(.18);
+    c.dedo("touchend",punto(77),200,.4);
+    assert.deepEqual(c.ordenes,[]);
+    c.avanza(720+signo*60);
+    c.cuadro(6.43);
+    c.avanza(720+signo*72);
+    c.cuadro();
+    assert.deepEqual(c.marca,[[meta,false]]);
+    assert.ok(c.el.style.scrollSnapType!=="none"||c.ordenes.some(([,x])=>x===meta*360),
+      "sin anclajes ni corrección el impulso sigue hasta el extremo");
+    c.avanza(meta*360);
+    c.eventos.scrollend();
+    assert.deepEqual(c.fin,[meta]);
+    assert.equal(c.el.style.overflowX,"");
+  });
+}
+
+// Tras otra pulsación casi inmediata, la posición de la aplicación iba
+// dos avisos por detrás de la imagen. Se vio volver la página de 705
+// a 597 px al renovar la caja con la primera lectura tras una tarea.
+function apoyoConDosLecturasTardias(t){
+  const c=carril(t,{pausa:5,primerCuadro:null});
+  c.avanza(461);
+  c.dibuja(2.08,8);
+  c.avanza(479);
+  c.dibuja(18.58,2.49);
+  assert.deepEqual(c.paradas,[[479,140]]);
+  c.ocupadoHasta(53.58);
+  c.avanza(551);
+  assert.equal(c.renovaciones(),0);
+  c.ocupadoHasta(120.23);
+  c.avanza(597);
+  assert.equal(c.renovaciones(),0);
+  return c;
+}
+
+test("un segundo aviso atrasado tras apoyar no devuelve la página a la lectura anterior",t=>{
+  const c=apoyoConDosLecturasTardias(t);
+  c.ocupadoHasta(121.9);
+  c.avanza(705);
+  assert.deepEqual(c.paradas,[[479,140],[705,140]]);
+  assert.equal(c.renovaciones(),1);
+  c.dedo("touchend",284,95+230);
+  assert.equal(c.pendiente(),720);
+});
+
+test("la espera de dos avisos tardíos con el eje cerrado también tiene límite",t=>{
+  const c=apoyoConDosLecturasTardias(t);
+  c.ocupadoHasta(167);
+  c.avanza(706);
+  assert.equal(c.renovaciones(),1);
+  assert.deepEqual(c.paradas,[[479,140],[706,140]]);
+  c.dedo("touchend",284,95+230);
+  assert.equal(c.pendiente(),720);
+});
+
+test("si ya pasaron dos turnos al apoyar la parada no usa la primera lectura parcial",t=>{
+  for(const ms of [23.9,24,27.58]){
+    const c=carril(t,{pausa:5,primerCuadro:null});
+    c.avanza(461);
+    c.dibuja(11.08,4);
+    c.avanza(479);
+    c.dibuja(ms,2.49);
+    assert.deepEqual(c.paradas,[[479,140]]);
+    assert.equal(c.renovaciones(),ms<24?0:1);
+    c.dedo("touchend",284,95+230);
+    assert.equal(c.pendiente(),720);
+  }
+});
+
+// Si antes de decidir el eje se vio avanzar la página, un aviso
+// retrasado puede traer la posición que tenía antes de un bloqueo.
+// Con la banda a 684 px la aplicación aún leía 669.
+function pausaConPosicionEnCola(t) {
+  const c=carril(t,{pausa:206,freno:38,agrupado:true,primerCuadro:null});
+  c.avanza(652);
+  c.dibuja(12);
+  c.avanza(658);
+  c.dibuja(28.6);
+  c.avanza(664);
+  c.dibuja(45.3);
+  assert.deepEqual(c.paradas,[]);
+  c.avanza(669);
+  return c;
+}
+
+test("un dibujo bloqueado al terminar el margen de la lista espera la X que ya avanzó",t=>{
+  const c=pausaConPosicionEnCola(t);
+  c.dibuja(61.9,51.9);
+  assert.deepEqual(c.paradas,[]);
+  c.avanza(684);
+  c.dibuja(114,27);
+  assert.equal(c.renovaciones(),1);
+  assert.deepEqual(c.paradas,[[684,140]]);
+  c.dedo("touchend",284,334+230);
+  assert.equal(c.pendiente(),720);
+});
+
+test("sin retraso la parada no espera otro dibujo al terminar el margen de la lista",t=>{
+  const c=pausaConPosicionEnCola(t);
+  c.dibuja(61.9,8);
+  assert.deepEqual(c.paradas,[[669,140]]);
+  c.dedo("touchend",284,334+230);
+});
+
+test("si se empieza a bajar durante la confirmación no se rehace la lista",t=>{
+  const c=pausaConPosicionEnCola(t);
+  c.dibuja(61.9,51.9);
+  c.baja(115);
+  c.el.scrollTop=92;
+  c.dibuja(130);
+  assert.equal(c.renovaciones(),0);
+  c.dedo("touchend",280,334+230,40);
+  assert.equal(c.el.scrollLeft,720);
+  assert.equal(c.el.scrollTop,92);
+});

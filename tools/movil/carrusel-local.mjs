@@ -182,8 +182,11 @@ function analiza(datos, nativa, perfil) {
   const suelta = toques.at(-1)?.ts;
   if (!primerMove || !umbral || !suelta || !fps || toques[0].args.action!=="Action::DOWN" || toques.at(-1).args.action!=="Action::UP")
     throw Error("Faltan muestras de entrada o de presentación");
+  // Partimos de Gastos o Plan. Hay registros auxiliares con X igual a 0.
+  // Incluir los avances entre Gastos e Inicio. Si la página cruza su destino,
+  // omitirlos hace que una ida y vuelta parezca una sola pausa larga.
   const x = nativa
-    ? datos.filter(e => e.name==="ScrollTree::SetScrollOffset" && e.pid===marca.pid && e.tid!==marca.tid && e.args.x>=360 && e.args.x<=1080).map(e => [e.ts, e.args.x])
+    ? datos.filter(e => e.name==="ScrollTree::SetScrollOffset" && e.pid===marca.pid && e.tid!==marca.tid && e.args.x>0 && e.args.x<=1080).map(e => [e.ts, e.args.x])
     : datos.filter(e => e.name.startsWith("x=")).map(e => [e.ts, Number(e.name.slice(2))]);
   // Contar una sola vez las actualizaciones coalescidas antes de la misma entrega.
   // Una entrega de otro elemento (barra, fondo) sin cambio de X no salva el frame.
