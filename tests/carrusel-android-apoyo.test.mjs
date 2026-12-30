@@ -2589,3 +2589,188 @@ test("si se empieza a bajar durante la confirmación no se rehace la lista",t=>{
   assert.equal(c.el.scrollLeft,720);
   assert.equal(c.el.scrollTop,92);
 });
+
+/* Con el ajuste anterior todavía en marcha, la primera X del gesto nuevo
+   llegó a JS después de levantar. La página ya llevaba dos dibujos más
+   en el compositor. Pedir el ajuste desde la primera X la hizo retroceder
+   50 px. El instante de la orden se comprueba aquí sin tiempos de pared. */
+for (const signo of [-1, 1]) for (const desfase of [0, 36])
+test("al interrumpir una orden sin recibir aún X se espera la posición del dedo "+signo+" con demora "+desfase,t=>{
+  const c=carril(t,{freno:112, detenido:true, viajando:true,
+    pausa:122, retoca:false, primerCuadro:null});
+  c.avanza(637);
+  c.dedo("touchstart",173,324);
+  c.dibuja(2);
+  c.dibuja(18);
+  assert.equal(c.pendiente(),null);
+  c.dedo("touchmove",173-signo*11,365.6);
+  c.ocupadoHasta(106);
+  c.dedo("touchmove",173-signo*94,424);
+  c.dedo("touchend",173-signo*104,426);
+  assert.equal(c.pendiente(),null,"la primera posición sigue en cola");
+  assert.equal(c.el.style.overflowX,"hidden");
+  c.avanza(637+18*signo);
+  c.dibuja(109);
+  assert.equal(c.pendiente(),null);
+  if(!desfase) c.avanza(637+68*signo);
+  c.dibuja(125,desfase);
+  if(desfase){
+    assert.equal(c.pendiente(),null,"el aviso era anterior a la tarea");
+    c.avanza(637+68*signo);
+    c.dibuja(175);
+  }
+  const meta=720+signo*360;
+  assert.equal(c.pendiente(),meta);
+  assert.equal(c.el.scrollTop,140,"el ajuste horizontal conserva la altura");
+  c.avanza(meta);
+  c.fin();
+  assert.equal(c.el.scrollTop,signo<0?140:0,"al llegar se recupera la altura de la pestaña");
+  if(signo>0) assert.equal(c.el.children[1].scrollTop,140);
+  assert.equal(c.el.style.overflowX,"");
+});
+
+/* El movimiento y la suelta se entregaron juntos. La primera X llegó aún
+   más tarde. Al sujetar esta inercia el navegador avisó de la vuelta a
+   los 46 ms, unos 7 ms después del segundo turno de dibujo. */
+function inerciaConEntradaAgrupada(t,primero,segundo){
+  const c=carril(t,{retoca:false,pausa:467,primerCuadro:null});
+  c.avanza(720); c.fin();
+  c.dedo("touchstart",173,300);
+  c.ocupadoHasta(-178);
+  c.dedo("touchmove",186,333.2);
+  c.dedo("touchmove",228,366.3);
+  c.dedo("touchend",238,368.5);
+  c.avanza(621);
+  c.avanza(484);
+  c.dedo("touchstart",173,557);
+  c.dibuja(primero);
+  c.avanza(445);
+  c.dibuja(segundo);
+  return c;
+}
+
+for(const [primero,segundo] of [[22.7,39.35],[24.8,41.6]])
+test("una inversión aún puede entrar tras dos turnos y una suelta agrupada sin X a los "+segundo+" ms",t=>{
+  const c=inerciaConEntradaAgrupada(t,primero,segundo);
+  assert.equal(c.renovaciones(),0);
+  assert.equal(c.el.style.overflowX,"");
+  assert.deepEqual(c.paradas.at(-1),[445,0]);
+  c.dedo("touchmove",165,603.1);
+  c.avanza(466);
+  c.dedo("touchmove",100,641);
+  c.dedo("touchend",92,650.7);
+  c.avanza(720); c.fin();
+  assert.equal(c.el.scrollLeft,720);
+  assert.equal(c.el.style.overflowX,"");
+  assert.equal(c.renovaciones(),0);
+});
+
+test("se sigue parando la inercia si el dedo queda quieto tras una suelta agrupada sin X",t=>{
+  const c=inerciaConEntradaAgrupada(t,24.8,41.6);
+  assert.deepEqual(c.paradas.at(-1),[445,0]);
+  c.ocupadoHasta(44);
+  c.avanza(440);
+  c.ocupadoHasta(61);
+  c.avanza(433);
+  assert.equal(c.renovaciones(),1);
+  assert.deepEqual(c.paradas.at(-1),[433,0]);
+});
+
+test("la parada al invertir un ajuste no cierra el paso al primer movimiento",t=>{
+  const c=carril(t,{freno:112, detenido:true, viajando:true,
+    pausa:122, retoca:false, primerCuadro:null});
+  c.avanza(637);
+  c.dedo("touchstart",173,324);
+  c.dibuja(2);
+  c.dibuja(18.5);
+  assert.deepEqual(c.paradas.at(-1),[637,140]);
+  assert.equal(c.el.style.overflowX,"");
+  assert.equal(c.el.style.scrollSnapType,"none");
+  c.avanza(623);
+  c.dedo("touchmove",188,350);
+  c.avanza(578);
+  c.dedo("touchmove",272,401);
+  c.dedo("touchend",272,403);
+  c.dibuja(84); c.dibuja(101);
+  assert.equal(c.pendiente(),360);
+  c.avanza(360); c.fin();
+  assert.equal(c.el.style.overflowX,"");
+  assert.equal(c.el.scrollTop,140);
+});
+
+/* Al levantar justo antes de una tarea, el primer aviso de desplazamiento
+   podía ir dos dibujos por detrás de la imagen. Solo se ensaya el gesto
+   que debe volver a su página, sin una orden anterior en curso. */
+for(const signo of [-1,1]) for(const distancia of [24,31])
+test("al anular "+distancia+" px sin recibir aún X se espera la última posición en sentido "+signo,t=>{
+  const c=carril(t,{retoca:false,primerCuadro:null});
+  c.avanza(720); c.fin();
+  c.dedo("touchstart",173,170);
+  c.dedo("touchmove",173-signo*18,194);
+  c.ocupadoHasta(84);
+  c.dedo("touchend",173-signo*distancia,204);
+  c.avanza(720+signo*19);
+  assert.equal(c.pendiente(),null,"la primera lectura aún va dos dibujos por detrás");
+  assert.equal(c.el.style.overflowX,"hidden");
+  c.dibuja(86);
+  c.avanza(720+signo*99);
+  c.dibuja(103);
+  assert.equal(c.pendiente(),720);
+  c.avanza(720); c.fin();
+  assert.equal(c.el.style.overflowX,"");
+  assert.equal(c.el.scrollLeft,720);
+  assert.equal(c.el.children[1].scrollTop,140);
+});
+
+test("si se vuelve a tocar durante una cancelación ya no se manda la corrección antigua",t=>{
+  const c=carril(t,{retoca:false,primerCuadro:null});
+  c.avanza(720); c.fin();
+  c.dedo("touchstart",173,170);
+  c.dedo("touchmove",155,194);
+  c.ocupadoHasta(84);
+  c.dedo("touchend",142,204);
+  c.avanza(739); c.dibuja(86);
+  c.avanza(810);
+  c.dedo("touchstart",173,266);
+  c.dibuja(103);
+  assert.equal(c.pendiente(),null);
+  c.dedo("touchmove",105,292);
+  c.avanza(858);
+  c.dedo("touchmove",45,331);
+  c.dedo("touchend",45,337);
+  c.dibuja(173); c.dibuja(190);
+  assert.equal(c.pendiente(),1080);
+  c.avanza(1080); c.fin();
+  assert.equal(c.el.style.overflowX,"");
+});
+
+test("si la suelta se entrega a tiempo no se retrasa el regreso de una pasada corta",t=>{
+  const c=carril(t,{retoca:false,primerCuadro:null});
+  c.avanza(720); c.fin();
+  c.dedo("touchstart",173,170);
+  c.dedo("touchmove",155,194);
+  c.dedo("touchend",142,204);
+  c.avanza(739);
+  assert.equal(c.pendiente(),720);
+  c.avanza(720); c.fin();
+  assert.equal(c.el.style.overflowX,"");
+});
+
+for(const signo of [-1,1]) test("al anular con retraso también se deja llegar la X si ya avanzó 10 px en sentido "+signo,t=>{
+  const c=carril(t,{retoca:false,primerCuadro:null});
+  c.avanza(720); c.fin();
+  c.dedo("touchstart",173,170);
+  c.dedo("touchmove",173-signo*18,194);
+  c.avanza(720+signo*10);
+  c.ocupadoHasta(84);
+  c.dedo("touchend",173-signo*31,204);
+  assert.equal(c.pendiente(),null);
+  c.avanza(720+signo*19);
+  c.dibuja(86);
+  assert.equal(c.pendiente(),null);
+  c.avanza(720+signo*99);
+  c.dibuja(103);
+  assert.equal(c.pendiente(),720);
+  c.avanza(720); c.fin();
+  assert.equal(c.el.style.overflowX,"");
+});

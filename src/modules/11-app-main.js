@@ -139,6 +139,14 @@ function BizumConceptoPuerta(p){
   const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
   return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
 }
+// Por defecto se puede cancelar el movimiento. La columna de Android
+// deja que el navegador elija el eje y avance sin esperar al programa.
+function mcTacto(el,pasiva,inicio,mueve,suelta,cancela=suelta){
+  const eventos={touchstart:inicio,touchmove:mueve,touchend:suelta,touchcancel:cancela};
+  const tipos=Object.keys(eventos);
+  for(const k of tipos) el.addEventListener(k,eventos[k],{passive:k!=="touchmove"||pasiva});
+  return ()=>{ for(const k of tipos) el.removeEventListener(k,eventos[k]); };
+}
 /* WebView Android. El navegador arrastra y conserva la lista en su caja.
    Al soltar puede tomar el relevo una frenada breve si la pantalla y el hilo
    de la página mantienen el ritmo (28/12/2026, docs/LAG-DESLIZAR.md). */
@@ -444,7 +452,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // Pasado el margen, solo se permite una espera más. La renovación
         // con una lectura vieja hacía volver la imagen de 705 a 597 px.
         const ahora=performance.now();
-        const margen=el.style.overflowX!=="hidden"&&(sujetoX===desde||ahora-t0<4*TURNO);
+        const margen=!interrumpido&&el.style.overflowX!=="hidden"&&(sujetoX===desde||ahora-t0<4*TURNO);
         if(margen||ultima&&ahora-ultima>2*TURNO){
           ultima=margen||sujetoX===desde?ahora:0; sujetoX=el.scrollLeft; return;
         }
@@ -592,7 +600,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // Al coger una inercia avanzada, el primer movimiento llegó a los
         // 46 ms. Incluso con un primer turno completo se puede detener la
         // inercia sin cerrar la X al arrastre que el compositor ya recibe.
-        const mantieneX=conImpulso&&(temprano||t-toque<4*TURNO)&&toque-impulso>2*PAUSA_DEDO;
+        // También se puede agarrar una orden con la X abierta. En este
+        // caso ya se cortó su impulso al tocar y la parada se comprueba
+        // sin el margen extra de los desplazamientos nativos.
+        const mantieneX=interrumpido||conImpulso&&(temprano||t-toque<4*TURNO)&&toque-impulso>2*PAUSA_DEDO;
         if(!mantieneX) el.style.overflowX="hidden";
         // Conservar la caja solo si el primer aviso fue parcial y los
         // dos juntos no consumieron 24 ms. El primer aviso podía incluso
@@ -600,7 +611,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         const sinRenovar=parcial&&t-toque<2*TURNO;
         // Tras frenar, incluso un ajuste programado puede seguir avanzando
         // si la parada no cambió la X. Comprobarla antes de renovar la caja.
-        if(mantieneX||!conservaCaja&&(corto||interrumpido||(!programado&&sinRenovar))) sujetoX=fija(false);
+        if(mantieneX||!conservaCaja&&(corto||!programado&&sinRenovar)) sujetoX=fija(false);
         // Si en la espera ya entró en los últimos 8 px, basta la parada
         // directa. Renovar a 5 px de llegar anulaba la bajada en cola.
         else fija(!programado&&sujetable(el.scrollLeft));
@@ -761,15 +772,25 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       // Con los anclajes ya en pausa y la primera X aún en cola, hay que
       // confirmar el viaje. Si se aplaza, la inercia puede cruzar la vecina.
       if(pausaLarga) arranca();
+      // Con el último movimiento y la suelta juntos aún puede nacer
+      // una inercia. Si sigue sin llegar X, conservar las dos señales.
+      // Al invertir, renovar la caja llegó a anular el primer avance.
+      else if(sueltaBreve&&demora<=2*TURNO) impulso=fin;
     }
+    // La primera posición de un gesto de 31 px que se deshizo llegó
+    // tras la suelta y ya iba 102 px por detrás. Si vuelve a su origen y
+    // la suelta llegó tarde, esperar también para volver al origen.
+    const retorno=!pasa&&horizontal&&x>EJE&&!sinClick&&!filtroX&&
+      performance.now()-fin>2*TURNO&&cerca()===base;
+    if(retorno) arranca();
     if(!moviendo&&en(actual)){
       if(prevista>=0) anclas(base);
       // Hasta una pasada de 28 px puede disparar un fling antes de llegar X.
       if(tardia) diferida=pasa?i:base;
       return;
     }
-    if(!pasa){ rectifica(cerca()); return; }
-    if(avance||tardia) destino=i;
+    if(!pasa&&!retorno){ rectifica(cerca()); return; }
+    if(avance||tardia) destino=pasa?i:base;
     if(destino>=0&&destino!==base) mayorAvance=Math.max(0,(el.scrollLeft-desde)*(destino-base));
     // Un final en cola aún puede confirmar el cambio por velocidad.
     // Manda la hora del gesto. Completar el recorrido sin volver al origen.
@@ -777,15 +798,18 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // con touchend. Pedir el ajuste desde la X anterior hacía retroceder
     // hasta 6,5 px. Al invertir un ajuste anterior aún quedaban hasta
     // 63 px en cola. Dejar un dibujo completo para recibir la última X.
+    // A veces la primera X llega después de soltar. Si se está invirtiendo
+    // una orden también hay que esperarla. Corregir desde la lectura antigua
+    // hizo volver al dibujo anterior hasta 53 px.
     // Si venció la velocidad mientras el dedo seguía moviéndose, la última
     // muestra puede ser posterior al freno. Esperar también esa posición.
     // Si ya había levantado el dedo al vencer, la orden sí puede salir ya.
     const enCola=pausaLarga&&!impulso&&(!freno||ultimo>pausaLarga);
-    if((enCola||interrumpido&&avance)&&destino>=0&&!mcReduced()){
+    if((enCola||interrumpido||retorno)&&destino>=0&&!mcReduced()){
       const meta=destino, dedo=t0;
       // Tras interrumpir una orden, evitar que la nueva inercia se pase
       // de la parada antes de recibir la última posición.
-      if(interrumpido) el.style.overflowX="hidden";
+      if(interrumpido||retorno) el.style.overflowX="hidden";
       marca(meta); orden=true;
       el.style.scrollSnapType="none";
       // Si una tarea bloqueó el segundo aviso, la X puede ir por detrás
@@ -881,6 +905,12 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         el.closest&&el.closest("html.settings-open,html.profile-open,html.sheet-open,html.bills-open,.profile-gesturing,.gx-ordenando")) return 0;
     return (base>0?1:0)|(base<el.children.length-1?2:0);
   };
+  // Al arrastrar una fila se oculta la X y no se deduce una pasada de
+  // sus extremos aunque la lista consuma los movimientos intermedios.
+  el.mcOrdena=activa=>{
+    if(activa) filtroX=true;
+    el.classList.toggle("gx-ordenando",activa);
+  };
   const eventos={scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
   for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
@@ -889,7 +919,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // tramo que se recorre a partir de ahí puede arrastrar Ajustes.
   return {ir,desdeInicio:()=>inicioVisible&&(desde<=8||el.scrollLeft<=8),cerrar(){
     tocando=sujeto=orden=false;
-    delete el.mcImpulso;
+    delete el.mcImpulso; delete el.mcOrdena; el.classList.remove("gx-ordenando");
     cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
     for(const k in eventos) el.removeEventListener(k,eventos[k]);
@@ -4157,16 +4187,7 @@ function App(){
   useEffect(function(){
     const el=profileRef.current;
     if(!el||!profileOpen) return undefined;
-    el.addEventListener("touchstart", profileStart, {passive:true});
-    el.addEventListener("touchmove", profileMove, {passive:false});
-    el.addEventListener("touchend", profileEnd, {passive:true});
-    el.addEventListener("touchcancel", profileEnd, {passive:true});
-    return function(){
-      el.removeEventListener("touchstart", profileStart);
-      el.removeEventListener("touchmove", profileMove);
-      el.removeEventListener("touchend", profileEnd);
-      el.removeEventListener("touchcancel", profileEnd);
-    };
+    return mcTacto(el,false,profileStart,profileMove,profileEnd);
   },[profileOpen]);
 
   const [authStart,setAuthStart]=useState("in");   // modo con el que se abre AuthPanel ("in"/"up")
@@ -5992,12 +6013,10 @@ function App(){
     // Observador pasivo aparte: no reclama el gesto ni cambia la física de los scrollers.
     return mcBindEdgeHaptics(document,function(){ return hapticBlockRef.current(); });
   },[]);
+  const enlazaGestos=(el,pasiva)=>mcTacto(el,pasiva,e=>gestRef.current.s(e),
+    e=>gestRef.current.m(e),e=>gestRef.current.e(e),e=>gestRef.current.c(e));
   useEffect(function(){
     const el=viewportRef.current; if(!el) return undefined;
-    const s=function(e){ gestRef.current.s(e); };
-    const m=function(e){ gestRef.current.m(e); };
-    const t=function(e){ gestRef.current.e(e); };
-    const c=function(e){ gestRef.current.c(e); };
     /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
        esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
     const d=function(e){
@@ -6011,16 +6030,10 @@ function App(){
       fingerScrollAt.current=Date.now(); fingerLastY.current=y;
     };
     el.addEventListener("touchmove", d, {passive:true, capture:true});
-    el.addEventListener("touchstart", s, {passive:true});
-    el.addEventListener("touchmove", m, {passive:nativo});
-    el.addEventListener("touchend", t, {passive:true});
-    el.addEventListener("touchcancel", c, {passive:true});
+    const quita=enlazaGestos(el,nativo);
     return function(){
       el.removeEventListener("touchmove", d, true);
-      el.removeEventListener("touchstart", s);
-      el.removeEventListener("touchmove", m);
-      el.removeEventListener("touchend", t);
-      el.removeEventListener("touchcancel", c);
+      quita();
     };
   /* ⚠ LAS DEPS NO SON DECORACIÓN (bug encontrado y reproducido el 2026-08-18).
      `App` sale por `return` ANTES del `.viewport` en dos casos —candado (`locked`) y onboarding
@@ -6041,26 +6054,9 @@ function App(){
      haría esperar al hilo principal a CADA scroll de la app. */
   const margenIzqRef=useRef(null), margenDerRef=useRef(null);
   useEffect(function(){
-    const els=[margenIzqRef.current, margenDerRef.current].filter(Boolean);
-    if(!els.length) return undefined;
-    const s=function(e){ gestRef.current.s(e); };
-    const m=function(e){ gestRef.current.m(e); };
-    const t=function(e){ gestRef.current.e(e); };
-    const c=function(e){ gestRef.current.c(e); };
-    els.forEach(function(el){
-      el.addEventListener("touchstart", s, {passive:true});
-      el.addEventListener("touchmove", m, {passive:false});
-      el.addEventListener("touchend", t, {passive:true});
-      el.addEventListener("touchcancel", c, {passive:true});
-    });
-    return function(){
-      els.forEach(function(el){
-        el.removeEventListener("touchstart", s);
-        el.removeEventListener("touchmove", m);
-        el.removeEventListener("touchend", t);
-        el.removeEventListener("touchcancel", c);
-      });
-    };
+    const margenes=[margenIzqRef.current,margenDerRef.current].filter(Boolean);
+    const quitar=margenes.map(el=>enlazaGestos(el,false));
+    return ()=>quitar.forEach(f=>f());
   // Mismas deps que el de `.viewport`: con candado u onboarding App sale antes de pintar las franjas.
   },[locked, state.onboarded]);
   // En la WebView Android compatible, la barra pide el viaje al mismo scroller que

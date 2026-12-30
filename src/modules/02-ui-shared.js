@@ -900,16 +900,10 @@ function useTironSeccion(rootRef, o){
     // `touchcancel` (el sistema se lleva el dedo): el gesto NO cuenta, se queda como estaba —
     // mismo criterio que el cierre del perfil en `onCancel` de 11-app-main.js.
     const onTouchCancel=function(){ finish(false); };
-    zona.addEventListener("touchstart", onStart, {passive:true});
-    zona.addEventListener("touchmove", onMove, {passive:nativo});
-    zona.addEventListener("touchend", onTouchEnd, {passive:true});
-    zona.addEventListener("touchcancel", onTouchCancel, {passive:true});
+    const quita=mcTacto(zona,nativo,onStart,onMove,onTouchEnd,onTouchCancel);
     return function(){
       if(raf) cancelAnimationFrame(raf);
-      zona.removeEventListener("touchstart", onStart);
-      zona.removeEventListener("touchmove", onMove);
-      zona.removeEventListener("touchend", onTouchEnd);
-      zona.removeEventListener("touchcancel", onTouchCancel);
+      quita();
     };
   },[activo, seg]);
   // Entrada sutil SOLO cuando la sección cambia por este gesto (tocar la pestaña o el icono sigue
@@ -2676,8 +2670,15 @@ function useListLongPress(selector, attribute, enabled, onMove){
   const bindListDrag=React.useCallback(function(node){
     if(listCleanRef.current){ listCleanRef.current(); listCleanRef.current=null; }
     if(!node || !enabled) return;
-    const HOLD=380;
+    const HOLD=380, carril=node.closest(".track-nativo");
+    // Una fila de Cartera en reposo debe poder desplazarse aunque JS
+    // esté ocupado. Solo se reserva el gesto tras la pulsación larga.
+    const levanta=activa=>{
+      node.classList.toggle("reordering",activa);
+      if(carril&&carril.mcOrdena) carril.mcOrdena(activa);
+    };
     const onTS=function(e){
+      if(carril&&e.touches.length!==1) return;
       const btn=e.target.closest&&e.target.closest(selector);
       if(!btn||!node.contains(btn)) return;
       if(e.target.closest&&e.target.closest(".v4-link-mini,a,input")) return;
@@ -2686,7 +2687,7 @@ function useListLongPress(selector, attribute, enabled, onMove){
       const d={from:id,to:id,startX:tch.clientX,startY:tch.clientY,active:false,timer:null};
       d.timer=setTimeout(function(){
         d.active=true;
-        node.classList.add("reordering");
+        levanta(true);
         dragRef.current=d;
         setDrag({from:d.from,to:d.to});
         try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){}
@@ -2702,7 +2703,7 @@ function useListLongPress(selector, attribute, enabled, onMove){
         }
         return;
       }
-      e.preventDefault();
+      if(!carril) e.preventDefault();
       e.stopPropagation();
       const hit=document.elementFromPoint(tch.clientX,tch.clientY);
       const row=hit&&hit.closest&&hit.closest(selector);
@@ -2716,7 +2717,7 @@ function useListLongPress(selector, attribute, enabled, onMove){
       const d=dragRef.current; if(!d) return;
       clearTimeout(d.timer);
       if(d.active){
-        node.classList.remove("reordering");
+        levanta(false);
         suppressClickRef.current=Date.now()+450;
         if(d.from!==d.to&&e.type==="touchend"){
           antesRef.current=mcReduced()?null:{node:node,y:bloques(node)};
@@ -2727,16 +2728,15 @@ function useListLongPress(selector, attribute, enabled, onMove){
       }
       dragRef.current=null;
     };
-    node.addEventListener("touchstart",onTS,{passive:true});
-    node.addEventListener("touchmove",onTM,{passive:false});
-    node.addEventListener("touchend",onTE);
-    node.addEventListener("touchcancel",onTE);
+    const quita=mcTacto(node,!!carril,onTS,onTM,onTE);
     listCleanRef.current=function(){
-      node.removeEventListener("touchstart",onTS);
-      node.removeEventListener("touchmove",onTM);
-      node.removeEventListener("touchend",onTE);
-      node.removeEventListener("touchcancel",onTE);
-      clearTimeout((dragRef.current&&dragRef.current.timer)||0);
+      quita();
+      const d=dragRef.current;
+      if(d){
+        clearTimeout(d.timer);
+        if(carril&&d.active) levanta(false);
+        dragRef.current=null;
+      }
     };
   },[enabled,selector,attribute]);
   React.useEffect(function(){

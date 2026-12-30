@@ -3106,7 +3106,7 @@ function gxReorden(lista, op){
   const limpia=function(gg){
     cancelAnimationFrame(raf); raf=0;
     if(!gg.R) return;
-    if(carril) carril.classList.remove("gx-ordenando");
+    if(carril&&carril.mcOrdena) carril.mcOrdena(false);
     gg.R.forEach(function(r){ r.el.style.transform=""; });
     gg.row.classList.remove("gx-alza","gx-aterriza");
     gg.sec.classList.remove("gx-reorden","gx-suelta");
@@ -3210,7 +3210,7 @@ function gxReorden(lista, op){
       yA:g.y,reduce:mcReduced(),t0:performance.now(),tPrev:0,ym:{p:0,v:0,to:0},rot:{p:0,v:0,to:0}});
     g.sc={p:1,v:g.reduce?0:1.2,to:g.reduce?1.02:1.045};   // cuánto se levanta
     row.classList.add("gx-alza");
-    if(carril) carril.classList.add("gx-ordenando");
+    if(carril&&carril.mcOrdena) carril.mcOrdena(true);
     document.addEventListener("visibilitychange",corta);
     op.calla();
     try{ navigator.vibrate&&navigator.vibrate(12); }catch(_){}
@@ -3218,7 +3218,7 @@ function gxReorden(lista, op){
   };
   const suelta=function(guardar){
     g.fase="aterriza"; g.tSuelta=performance.now();
-    if(carril) carril.classList.remove("gx-ordenando");
+    if(carril&&carril.mcOrdena) carril.mcOrdena(false);
     op.calla();
     if(!guardar){
       g.to=g.from;
@@ -3273,16 +3273,10 @@ function gxReorden(lista, op){
     if(g.fase==="espera"){ clearTimeout(g.timer); g=null; return; }
     if(g.fase==="arrastre" && !(ev.touches&&ev.touches.length)) suelta(ev.type!=="touchcancel");
   };
-  lista.addEventListener("touchstart",ts,{passive:true});
-  lista.addEventListener("touchmove",tm,{passive:!!carril});
-  lista.addEventListener("touchend",te,{passive:true});
-  lista.addEventListener("touchcancel",te,{passive:true});
+  const quita=mcTacto(lista,!!carril,ts,tm,te);
   lista.addEventListener("contextmenu",sinMenu);
   return function(){
-    lista.removeEventListener("touchstart",ts);
-    lista.removeEventListener("touchmove",tm);
-    lista.removeEventListener("touchend",te);
-    lista.removeEventListener("touchcancel",te);
+    quita();
     lista.removeEventListener("contextmenu",sinMenu);
     if(g){ const gg=g; g=null; if(gg.timer) clearTimeout(gg.timer); limpia(gg); }
   };
