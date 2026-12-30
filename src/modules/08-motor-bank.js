@@ -422,24 +422,24 @@ function flowFilaEnlazada(s,f,y,m,today){
   const x=(fixedPaymentExpenses(s,ym).id.get(l.expenseId)||[]).filter(function(r){ const k=diaMadrid(r.date).slice(0,7); return k===ym||k===ya||noche(r); });
   return x.length===1&&(diaMadrid(x[0].date).slice(0,7)===ya||noche(x[0])||recDay(x[0].date)<=today)&&flowFilaLibre(x[0],expenseDeletedSet(s))&&flowFilaEncajaO(f,x[0])?x[0]:null;
 }
-/* ¿Ha llegado este mes, y con qué? Lo leen Plan (secciones y ficha) e Inicio. Nunca escribe.
-   LA VISTA SIGUE AL DINERO (revisión del 12/11/2026): si el saldo ya la cuenta por calendario
-   (`flowLlegoIn`), está en «Ya ha entrado» aunque no haya movimiento («sin movimiento», y se le
-   puede enlazar el suyo); decir «aún entrará» de algo que el saldo ya suma eran dos cifras para el
-   mismo dinero. Lo que él enlaza o marca a mano antes de su día se enseña como llegado aunque el
-   saldo aún lo espere: es lo que dijo él.
+/* Estado de llegada del mes: lo leen Plan (secciones y ficha) e Inicio. Nunca escribe.
+   El saldo sigue a `flowLlegoIn`. Desde el 30/12/2026, una entrada con un movimiento ya ocurrido
+   enlazado A MANO se enseña en «Ya ha entrado» aunque aún no lo cuente el saldo; decisión del usuario.
+   Un enlace automático o «de otra forma» mantiene su regla anterior.
    → {llego, day, mes?, expense?, bank?, amount?, aMano?, auto?, extracto?, sinMov?, overdue?}
    `mes`: el mes de `day` (el del movimiento si es el adelanto del mes anterior). */
 function flowEstadoMes(s,f,y,m,today){
   const planned=flowDay(f,y,m);
-  /* Lo que la acredita (el movimiento enlazado, la marca a mano o el que casa solo) se enseña siempre,
-     pero «ha llegado» lo decide el dinero (`flowLlegoIn`, re-revisión del 12/11/2026): un movimiento
-     de otra cifra o un «de otra forma» antes de su día no anclan el saldo, y mientras «¿Te llega?» la
-     siga esperando, sigue en «Lo que aún entrará» con lo que llegó a la vista. */
+  // No cambiar el motor de dinero: solo el enlace manual acredita la entrada antes de su vencimiento.
   const cuenta=flowLlegoIn(s,f,y,m,today);
   const fila=function(x,auto){ return {llego:cuenta,day:cuenta?recDay(x.date):planned,mes:cuenta?+diaMadrid(x.date).slice(5,7):m,expense:x,bank:expenseBankOf(x),amount:Math.abs(Number(x.amount)),auto:auto}; };
   const enlazada=flowFilaEnlazada(s,f,y,m,today);
-  if(enlazada) return fila(enlazada,false);
+  if(enlazada){
+    const v=fila(enlazada,false);
+    if(f.kind==="income"&&diaMadrid(enlazada.date)<=diaMadrid(new Date().toISOString()))
+      return Object.assign(v,{llego:true,day:recDay(enlazada.date),mes:+diaMadrid(enlazada.date).slice(5,7)});
+    return v;
+  }
   const mano=flowLlegadaAMano(f,y,m);
   if(mano!=null&&mano<=today) return {llego:cuenta,day:cuenta?mano:planned,aMano:true};
   const ad=adelantoSi(s,f,y,m), ax=ad&&adelantoFila(s,ad);

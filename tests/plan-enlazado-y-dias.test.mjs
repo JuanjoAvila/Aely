@@ -20,3 +20,21 @@ const pack={pendingBills:[{id:"a",day:1},{id:"b",day:5},{id:"c",day:6}],paidBill
 assert.equal(c.planRecibosVista(pack,{confirmed:{}},0,{}, {},2027,1).week,2);
 assert.equal(c.planDiasHasta({day:30,dayMes:12},2027,1),0);
 console.log("Días de calendario: 8/8");
+import {base} from "./helpers/plan-reparto-fixture.mjs";
+const linked=(c)=>{
+ const s=base({accounts:[{id:"sb",ent:"sabadell",role:"fijos",value:710}],flows:[{id:"ing",kind:"income",name:"Ingreso periódico",amount:380,to:"sabadell",day:31}],expenses:[{id:"p",date:"2026-12-29T10:00:00Z",amount:-120,category:"ingreso",merchant:"Transferencia prueba",ent:"sabadell",source:"ob",status:"BOOK"}],bankTx:[]});
+ return c.flowEnlazar(s,"ing","p",2026,12,30,1);
+};
+for(const [clock,day] of [["2026-12-30T12:00:00Z",30],["2026-12-31T12:00:00Z",31],["2027-01-01T12:00:00Z",31]]){
+ const c=motor(clock), s=JSON.parse(JSON.stringify(linked(motor("2026-12-30T12:00:00Z"))));
+ assert.ok(s.flows[0].llegadas[2026*12+12],"enlace guardado por el cliente anterior");
+ const f=s.flows[0], before=JSON.stringify(s), saldo=c.monthNetForAccount(s,"sabadell",2026,12,day), llega=c.flowLlegoIn(s,f,2026,12,day);
+ const st=c.flowEstadoMes(s,f,2026,12,day);
+ assert.equal(st.llego,true,clock); assert.equal(st.expense.id,"p"); assert.equal(st.day,29);
+ assert.equal(c.planChargesMonth(s,12,2026,day).flowsDone[0].expenseId,"p");
+ assert.equal(c.monthNetForAccount(s,"sabadell",2026,12,day),saldo);
+ assert.equal(c.flowLlegoIn(s,f,2026,12,day),llega); assert.equal(JSON.stringify(s),before);
+ const sin=JSON.parse(before);delete sin.flows[0].llegadas;
+ if(day===30) assert.equal(c.flowEstadoMes(sin,sin.flows[0],2026,12,day).llego,false,"sin enlace no se adelanta");
+}
+console.log("Enlace manual previo: tres fechas, saldos y marcador iguales");

@@ -2398,3 +2398,5 @@ sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo a
 
 
 Plan, días de calendario (30/12/2026): `tests/plan-enlazado-y-dias.test.mjs` incluye cambio de mes/año, hora de Madrid y esta semana; `e2e/plan-403-dias.spec.mjs` abre Plan en Mi ciclo a 360 px. El día contable no cambia.
+
+Plan, ingreso enlazado a mano (30/12/2026): la fila y la ficha acreditan la llegada, sin cambiar `flowLlegoIn`; se comprueba estado anterior, saldo y tres fechas en `tests/plan-enlazado-y-dias.test.mjs`.

@@ -171,9 +171,9 @@ function suite(c){
     const corto=estado({expenses:[fila("a1","sabadell","2026-11-20",-150,"ADELANTO NOMINA")]});
     const n=c.flowEnlazar(corto,"nom","a1",Y,M,21,1);
     assert.equal(n.flows[0].llegadas[Y*12+M].expenseId,"a1"); assert.equal(n.flows[0].paidYm,undefined);
-    // Mientras el saldo la espera, sigue en «aún entrará» con lo que llegó a la vista (re-revisión 12/11).
+    // Orden 30/12: lo enlazado a mano se ve como llegado; el saldo sigue esperando lo mismo.
     const p=pack(n,21);
-    assert.equal(p.flowsDone.length,0); assert.equal(p.incomePending[0].expenseId,"a1"); assert.equal(p.incomePending[0].paidAmount,150);
+    assert.equal(p.incomePending.length,0); assert.equal(p.flowsDone[0].expenseId,"a1"); assert.equal(p.flowsDone[0].paidAmount,150);
     assert.equal(pack(n,dia(28)).flowsDone[0].expenseId,"a1","el día que el saldo la cuenta, entra con su movimiento");
     dia(21);
     assert.equal(n.accounts[0].value,1000,"la cuenta no se toca"); assert.equal(entrada(n,21),2000,"el 28 se siguen esperando los 2.000");
@@ -213,7 +213,7 @@ const MUTANTES=[
   ["enlazar un adelanto no ancla",'Object.assign(n,{paidYm:ym,paidDay:d,','Object.assign({},{paidYm:ym,paidDay:d,'],
   ["enlazar ancla también lo que llega tarde",'bank===entra&&planned!=null&&d<planned','bank===entra&&planned!=null'],
   ["el veto no aparta el movimiento",'flowImporteCasiExacto(f,want,amt))&&!flowFilaVetada(s,f,x);','flowImporteCasiExacto(f,want,amt));'],
-  ["un enlace que no ancla da la entrada por llegada",'llego:cuenta,day:cuenta?recDay(x.date):planned','llego:true,day:recDay(x.date)'],
+  ["un enlace manual valido sigue pendiente",'if(f.kind==="income"&&diaMadrid(enlazada.date)<=diaMadrid(new Date().toISOString()))','if(false)'],
   ["la marca a mano da la entrada por llegada antes de que la cuente el saldo",'llego:cuenta,day:cuenta?mano:planned','llego:true,day:mano'],
   ["deshacer pisa el ancla de una sincronización",'if(!tras||ks.every(','if(true||ks.every('],
   ["deshacer toca vetos de otros meses",'k.indexOf(pre)===0&&(k.indexOf(mes)>=0||antes.some(function(a){ return k.indexOf(a)>=0; }))','k.indexOf(pre)===0'],
