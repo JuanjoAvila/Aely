@@ -37165,9 +37165,12 @@ function patchFlowById(set, id, patch){
   set(function(s){
     const f0=(s.flows||[]).find(function(f){return f&&f.id===id;});
     const h=madridYmdParts(Date.now()), v=f0&&nominaProxActiva(s,f0,h.y*12+h.m+1);
+    // Los formularios pueden enviar el importe vigente junto a otro campo: no es otra decision.
+    const p=Object.assign({},patch);if(v&&Number(p.amount)===v.nuevo) delete p.amount;
+    if(!Object.keys(p).length) return s;
     // Si esta editando la proxima cantidad, no reescribir los meses ya cobrados con patchFlowById.
-    if(v&&Object.keys(patch).length===1&&Number(patch.amount)>0){
-      const n=Number(patch.amount),t=Date.now(); if(n===v.nuevo) return s;
+    if(v&&Object.keys(p).length===1&&Number(p.amount)>0){
+      const n=Number(p.amount),t=Date.now(); if(n===v.nuevo) return s;
       const ym=h.y*12+h.m,desde=Math.max(v.desde,ym+(flowLlegoIn(s,f0,h.y,h.m,h.d)?1:0));
       const dato={h:"manual-"+obConfirmedHash(JSON.stringify([v.h,n,t])),f:v.f,desde:desde,base:v.base,antes:v.nuevo,nuevo:n,cambio:false,dia:v.dia,orden:Math.max(t,v.orden+1)};
       // Si el anterior ya era de un mes cobrado, conserva su historial y cambia solo lo que viene.
@@ -37176,7 +37179,7 @@ function patchFlowById(set, id, patch){
     }
     const flows=(s.flows||[]).map(function(f){
       if(f.id!==id) return f;
-      const n=Object.assign({},f,patch);
+      const n=Object.assign({},f,p);
       if(n.when){ delete n.day; }
       else { delete n.when; }
       if(n.amount!==f.amount || n.to!==f.to || n.kind!==f.kind || n.once!==f.once){
@@ -37186,7 +37189,7 @@ function patchFlowById(set, id, patch){
       return n;
     });
     let next=keepShownAcrossFlows(s,flows);
-    if(Object.prototype.hasOwnProperty.call(patch,"amount")){
+    if(Object.prototype.hasOwnProperty.call(p,"amount")){
       const claves=nominaProxReg(s).l.filter(function(v){return v.f===String(id);}).map(function(v){return NOMINA_PROX_NO+v.h;});
       if(claves.length) next=Object.assign({},next,reciboNoPon(next,claves,true,Date.now()));
     }
@@ -39325,10 +39328,12 @@ const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!e
 /* El saldo inicial del periodo es una cifra de PRESENTACION, no otro presupuesto.
    Solo una cuenta de la nomina, y solo un saldo crudo cuya lectura se puede fechar: el value
    dinamico o una correccion a mano no son un extracto. Si falta identidad, no adivinamos. */
+// El importador OB guarda a mediodia local una fecha sin hora; el saldo de esa lectura ya trae su dia.
+function repLeida(e,ms,lim){return e.source==="ob"?diaMadrid(e.date)<=diaMadrid(new Date(lim).toISOString()):ms<=lim;}
 function repYaTenias(state,P,now,flows,nominaLlego,delSet){
   if(!nominaLlego) return null;
   const filas=state.expenses||[], cuentas=state.accounts||[];
-  const noms=filas.filter(function(e){const ms=e&&dateMs(e.date);return repViva(e,delSet)&&nominaAsentada(e)&&ms>=P.startMs&&ms<P.gastoEndMs&&ms<=now&&Number(e.amount)<=-200&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!traspasoPropioDerivado(e,state,true);});
+  const noms=filas.filter(function(e){const ms=e&&dateMs(e.date);return repViva(e,delSet)&&nominaAsentada(e)&&ms>=P.startMs&&ms<P.gastoEndMs&&repLeida(e,ms,now)&&Number(e.amount)<=-200&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!traspasoPropioDerivado(e,state,true);});
   if(!noms.length) return null;
   const bancos=new Set(noms.map(expenseBankOf));
   if(bancos.size!==1) return null;
@@ -39348,11 +39353,11 @@ function repYaTenias(state,P,now,flows,nominaLlego,delSet){
   if(!anclaConReglas(a)||!a.anclaReglas.t||a.balSaldo==null||!Number.isFinite(Number(a.balSaldo))) return null;
   const leida=typeof a.anclaReglas.t==="number"?a.anclaReglas.t:Date.parse(a.anclaReglas.t);
   const manual=typeof a.saldoLeidoAt==="number"?a.saldoLeidoAt:Date.parse(a.saldoLeidoAt||"");
-  if(!(leida>=P.startMs&&leida<=now)||manual>leida||noms.some(function(e){return dateMs(e.date)>leida;})) return null;
+  if(!(leida>=P.startMs&&leida<=now)||manual>leida||noms.some(function(e){return !repLeida(e,dateMs(e.date),leida);})) return null;
   let neto=0; const vistos=new Map(), ids=new Map();
   for(const e of filas){
     if(!repViva(e,delSet)||!nominaFirme(e)||expenseBankOf(e)!==ent) continue;
-    const ms=dateMs(e.date); if(!(ms>=P.startMs&&ms<=leida)) continue;
+    const ms=dateMs(e.date); if(!(ms>=P.startMs&&repLeida(e,ms,leida))) continue;
     const q=asigna(e); if(q!==a){if(!q&&!e.obAcc) return null;continue;}
     const c=Number(e.amount);if(!Number.isFinite(c)) return null;
     const k=e.extId?JSON.stringify([e.obAcc||"",e.extId,c>0]):e.id!=null?"id:"+e.id:null;
@@ -43066,7 +43071,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c9beec83b9b77aec27409107b1c8e5d6c621319a52f82cf34076075175d64cd8";
+var _rnSha="d749a6a751ea2d025a6541c633381a55b2f197cae37ce7f442837067a494bf5a";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -44674,9 +44679,6 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowsDone=pack.flowsDone||[];
   const notaProx=function(x){const f=(state.flows||[]).find(function(f){return "flow_"+f.id===x.id;});return f&&nominaProxVisible(state,f);};
   const textoProx=function(v){return v?tf("fl_prox_aceptada",{x:eur(v.nuevo),d:recDay(v.dia)}):"";};
-  // Boton hermano de la fila, no un boton dentro de otro (la nota debe poder leerse a 360 px).
-  const conProxima=function(x,row,v){return !v?row:React.createElement(React.Fragment,{key:x.id},row,
-    React.createElement("button",{className:"pr6-btn",type:"button","data-proxima-deshacer":x.id,onClick:function(){set(function(s){return nominaProxDeshacer(s,v.h,Date.now());});}},t("f_undo")));};
   const flowSub=function(x){
     const base=x.kind==="transfer"?tf("fl_de_a",{from:entOf(x.bank).label,to:x.to?entOf(x.to).label:"—"}):entOf(x.bank).label;
     // Aún no la cuenta el saldo, pero ya hay algo enlazado o marcado: se ve en la fila.
@@ -44689,9 +44691,9 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowAmt=function(x){ return (x.kind==="income"?"+":"")+eur(Math.abs(x.amount)); };
   const flowRow=function(x){
     const n=diasHasta(x);
-    const ajuste=notaProx(x), nota=textoProx(ajuste), sub=flowSub(x);
+    const nota=textoProx(notaProx(x)), sub=flowSub(x);
     const lbl=[x.name,sub,nota,x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
-    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
+    return React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
         React.createElement("span",{className:"m"}, monthShort(mesDelDia(x,month)-1))),
@@ -44699,7 +44701,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(sub.split(" · "),"pr6-cat")),
         nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
-      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n)),ajuste);
+      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n));
   };
   /* Lo que se ve en cada fila y el total de la cabecera salen de la MISMA cifra (su prueba de la 230:
      el total de arriba no era la suma de las filas): de una entrada con movimiento, lo que trajo el banco,
@@ -44708,16 +44710,16 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const entCifra=function(x){ return x.paidAmount>0?x.paidAmount:Math.abs(x.amount); };
   const entParcial=function(x){ return x.kind==="income"&&!!x.expenseId&&x.paidAmount>0&&Math.round(x.paidAmount*100)!==Math.round(Math.abs(x.amount)*100); };
   const entRow=function(x){
-    const ajuste=notaProx(x), nota=textoProx(ajuste);
+    const nota=textoProx(notaProx(x));
     const how=x.aMano?t("pr6_a_mano_sub"):x.sinMov?t("fl_sin_mov").toLowerCase():entParcial(x)?tf("fl_llego_parcial",{x:eur(x.paidAmount),y:eur(Math.abs(x.amount))}):x.paidBank?tf("fl_mov_de",{bank:entOf(x.paidBank).label}):"";
-    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
+    return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"✓"),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub"},
           x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
           how),nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
-      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x))),ajuste);
+      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x)));
   };
   const entTotal=Math.round(flowsDone.reduce(function(a,x){ return x.kind==="income"?a+entCifra(x):a; },0)*100)/100;
   const nPend=pack.pendingBills.length, nBills=nPend+pack.paidBills.length+pausados.length;

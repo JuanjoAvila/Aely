@@ -75,7 +75,7 @@ test("El Sí anterior se recupera: próxima nómina y Deshacer persistente",asyn
  await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible({timeout:30000}); await page.waitForFunction(()=>!document.getElementById("mc-load")); await dismissNews(page);
  await page.locator('.botnav-tab[data-tour="plan"]').click();
  const row=page.getByTestId("plan-income").locator('[data-flujo="flow_nomina"]');
- await expect(row).toContainText(/1\.735,00/); await expect(row).toContainText("lo que aceptaste el 30"); await row.click();
+ await expect(row).toContainText(/1\.735,00/); await expect(row).toContainText("lo que aceptaste el 30"); await expect(page.locator("[data-proxima-deshacer]")).toHaveCount(0); expect(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true); await row.click();
  await expect(page.getByTestId("flujo-proxima-nomina")).toBeVisible(); await expect(page.getByTestId("flujo-previa-cobrada")).toContainText("ya entró el 30");
  await page.getByTestId("flujo-proxima-nomina").getByRole("button",{name:"Deshacer"}).click();
  await expect(page.getByTestId("flujo-proxima-nomina")).toHaveCount(0); await expect(page.getByTestId("flujo-importe")).toContainText(/1\.685,00/);

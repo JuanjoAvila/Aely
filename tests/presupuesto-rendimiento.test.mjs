@@ -682,7 +682,7 @@ const PRESUPUESTO = {
   // aún no lleva. Es temporal: se recorta ANTES de llevar la beta a producción, donde el tope sigue en 2188 / 624.
   // SUBIDO SOLO EN LA BETA el 30/12/2026 (4.26.403, decision del coordinador): cuatro arreglos del dinero de Plan.
   // Mismo sellado sintetico: 2.243.269 / 645.660 B base; 2.256.661 / 649.658 B candidata (+13.392 / +3.998 B).
-  // 241: deshacer respuesta tras fecha, incluso cierre sin lectura: 2.257.910 / 650.163 B (+14.641 / +4.503 B frente base).
+  // 241/242: deshacer tras fecha, dia bancario, fila limpia y edicion sin baja: 2.257.819 / 650.181 B (+14.550 / +4.521 B frente base).
   // Redondeo arriba +1 KiB: 2206 / 636; 3 bloqueantes. SOLO BETA; recorte antes de PROD (2188 / 624).
   minificado: 2206 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y

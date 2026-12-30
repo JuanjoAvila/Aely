@@ -1083,9 +1083,6 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowsDone=pack.flowsDone||[];
   const notaProx=function(x){const f=(state.flows||[]).find(function(f){return "flow_"+f.id===x.id;});return f&&nominaProxVisible(state,f);};
   const textoProx=function(v){return v?tf("fl_prox_aceptada",{x:eur(v.nuevo),d:recDay(v.dia)}):"";};
-  // Boton hermano de la fila, no un boton dentro de otro (la nota debe poder leerse a 360 px).
-  const conProxima=function(x,row,v){return !v?row:React.createElement(React.Fragment,{key:x.id},row,
-    React.createElement("button",{className:"pr6-btn",type:"button","data-proxima-deshacer":x.id,onClick:function(){set(function(s){return nominaProxDeshacer(s,v.h,Date.now());});}},t("f_undo")));};
   const flowSub=function(x){
     const base=x.kind==="transfer"?tf("fl_de_a",{from:entOf(x.bank).label,to:x.to?entOf(x.to).label:"—"}):entOf(x.bank).label;
     // Aún no la cuenta el saldo, pero ya hay algo enlazado o marcado: se ve en la fila.
@@ -1098,9 +1095,9 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const flowAmt=function(x){ return (x.kind==="income"?"+":"")+eur(Math.abs(x.amount)); };
   const flowRow=function(x){
     const n=diasHasta(x);
-    const ajuste=notaProx(x), nota=textoProx(ajuste), sub=flowSub(x);
+    const nota=textoProx(notaProx(x)), sub=flowSub(x);
     const lbl=[x.name,sub,nota,x.day!=null?cuando(x):"",flowAmt(x)].filter(Boolean).join(" · ");
-    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
+    return React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
         React.createElement("span",{className:"m"}, monthShort(mesDelDia(x,month)-1))),
@@ -1108,7 +1105,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(sub.split(" · "),"pr6-cat")),
         nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
-      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n)),ajuste);
+      pr6AmCuando(React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":"")}, flowAmt(x)),x,n));
   };
   /* Lo que se ve en cada fila y el total de la cabecera salen de la MISMA cifra (su prueba de la 230:
      el total de arriba no era la suma de las filas): de una entrada con movimiento, lo que trajo el banco,
@@ -1117,16 +1114,16 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const entCifra=function(x){ return x.paidAmount>0?x.paidAmount:Math.abs(x.amount); };
   const entParcial=function(x){ return x.kind==="income"&&!!x.expenseId&&x.paidAmount>0&&Math.round(x.paidAmount*100)!==Math.round(Math.abs(x.amount)*100); };
   const entRow=function(x){
-    const ajuste=notaProx(x), nota=textoProx(ajuste);
+    const nota=textoProx(notaProx(x));
     const how=x.aMano?t("pr6_a_mano_sub"):x.sinMov?t("fl_sin_mov").toLowerCase():entParcial(x)?tf("fl_llego_parcial",{x:eur(x.paidAmount),y:eur(Math.abs(x.amount))}):x.paidBank?tf("fl_mov_de",{bank:entOf(x.paidBank).label}):"";
-    return conProxima(x,React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
+    return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-flujo":x.id,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"✓"),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub"},
           x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
           how),nota&&React.createElement("span",{className:"sub",style:{whiteSpace:"normal",overflowWrap:"anywhere"}},nota)),
-      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x))),ajuste);
+      React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x)));
   };
   const entTotal=Math.round(flowsDone.reduce(function(a,x){ return x.kind==="income"?a+entCifra(x):a; },0)*100)/100;
   const nPend=pack.pendingBills.length, nBills=nPend+pack.paidBills.length+pausados.length;
