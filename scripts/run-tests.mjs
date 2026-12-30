@@ -564,6 +564,7 @@ const steps = [
   ["fin04-plan-three-way", ["node", "--test", "tests/fin04-plan-three-way.test.mjs"]],
   ["state-merge-3way", ["node", "--test", "tests/state-merge-3way.test.mjs"]],
   ["sondeo-estado", ["node", "--test", "tests/sondeo-estado.test.mjs"]],
+  ["fila-un-solo-sitio", ["node", "--test", "tests/fila-un-solo-sitio.test.mjs"]],
   ["subida-repite", ["node", "--test", "tests/subida-repite.test.mjs"]],
   ["datos-delegados-cliente", ["node", "--test", "tests/datos-delegados-cliente.test.mjs"]],
   ["datos-p2c-cliente", ["node", "--test", "tests/datos-p2c-cliente.test.mjs"]],

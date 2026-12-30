@@ -2395,3 +2395,8 @@ dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a 
 `tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
 una persona cualquiera que lo diga cuente como antes. `tests/comision-cajero.test.mjs` vigila que lo que cobra el banco por sacar dinero
 sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo aunque nombre su comisión.
+
+Cada fila del banco, en un solo sitio (26/12/2026): `tests/fila-un-solo-sitio.test.mjs` pasa 121 extractos inventados por la cadena de una
+sincronización (cada día, de una vez y con el nombre completo en Perfil; en mes natural y en Mi ciclo) y dice qué fila no está en su sitio
+o está en más de uno. La verdad va en `tests/helpers/extracto-casos.mjs` y no usa nada de la app. Lo que hoy sale mal está en `CONOCIDOS`
+con su número; al arreglarlo la prueba cae hasta que se quita su marca. Con `EXTRACTO_RAIZ=<carpeta>` se pasa por otra versión de la app.
