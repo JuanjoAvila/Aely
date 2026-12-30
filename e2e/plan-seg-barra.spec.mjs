@@ -31,6 +31,7 @@ test("la primera deuda desde Recibos deja el título y los botones enteros", asy
   await expect(page.locator('.v4-seg-btn[data-seg="deudas"]')).toHaveAttribute("aria-selected", "true");
   await expect.poll(() => page.evaluate(() => {
     const pg = document.querySelector(".page-scroll-host");
+    const scroll = (pg.hasAttribute("data-raiz") ? pg.parentElement : pg).scrollTop;
     const title = pg.querySelector(".v4-title").getBoundingClientRect();
     const seg = pg.querySelector(".v4-seg").getBoundingClientRect();
     const card = document.querySelector('[data-debt-id="d0"]').getBoundingClientRect();
@@ -38,8 +39,8 @@ test("la primera deuda desde Recibos deja el título y los botones enteros", asy
     const titleOk = title.top >= 20 && title.bottom > title.top;
     const segOk = seg.top >= title.bottom - 1 && seg.bottom <= nav.top;
     const cardOk = card.top >= 0 && card.bottom <= nav.top + 1;
-    return titleOk && segOk && cardOk && pg.scrollTop === 0
+    return titleOk && segOk && cardOk && scroll === 0
       ? "ok"
-      : "scroll " + pg.scrollTop + " título " + Math.round(title.top) + " barra " + Math.round(seg.top) + " tarjeta " + Math.round(card.top) + "–" + Math.round(card.bottom);
+      : "scroll " + scroll + " título " + Math.round(title.top) + " barra " + Math.round(seg.top) + " tarjeta " + Math.round(card.top) + "–" + Math.round(card.bottom);
   }), { timeout: 4_000 }).toBe("ok");
 });

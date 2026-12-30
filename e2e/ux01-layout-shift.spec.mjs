@@ -44,6 +44,9 @@ test("page-scroll-host: caja a pantalla; padding = safe-top+10 (= .app+.page)", 
     const app = document.querySelector(".app");
     if (!host || !app) return null;
     const hs = getComputedStyle(host);
+    // En la WebView la caja a pantalla completa lleva X e Y. El padding sigue
+    // en la columna, de modo que la cabecera debe empezar justo en la misma Y.
+    const caja = getComputedStyle(document.querySelector(".track-nativo") || host);
     const as = getComputedStyle(app);
     const probe =
       host.querySelector(".v4-screen, .serif, h1") || host.firstElementChild;
@@ -55,8 +58,8 @@ test("page-scroll-host: caja a pantalla; padding = safe-top+10 (= .app+.page)", 
     /* Fuera del host el contenido iría en appPad + 6 (.page). Misma cifra que hostPad. */
     return {
       hostPadTop: hs.paddingTop,
-      hostTop: hs.top,
-      hostPos: hs.position,
+      hostTop: caja.top,
+      hostPos: caja.position,
       appPadTop: as.paddingTop,
       contentTop,
       steadyY: appPad + 6,
@@ -188,8 +191,14 @@ test("sin scroll-host-swipe el leave pierde el padding del host (guardián del b
       if (track.children[k].classList) track.children[k].classList.remove("page-scroll-host");
     }
     const page0 = track.children[i];
+    // El nuevo carril mantiene el padding incluso sin la clase de transición.
+    // Comprobarlo y quitar también ese soporte para conservar el control negativo.
+    const nativo = track.classList.contains("track-nativo");
+    const conCarril = nativo ? parseFloat(getComputedStyle(page0).paddingTop) : null;
+    if (nativo) track.classList.remove("track-nativo");
     const pad = page0 ? parseFloat(getComputedStyle(page0).paddingTop) : -1;
     /* Restaurar */
+    if (nativo) track.classList.add("track-nativo");
     track.classList.add("scroll-host-park");
     track.style.transform = "none";
     track.style.left = -(i * w) + "px";
@@ -197,9 +206,10 @@ test("sin scroll-host-swipe el leave pierde el padding del host (guardián del b
       if (!track.children[k].classList) continue;
       track.children[k].classList.toggle("page-scroll-host", k === i);
     }
-    return { pad };
+    return { pad, conCarril };
   });
 
   expect(bad.error).toBeUndefined();
+  if (bad.conCarril !== null) expect(bad.conCarril).toBe(54);
   expect(bad.pad, `leave sin swipe debe caer a padding 6 (pad=${bad.pad})`).toBe(6);
 });

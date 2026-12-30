@@ -163,7 +163,7 @@ test("deslizar entre pestañas solo mide la página si acaba de moverse, y frena
   const desliza = ({ hace, alto, arriba }) => {
     let medidas = 0;
     const pag = { clientHeight: 700, scrollTop: arriba, dataset: {}, style: {}, get scrollHeight() { medidas++; return alto; } };
-    const c = vm.createContext({ appShellRef: { current: { classList: new Set() } }, trackRef: { current: { children: [pag] } }, tabRef: { current: 0 }, lastScrollAt: { current: 50000 - hace }, Date: { now: () => 50000 } });
+    const c = vm.createContext({ nativo: false, appShellRef: { current: { classList: new Set() } }, trackRef: { current: { children: [pag] } }, tabRef: { current: 0 }, lastScrollAt: { current: 50000 - hace }, Date: { now: () => 50000 } });
     vm.runInContext(src.slice(a, z) + "\n};freezeShell(true,'tab')", c);
     return [medidas > 0, pag.style.overflow === "hidden", pag.dataset.mcLockY];
   };

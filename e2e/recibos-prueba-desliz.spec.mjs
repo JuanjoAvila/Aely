@@ -45,7 +45,8 @@ async function abrePlan(page, fixed) {
   await page.waitForFunction(() => {
     const tr = document.querySelector(".track");
     if (!tr) return false;
-    const v = getComputedStyle(tr).transform, q = window.__trQuieto;
+    if (tr.classList.contains("track-nativo") && !tr.querySelector(':scope > [data-raiz][data-pag="plan"]')) return false;
+    const v = tr.classList.contains("track-nativo") ? tr.scrollLeft : getComputedStyle(tr).transform, q = window.__trQuieto;
     window.__trQuieto = { v, n: q && q.v === v ? q.n + 1 : 0 };
     return window.__trQuieto.n >= 3;
   }, null, { polling: "raf" });
@@ -197,6 +198,12 @@ for (const caso of [{ lista: "plan-due", id: "fixed_agua" }, { lista: "plan-revi
   });
 }
 
+// En el carril nativo de Android la Y de la pestaña activa vive en el padre.
+function desplazamiento(el) {
+  const pg = el.closest(".page");
+  return (pg.hasAttribute("data-raiz") ? pg.parentElement : pg).scrollTop;
+}
+
 test("sobre una fila, hacia la derecha cambia de pestaña y en vertical es scroll", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "El gesto táctil real usa CDP");
   const fixed = datos();
@@ -211,7 +218,7 @@ test("sobre una fila, hacia la derecha cambia de pestaña y en vertical es scrol
   await page.waitForTimeout(200);
 
   // Vertical sobre una fila: es scroll, la tarjeta no se mueve.
-  const antes = await agua.evaluate((el) => el.closest(".page").scrollTop);
+  const antes = await agua.evaluate(desplazamiento);
   const b = await agua.boundingBox();
   const x = Math.round(b.x + b.width / 2), y0 = Math.round(b.y + b.height / 2);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
@@ -224,7 +231,7 @@ test("sobre una fila, hacia la derecha cambia de pestaña y en vertical es scrol
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   expect(movida).toBe(0);
-  await expect.poll(() => agua.evaluate((el) => el.closest(".page").scrollTop)).toBeGreaterThan(antes + 40);
+  await expect.poll(() => agua.evaluate(desplazamiento)).toBeGreaterThan(antes + 40);
   await expect(ficha(page)).toHaveCount(0);
 
   // Hacia la derecha desde una fila: sigue siendo cambiar de pestaña (a Gastos).
@@ -263,7 +270,7 @@ test("desde la cifra: un toque abre la ficha y un arrastre vertical hace scroll"
   // Un toque en la cifra: abre su ficha, no el paso del cargo. Con la página quieta: un toque sobre una
   // lista aún deslizándose solo la frena, en un móvil de verdad también.
   const quieta = () => page.waitForFunction(() => {
-    const pg = document.querySelector(".page-live .page") || document.querySelector(".page"), v = pg && pg.scrollTop, q = window.__pgQuieta;
+    const pg = document.querySelector(".track-nativo, .page-scroll-host"), v = pg && pg.scrollTop, q = window.__pgQuieta;
     window.__pgQuieta = { v, n: q && q.v === v ? q.n + 1 : 0 };
     return window.__pgQuieta.n >= 10;
   }, null, { polling: "raf" });
@@ -287,7 +294,7 @@ test("desde la cifra: un toque abre la ficha y un arrastre vertical hace scroll"
   // Vertical desde la cifra: scroll, la tarjeta quieta, ni ficha ni cambio de pestaña.
   await fila.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(250);
-  const antes = await fila.evaluate((el) => el.closest(".page").scrollTop);
+  const antes = await fila.evaluate(desplazamiento);
   const b = await fila.locator(".am").boundingBox();
   const x = Math.round(b.x + b.width / 2), y0 = Math.round(b.y + b.height / 2);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
@@ -299,7 +306,7 @@ test("desde la cifra: un toque abre la ficha y un arrastre vertical hace scroll"
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   expect(movida).toBe(0);
-  await expect.poll(() => fila.evaluate((el) => el.closest(".page").scrollTop)).toBeGreaterThan(antes + 40);
+  await expect.poll(() => fila.evaluate(desplazamiento)).toBeGreaterThan(antes + 40);
   await expect(ficha(page)).toHaveCount(0);
   expect(await pestana(page)).toBe("plan");
 

@@ -214,6 +214,8 @@ mi-cartera/
 
 ## 🚀 Desarrollo
 
+Para comprobar el deslizamiento entre pestañas, `tools/movil/carrusel-local.mjs` mide Chromium con datos inventados y `tools/movil/Medir-Fuvy.ps1` compara la cadencia en un Android por USB. Consulta [las pruebas del carrusel](docs/TESTING.md#carrusel-en-android) y [la guía para el móvil](tools/movil/README.md).
+
 El exportador de memoria tacha importes reconocibles, incluidos valores entre backticks y rangos directos con en-dash. Si quedan cifras decimales ASCII o Unicode en un párrafo financiero que no puede sanear con seguridad, rechaza toda la exportación antes de escribir o borrar; conserva cantidades con unidades técnicas explícitas y versiones/SHA rotulados. El contexto de un párrafo incluye sus líneas de continuación y marcado, y se analiza en el cuerpo, sin confundirlo con el nombre del archivo. Una vista exclusiva del detector normaliza espacios Unicode, hardbreaks y delimitadores Markdown, incluido strike GFM dentro de palabras. Por prudencia, la palabra «capital» aislada también activa el contexto financiero, aunque su uso pueda ser ambiguo; no hace falta interpretar enlaces para reconstruir etiquetas compuestas. El Markdown original y las cifras de las URL permanecen en el cuerpo y en su validación. Cada archivo regenerado lleva un aviso visible de memoria histórica y prevalencia del protocolo Cloud vigente. Son filtros conservadores de patrones, sin parsing Markdown ni anonimización universales: posibles rechazos de usos no financieros de «capital» y demás límites requieren revisión manual. Para verificarlo sin leer memoria personal: `node tests/sync-memoria.test.mjs` usa exclusivamente fixtures temporales inventados.
 
 1. Edita **`src/modules/*.js`** o **`src/shell.html`**

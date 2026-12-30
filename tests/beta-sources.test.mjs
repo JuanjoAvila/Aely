@@ -497,9 +497,10 @@ test("Indicador107 vigila CSS, geometría y controladores sin reabrir dinero aje
     ["src/shell.html",'animation:cybercurrent 7s','animation:cybercurrent 8s'],
     ["src/shell.html",'--safe-bottom:env(safe-area-inset-bottom,0px);','--safe-bottom:env(safe-area-inset-bottom,1px);'],
     ["src/modules/11-app-main.js",'navHiddenRef.current=true;','navHiddenRef.current=false;'],
-    ["src/modules/11-app-main.js",'if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;','if(false) return;'],
+    ["src/modules/11-app-main.js",'if(trackRef.current && pagina!==trackRef.current.children[tab]) return;','if(false) return;'],
     ["src/modules/11-app-main.js",'if(keepDomOnly) discardNavHideFlush();','if(false) discardNavHideFlush();'],
-    ["src/modules/11-app-main.js",'((navHidden||navHiddenRef.current)&&!drawerOpen&&!profileOpen?','(false?'],
+    ["src/modules/11-app-main.js",'((navHidden||navHiddenRef.current)&&(nativo||!drawerOpen)&&!profileOpen&&!billsOpen?','(false?'],
+    ["src/modules/11-app-main.js",'(nativo||!drawerOpen)&&!profileOpen','!drawerOpen&&!profileOpen'],
     ["src/modules/11-app-main.js",'tab<=1?tab*100:(tab+1)*100','tab<=1?tab*99:(tab+1)*100'],
     ["src/modules/10-app-components.js",'return ["dash","gastos","plan","cartera"];','return ["gastos","dash","plan","cartera"];'],
   ]){
@@ -17846,7 +17847,7 @@ test("META91 vigila el lector de importes, los avisos, el estado y los céntimos
     // saltarse el pull al volver, no repasar al volver o no asentar tras el pull del arranque.
     ["src/modules/11-app-main.js",'return pull.then(function(ok){ if(ok) set(function(s){ return applyReservaMensual(s); }); });','return pull.then(function(ok){ set(function(s){ return applyReservaMensual(s); }); });'],
     ["src/modules/11-app-main.js",'if(Math.abs(dy)<6 && y>8) return;','if(Math.abs(dy)<6) return;'],
-    ["src/modules/11-app-main.js",'if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;',''],
+    ["src/modules/11-app-main.js",'if(trackRef.current && pagina!==trackRef.current.children[tab]) return;',''],
     ["src/modules/11-app-main.js",'    syncFromCloud(sessionRef.current);\n    (pullOkRef.current||Promise.resolve(false)).then(fin,fin);','    set(function(s){ return applyReservaMensual(s); }); fin();'],
     ["src/modules/11-app-main.js",'    document.addEventListener("visibilitychange",reservaMensualAlVolver);\n',''],
     ["src/modules/11-app-main.js",'    reservaMensualAlDia(pullOkRef.current.then(mensualPuerta.vale));\n',''],

@@ -8,7 +8,10 @@ import { conFreno, frenoRed } from "./scripts/freno-red.mjs";
 // «Executable doesn't exist» (pasó al montar el entorno de pruebas — 2026-07-24).
 const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
 // Ninguna prueba sale de este PC: el porqué, en scripts/freno-red.mjs.
-const launchOptions = await conFreno(chromiumPath ? { executablePath: chromiumPath } : {});
+const launchOptions = await conFreno({
+  ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+  ...(process.env.MC_E2E_ANDROID === "1" ? { args: ["--enable-blink-features=ImplicitRootScroller"] } : {}),
+});
 
 /* ⚠ UN PUERTO POR CHECKOUT (2026-09-10). Antes era 4173 fijo con `reuseExistingServer` CIEGO: no
    comprueba QUÉ hay detrás del puerto, solo que responde. Con varios worktrees a la vez —que es

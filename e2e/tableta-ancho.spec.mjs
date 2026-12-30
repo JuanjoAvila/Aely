@@ -119,9 +119,10 @@ for (const t of TAMANOS) {
       if (t.ancho) {
         expect(cab.r, "resumen y movimientos se pisan").toBeLessThan(mov.l);
         // La lista se desplaza y el resumen no se mueve del sitio.
-        await page.locator(".page.page-scroll-host").evaluate((h) => { h.scrollTop = 600; });
+        const pagina = page.locator(".page.page-scroll-host");
+        await pagina.evaluate((h) => { (h.hasAttribute("data-raiz") ? h.parentElement : h).scrollTop = 600; });
         await page.waitForTimeout(400);
-        expect(await page.locator(".page.page-scroll-host").evaluate((h) => h.scrollTop)).toBeGreaterThan(100);
+        expect(await pagina.evaluate((h) => (h.hasAttribute("data-raiz") ? h.parentElement : h).scrollTop)).toBeGreaterThan(100);
         expect(Math.abs((await caja(page, ".page-scroll-host .gx-head")).t - cab.t)).toBeLessThan(12);
       } else expect(cab.b).toBeLessThanOrEqual(mov.t);
 
@@ -304,7 +305,9 @@ for (const [motor, imita] of Object.entries(MOTORES)) {
     // Abajo, clavada al borde: recién entrado y con la página de movimientos bajada.
     const clavada = async (page, donde) => {
       for (const y of [0, 200]) {
-        await page.locator(".page-scroll-host").evaluate((e, y) => { e.scrollTop = y; }, y);
+        await page.locator(".page-scroll-host").evaluate((e, y) => {
+          (e.hasAttribute("data-raiz") ? e.parentElement : e).scrollTop = y;
+        }, y);
         await expect.poll(async () => Math.abs((await caja(page, ".page-scroll-host .gx-izq")).b - page.viewportSize().height), donde + ", bajado " + y).toBeLessThanOrEqual(1);
       }
     };
@@ -353,7 +356,12 @@ test.describe("tableta: cambiar la letra y luego de pestaña", () => {
         while (performance.now() < fin) {
           await new Promise((r) => requestAnimationFrame(r));
           const tf = getComputedStyle(tr).transform;
-          if (tf !== "none") xs.push(-new DOMMatrix(tf).m41 / tr.offsetWidth);
+          if (tr.classList.contains("track-nativo")) {
+            // En Android comprobar el recorrido real del scroll, sin contar como
+            // viaje volver a leer el mismo sitio con el carril ya aparcado.
+            const x = tr.scrollLeft / parseFloat(getComputedStyle(tr).width);
+            if (x !== xs.at(-1)) xs.push(x);
+          } else if (tf !== "none") xs.push(-new DOMMatrix(tf).m41 / tr.offsetWidth);
         }
         return { n: xs.length, min: Math.min(...xs), max: Math.max(...xs), fin: xs[xs.length - 1] };
       }, tour);

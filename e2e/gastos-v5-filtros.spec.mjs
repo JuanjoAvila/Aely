@@ -56,7 +56,7 @@ const tarjetas = (page) => gastosRoot(page).locator('[data-gx-secc="movs"] .v4-g
    estén sueltos o agrupados. */
 async function cuentaTodas(page) {
   await expect.poll(async () => {
-    await page.evaluate(() => { const h = document.querySelector(".page-scroll-host"); h.scrollTop = h.scrollHeight; });
+    await page.evaluate(() => { const h = document.querySelector(".track-nativo, .page-scroll-host"); h.scrollTop = h.scrollHeight; });
     return gastosRoot(page).locator(".gx-fin").count();
   }).toBe(1);
   return (await tarjetas(page).count()) + (await gastosRoot(page).locator('[data-gx-secc="movs"] .gx-gris-it').count());

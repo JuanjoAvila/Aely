@@ -81,7 +81,7 @@ function bizumConceptoClavesEscribir(e,vivas){
   // que allí también parece único. Entre móviles solo valen #id, r|… y la nota escrita.
   return ks;
 }
-function bizumConceptoResuelto(marcas,e,vivas){
+function bizumConceptoResuelto(marcas,e){
   if(!marcas||!e||!e.id) return false;
   if(marcas["#"+e.id]) return true;
   const rk=bizumConceptoRefClave(e); if(rk&&marcas[rk]) return true;
@@ -151,10 +151,12 @@ function bizumConceptoDia(v){
 function bizumConceptoPendientes(s,hoy){
   if(!s||!Array.isArray(s.expenses)) return [];
   const marcas=bizumConceptoMarcas(s), del=expenseDeletedSet(s);
-  const vivas=bizumConceptoIdentidadesVivas(s,del);
+  // La hoja también consulta al cambiar de pestaña. Para leer las marcas bastan
+  // id y referencias. El índice de identidades de todo el histórico solo se usa
+  // al revalidar una respuesta o un cierre, donde se sigue calculando al momento.
   const fin=bizumConceptoDia(hoy||new Date().toISOString()), ini=fin-BIZUM_CONCEPTO_DIAS;
   return s.expenses.filter(function(e){
-    if(!bizumConceptoEsCandidato(s,e,del)||bizumConceptoResuelto(marcas,e,vivas)) return false;
+    if(!bizumConceptoEsCandidato(s,e,del)||bizumConceptoResuelto(marcas,e)) return false;
     const d=bizumConceptoDia(e.date); return isFinite(d)&&d>=ini&&d<=fin+1;
   }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
 }

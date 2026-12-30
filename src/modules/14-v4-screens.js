@@ -290,7 +290,7 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       const capaEl=segElRef.current[sg];
       let card=null;
       try{ card=capaEl&&capaEl.querySelector('['+attr+'="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]'); }catch(e){}
-      const pg=card&&card.closest(".page");
+      const pg=card&&mcScrollPagina(card.closest(".page"));
       const y=pg?topEn(card,pg):null;
       // Se espera a que el layout se quede quieto dos frames seguidos: Deudas puede estar
       // montándose ahora mismo (premontaje en hueco libre) y medir antes da un sitio que se mueve.

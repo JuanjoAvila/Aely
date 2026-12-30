@@ -1685,7 +1685,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // detrás sin que nadie la mire.
     const el=sentinelElRef.current;
     if(tandaEnCursoRef.current || seccRef.current!=="movs"&&!anchoRef.current || !el || !el.isConnected) return;
-    const host=el.closest(".page");
+    const host=mcScrollPagina(el.closest(".page"));
     /* Arriba del todo no se pide nada: al entrar se pinta solo la primera tanda (lo que vigila el
        presupuesto de rendimiento) y «se suelta al volver arriba» (abajo) tiene que quedarse en
        ella. El colchón de debajo ya deja arrancar un fling desde ahí sin tope. */
@@ -1717,21 +1717,22 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const visibleRef=useRef(visible); visibleRef.current=visible;
   useEffect(function(){
     const root=rootRef.current;
-    const host=root && root.closest ? root.closest(".page") : null;
-    if(!host) return undefined;
+    const pg=root && root.closest ? root.closest(".page") : null;
+    if(!pg) return undefined;
     let tm=0, raf=0;
     const mira=function(){ raf=0; pideMasRef.current(); };
     const onScroll=function(){
       if(!raf) raf=requestAnimationFrame(mira);
+      const host=mcScrollPagina(pg);
       if(host.scrollTop>150 || visibleRef.current<=CONFIG.PAGE_SIZE) return;
       if(tm) clearTimeout(tm);
       tm=setTimeout(function(){
         tm=0;
-        if(host.scrollTop<=150 && visibleRef.current>CONFIG.PAGE_SIZE) setVisible(CONFIG.PAGE_SIZE);
+        if(mcScrollPagina(pg).scrollTop<=150 && visibleRef.current>CONFIG.PAGE_SIZE) setVisible(CONFIG.PAGE_SIZE);
       }, 300);
     };
-    host.addEventListener("scroll", onScroll, {passive:true});
-    return function(){ host.removeEventListener("scroll", onScroll); if(tm) clearTimeout(tm); if(raf) cancelAnimationFrame(raf); };
+    const quita=mcAlBajar(pg,onScroll);
+    return function(){ quita(); if(tm) clearTimeout(tm); if(raf) cancelAnimationFrame(raf); };
   },[]);
 
   // Abrir la ficha de un movimiento. useCallback = referencia ESTABLE: si cambiara en cada render,
@@ -1961,7 +1962,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const diasRef=useRef(null);
   const saltoRef=useRef(null), saltoForzadoRef=useRef(null);
   const mesesListaRef=useRef(mesesLista); mesesListaRef.current=mesesLista;
-  const hostDe=function(){ const r=rootRef.current; return r&&r.closest?r.closest(".page"):null; };
+  const hostDe=function(){ const r=rootRef.current; return r&&r.closest?mcScrollPagina(r.closest(".page")):null; };
   const scrollHost=function(top){
     const h=hostDe(); if(!h) return;
     // Suave solo en saltos cortos: cruzar tres meses deslizando hace rodar la cifra por todos los
@@ -2825,15 +2826,15 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
   const fijosRef=useRef(!!fijos); fijosRef.current=!!fijos;
   const anchoRef=useRef(!!ancho); anchoRef.current=!!ancho;
   useEffect(function(){
-    const root=rootRef.current, host=root&&root.closest?root.closest(".page"):null;
-    if(!host) return undefined;
+    const root=rootRef.current, pg=root&&root.closest?root.closest(".page"):null;
+    if(!pg) return undefined;
     let raf=0;
     const calc=function(){
       raf=0;
       const head=headRef.current; if(!head) return;
       // En tableta la cabecera está al lado de la lista: ni se encoge ni sigue al día.
       if(anchoRef.current){ setVista(function(v){ return v.k==null&&!v.compact?v:{k:null, ym:null, compact:false}; }); return; }
-      const compact=host.scrollTop>40;
+      const host=mcScrollPagina(pg), compact=host.scrollTop>40;
       let els=diasRef.current;
       if(!els) els=diasRef.current=Array.prototype.slice.call(root.querySelectorAll("[data-gx-day]"));
       // Todo en px de pantalla, que es como mide `getBoundingClientRect`: lo que va en px del body
@@ -2868,9 +2869,9 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       setVista(function(v){ return v.k===k&&v.ym===ym&&v.compact===compact?v:{k:k, ym:ym, compact:compact}; });
     };
     calcRef.current=function(){ if(!raf) raf=requestAnimationFrame(calc); };
-    host.addEventListener("scroll",calcRef.current,{passive:true});
+    const quita=mcAlBajar(pg,calcRef.current);
     calc();
-    return function(){ host.removeEventListener("scroll",calcRef.current); if(raf) cancelAnimationFrame(raf); };
+    return function(){ quita(); if(raf) cancelAnimationFrame(raf); };
   },[]);
   // Datos nuevos (un filtro, un gasto que entra): el día de debajo puede ser otro.
   useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab,ancho]);
@@ -3134,11 +3135,15 @@ function gxQuieto(m,tol){ return Math.abs(m.p-m.to)<tol && Math.abs(m.v)<tol*10;
 function gxReorden(lista, op){
   let g=null, raf=0;
   const html=document.documentElement;
+  // Un touchmove cancelable en toda la lista hace esperar al compositor hasta
+  // para cambiar de pestaña. Bloquear los dos ejes solo si se levanta una fila.
+  const carril=lista.closest(".track-nativo");
   // Sin menú del sistema mientras el dedo esté puesto en una fila (Android lo abre al mantener).
   const sinMenu=function(ev){ if(g&&g.fase!=="aterriza") ev.preventDefault(); };
   const limpia=function(gg){
     cancelAnimationFrame(raf); raf=0;
     if(!gg.R) return;
+    if(carril) carril.classList.remove("gx-ordenando");
     gg.R.forEach(function(r){ r.el.style.transform=""; });
     gg.row.classList.remove("gx-alza","gx-aterriza");
     gg.sec.classList.remove("gx-reorden","gx-suelta");
@@ -3242,6 +3247,7 @@ function gxReorden(lista, op){
       yA:g.y,reduce:mcReduced(),t0:performance.now(),tPrev:0,ym:{p:0,v:0,to:0},rot:{p:0,v:0,to:0}});
     g.sc={p:1,v:g.reduce?0:1.2,to:g.reduce?1.02:1.045};   // cuánto se levanta
     row.classList.add("gx-alza");
+    if(carril) carril.classList.add("gx-ordenando");
     document.addEventListener("visibilitychange",corta);
     op.calla();
     try{ navigator.vibrate&&navigator.vibrate(12); }catch(_){}
@@ -3249,6 +3255,7 @@ function gxReorden(lista, op){
   };
   const suelta=function(guardar){
     g.fase="aterriza"; g.tSuelta=performance.now();
+    if(carril) carril.classList.remove("gx-ordenando");
     op.calla();
     if(!guardar){
       g.to=g.from;
@@ -3272,7 +3279,7 @@ function gxReorden(lista, op){
     if(!ev.touches||ev.touches.length!==1) return;   // con una hoja abierta lo descarta `levanta`
     const row=ev.target.closest&&ev.target.closest("button.v4-mov[data-reorden]");
     const sec=row&&row.closest(".gx-dia");
-    const host=sec&&sec.closest(".page"), p=ev.touches[0];
+    const host=sec&&mcScrollPagina(sec.closest(".page")), p=ev.touches[0];
     if(!host||!lista.contains(row)) return;
     g={fase:"espera",row:row,sec:sec,host:host,x0:p.clientX,y0:p.clientY,x:p.clientX,y:p.clientY,
       st0:host.scrollTop,vy:0};
@@ -3288,8 +3295,11 @@ function gxReorden(lista, op){
     }
     if(g.fase!=="arrastre") return;
     // El navegador ya se quedó el gesto como scroll: no pelearle el dedo, la fila vuelve a su sitio.
-    if(!ev.cancelable){ suelta(false); return; }
-    ev.preventDefault(); ev.stopPropagation();
+    if(!carril){
+      if(!ev.cancelable){ suelta(false); return; }
+      ev.preventDefault();
+    }
+    ev.stopPropagation();
     const now=ev.timeStamp;
     if(g.tm) g.vy=g.vy*0.6+(p.clientY-g.y)/Math.max(1,now-g.tm)*1000*0.4;
     g.tm=now; g.x=p.clientX; g.y=p.clientY;
@@ -3301,7 +3311,7 @@ function gxReorden(lista, op){
     if(g.fase==="arrastre" && !(ev.touches&&ev.touches.length)) suelta(ev.type!=="touchcancel");
   };
   lista.addEventListener("touchstart",ts,{passive:true});
-  lista.addEventListener("touchmove",tm,{passive:false});
+  lista.addEventListener("touchmove",tm,{passive:!!carril});
   lista.addEventListener("touchend",te,{passive:true});
   lista.addEventListener("touchcancel",te,{passive:true});
   lista.addEventListener("contextmenu",sinMenu);

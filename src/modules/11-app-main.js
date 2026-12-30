@@ -65,8 +65,63 @@ planChargesMonth=(function(calcula){ return function(s,m,y,today){
   return x.v;
 }; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
-function BarraFuera({fuera, children}){
-  return fuera?ReactDOM.createPortal(children, document.body):children;
+function BarraFuera({fuera, actual, aviso, children}){
+  const [adelanto,marca]=useState(null);
+  React.useImperativeHandle(aviso,function(){ return marca; },[]);
+  const tab=adelanto===null?actual:adelanto;
+  // El indicador viaja con la barra. Durante una frenada rápida puede
+  // pintar el destino sin tener que renderizar primero toda la aplicación.
+  const indRef=useRef(null);
+  const tabPrevRef=useRef(tab);
+  /* ⚠ `useLayoutEffect` Y NO `useEffect`, y esta vez importa de verdad (2026-08-01).
+     La clase `rodea` es la que acompasa los dos ejes del salto: le cambia al CONTENEDOR la
+     duración y la curva para que casen con las del span (ver `.botnav-ind.rodea` en el shell).
+     Con `useEffect` la clase llega DESPUÉS de pintar, o sea después de que React haya escrito el
+     `translateX` nuevo — y para entonces el navegador ya ha arrancado la transición horizontal
+     con el muelle de .32s. Cambiar `transition` a una transición ya en marcha no la re-negocia:
+     sigue con lo que empezó. Resultado: el arreglo del acompasado no se aplicaría NUNCA en el
+     único movimiento para el que existe. `useLayoutEffect` corre antes del pintado, así que la
+     clase y el `translateX` entran en el mismo frame y la transición nace ya acompasada. */
+  useLayoutEffect(function(){
+    const antes=tabPrevRef.current; tabPrevRef.current=tab;
+    const el=indRef.current;
+    if(!el || antes===tab) return undefined;
+    const cruza=(antes<=1)!==(tab<=1);
+    const span=el.firstElementChild;
+    /* Si el arco iba a mitad y llega OTRO cambio de pestaña, reiniciar `rodea` dejaba la rayita
+       a medias (Y ya subida, X a mitad) y el nuevo translate la atravesaba por el + — feedback
+       2026-08-05 «si lo hago muy rápido se corta y atraviesa». Arreglo: SNAP al destino (sin
+       transición ni animación) y NO relanzar el arco en esa interrupción. El siguiente cruce
+       limpio (sin `rodea` colgada) vuelve a saltar por encima. */
+    const snapInd=function(){
+      el.classList.remove("rodea");
+      el.style.transition="none";
+      if(span){ span.style.animation="none"; span.style.transform="none"; }
+      void el.offsetWidth;
+      el.style.transition="";
+      if(span){ span.style.animation=""; span.style.transform=""; }
+    };
+    if(!cruza){
+      if(el.classList.contains("rodea")) snapInd();
+      return undefined;
+    }
+    if(el.classList.contains("rodea")){
+      snapInd();
+      return undefined;
+    }
+    el.classList.add("rodea");
+    const id=setTimeout(function(){ el.classList.remove("rodea"); }, 460);
+    return function(){ clearTimeout(id); };
+  },[tab]);
+  /* AQUÍ HABÍA UNA RACHA DE TEMPORADA EN CADA CAMBIO DE PESTAÑA, Y LA QUITÓ ÉL.
+     Se puso el 28/7 leyendo «alguna animación chula si deslizas», y la rechazó dos veces seguidas
+     con las palabras más claras que se pueden dar: «que al cambiar de tab no sigan cayendo» y «va
+     bien pero no quiero eso. Solo quiero que pase al principio». Queda escrito para que a nadie
+     le parezca una buena idea reponerlo: la caída es del ARRANQUE y de nada más. La temática se
+     nota el resto del tiempo en la ambientación fija (anillo del + y halos), que es lo que sí le
+     gusta — «como hiciste con el botón + que está chulo». */
+  const nav=children(tab,indRef);
+  return fuera?ReactDOM.createPortal(nav, document.body):nav;
 }
 /* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
    las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
@@ -88,6 +143,750 @@ function PaginaAparte({el,viva,de}){
 function BizumConceptoPuerta(p){
   const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
   return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
+}
+/* WebView Android. El navegador arrastra y conserva la lista en su caja.
+   Al soltar puede tomar el relevo una frenada breve si la pantalla y el hilo
+   de la página mantienen el ritmo (28/12/2026, docs/LAG-DESLIZAR.md). */
+function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrack){
+  let actual=inicial, marcada=inicial, destino=-1, prevista=-1, diferida=-1, base=inicial;
+  let tocando=false, moviendo=false, caduca=0, freno=false;
+  const EJE=9, VELOCIDAD=.45, TURNO=12, PAUSA_DEDO=72;
+  let ancho=0, umbral=0, espera=0, x0=0, t0=0, desde=0, ultima=0, reanudado=0;
+  let sujeto=false, sinClick=false, orden=false, y0=0, libre=false, vertical=false;
+  let viaje=0, alturaY=null, descartar=false;
+  // Para una pantalla rápida medir su reloj en este apoyo, sin bucle en
+  // reposo. Si el hilo va ocupado o la pantalla trabaja a 60 Hz se conserva
+  // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
+  let sonda=0, pulso=0, aviso=0, periodo=0, seguidos=0, lentos=0, apoyo=-1, escala=1;
+  let muestras=[], inicioVisible=false, filtroX=false;
+  const mide=function(t){
+    sonda=0;
+    if(!tocando||vertical||t-t0>240) return;
+    const dt=t-pulso;
+    if(pulso&&dt>=4&&dt<TURNO){
+      periodo=seguidos?periodo+(dt-periodo)*.2:dt;
+      seguidos++; lentos=0;
+    // Un intervalo aislado no cambia por sí solo el reloj que ya
+    // midió este dedo. Con el impulso detenido por Android, descartarlo
+    // al levantar obligaba a salir de nuevo desde reposo. Tres avisos
+    // lentos seguidos o una tarea larga sí invalidan la medida.
+    }else if(dt>=50||seguidos<2||++lentos>=3) seguidos=0;
+    pulso=t;
+    // La hora de dibujo puede preceder a la entrega del aviso. Con casi
+    // 13 ms de diferencia se podía descartar un reloj aún reciente al
+    // soltar. Contar la demora real hasta un solo periodo. No ampliar
+    // el plazo de touchend ni la autorización previa de la WebView.
+    aviso=Math.min(performance.now(),t+periodo);
+    sonda=requestAnimationFrame(mide);
+  };
+  const bloqueaX=function(){
+    el.style.scrollSnapType="none";
+    el.style.overflowX="hidden";
+  };
+  const frena=function(dx,fin){
+    const signo=-Math.sign(dx), i=limita(base+signo), meta=i*ancho;
+    // Un segundo impulso en el extremo puede completar el trayecto que
+    // queda hasta Inicio. La distancia con signo cubre el extremo ya centrado.
+    if(seguidos<2||fin-aviso>2*TURNO||performance.now()-fin>2*TURNO||
+        (meta-el.scrollLeft)*signo<1||mcReduced()) return false;
+    // En el OnePlus la última posición suele repetirse en touchend, 8 o
+    // 16 ms después de tomarla. Incluir la espera bajaba la velocidad a la
+    // mitad. Si se detuvo de verdad, la pausa sí cuenta.
+    let k=muestras.length-1;
+    const f=muestras[k];
+    const tm=f[1]===dx&&fin-f[0]<=2*TURNO?f[0]:fin;
+    while(k>0&&tm-muestras[k][0]<19) k--;
+    const a=muestras[k];
+    const v=Math.max(0,Math.min(4,-signo*(dx-a[1])/escala/Math.max(1,tm-a[0])));
+    const ritmo=apoyo>=0&&t0-apoyo<440?Math.max(162,Math.min(295,t0-apoyo-(fin-t0)-12)):305;
+    apoyo=t0;
+    const dur=Math.min(ritmo,Math.max(160,2*Math.abs(meta-el.scrollLeft)/(Math.max(v,1.48)+.89)));
+    clearTimeout(espera); espera=0;
+    orden=true; destino=i;
+    arranca();
+    marca(i,true);
+    // Cerrar la X sin destruir la caja que aún puede recibir la posición
+    // del dedo. Descartar el impulso residual antes de volver a abrirla.
+    bloqueaX();
+    descartar=true;
+    let tiempo=0, anterior=0, pendiente=0, previo=0, resto=Infinity;
+    let dobles=0, pausa=false;
+    lentos=0;
+    viaje=requestAnimationFrame(function sigue(t){
+      const dt=t-(anterior||fin);
+      // En frío faltaron hasta siete refrescos a mitad de camino. Un
+      // hueco aislado con la llegada ya en marcha no obliga a reiniciarla.
+      // Ceder si el hilo ya arranca bloqueado, se vuelve a bloquear, pierde
+      // un plazo de respuesta entero o entrega tres turnos de 24 ms o más.
+      lentos=dt>=2*TURNO?lentos+1:0;
+      if(dt>=PAUSA_DEDO||dt>=50&&(tiempo<50||pausa)||lentos>=3){
+        viaje=0; rectifica(i); return;
+      }
+      if(dt>=50) pausa=true;
+      // Entre la suelta y este dibujo puede llegar el último avance nativo.
+      // Recorrer la fracción que falta desde la posición recibida, nunca
+      // regresar a la anterior. La cúbica sale con v y llega con velocidad 0.
+      // El primer aviso tras pedir 128 px en el OnePlus devolvió 14,
+      // justo el incremento de la orden. Aceptar un adelanto del compositor
+      // pero no usar una lectura anterior para reiniciar desde más atrás.
+      const medida=(meta-el.scrollLeft)*signo;
+      // En frío el compositor puede seguir sumando su propio impulso
+      // tras varias órdenes aceptadas. Cortarlo en cuanto se vea ese
+      // adelanto, sin deshacerlo. Excluir el primer paso y el redondeo.
+      if(anterior&&medida<resto-2) descartaImpulso();
+      if(medida<resto-.55) resto=medida;
+      if(!anterior){
+        pendiente=Math.min(2.7,v*dur/Math.max(1,resto));
+      }else if(dt>3&&dt<periodo*1.35){
+        periodo+=(dt-periodo)*.18;
+      }
+      // Al volver a Gastos la ventana seguía a 120, pero la web recibió
+      // varios turnos a 60. Otro smooth tardaba hasta 556 ms en llegar.
+      // Un dibujo tardío no dobla el avance. Si el ritmo se mantiene,
+      // acercar el paso al periodo nuevo sin abandonar la trayectoria.
+      dobles=anterior&&!lentos&&dt>periodo*1.5?dobles+1:0;
+      anterior=t; ultima=performance.now();
+      tiempo+=dobles<2?periodo:Math.min(dt,periodo*(1+Math.min(4,dobles-1)/4));
+      const u=Math.min(1,tiempo/dur);
+      const pos=u*u*(3-2*u)+pendiente*u*(1-u)*(1-u);
+      const llega=u===1||resto<.55;
+      resto*=(1-pos)/Math.max(.000001,1-previo);
+      el.scrollTo({left:llega?meta:meta-signo*resto,behavior:"instant"});
+      previo=pos;
+      if(!llega) viaje=requestAnimationFrame(sigue);
+      else{ viaje=0; termina(i); }
+    });
+    return true;
+  };
+  let interrumpido=false, salioX=false, mayorAvance=0;
+  const descartaImpulso=function(){
+    if(!descartar) return;
+    descartar=false;
+    el.style.overflow="clip";
+    void getComputedStyle(el).overflow;
+    el.style.overflowY="";
+    el.style.overflowX="hidden";
+  };
+  const cortaViaje=function(){
+    if(sonda){ cancelAnimationFrame(sonda); sonda=0; }
+    if(viaje){ cancelAnimationFrame(viaje); viaje=0; }
+    descartaImpulso();
+  };
+  const limita=i=>Math.max(0,Math.min(el.children.length-1,i));
+  const cerca=()=>limita(Math.round(el.scrollLeft/ancho));
+  const en=i=>Math.abs(el.scrollLeft-i*ancho)<1;
+  const sujetable=x=>Math.abs(x-base*ancho)>8;
+  // Al retomar, la X puede cambiar solo porque terminó el viaje anterior.
+  // El nuevo gesto necesita salir del anclaje y de la posición donde se sujetó.
+  const enSalida=function(){ return en(base)||Math.abs(el.scrollLeft-desde)<=1; };
+  const pasaUmbral=function(d,t,minimo=32){
+    return d>umbral||(d>minimo&&d/Math.max(1,t-t0)>VELOCIDAD);
+  };
+  /* Un fling puede nacer a la altura de la primera parada y saltarse el «always».
+     Solo ofrecer los anclajes vecinos. Desde la barra se puede ir a cualquiera. */
+  const anclas=function(i,solo){
+    for(let k=0;k<el.children.length;k++){
+      el.children[k].style.scrollSnapAlign=i>=0&&Math.abs(i-k)>(solo?0:1)?"none":"";
+    }
+  };
+  // La medida del snap de una columna sticky se calcula en su sitio ORIGINAL.
+  // Si llevamos varias pantallas bajadas, extender su zona de captura hasta el
+  // fondo de la fila. Un margen de snap no mueve el contenido ni añade scroll.
+  let raiz=el.querySelector("[data-raiz]");
+  const fondo=new ResizeObserver(function(){
+    const largo=el.scrollHeight+"px";
+    for(const p of el.children) p.style.scrollMarginBottom=p===raiz?"":largo;
+  });
+  const entregaY=function(i){
+    const p=el.children[i];
+    if(raiz!==p){
+      const y=el.scrollTop, vuelve=p.scrollTop;
+      if(raiz) raiz.removeAttribute("data-raiz");
+      p.setAttribute("data-raiz","");
+      if(raiz&&y) raiz.scrollTop=y;
+      if(y||vuelve) el.scrollTop=vuelve;
+      raiz=p;
+    }
+    fondo.disconnect(); fondo.observe(raiz);
+  };
+  const arranca=function(){
+    if(moviendo) return;
+    moviendo=true;
+    el.classList.remove("scroll-host-park");
+    alMover();
+  };
+  // En una racha puede no llegar ni un scrollend entre dos dedos. La barra indica
+  // el destino al soltar. El scroll real y el foco se comprueban al llegar.
+  const marca=function(i,ligera){
+    if(marcada!==i){ marcada=i; alMarcar(i,ligera); }
+  };
+  const termina=function(i){
+    clearTimeout(espera); espera=0;
+    descartaImpulso();
+    // Al deshacer un gesto, volver a abrir la X en la misma caja podía reanudar
+    // el fling descartado. La vista alternaba entre origen y destino medio segundo.
+    // Cancelarlo una sola vez al llegar, ya sin dedo. Conservar también la Y.
+    if(orden&&moviendo&&base===i&&el.style.overflowX==="hidden") fija(true);
+    const sinAncla=reanudado>0||el.style.scrollSnapType==="none";
+    destino=diferida=-1; actual=base=i; reanudado=0;
+    entregaY(i);
+    anclas(i);
+    el.style.overflowX="";
+    // Si Chromium perdió el final de una inercia, puede intentar completar el
+    // snap viejo (incluida su Y) al siguiente toque. Un giro también pasa por
+    // termina(). Conservar la pausa hasta que se MUEVA otra vez el dedo.
+    el.style.scrollSnapType=sinAncla&&el.scrollTop?"none":"";
+    el.classList.add("scroll-host-park");
+    if(moviendo){ moviendo=false; marca(i); alLlegar(i); }
+  };
+  const coloca=function(i,ya){
+    destino=i;
+    arranca();
+    el.scrollTo({left:i*ancho,behavior:ya||mcReduced()?"instant":"smooth"});
+    if(en(i)) termina(i); else vigila();
+  };
+  const rectifica=function(i){
+    // Cambiar los anclajes no detiene el viaje que ya inició el navegador.
+    // Pedirle que lo sustituya y confirmar la llegada por posición.
+    orden=true;
+    bloqueaX();
+    anclas(i,true);
+    coloca(i,false);
+  };
+  const fin=function(){
+    if(viaje||tocando||!moviendo) return;
+    // Puede ser el fin anterior, aún sin la primera posición del gesto nuevo.
+    if(diferida>=0&&enSalida()){ vigila(); return; }
+    // Una orden de recuperación de la pasada anterior puede acabar después
+    // de la nueva. Su scrollend informa de la posición, no de la intención.
+    // Si acabó en otra parada, completar la última pasada ya confirmada.
+    const i=destino<0?cerca():destino;
+    if(en(i)) termina(i);
+    else if(!orden&&en(cerca())) rectifica(i);
+    else vigila();
+  };
+  // Al invertir en marcha, un fin de la ida puede dejar la página quieta
+  // en la salida. Si todavía falta la primera posición de la vuelta, comprobar
+  // tras dos turnos cortos. Con movimiento o un viaje ya pedido, dar los 96 ms.
+  const plazoRevision=function(){ return sinClick&&diferida>=0&&!reanudado?2*TURNO:96; };
+  // Hay WebViews que pierden el final de una inercia interrumpida. Mientras lleguen
+  // posiciones no intervenir. Si se quedó a medias, reanudar con el motor nativo.
+  const programaRevision=function(ms){
+    // Con el hilo ocupado puede vencer el plazo antes de recibir el scroll
+    // que ya se ve. Comprobar la posición después de los eventos del cuadro.
+    const id=setTimeout(function(){
+      requestAnimationFrame(function(){ if(espera===id) revisa(); });
+    },ms);
+    espera=id;
+  };
+  const revisa=function(){
+    espera=0;
+    if(tocando||!moviendo) return;
+    const falta=plazoRevision()-(performance.now()-ultima);
+    if(falta>1){ programaRevision(falta); return; }
+    const i=destino<0?cerca():destino;
+    if(en(i)){ termina(i); return; }
+    const segundo=reanudado>0;
+    // El desplazamiento reanudado ya es una orden de la aplicación. Si
+    // vuelve a tocar, hay que detenerla aunque el impulso anterior sea viejo.
+    impulso=0;
+    ultima=reanudado=performance.now();
+    coloca(i,segundo);
+  };
+  const vigila=function(){
+    ultima=performance.now();
+    if(!espera&&!tocando) programaRevision(plazoRevision());
+  };
+  const preve=function(i){
+    diferida=-1;
+    if(i===prevista||prevista<0&&i===base) return;
+    // El dedo y la posición del compositor llegan en distinto orden. Quitar el
+    // anclaje estando aún en él puede saltar una página de golpe. Si el dedo
+    // llegó primero, aplicar su dirección en el primer scroll que lo confirme.
+    if(enSalida()){ diferida=i; return; }
+    prevista=i; anclas(i,true);
+  };
+  let sujetoX=-1, ultimo=0, impulso=0, pausaFinal=false, pausaLarga=0;
+  let intervalo=0, sueltaBreve=0;
+  const fija=function(renueva){
+    const x=el.scrollLeft, y=el.scrollTop;
+    if(renueva){
+      // Si se interrumpió el fling antes de su primer paso, Chromium puede
+      // iniciar otro snap que no cede al scrollTo. Renovar la caja sin ocultar
+      // ni desmontar las páginas. El viaje de la barra sí admite corte directo.
+      el.style.display="block";
+      void getComputedStyle(el).display;
+      el.style.display="";
+    }
+    // La inercia pudo avanzar entre el toque y esta parada.
+    desde=x; ultima=performance.now();
+    el.scrollTo({left:x,top:y,behavior:"instant"});
+    return x;
+  };
+  const scroll=function(){
+    if(viaje) return;
+    if(vertical&&tocando){
+      if(alturaY!==null){
+        if(el.scrollTop===alturaY) return;
+        alturaY=null;
+      }
+      if(!en(base)) el.scrollLeft=base*ancho;
+      return;
+    }
+    if(sujeto){
+      // Puede quedar en la cola del compositor el último paso de la inercia anterior.
+      if(en(base)){
+        // Si ya llegó, volver a la lectura anterior hace retroceder la página
+        // bajo el dedo y confunde el comienzo de la siguiente pasada.
+        desde=el.scrollLeft; sujeto=interrumpido=false;
+        el.style.overflowX=""; el.style.scrollSnapType="";
+      }else if(sujetoX>=0&&Math.abs(el.scrollLeft-sujetoX)>1){
+        // La WebView puede avisar de dos avances de la ida antes de dar
+        // el primer movimiento de la vuelta. Con la X abierta confirmar
+        // el primer avance y dejar pasar los de los primeros 48 ms.
+        // Si hubo una tarea larga, la primera lectura puede ir por detrás
+        // de la imagen. Esperar una posición más, una sola vez.
+        const ahora=performance.now();
+        const margen=el.style.overflowX!=="hidden"&&(sujetoX===desde||ahora-t0<4*TURNO);
+        if(margen||ultima&&ahora-ultima>2*TURNO){
+          ultima=margen?ahora:0; sujetoX=el.scrollLeft; return;
+        }
+        sujetoX=-1; fija(true);
+      }
+      return;
+    }
+    if(!moviendo&&en(actual)) return;
+    if(tocando&&diferida>=0) preve(diferida);
+    // Al deshacer una pasada corta, el scrollend puede llegar con el destino
+    // provisional de la ida. Cerrar la vuelta en cuanto llegue a su sitio.
+    if(orden&&moviendo&&en(destino)){ termina(destino); return; }
+    // Puede llegar el final del impulso anterior. Tras bajar, enfocar una
+    // fila sin anclajes también puede desplazar la X con la página en reposo.
+    if(!moviendo&&!tocando&&(orden||diferida<0&&el.style.scrollSnapType==="none")){
+      el.scrollLeft=actual*ancho; return;
+    }
+    arranca();
+    if(!tocando&&!orden&&diferida>=0&&!enSalida()){
+      destino=diferida; diferida=-1;
+      if(mcReduced()){ coloca(destino,true); return; }
+      if(destino===base){ rectifica(base); return; }
+      if(cerca()!==destino) anclas(destino,true);
+      marca(destino);
+    }
+    // El compositor puede haber elegido la parada anterior antes de recibir
+    // la nueva. Si YA avanzó en el sentido pedido y vuelve hacia la salida,
+    // completar el viaje antes de que Blink recoloque la página de golpe.
+    if(!tocando&&!orden&&destino>=0&&destino!==base&&diferida<0){
+      const sentido=destino-base, x=el.scrollLeft, paso=(x-desde)*sentido;
+      if(paso>mayorAvance) mayorAvance=paso;
+      else if(mayorAvance>1&&mayorAvance-paso>1&&(destino*ancho-x)*sentido>1){
+        rectifica(destino); return;
+      }
+    }
+    if(!tocando&&!orden&&marcada!==destino&&destino>=0&&cerca()===destino) marca(destino);
+    vigila();
+  };
+  const empieza=function(e){
+    // Puede llegar un toque al carril mientras entra el panel. El gesto
+    // pertenece al panel aunque el navegador ya haya elegido el fondo.
+    // Si hay dos dedos, la posición final puede ser la de otro contacto.
+    // No deducir una pasada comparando solo los extremos.
+    if(e.touches.length!==1){ filtroX=true; return; }
+    if(el.closest&&el.closest("html.settings-open,html.profile-open")) return;
+    cortaViaje();
+    const recupera=reanudado>0&&!orden&&e.timeStamp-reanudado<2*TURNO;
+    clearTimeout(espera); espera=0; reanudado=0;
+    clearTimeout(caduca); freno=false; pausaLarga=0;
+    const programado=orden;
+    tocando=true; orden=false; desde=el.scrollLeft;
+    base=destino<0?cerca():destino;
+    // Un dedo que nace en Gastos solo puede volver a Inicio. Otro apoyo
+    // con Inicio ya a la vista sí puede abrir el cajón aunque React aún
+    // indique Gastos. Conservar esta decisión hasta levantar el dedo.
+    inicioVisible=base===0&&cerca()===0;
+    filtroX=!!e.target.closest("[data-noswipe],.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs");
+    // En tableta se decide con el ancho de la columna, como en la web. Usar el
+    // mismo límite al anticipar y al soltar, también tras girar o cambiar la letra.
+    umbral=Math.max(50,mcAnchoGesto(ancho)*.20);
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=e.timeStamp;
+    libre=true; vertical=salioX=false; mayorAvance=0; prevista=diferida=-1;
+    muestras=[[t0,0]];
+    pulso=seguidos=0;
+    sonda=requestAnimationFrame(mide);
+    sujetoX=-1;
+    sujeto=sinClick=moviendo&&sujetable(desde);
+    // En los últimos 8 px se puede tocar la página sin sujetarla. Una orden
+    // en curso sigue necesitando el corte y los anclajes en pausa. Si se
+    // reactivan aquí, el primer movimiento puede saltar una página entera.
+    interrumpido=programado&&el.style.scrollSnapType==="none"&&
+      (sujeto||moviendo&&el.style.overflowX==="hidden"&&!en(base));
+    // Si Chromium agrupó el último movimiento con la suelta, puede haber
+    // un ajuste en curso aunque no quedara impulso.
+    const desdeSuelta=t0-sueltaBreve;
+    const conservaCaja=sujeto&&!programado&&sueltaBreve>0&&desdeSuelta>2*TURNO;
+    if(!moviendo) return;
+    // Incluso a 1 px de llegar el nuevo dedo ya parte del destino. Si quedan los
+    // anclajes de la página de salida, la segunda pasada seguida vuelve atrás.
+    // Una orden enviada justo al tocar puede entrar dos pasadas tarde.
+    // Cancelarla sin anclajes solo al inicio. Si ya iba en marcha, imponer
+    // la X leída al tocar hacía volver a una posición que ya pasó.
+    // El ajuste tras una pausa también puede conservar la dirección vieja
+    // durante todo el nuevo arrastre. Cortarlo si ya salió la orden. Si está
+    // esperando su dibujo basta la comprobación de t0 antes de enviarla.
+    // Si la última posición lleva dos turnos sin llegar, la imagen ya puede
+    // ir más de 100 px por delante. Dejar que la parada use la siguiente X.
+    const enViaje=interrumpido&&el.style.overflowX==="hidden";
+    const aplaza=enViaje&&performance.now()-ultima>2*TURNO;
+    if(recupera||enViaje&&!aplaza){
+      el.style.scrollSnapType="none";
+      el.scrollTo({left:desde,behavior:"instant"});
+    }
+    anclas(base);
+    el.style.overflowX="";
+    // Al coger un viaje programado con los anclajes en pausa, reactivarlos
+    // aquí o al primer movimiento podía devolverlo al origen de golpe.
+    // Mantenerlos en pausa hasta que se decida la siguiente parada.
+    if(!interrumpido) el.style.scrollSnapType="";
+    if(!sujeto) return;
+    // Si ya viene otro arrastre, ocultar la X en touchstart lo deja a la espera
+    // del hilo principal. Dar margen al primer movimiento. Si sigue apoyado,
+    // parar la inercia en el compositor. Durante el arrastre normal, reponer
+    // la X leída al tocar hacía retroceder la página aunque en JS pareciera quieta.
+    const toque=t0;
+    requestAnimationFrame(function(primero){
+      if(t0!==toque||!sujeto&&!aplaza) return;
+      const conImpulso=!programado&&impulso>0;
+      // Dos avisos separados por 0,1 ms llegaron 49 ms después del toque.
+      // Si el primero ya consumió dos turnos, no alargar la parada.
+      const temprano=primero-toque<2*TURNO;
+      let renovado=false, corto=false;
+      requestAnimationFrame(function detiene(t){
+        if(t0!==toque||!tocando||vertical) return;
+        if(!sujeto){
+          // El segundo gesto ya empezó. El viaje anterior aún puede estar
+          // empujando en sentido contrario, aunque ya se haya abierto la X.
+          if(aplaza&&interrumpido) el.scrollTo({left:el.scrollLeft,behavior:"instant"});
+          return;
+        }
+        // Con menos de 12 ms entre turnos se puede parar la página antes
+        // de recibir el primer touchmove que ya está en cola. Darle margen
+        // solo en plena inercia. En los primeros 24 ms (dos turnos cortos)
+        // y en los viajes de la barra, esperar más deja escapar el apoyo.
+        // Chromium llegó a reconocer la bajada a los 57,5 ms. Si el primer
+        // aviso solo cubrió parte de un periodo, incluso puede ser anterior
+        // al toque. Tras dos pausas completas desde la suelta anterior solo
+        // se espera en ese caso. El primer movimiento cancela la parada.
+        const parcial=primero-toque<t-primero;
+        if(conservaCaja&&temprano&&t-toque<5*TURNO&&(desdeSuelta<2*PAUSA_DEDO||parcial)){
+          renovado=true; requestAnimationFrame(detiene); return;
+        }
+        if(!renovado){
+          corto=temprano&&conImpulso&&t-primero<TURNO;
+          // Si el hilo llega más de 16 ms tarde, la X también puede ir por
+          // detrás de la imagen. Dar un solo turno extra en total.
+          if((corto&&toque-impulso>2*TURNO)||performance.now()-t>16){
+            renovado=true; requestAnimationFrame(detiene); return;
+          }
+        }
+        el.style.scrollSnapType="none";
+        // Al coger una inercia avanzada, el primer movimiento llegó a los
+        // 46 ms. Incluso con un primer turno completo se puede detener la
+        // inercia sin cerrar la X al arrastre que el compositor ya recibe.
+        const mantieneX=conImpulso&&(temprano||t-toque<4*TURNO)&&toque-impulso>2*PAUSA_DEDO;
+        if(!mantieneX) el.style.overflowX="hidden";
+        // Conservar la caja si el primer aviso llegó nada más tocar. Tras
+        // frenar solo hacerlo si, además, el primer turno fue corto.
+        const sinRenovar=parcial&&(conImpulso||primero-toque<TURNO);
+        // Tras frenar, incluso un ajuste programado puede seguir avanzando
+        // si la parada no cambió la X. Comprobarla antes de renovar la caja.
+        if(mantieneX||!conservaCaja&&(corto||interrumpido||(!programado&&sinRenovar))) sujetoX=fija(false);
+        // Si en la espera ya entró en los últimos 8 px, basta la parada
+        // directa. Renovar a 5 px de llegar anulaba la bajada en cola.
+        else fija(!programado&&sujetable(el.scrollLeft));
+      });
+    });
+    prepara(base);
+  };
+  // La última muestra puede seguir en cola en los dos tipos de parada.
+  // Recordar cuándo se pausó el anclaje, también si se pasó por velocidad.
+  const pausaAnclaje=function(){
+    if(!tocando||vertical||sujeto) return false;
+    pausaLarga=performance.now();
+    el.style.scrollSnapType="none";
+    return true;
+  };
+  const mueve=function(e){
+    if(!tocando||vertical||!e.touches.length) return;
+    const p=e.touches[0], dx=p.clientX-x0, x=Math.abs(dx), y=Math.abs(p.clientY-y0);
+    // Cerca de 45 grados Chromium permite los dos ejes a la vez. Un arrastre
+    // de 245 x 270 px terminaba en Plan. Conservar la lista y la inercia en Y.
+    // El gesto horizontal normal no espera esta decisión ni una llamada a JS.
+    if(libre&&Math.max(x,y)>EJE){
+      libre=false;
+      if(y>=x*.91){
+        // Incluso con la X centrada y una bajada casi recta, Android
+        // hacía snap hacia la página vecina DESPUÉS de soltar. Retirar
+        // los anclajes desde el primer movimiento vertical. Si la lista
+        // ya es la activa, dejar su desplazamiento e inercia intactos.
+        el.style.scrollSnapType="none";
+        if(!moviendo&&x<=y*.4){
+          alturaY=null; vertical=true; return;
+        }
+        // Si se empieza a bajar antes del scrollend, la lista visible todavía
+        // no es dueña de la Y. Entregarla ya o se desplaza la de salida.
+        // Si la inercia aún empuja en X, falta su último avance. Centrar
+        // desde la posición antigua añadía hasta 42 px y Chromium devolvía
+        // la altura a cero en cada corrección mientras bajaba la lista.
+        const enMarcha=sujeto&&!interrumpido&&el.style.overflowX!=="hidden";
+        sujeto=false; vertical=true;
+        if(moviendo) entregaY(base);
+        el.style.overflowX="hidden";
+        anclas(base,true);
+        alturaY=null;
+        if(enMarcha&&!en(base)){
+          // El primer avance vertical ya trae la X actual. Si se está en el
+          // borde y no cambia la altura, centrar tras un dibujo completo.
+          alturaY=el.scrollTop;
+          const gestoY=t0;
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){
+              if(t0!==gestoY||!tocando||!vertical||alturaY===null) return;
+              alturaY=null;
+              if(!en(base)) el.scrollLeft=base*ancho;
+            });
+          });
+        }else if(!en(base)) el.scrollLeft=base*ancho;
+      }else if(!sujeto&&!interrumpido&&el.style.scrollSnapType==="none") el.style.scrollSnapType="";
+    }
+    // Al retomar, la dirección puede venir ya en el primer movimiento.
+    // Desenganchar aquí para que ese mismo movimiento prepare su destino.
+    if(sujeto&&x>=5){
+      sujeto=false;
+      el.style.overflowX="";
+      if(!interrumpido) el.style.scrollSnapType="";
+    }
+    // Si el dedo frena antes de levantar, touchend puede llegar cuando el
+    // compositor YA está volviendo. Anticipar el anclaje sin dar la pasada por hecha.
+    if(!vertical&&!sujeto&&e.touches.length===1){
+      if(muestras.length<40) muestras.push([e.timeStamp,dx]);
+      // Chromium puede juntar una última muestra con touchend tras una
+      // pausa de más de 100 ms. Cuenta también el intervalo que la precede.
+      // Puede entregar DOS movimientos juntos al levantar. El primero se
+      // tomó antes de pausar y podía rearmar el anclaje en plena parada.
+      // Para reanudar, las dos muestras deben ser posteriores a la pausa.
+      intervalo=ultimo>t0?e.timeStamp-ultimo:0;
+      pausaFinal=ultimo<pausaLarga||intervalo>2*TURNO;
+      ultimo=e.timeStamp;
+      // Si rectifica, la vuelta también es un destino. El último touchmove
+      // puede llegar pegado a touchend y aún quedar la inercia de la ida.
+      const horizontal=x>y*1.1;
+      if(horizontal&&x>EJE) salioX=true;
+      // Dar tiempo a que el compositor reciba el anclaje antes de frenar.
+      // Solo anticipar a partir del eje. Al levantar aún hay que superar
+      // los 32 px para pasar por velocidad y se puede rectificar.
+      const j=horizontal&&pasaUmbral(x,e.timeStamp,EJE)?limita(base-Math.sign(dx)):base;
+      clearTimeout(caduca);
+      if(j===base||x>umbral){
+        // La primera muestra tras la pausa puede venir con touchend. Esperar
+        // a ver otro avance antes de reactivar el anclaje del navegador.
+        if(!interrumpido&&pausaLarga&&!pausaFinal) el.style.scrollSnapType="";
+        freno=false; preve(j);
+        // En las inversiones medidas el indicador queda quieto hasta 44 ms.
+        // Dar margen a una muestra agrupada. Con 24 ms se cortaba el impulso
+        // y el ajuste desde una X atrasada hacía retroceder la imagen.
+        if(j!==base) caduca=setTimeout(pausaAnclaje,PAUSA_DEDO);
+      }else if(!freno){
+        // La pasada solo cuenta por velocidad. Si el dedo se detiene, dar
+        // un cuadro de margen al último movimiento agrupado por Chromium.
+        // Pausar también el anclaje de vuelta hasta conocer la hora del final
+        // o hasta que se decida por distancia. No bloquear al dedo en X.
+        preve(j);
+        // Si el último movimiento llegó tarde, el tiempo en cola ya se
+        // consumió. Volver a concederlo dejaba dos ajustes en sentidos opuestos.
+        const falta=x/VELOCIDAD-(performance.now()-t0);
+        caduca=setTimeout(function(){
+          if(pausaAnclaje()){ freno=true; preve(base); }
+        },falta+16);
+      }
+    }
+  };
+  const suelta=function(e){
+    if(!tocando||e.touches.length) return;
+    clearTimeout(caduca); tocando=false; diferida=-1;
+    if(sonda){ cancelAnimationFrame(sonda); sonda=0; }
+    // Si estuvo quieto antes de soltar, Blink puede empezar el anclaje
+    // incluso sin impulso. En tal caso el siguiente apoyo lo corta desde el inicio.
+    const fin=e.timeStamp, demora=fin-ultimo;
+    impulso=!pausaFinal&&ultimo>t0&&demora<=2*TURNO?fin:0;
+    // La última muestra puede venir con la suelta. Comprobar los dos
+    // intervalos distingue un apoyo breve de una parada completa del dedo.
+    sueltaBreve=!impulso&&!pausaLarga&&ultimo>t0&&intervalo<PAUSA_DEDO&&demora<PAUSA_DEDO?fin:0;
+    if(vertical){
+      vertical=false; orden=true;
+      el.style.overflowX="";
+      if(!en(base)) el.scrollLeft=base*ancho;
+      if(moviendo) termina(base); else anclas(base);
+      el.style.scrollSnapType="none";
+      return;
+    }
+    const p=e.changedTouches[0], dx=p?p.clientX-x0:0, x=Math.abs(dx);
+    // El arco del pulgar puede empezar de lado y terminar empujando la
+    // lista. El eje al soltar también cuenta en ese último movimiento.
+    const horizontal=x>0&&x>Math.abs(p.clientY-y0)*1.1;
+    const pasa=e.type!=="touchcancel"&&horizontal&&pasaUmbral(x,fin);
+    // Un gesto que llega entero en touchend puede estar agarrando el
+    // viaje anterior. Si supera el umbral, conservar su dirección.
+    if(sujeto){
+      sujeto=false;
+      el.style.overflowX="";
+      if(!pasa||filtroX){ coloca(base,false); return; }
+    }
+    // Con el hilo ocupado puede llegar touchend ANTES de la primera X del
+    // compositor. En reposo esperar la confirmación del scroll. Si se retomó
+    // en marcha, conservar la nueva dirección aunque aún se lea la X anterior.
+    const avance=Math.abs(el.scrollLeft-desde)>1;
+    // El dedo puede volver al origen antes de recibir la primera X.
+    // En ese caso también hay que cortar el impulso de la vuelta.
+    const tardia=!avance&&(salioX||horizontal&&x>EJE)
+      &&!filtroX;
+    // El plazo de velocidad puede vencer antes de que Chromium entregue
+    // el último movimiento junto con la suelta. En el teléfono se agruparon
+    // hasta 73 ms con el carril aún avanzando. Mandan las horas del dedo.
+    const reciente=demora<=2*TURNO&&intervalo<PAUSA_DEDO+TURNO;
+    if(pasa&&(avance||tardia)&&(!pausaLarga||reciente)&&frena(dx,fin)) return;
+    const i=limita(base-Math.sign(dx));
+    // Sin touchmove ni avance del compositor todavía, no hay garantía
+    // de otro scroll que complete el viaje. Pedir la vecina aquí.
+    if(pasa&&tardia&&muestras.length===1){
+      marca(i); rectifica(i); return;
+    }
+    if(!moviendo&&en(actual)){
+      if(prevista>=0) anclas(base);
+      // Hasta una pasada de 28 px puede disparar un fling antes de llegar X.
+      if(tardia) diferida=pasa?i:base;
+      return;
+    }
+    if(!pasa){ rectifica(cerca()); return; }
+    if(avance||tardia) destino=i;
+    if(destino>=0&&destino!==base) mayorAvance=Math.max(0,(el.scrollLeft-desde)*(destino-base));
+    // Un final en cola aún puede confirmar el cambio por velocidad.
+    // Manda la hora del gesto. Completar el recorrido sin volver al origen.
+    // Tras una pausa real el compositor puede agrupar el último avance
+    // con touchend. Pedir el ajuste desde la X anterior hacía retroceder
+    // hasta 6,5 px. Al invertir un ajuste anterior aún quedaban hasta
+    // 63 px en cola. Dejar un dibujo completo para recibir la última X.
+    // Si venció la velocidad mientras el dedo seguía moviéndose, la última
+    // muestra puede ser posterior al freno. Esperar también esa posición.
+    // Si ya había levantado el dedo al vencer, la orden sí puede salir ya.
+    const enCola=pausaLarga&&!impulso&&(!freno||ultimo>pausaLarga);
+    if((enCola||interrumpido&&avance)&&destino>=0&&!mcReduced()){
+      const meta=destino, dedo=t0;
+      // Tras interrumpir una orden, evitar que la nueva inercia se pase
+      // de la parada antes de recibir la última posición.
+      if(interrumpido) el.style.overflowX="hidden";
+      marca(meta); orden=true;
+      el.style.scrollSnapType="none";
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          if(moviendo&&orden&&!tocando&&t0===dedo&&destino===meta) rectifica(meta);
+        });
+      });
+      return;
+    }
+    if((freno||interrumpido)&&destino>=0){
+      marca(destino);
+      rectifica(destino);
+      return;
+    }
+    // Al retomar en marcha el segundo gesto puede acabar antes de la primera
+    // parada. También cubre un último avance que solo llegó en touchend.
+    if(destino>=0&&prevista!==destino&&(sinClick||cerca()!==destino)){
+      // Al levantar aún puede faltar la primera X del nuevo arrastre.
+      // Retirar la parada mientras se sigue en ella puede saltar una página.
+      if(destino!==base&&enSalida()) diferida=destino;
+      else anclas(destino,true);
+    }
+    if(mcReduced()) coloca(destino<0?cerca():destino,true);
+    else {
+      if(destino>=0) marca(destino);
+      vigila();
+    }
+  };
+  const click=function(e){
+    if(sinClick&&e.detail){ e.stopPropagation(); e.preventDefault(); sinClick=false; }
+  };
+  const ir=function(i,barra){
+    if((!barra&&i===marcada)||(i===actual&&!moviendo)) return;
+    cortaViaje();
+    clearTimeout(caduca);
+    tocando=sujeto=vertical=libre=false;
+    diferida=-1;
+    marcada=i;
+    orden=true;
+    if(moviendo) bloqueaX();
+    anclas(-1);
+    // Solo saltos de la barra entre columnas no contiguas de tableta. Con
+    // smooth de extremo a extremo se medía más de un segundo. Conservar
+    // los 420 ms y la entrada de siempre sin transformar la raíz. En cuanto
+    // toca el contenido, la X vuelve a ser del navegador.
+    if(!moviendo&&Math.abs(i-actual)>1&&mcEsAncho()&&!mcReduced()){
+      const x=el.scrollLeft, hasta=i*ancho, t=performance.now();
+      destino=i;
+      arranca();
+      el.style.scrollSnapType="none";
+      viaje=requestAnimationFrame(function paso(ahora){
+        const p=Math.max(0,(ahora-t)/420);
+        if(p<1){
+          el.scrollLeft=x+(hasta-x)*easeTrack(p);
+          viaje=requestAnimationFrame(paso);
+        }else{
+          viaje=0;
+          el.scrollLeft=hasta;
+          el.style.scrollSnapType="";
+          termina(i);
+        }
+      });
+      return;
+    }
+    coloca(i,false);
+  };
+  const redimensiona=function(){
+    const w=parseFloat(getComputedStyle(el).width)||el.clientWidth||1;
+    if(w===ancho) return;
+    cortaViaje();
+    ancho=w;
+    escala=el.getBoundingClientRect&&el.getBoundingClientRect().width/w||1;
+    const i=destino<0?actual:destino;
+    if(!en(i)) coloca(i,true); else if(moviendo) termina(i);
+  };
+  anclas(inicial);
+  entregaY(inicial);
+  redimensiona();
+  const tam=new ResizeObserver(redimensiona);
+  tam.observe(el);
+  window.addEventListener("resize",redimensiona);
+  // Solo la WebView de Android consulta una vez durante el arrastre si puede
+  // cortar su impulso al soltar. No espera a touchmove, que puede venir junto
+  // a touchend. Bit 1 para la anterior y bit 2 para la siguiente.
+  el.mcImpulso=function(){
+    if(!tocando||vertical||filtroX||seguidos<2||performance.now()-pulso>2*TURNO||mcReduced()||
+        el.closest&&el.closest("html.settings-open,html.profile-open,html.sheet-open,html.bills-open,.profile-gesturing,.gx-ordenando")) return 0;
+    return (base>0?1:0)|(base<el.children.length-1?2:0);
+  };
+  const eventos={scroll:scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
+  for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
+  el.addEventListener("click",click,true);
+  // Puede seguir viéndose casi media página de Gastos aunque la barra
+  // ya marque Inicio. Con otro dedo primero terminar de llegar. Solo el
+  // tramo que se recorre a partir de ahí puede arrastrar Ajustes.
+  return {ir:ir,desdeInicio:function(){ return inicioVisible&&(desde<=8||el.scrollLeft<=8); },cerrar:function(){
+    tocando=sujeto=orden=false;
+    delete el.mcImpulso;
+    cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
+    window.removeEventListener("resize",redimensiona);
+    for(const k in eventos) el.removeEventListener(k,eventos[k]);
+    el.removeEventListener("click",click,true);
+  }};
 }
 function App(){
   const [state,setStateRaw]=useState(loadState);
@@ -142,18 +941,12 @@ function App(){
   /* El rubber-band de Android puede devolver `scrollTop` hacia arriba aunque el dedo siga
      empujando hacia el fondo. La dirección real del dedo separa ese rebote de un «subir» suyo. */
   const fingerScrollDir=useRef(0), fingerScrollAt=useRef(0), fingerLastY=useRef(0);
-  const topClearOn=useRef(false);
-  const topClearTimer=useRef(0);
-  const revealAfterTopClear=useRef(false);
   const navPinUntil=useRef(0);
   const navPinned=function(){ return Date.now()<navPinUntil.current; };
   const pinNavVisible=function(ms){
     navPinUntil.current=Date.now()+(ms||1200);
     if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
     navHideArmed.current=false;
-    revealAfterTopClear.current=false;
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-hidden","botnav-ola-clear");
@@ -162,34 +955,11 @@ function App(){
     if(navHiddenRef.current){ navHiddenRef.current=false; setNavHidden(false); }
   };
   const endTopClearNow=function(doReveal){
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-ola-clear");
     }catch(e){}
-    if(doReveal && navHiddenRef.current){
-      revealAfterTopClear.current=false;
-      revealNav();
-    } else {
-      revealAfterTopClear.current=false;
-    }
-  };
-  const scheduleEndTopClear=function(){
-    if(!topClearOn.current) return;
-    if(topClearTimer.current) clearTimeout(topClearTimer.current);
-    topClearTimer.current=setTimeout(function(){
-      topClearTimer.current=0;
-      topClearOn.current=false;
-      try{
-        const nav=document.querySelector(".botnav");
-        if(nav) nav.classList.remove("botnav-ola-clear");
-      }catch(e){}
-      if(revealAfterTopClear.current){
-        revealAfterTopClear.current=false;
-        revealNav();
-      }
-    }, 400);
+    if(doReveal&&navHiddenRef.current) revealNav();
   };
   const applyNavHide=function(){
     if(navPinned()) return;
@@ -227,9 +997,6 @@ function App(){
   const revealNav=function(){
     if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
     navHideArmed.current=false;
-    revealAfterTopClear.current=false;
-    if(topClearTimer.current){ clearTimeout(topClearTimer.current); topClearTimer.current=0; }
-    topClearOn.current=false;
     try{
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-hidden","botnav-ola-clear");
@@ -276,12 +1043,16 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
+    const sc=e.currentTarget, carrusel=sc===trackRef.current;
+    if(carrusel&&(!sc.classList.contains("scroll-host-park")||sc.scrollTop===lastScrollY.current&&scrollTab.current===tab)) return;
+    const pagina=carrusel?sc.children[tab]:sc;
     // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
     // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
-    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
+    pagina.toggleAttribute("data-bajada",sc.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
-    if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
+    if(trackRef.current && pagina!==trackRef.current.children[tab]) return;
+    if(!carrusel&&sc.parentElement.classList.contains("track-nativo")) return;
     lastScrollAt.current=Date.now();
     /* Mientras el dedo CAMBIA DE PESTAÑA, el momentum del scroll vertical sigue disparando
        eventos. Cada uno podía llamar a setNavHidden y re-renderizar App entera a mitad del
@@ -373,8 +1144,6 @@ function App(){
   };
   const applyNavHideRef=useRef(applyNavHide);
   applyNavHideRef.current=applyNavHide;
-  const scheduleEndTopClearRef=useRef(scheduleEndTopClear);
-  scheduleEndTopClearRef.current=scheduleEndTopClear;
   useEffect(function(){
     const onScrollEnd=function(ev){
       const p=ev&&ev.target;
@@ -383,7 +1152,6 @@ function App(){
       const atTop=y!=null && y<=8;
       const atBottom=max>0 && y!=null && y>=max-4;
       if(atTop){
-        scheduleEndTopClearRef.current();
         // Nunca aplicar hide al llegar ARRIBA (antes el delay del borde escondía la barra en el tope).
         if(navBotSync.current){ clearTimeout(navBotSync.current); navBotSync.current=0; }
         navHideArmed.current=false;
@@ -2818,7 +3586,7 @@ function App(){
      que ya iba 1:1, para no cambiar ni un valor. Se lee UNA vez por gesto (offsetWidth fuerza
      layout; ver el porqué de `trackW`). */
   const drawerRecorrido=function(){
-    const w=window.innerWidth||360;
+    const w=dW();
     if(w<=520) return 0;
     // Tableta a lo ancho: el cajón sale del borde izquierdo y viaja solo su ancho.
     if(mcEsAncho()) return (drawerRef.current&&drawerRef.current.offsetWidth)||520;
@@ -2847,21 +3615,33 @@ function App(){
      CSS: un fotograma parado y un acelerón hasta el doble, fuera como fuera el dedo. Solo tras un gesto: abrir por
      botón, «‹» y Atrás siguen con su curva. `cajonPx`: dónde va el panel con el dedo. */
   const cajonRaf=useRef(0), cajonHacia=useRef(null), cajonPx=useRef(null), cajonPintado=useRef(null);
-  /* El muelle va en px de pantalla, como el dedo; el panel, en los suyos, que con la letra pequeña o grande son otros
-     (`zoom` del body). Sin pasar de unos a otros se quedaba corto o se pasaba, y saltaba al llegar. Solo en el móvil:
-     en pantalla ancha `drawerRec` ya va en los del panel. */
-  const cajonEscala=useRef(1);
-  const pintaCajon=function(px){
-    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+px*cajonEscala.current+"px,0,0)";
+  const cajonAnim=useRef(null);
+  const pintaCajon=function(px,pct){
+    const el=drawerRef.current;
+    if(el) el.style.transform="translate3d("+(pct==null?px+"px":pct+"%")+",0,0)";
     cajonRecorte(-px);
   };
   const cortarCajon=function(){
-    if(!cajonRaf.current) return;
+    const el=drawerRef.current, anim=cajonAnim.current;
+    if(!cajonRaf.current&&!anim) return;
+    if(anim){
+      // Si pulsa Atrás en plena entrada, conservar la posición visible al
+      // quitar la animación. La transición de salida empieza justo ahí.
+      if(el&&anim.playState!=="finished") el.style.transform=getComputedStyle(el).transform;
+      anim.cancel(); cajonAnim.current=null;
+      if(el) void el.offsetWidth;
+    }
     cancelAnimationFrame(cajonRaf.current); cajonRaf.current=0;
-    if(drawerRef.current) drawerRef.current.style.transition="";
+    if(el) el.style.transition="";
   };
-  // Solo toma nota, un fotograma tras otro: el panel lo pinta el dedo, como siempre.
-  const sigueCajon=function(px){
+  // Tanto al entrar como al salir se pinta y se anota una sola posición del
+  // cajón por muestra. En el móvil el panel se coloca en % por el zoom.
+  const sigueCajon=function(dist,cierra){
+    const rec=drawerRec.current, ancho=rec||dW();
+    const fraccion=Math.min(1,Math.max(0,dist/ancho));
+    const fuera=cierra?fraccion:1-fraccion, px=-fuera*ancho;
+    const pct=cierra?-100*fraccion:-100+100*fraccion;
+    pintaCajon(px,rec?null:pct);
     cajonPx.current=px;
     if(cajonRaf.current) return;
     cajonPintado.current=null; cajonHacia.current=null;   // con el dedo puesto no va a ningún sitio
@@ -2876,23 +3656,49 @@ function App(){
     cortarCajon();
     if(!el) return;
     el.classList.remove("dragging");
-    if(!p||mcIsIOS()||mcReduced()){
+    const w=dW(), movil=nativo&&!drawerRec.current&&!!el.animate;
+    if((!p&&!movil)||mcIsIOS()||mcReduced()){
       el.style.transform="";
       cajonRecorte(null);
       return;
     }
-    const toX=abre?0:-(drawerRec.current||dW());
-    const paso=muelleDesde({x:p.x,t:p.t,v:p.v==null?velDedo(soltadoEn.current):p.v},toX);
-    cajonEscala.current=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||dW())/dW();
+    const toX=abre?0:-(drawerRec.current||w);
+    const x=p?p.x:cajonPx.current, v=p&&p.v!=null?p.v:velDedo(soltadoEn.current);
+    const t=movil?performance.now():p.t;
+    const paso=muelleDesde({x,t,v},toX,movil);
+    cajonHacia.current=abre;
+    if(movil){
+      // Muestrear el mismo muelle sin esperar a cada rAF. En el móvil el panel
+      // tiene capa propia. Los porcentajes respetan el zoom del tamaño de letra.
+      // El compositor enseña la muestra de tiempo cero al siguiente dibujo.
+      // Empezar por el primer avance evita repetir la última posición.
+      const dt=1000/120, puntos=[];
+      let d;
+      do{
+        d=paso(t+(puntos.length+1)*dt);
+        puntos.push("translate3d("+100*(toX+d)/w+"%,0,0)");
+      }while(d&&puntos.length<40);
+      el.style.transition="box-shadow .3s ease";
+      el.style.transform="";
+      el.classList.toggle("open",abre);
+      const anim=el.animate({transform:puntos},{duration:(puntos.length-1)*dt,fill:"forwards"});
+      cajonAnim.current=anim;
+      // Al acabar ya se puede devolver la transición al CSS. El evento finish
+      // se puede entregar después del siguiente contacto. Cancelar es normal.
+      anim.finished.then(function(){ if(cajonAnim.current===anim) cortarCajon(); },function(){});
+      return;
+    }
+    // El zoom de la letra cambia la relación entre el recorrido del dedo
+    // y los píxeles del panel. En pantalla ancha ya se midió en los del panel.
+    const escala=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||w)/w;
     // La sombra sigue con su fundido; mover y recortar los lleva el muelle.
     el.style.transition="box-shadow .42s ease";
-    cajonHacia.current=abre;
-    pintaCajon(p.x);
+    pintaCajon(x*escala);
     let llego=false;
     const anda=function(now){
       if(!llego){
         const d=paso(now);
-        pintaCajon(toX+d); llego=!d;
+        pintaCajon((toX+d)*escala); llego=!d;
         cajonRaf.current=requestAnimationFrame(anda); return;
       }
       /* Ya pintado en su sitio exacto: ahora mandan las clases. Soltarlo a falta de un punto le daba al velo de tableta
@@ -2903,22 +3709,19 @@ function App(){
     };
     cajonRaf.current=requestAnimationFrame(anda);
   };
-  const setSettingsProgress=function(p){
-    const v=Math.min(1,Math.max(0,p));
-    if(appShellRef.current){
-      // Solo clase on/off — sin --set-p ni transform en el shell (feedback 2026-07-18).
-      if(v>0.02) appShellRef.current.classList.add("settings-dim");
-      else appShellRef.current.classList.remove("settings-dim");
-    }
+  // El velo solo cambia al decidir abrir o cerrar. Mientras arrastra,
+  // el fondo de la página conserva la misma composición.
+  const veloAjustes=function(abre){
+    if(appShellRef.current) appShellRef.current.classList.toggle("settings-dim",!!abre);
   };
   /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
   const ajustesPuestos=drawerOpen||tutOpen===true;
   useEffect(function(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
-      setSettingsProgress(drawerOpen?1:0);
+      veloAjustes(drawerOpen);
       // Si ya va hacia ahí desde el dedo, se le deja llegar; con «‹» o Atrás a medias, se corta y manda la curva.
-      if(cajonRaf.current && cajonHacia.current===drawerOpen) return;
+      if((cajonRaf.current||cajonAnim.current) && cajonHacia.current===drawerOpen) return;
       if(drawerRef.current){
         cortarCajon();
         drawerRef.current.classList.toggle("open", ajustesPuestos);
@@ -2929,22 +3732,22 @@ function App(){
     return function(){ document.documentElement.classList.remove("settings-open"); };
   },[drawerOpen]);
   const dimLayerRef=useRef(null);
-  const setProfileProgress=function(p){
-    const v=Math.min(1,Math.max(0,p));
-    if(appShellRef.current){
-      if(v>0.02) appShellRef.current.classList.add("profile-dim");
-      else appShellRef.current.classList.remove("profile-dim");
-    }
+  const veloPerfil=function(abre){
+    const visible=!!abre;
+    if(appShellRef.current) appShellRef.current.classList.toggle("profile-dim",visible);
     const dim=dimLayerRef.current||document.querySelector(".profile-dim-layer");
     if(dim){
       // Opacidad fija al abrir/cerrar — NUNCA interpolar frame a frame (re-pintaba el fondo).
-      dim.style.opacity=v>0.02?"1":"0";
-      if(v>0.02) dim.classList.add("on"); else dim.classList.remove("on");
-      if(v>0.5) dim.classList.add("blurred"); else dim.classList.remove("blurred");
+      dim.style.opacity=visible?"1":"0";
+      dim.classList.toggle("on",visible);
+      // En Android móvil Perfil cubre toda la pantalla. Aplicar el filtro
+      // al soltar cambiaba bruscamente el fondo mientras el panel aún era
+      // pequeño. Mantener el mismo velo del arrastre y el fundido.
+      dim.classList.toggle("blurred",visible&&(!nativo||window.innerWidth>520));
     }
     try{
       const av=document.querySelector(".v4-avatar");
-      if(av){ if(v>0.5) av.classList.add("pulling"); else av.classList.remove("pulling"); }
+      if(av) av.classList.toggle("pulling",visible);
     }catch(e){}
   };
   const freezeShell=function(on, kind){
@@ -2958,13 +3761,13 @@ function App(){
          en el cajón (se superponen y no quieres que un dedo toque lo de debajo), pero deslizando
          entre pestañas no protege de nada: un arrastre de más de 10 px ya no genera click. */
       appShellRef.current.classList.add("dragging");
-      if(kind!=="tab") appShellRef.current.classList.add("gesture-freeze");
+      if(kind!=="tab") appShellRef.current.classList.add(bloqueoPanel);
       if(kind==="profile") appShellRef.current.classList.add("profile-gesturing");
       // Bloquea el scroll de la página activa: si pelea con el gesto → lag.
       // · perfil (2026-07-18): pull-down vs scroll de Inicio.
       // · tab (2026-07-26): tras scrollear Deudas/Metas, el momentum vertical seguía vivo
       //   mientras el track se desplazaba en horizontal — rechazo 4.12.0.17.
-      if((kind==="profile" || kind==="tab") && trackRef.current){
+      if((kind==="profile" || kind==="tab") && trackRef.current&&!nativo){
         const pageEl=trackRef.current.children[tabRef.current];
         if(pageEl){
           /* ⚠ `overflow:hidden` SOBRE UNA PÁGINA SCROLLEADA NO ES GRATIS, y era el «al entrar en
@@ -3004,7 +3807,7 @@ function App(){
         }
       }
     } else {
-      appShellRef.current.classList.remove("gesture-freeze","dragging","profile-gesturing");
+      appShellRef.current.classList.remove(bloqueoPanel,"dragging","profile-gesturing");
       if(trackRef.current){
         /* Se sueltan TODAS las páginas, no solo la activa. Si el gesto cambió de pestaña,
            `tabRef` ya apunta a la nueva y la que se congeló se quedaba con el candado puesto
@@ -3114,7 +3917,7 @@ function App(){
       // puso el candado en profileEnd; aquí cubrimos el resto.
       if(!profBusy.current) profMarkBusy();
       if(profileOpen) profSetOrigin();   // re-ancla al avatar ANTES de animar (apertura por tap)
-      setProfileProgress(profileOpen?1:0);
+      veloPerfil(profileOpen);
       if(profileRef.current){
         profileRef.current.classList.toggle("open", !!profileOpen);
         profileRef.current.style.transform="";
@@ -3124,34 +3927,35 @@ function App(){
     }
     return function(){ document.documentElement.classList.remove("profile-open"); };
   },[profileOpen]);
-  const dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
+  const dOrigen=useRef(0), dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
   const drawerStart=function(e){ const t=e.touches[0]; recorrido.current=[[e.timeStamp,t.clientX,t.clientY]]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
   const drawerMove=function(e){
     if(!dDrag.current) return;
     const t=e.touches[0], ddx=t.clientX-dSX.current, ddy=t.clientY-dSY.current;
     recorrido.current.push([e.timeStamp,t.clientX,t.clientY]); if(recorrido.current.length>40) recorrido.current.shift();
-    if(dAx.current===null){ if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return; dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y"; if(dAx.current==="x"&&drawerRef.current){ cortarCajon(); drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer"); } }
+    if(dAx.current===null){
+      if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return;
+      dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y";
+      if(dAx.current==="x"&&drawerRef.current){
+        // Al coger el cajón en plena entrada partir de su posición visible.
+        // La decisión de cerrar solo tiene en cuenta lo que hizo este dedo.
+        dOrigen.current=nativo&&!drawerRec.current?Math.min(0,drawerRef.current.getBoundingClientRect().left):0;
+        cortarCajon(); drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer");
+      }
+    }
     if(dAx.current!=="x") return;
-    // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
-    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; cajonRecorte(0); sigueCajon(0); return; }
-    dDX.current=ddx;
-    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
-    if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
-    cajonRecorte(closeProg*rec);
-    sigueCajon(-closeProg*(rec||dW()));
+    dDX.current=Math.min(0,ddx);
+    sigueCajon(-ddx-dOrigen.current,true);
   };
   const drawerEnd=function(e){
     if(!dDrag.current) return; dDrag.current=false;
     soltadoEn.current=e.timeStamp;
     freezeShell(false);
-    const dist=dDX.current;
-    const dt=Math.max(1,Date.now()-dT.current);
-    const vel=dist/dt;
-    const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
-    const flick=vel<-0.35 && dist<-24;
-    if(dAx.current==="x") asentarCajon(!(closeProg>0.35 || flick));
-    setDrawerOpen(!(closeProg>0.35 || flick));
-    setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
+    const dist=-dDX.current, dt=Math.max(1,Date.now()-dT.current);
+    const cierra=dist/(drawerRec.current||dW())>.35 || dist>24&&dist/dt>.35;
+    if(dAx.current==="x") asentarCajon(!cierra);
+    setDrawerOpen(!cierra);
+    veloAjustes(!cierra);
     dAx.current=null;
   };
   // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
@@ -3161,11 +3965,15 @@ function App(){
     setDrawerOpen(false);
   };
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
+  const restauraCajon=function(){
+    cortarCajon();
+    const el=drawerRef.current;
+    if(el){ el.classList.remove("dragging"); el.style.transform=""; }
+    cajonRecorte(null);
+  };
   const drawerCancel=function(){
     if(!dDrag.current) return; dDrag.current=false; dAx.current=null; dDX.current=0;
-    cortarCajon();
-    if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-    cajonRecorte(null);
+    restauraCajon();
     freezeShell(false);
   };
   // Cerrar perfil tirando ABAJO (arriba→abajo): misma escala al avatar en reversa.
@@ -3336,7 +4144,7 @@ function App(){
        bloquearlo dejaba la app sorda al segundo intento (veredicto beta 2026-07-26). */
     if(!stay) profMarkBusy();
     setProfileOpen(stay);
-    setProfileProgress(stay?1:0);
+    veloPerfil(stay);
     pAx.current=null; pDY.current=0;
   };
 
@@ -4225,21 +5033,25 @@ function App(){
   };
 
   const tabIds = tabOrderOf(state);
-  const prepMountTab=function(i){
-    var id=tabIds[i]; if(!id) return;
-    setMountedTabs(function(m){ return m[id]? m : Object.assign({},m,{[id]:true}); });
-  };
+  // El carril se instala una vez. Al retomarlo, el cierre inicial no sabe qué
+  // vecinas se montaron después. Pedir el mismo estado tras un cambio de pestaña
+  // ejecutaba App de nuevo aunque React no llegara a pintar nada (30 de 62).
+  const montadasRef=useRef(mountedTabs);
+  useLayoutEffect(function(){ montadasRef.current=mountedTabs; },[mountedTabs]);
   const prepMountId=function(id){
-    if(!id) return;
+    if(!id||nativo&&montadasRef.current[id]) return;
     setMountedTabs(function(m){ return m[id]? m : Object.assign({},m,{[id]:true}); });
   };
+  const prepMountTab=function(i){ prepMountId(tabIds[i]); };
   // startTransition: la animación del track va primero; React monta la pestaña en segundo plano.
-  const goTab=function(i){
+  const goTab=function(i,deslizando){
     // `tabRef` y no `tab`: este cierre viaja dentro de las páginas memoizadas (ver `contenidos`
     // más abajo), que a propósito NO se rehacen al cambiar de pestaña. Leyendo `tab` se quedaría
     // con el de cuando se construyó la página y, si coincidiera con el destino, este `return`
     // temprano se tragaría el salto: «Ver más → Gastos» sin hacer nada.
-    if(i<0||i>=tabIds.length||i===tabRef.current) return;
+    if(i<0||i>=tabIds.length) return;
+    if(!deslizando&&nativo&&avisoBarra.current) avisoBarra.current(null);
+    if(i===tabRef.current){ if(!deslizando&&carril.current) carril.current.ir(i,true); return; }
     /* TODO EN LA MISMA TRANSICIÓN, Y ESTO ERA EL LAG QUE ÉL SEGUÍA NOTANDO (2026-07-27).
        `revealNav()` y los `prepMount*` son `setState` URGENTES, mientras que el cambio de pestaña
        iba en `startTransition`: React los atiende en carriles distintos, así que al soltar el dedo
@@ -4266,7 +5078,7 @@ function App(){
     if(i<0) return;
     goTab(i);
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
-    if(pg) pg.scrollTop=0;
+    if(pg) mcScrollPagina(pg).scrollTop=0;
   };
   /* Entrar en Gastos a ver movimientos. En transición, para que el cambio de sección y el de pestaña
      salgan en la misma pasada (ver `goTab`). Apuntar sin salir de Gastos no mueve de sección. */
@@ -4289,12 +5101,45 @@ function App(){
       const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
       const sec=pg&&pg.querySelector('[data-cartera-sec="inversiones"]');
       if(!sec) return;
-      pg.scrollTop=Math.max(0,pg.scrollTop+sec.getBoundingClientRect().top-pg.getBoundingClientRect().top-12);
+      const sc=mcScrollPagina(pg);
+      sc.scrollTop=Math.max(0,sc.scrollTop+sec.getBoundingClientRect().top-sc.getBoundingClientRect().top-12);
     });
   };
 
   /* swipe — distingue eje vertical/horizontal, menos sensible */
   const startX=useRef(0), startY=useRef(0), startT=useRef(0), dx=useRef(0), axis=useRef(null), dragging=useRef(false), trackRef=useRef(null);
+  const carril=useRef(null), avisoBarra=useRef(null), desdeInicio=useRef(false);
+  const nativo=useMemo(function(){
+    const c=window.Capacitor;
+    return !!(c&&c.getPlatform&&c.getPlatform()==="android"&&!mcIsIOS()&&"onscrollend" in document
+      &&typeof ResizeObserver==="function"&&CSS.supports("scroll-snap-stop","always"));
+  },[]);
+  // En el carril nativo tapar desde el primer arrastre con la misma
+  // caja que ya intercepta los toques cuando el panel está abierto.
+  // Evita cambiar pointer-events en cada página que se ve por debajo.
+  const bloqueoPanel=nativo?"tapada":"gesture-freeze";
+  /* Al parar una inercia Chromium puede entregar down y up a la barra y tragarse
+     el click. Solo reponer un toque corto en el mismo botón si faltó ese click.
+     No repetir un toque real ni convertir un arrastre, el + o un segundo dedo. */
+  const toqueBarra=useRef(null);
+  const vigilaBarra=function(e){
+    const b=e.target.closest(".botnav-tab");
+    if(e.type==="pointerdown"){
+      toqueBarra.current=b&&e.isPrimary&&e.pointerType==="touch"?{b:b,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}:null;
+      return;
+    }
+    const p=toqueBarra.current;
+    if(!p) return;
+    if(e.type==="pointermove"&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9) return;
+    if(e.type==="pointerup"&&b===p.b&&p.id===e.pointerId&&e.timeStamp-p.t<400&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<9){
+      requestAnimationFrame(function(){
+        if(toqueBarra.current!==p) return;
+        toqueBarra.current=null;
+        if(b.isConnected&&b.contains(document.elementFromPoint(p.x,p.y))) b.click();
+      });
+    }else toqueBarra.current=null;
+  };
+  const toqueTab=nativo?vigilaBarra:undefined;
   /* PINTAR UNA VEZ POR FRAME, NO UNA POR `touchmove` (2026-09-10, medido en su OnePlus).
      Su queja, con sus palabras: «si desplazas fluido no se nota apenas, es ir LENTO y ahí se nota
      el tirón, no va super smooth». Y tenía razón otra vez: arrastrando despacio, el avance del
@@ -4490,6 +5335,7 @@ function App(){
   };
   // Red de seguridad: si el host se perdió (gesto cancelado / settle a medias), recuperarlo.
   const ensureScrollHost=function(){
+    if(nativo) return;
     if(asentando()) return;                               // el asentamiento ya lo pondrá
     if(dragging.current && gestureMode.current==="tab") return;
     /* React vuelve a escribir `className` en cualquier setState. Las refs podían decir «host
@@ -4582,14 +5428,20 @@ function App(){
      a tiempo, sube siempre; y como el dedo afloja al levantarse, eso es un bache: 5,6 de 40 gestos seguidos, y así 1,5.
      `dt` va acotado: un fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto.
      Devuelve lo que falta en cada fotograma; 0, llegó. */
-  const muelleDesde=function(imp,toX){
+  const muelleDesde=function(imp,toX,compositor){
     const punto=1/(window.devicePixelRatio||1), lado=Math.sign(imp.x-toX);   // un punto real de la pantalla
     let falta=Math.abs(imp.x-toX), v=-imp.v*lado, antes=imp.t||performance.now();   // v>0: hacia su sitio
-    let queda=Math.min(540,300+falta);   // T, en ms: el 99 % del camino, en 500 como mucho
+    // En Ajustes conservar el tiempo según distancia y velocidad, dejando
+    // de los 295 ms tres pasos para los últimos tres puntos de pantalla.
+    if(compositor&&v<0) v=0;
+    let queda=compositor?Math.min(270,Math.max(145,2*falta/(Math.max(v,1.48)+.89))):Math.min(540,300+falta);   // T, en ms: el 99 % del camino, en 500 como mucho
     if(v>0) queda=Math.min(queda,3*falta/v);
     const n=Math.min(3,Math.max(2,v*queda/(falta||1))), cambio=.2*Math.max(Math.abs(v),n*falta/queda);
     return function(now){
-      const dt=Math.min(25,Math.max(0,now-antes)), f=dt*.12; antes=Math.max(antes,now);
+      // Al entregar el panel al compositor, continuar el primer paso a la
+      // velocidad pintada si aún queda espacio. La aceleración empieza después.
+      const dt=Math.min(25,Math.max(0,now-antes)), f=compositor&&antes===imp.t&&v>0?0:dt*.12;
+      antes=Math.max(antes,now);
       if(!dt) return lado*falta;
       // Frena hasta tres puntos antes y esos los anda de uno en uno: el final de una frenada seca se ve como un salto.
       let paso=Math.max(0,falta-3*punto)*(queda>dt?1-Math.pow(1-dt/queda,n):1); queda-=dt;
@@ -4601,6 +5453,7 @@ function App(){
     };
   };
   const asentarTrack=function(i){
+    if(nativo){ if(carril.current) carril.current.ir(i); return; }
     const el=trackRef.current; if(!el) return;
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
     cortarAsiento();
@@ -4687,7 +5540,6 @@ function App(){
      sobrevivió fue su maquinaria de estado, y cobraba peaje —`setShowDots(true)` al declararse el
      gesto horizontal y `setShowDots(false)` 1,1 s después—: DOS re-renders completos de App por
      cada pasada de dedo entre pestañas, para no pintar absolutamente nada. Retirado 2026-07-26. */
-  const drawerW=function(){ return window.innerWidth||360; };
   const onStart=(e)=>{
     if(e.touches&&e.touches.length>1) return;
     if(drawerOpen||profileOpen) return;
@@ -4705,7 +5557,7 @@ function App(){
            gesto porque no podíamos impedírselo— y ahora que sí podemos hay que ser explícitos. */
     const t=e.target;
     if(t&&t.closest&&t.closest("[data-noswipe]")) return;
-    for(let el=t; el&&el!==document.body; el=el.parentElement){
+    for(let el=nativo?null:t; el&&el!==document.body; el=el.parentElement){
       if(el.classList&&el.classList.contains("page")) break;
       if(el.scrollWidth>el.clientWidth+4){
         const ox=getComputedStyle(el).overflowX;
@@ -4731,7 +5583,7 @@ function App(){
     }
     // Si un gesto anterior dejó el host/freeze/barra a medias, recuperar ANTES del nuevo dedo.
     try{
-      if(appShellRef.current && appShellRef.current.classList.contains("gesture-freeze")) freezeShell(false);
+      if(appShellRef.current && appShellRef.current.classList.contains(bloqueoPanel)) freezeShell(false);
     }catch(e){}
     if(enganche.current<0) ensureScrollHost();   // parado a medias no hay host: ponerlo saltaría
     /* ⛔ NO PROMOVER AQUÍ LA CAPA DEL TRACK — PROBADO Y REVERTIDO EL 2026-08-18.
@@ -4746,10 +5598,13 @@ function App(){
        contenido se desplaza al scrollear.
        Regla que deja esto: en este carrusel, NADA de `transform`/`will-change:transform`/`filter`/
        `perspective` en el track ni en ningún ancestro del host mientras el host sea `fixed`. */
+    if(nativo){
+      desdeInicio.current=carril.current&&trackRef.current.contains(t)?carril.current.desdeInicio:()=>tab===0;
+    }
     dragging.current=true; axis.current=null; dx.current=0; ancla.current=0; startT.current=Date.now(); gestureMode.current=null;
     // El ancho del track, UNA vez y aquí: el layout todavía está limpio (no se ha congelado nada
     // ni añadido clases), así que esta lectura no fuerza reflow. Ver el porqué largo en `onMove`.
-    trackW.current=trackAnchoAhora();
+    if(!nativo) trackW.current=trackAnchoAhora();
     prepped.current=0;
     pDY.current=0; pT.current=Date.now();
     startX.current=e.touches?e.touches[0].clientX:e.clientX;
@@ -4761,26 +5616,32 @@ function App(){
   };
   const onMove=(e)=>{
     if(!dragging.current||drawerOpen||profileOpen) return;
+    // Solo quedan dos gestos del shell en la primera pantalla: Perfil y Ajustes.
+    if(nativo&&!desdeInicio.current()) return;
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
     const ddx=x-startX.current, ddy=y-startY.current;
+    // Llegando a Inicio, un NUEVO dedo a la derecha ya puede abrir el cajón
+    // aunque la inercia de la vuelta desde Gastos todavía no haya terminado.
+    if(nativo&&ddx<=0&&!gestureMode.current&&!trackRef.current.classList.contains("scroll-host-park")) return;
     const ios=mcIsIOS(), parado=enganche.current>=0;
     // Con el carrusel parado a medias manda la pestaña a la que iba: `tab` puede no haber cambiado aún.
-    const base=parado?enganche.current:tab;
+    const base=parado?enganche.current:nativo?0:tab;
     const rec=recorrido.current, previo=rec[rec.length-1];
     rec.push([e.timeStamp,x,y]); if(rec.length>40) rec.shift();
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
       const pages=trackRef.current&&trackRef.current.children;
       const pageEl=pages&&pages[tab];
-      if((!pageEl||pageEl.scrollTop<=2) && e.cancelable) e.preventDefault();
+      if(!nativo&&(!pageEl||pageEl.scrollTop<=2) && e.cancelable) e.preventDefault();
     }
     if(axis.current===null){
       // Mismo criterio que el gesto vertical de Plan, y a propósito el MISMO código
       // (`gestureAxis` en 00-core.js): que cada uno decidiera el eje por su cuenta sobre el mismo
       // dedo es lo que hacía que una bajada con deriva lateral acabara cambiando de pestaña.
       let eje=gestureAxis(ddx,ddy), pronto=parado;
+      if(nativo&&eje==="x"&&ddx<=0) return;
       const deLado=Math.abs(ddx)>Math.abs(ddy)*3;
       if(parado && deLado && Math.abs(ddx)>5) eje="x";   // ya va de lado: no hay nada que distinguir
       if(!eje) return;
@@ -4791,7 +5652,7 @@ function App(){
          deriva tenía componente vertical y no supera esta guarda. */
       if(eje==="x" && !parado){
         const pages0=trackRef.current&&trackRef.current.children;
-        const pg0=pages0&&pages0[tab];
+        const pg0=mcScrollPagina(pages0&&pages0[base]);
         if(pg0){
           const st0=pg0.scrollTop||0, max0=pg0.scrollHeight-pg0.clientHeight;
           const atTop=st0<=2;
@@ -4812,7 +5673,7 @@ function App(){
              soltaba antes de que la página se moviera. Uno en diagonal sigue como estaba, y también
              el fondo de la lista (la ola), Ajustes y iOS. La última muestra tiene que seguir de lado:
              el arco del pulgar empieza recto y se tuerce. */
-          else if(!ios && deLado && !(ddx>0 && tab===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
+          else if(!ios && deLado && !(ddx>0 && base===0)) horizontalClaro=pronto=Math.abs(x-previo[1])>=Math.abs(y-previo[2]);
           if((atBottom||atTop||mid0) && !horizontalClaro){
             return;
           }
@@ -4830,12 +5691,18 @@ function App(){
            Ajustes al momento: el primer desliz no contaba y hacía falta el segundo. Ahora:
            Resumen + desliz a la derecha = Ajustes, sin espera; en cualquier otra pestaña ese
            gesto es solo cambio de tab (o nada). */
-        const openSettings = ddx>0 && tab===0 && base===0;
+        const openSettings = ddx>0 && base===0 && (nativo||tab===0);
         if(openSettings){
           soltarEnganche();
           gestureMode.current="drawer";
           drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
+          // Al reabrir mientras se cierra, el borde aún visible no
+          // debe desaparecer al reclamar el eje. El umbral al soltar
+          // sigue dependiendo solo del movimiento del nuevo dedo.
+          if(nativo&&cajonAnim.current&&!drawerRec.current&&drawerRef.current){
+            ancla.current-=drawerRef.current.getBoundingClientRect().right;
+          }
           cortarCajon();
           if(drawerRef.current) drawerRef.current.classList.add("dragging");
           freezeShell(true,"drawer");
@@ -4864,7 +5731,7 @@ function App(){
         }
       } else if(axis.current==="y" && tab===0 && ddy>0){
         const pages=trackRef.current&&trackRef.current.children;
-        const pageEl=pages&&pages[tab];
+        const pageEl=mcScrollPagina(pages&&pages[base]);
         const atTop=!pageEl||pageEl.scrollTop<=2;
         const fromAv=!!(e.target&&e.target.closest&&e.target.closest(".v4-avatar"));
         /* ABRIR el perfil ignora el candado si el panel ya está cerrado (feedback 2026-07-27).
@@ -4892,7 +5759,7 @@ function App(){
       // Por rAF, como el cierre: touchmove dispara más veces que frames pinta la pantalla, y
       // todas las escrituras menos la última se tiran a la basura habiendo forzado su recálculo.
       profileQueue(so, 1, e.timeStamp);
-      if(e.cancelable) e.preventDefault();
+      if(!nativo&&e.cancelable) e.preventDefault();
       return;
     }
     /* ⚠ AQUÍ HABÍA UN REBOTE CASERO, Y SE QUITÓ ENTERO (2026-08-01, tercer intento, por fin con
@@ -4917,11 +5784,8 @@ function App(){
       /* La guarda de eje retiene ~36 px antes de reclamar el gesto: pintar el delta crudo hacía
          aparecer Ajustes de golpe. Se pinta desde el ancla, igual que las pestañas; la decisión
          al soltar conserva `dx.current` para no endurecer la apertura (feedback 18/9, punto 22). */
-      const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
-      if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
-      cajonRecorte(rec*(1-prog));
-      sigueCajon(-(rec||drawerW())*(1-prog));
-      if(e.cancelable) e.preventDefault();
+      sigueCajon(ddx-ancla.current,false);
+      if(!nativo&&e.cancelable) e.preventDefault();
       return;
     }
     /* EL ANCHO SE MIDE UNA VEZ, AL EMPEZAR EL GESTO — aquí estaba el lag de verdad (rechazos
@@ -4972,7 +5836,7 @@ function App(){
     if(!dragging.current) return;
     const pxDedo=dragOff.current;   // `pararPintado` lo borra
     const endPages=trackRef.current&&trackRef.current.children;
-    const endPage=endPages&&endPages[tabRef.current];
+    const endPage=mcScrollPagina(endPages&&endPages[tabRef.current]);
     const endMax=endPage?(endPage.scrollHeight-endPage.clientHeight):0;
     const endAtBottom=axis.current!=="x" && endMax>0 && (endMax-(endPage.scrollTop||0))<=4;
     dragging.current=false;
@@ -4981,7 +5845,6 @@ function App(){
     // El rAF del arrastre se para AQUÍ: a partir de ahora manda `animarA`, y si los dos escriben
     // el mismo `transform` se pisan y el soltar daría un tirón peor que el que veníamos a quitar.
     pararPintado();
-    scheduleEndTopClear();
     if(axis.current==="y" && gestureMode.current==="profile"){
       const dist=pDY.current;
       const dt=Math.max(1,Date.now()-startT.current);
@@ -4995,16 +5858,16 @@ function App(){
       const open=profPasa(dist, dt, PROF_TH_OPEN);
       profileRelease(open, soltadoEn.current);
       setProfileOpen(open);
-      setProfileProgress(open?1:0);
+      veloPerfil(open);
       pDY.current=0;
     } else if(axis.current==="x"){
       if(gestureMode.current==="drawer"){
         freezeShell(false);
-        const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
+        const dw=drawerRec.current||dW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
         asentarCajon(open);
         setDrawerOpen(open);
-        setSettingsProgress(open?1:0);
+        veloAjustes(open);
       } else {
         // El desenfoque NO vuelve al soltar: el carrusel sigue moviéndose 0,42 s, y ahí es
         // donde más se nota. `asentarTrack` lo apaga al terminar; el timer es el respaldo.
@@ -5075,15 +5938,14 @@ function App(){
     if(!dragging.current) return;
     const cancelledAxis=axis.current;
     const pages=trackRef.current&&trackRef.current.children;
-    const pageEl=pages&&pages[tabRef.current];
+    const pageEl=mcScrollPagina(pages&&pages[tabRef.current]);
     const maxY=pageEl?(pageEl.scrollHeight-pageEl.clientHeight):0;
     const cancelledAtBottom=cancelledAxis!=="x" && maxY>0 && (maxY-(pageEl.scrollTop||0))<=4;
     const browserScrollCancel=cancelledAxis!=="x";
-    scheduleEndTopClear();
     if(gestureMode.current==="profile"){
       flushNavHide();   // el perfil no usa el overscroll inferior del host
       profileRelease(profileOpen);
-      setProfileProgress(profileOpen?1:0);   // el gesto no cuenta: se queda como estaba
+      veloPerfil(profileOpen);   // el gesto no cuenta: se queda como estaba
       pDY.current=0;
       dragging.current=false; axis.current=null; gestureMode.current=null;
       pararPintado();
@@ -5116,55 +5978,6 @@ function App(){
      causa de que tres rondas de retoques nunca se pareciesen a Ajustes/el perfil — esos dos
      sitios NUNCA tuvieron rebote nuestro, corren con el `overscroll-behavior` por defecto del
      navegador, y ESE es el efecto que él pedía copiar. `.page` ya no lo bloquea (shell.html). */
-  const indRef=useRef(null);
-  const tabPrevRef=useRef(tab);
-  /* ⚠ `useLayoutEffect` Y NO `useEffect`, y esta vez importa de verdad (2026-08-01).
-     La clase `rodea` es la que acompasa los dos ejes del salto: le cambia al CONTENEDOR la
-     duración y la curva para que casen con las del span (ver `.botnav-ind.rodea` en el shell).
-     Con `useEffect` la clase llega DESPUÉS de pintar, o sea después de que React haya escrito el
-     `translateX` nuevo — y para entonces el navegador ya ha arrancado la transición horizontal
-     con el muelle de .32s. Cambiar `transition` a una transición ya en marcha no la re-negocia:
-     sigue con lo que empezó. Resultado: el arreglo del acompasado no se aplicaría NUNCA en el
-     único movimiento para el que existe. `useLayoutEffect` corre antes del pintado, así que la
-     clase y el `translateX` entran en el mismo frame y la transición nace ya acompasada. */
-  useLayoutEffect(function(){
-    const antes=tabPrevRef.current; tabPrevRef.current=tab;
-    const el=indRef.current;
-    if(!el || antes===tab) return undefined;
-    const cruza=(antes<=1)!==(tab<=1);
-    const span=el.firstElementChild;
-    /* Si el arco iba a mitad y llega OTRO cambio de pestaña, reiniciar `rodea` dejaba la rayita
-       a medias (Y ya subida, X a mitad) y el nuevo translate la atravesaba por el + — feedback
-       2026-08-05 «si lo hago muy rápido se corta y atraviesa». Arreglo: SNAP al destino (sin
-       transición ni animación) y NO relanzar el arco en esa interrupción. El siguiente cruce
-       limpio (sin `rodea` colgada) vuelve a saltar por encima. */
-    const snapInd=function(){
-      el.classList.remove("rodea");
-      el.style.transition="none";
-      if(span){ span.style.animation="none"; span.style.transform="none"; }
-      void el.offsetWidth;
-      el.style.transition="";
-      if(span){ span.style.animation=""; span.style.transform=""; }
-    };
-    if(!cruza){
-      if(el.classList.contains("rodea")) snapInd();
-      return undefined;
-    }
-    if(el.classList.contains("rodea")){
-      snapInd();
-      return undefined;
-    }
-    el.classList.add("rodea");
-    const id=setTimeout(function(){ el.classList.remove("rodea"); }, 460);
-    return function(){ clearTimeout(id); };
-  },[tab]);
-  /* AQUÍ HABÍA UNA RACHA DE TEMPORADA EN CADA CAMBIO DE PESTAÑA, Y LA QUITÓ ÉL.
-     Se puso el 28/7 leyendo «alguna animación chula si deslizas», y la rechazó dos veces seguidas
-     con las palabras más claras que se pueden dar: «que al cambiar de tab no sigan cayendo» y «va
-     bien pero no quiero eso. Solo quiero que pase al principio». Queda escrito para que a nadie
-     le parezca una buena idea reponerlo: la caída es del ARRANQUE y de nada más. La temática se
-     nota el resto del tiempo en la ambientación fija (anillo del + y halos), que es lo que sí le
-     gusta — «como hiciste con el botón + que está chulo». */
   /* Métricas de uso: qué pestañas se usan de verdad. Una etiqueta cerrada y nada más — ni qué hay
      dentro, ni cuánto dinero, ni cuándo. El dedupe de `logEvent` hace que cada pestaña cuente una
      vez por sesión, que es la medida que sirve para decidir qué sobra. Ver `USO_OK` en 00-core. */
@@ -5202,7 +6015,7 @@ function App(){
     };
     el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
-    el.addEventListener("touchmove", m, {passive:false});
+    el.addEventListener("touchmove", m, {passive:nativo});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
@@ -5253,8 +6066,9 @@ function App(){
     };
   // Mismas deps que el de `.viewport`: con candado u onboarding App sale antes de pintar las franjas.
   },[locked, state.onboarded]);
-  // Toque en la barra inferior (y cualquier setTab que no venga del gesto): mismo asentamiento
-  // por rAF. Si el gesto ya lo arrancó hacia este índice, asentarTrack no reinicia.
+  // En la WebView Android compatible, la barra pide el viaje al mismo scroller que
+  // usa el dedo. En los demás casos sigue asentarTrack por rAF. No reiniciar un
+  // desplazamiento cuando React confirma la pestaña que acaba de marcar el gesto.
   // Mismo apagado de desenfoque que ya tiene el swipe, aquí también (2026-08-03, bug 1 «la rayita
   // atraviesa el + a velocidad alta»). Un toque directo en la barra TAMBIÉN mueve el carrusel por
   // detrás (`asentarTrack`), y `.botnav` con `backdrop-filter` recalcula el desenfoque en cada
@@ -5264,7 +6078,41 @@ function App(){
   // menos trabajo de sobra en el hilo principal ahí es menos probable perderse ese frame. Llamarlo
   // también cuando el asentamiento viene de un swipe (que ya lo gestiona en `onEnd`) es inofensivo:
   // `navSinBlur`/`navSinBlurTrasTransicion` solo tocan una clase y un timer, sin efectos duplicados.
+  useLayoutEffect(function(){
+    const el=trackRef.current;
+    if(!nativo||!el) return;
+    let adelantada=false;
+    const confirma=function(i){
+      // La marca provisional se retira en la misma transición que confirma
+      // el destino. Al invertir no se guarda un temporizador con la ida.
+      React.startTransition(function(){
+        if(adelantada&&avisoBarra.current) avisoBarra.current(null);
+        adelantada=false;
+        setHostTab(i);
+        goTab(i,true);
+      });
+    };
+    carril.current=mcCarruselAndroid(el,tab,function(){
+      // En el fondo de la lista, un arco puede desplazar un poco la X
+      // antes de girar en vertical. Solo un cambio de pestaña revela la barra.
+      if(!navHiddenRef.current) pinNavVisible(320);
+      navSinBlur(true);
+    },function(i,ligera){
+      if(ligera&&avisoBarra.current){
+        adelantada=true;
+        avisoBarra.current(i);
+      }else confirma(i);
+    },function(i){
+      if(adelantada) confirma(i); else setHostTab(i);
+      navSinBlur(false);
+      endTopClearNow(false);
+    },function(i){
+      React.startTransition(function(){ prepMountTab(i-1); prepMountTab(i+1); });
+    },easeTrack);
+    return function(){ carril.current.cerrar(); carril.current=null; navSinBlur(false); };
+  },[nativo,locked,state.onboarded,tabIds.join("|")]);
   useEffect(function(){
+    if(nativo){ if(carril.current) carril.current.ir(tab); return; }
     if(dragging.current) return;
     navSinBlur(true);
     asentarTrack(tab);
@@ -5278,6 +6126,7 @@ function App(){
        Salir y volver a entrar al host re-renderizaba App dos veces y recalculaba los estilos de
        toda la página en cada paso del teclado al subir: «¿Me lo puedo permitir?» iba a tirones al
        tocar el importe (vídeo del dueño, 8/11). */
+    if(nativo) return;
     let ancho=trackAnchoAhora();
     const alRedimensionar=function(){
       const w=trackAnchoAhora();
@@ -5328,19 +6177,16 @@ function App(){
       enganche.current=-1;
     }
     // Si Ajustes ya va hacia su sitio, el gesto cancelado es otro: se le deja llegar.
-    if(!cajonRaf.current || cajonHacia.current==null){
-      cortarCajon();
-      if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-      cajonRecorte(null);
+    if(!(cajonRaf.current||cajonAnim.current) || cajonHacia.current==null){
+      restauraCajon();
     }
     freezeShell(false);
-    setSettingsProgress(drawerOpen?1:0);
+    veloAjustes(drawerOpen);
   };
 
   useEffect(function(){
     var id=tabIds[tab];
-    if(!id) return;
-    setMountedTabs(function(m){ return m[id]? m : Object.assign({},m,{[id]:true}); });
+    prepMountId(id);
   },[tab, tabIds.join("|")]);
   /* La franja de banco caído de Inicio (DIS-23) llega por evento y no por prop de Dashboard:
      así ni su firma ni `goInversiones` (que vigila nav-indicator) cambian. Aterriza como
@@ -5356,7 +6202,8 @@ function App(){
         const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
         const sec=pg&&pg.querySelector(".v4-bank-issues");
         if(!sec) return;
-        pg.scrollTop=Math.max(0,pg.scrollTop+sec.getBoundingClientRect().top-pg.getBoundingClientRect().top-12);
+        const sc=mcScrollPagina(pg);
+        sc.scrollTop=Math.max(0,sc.scrollTop+sec.getBoundingClientRect().top-sc.getBoundingClientRect().top-12);
       });
     };
     window.addEventListener("mc-go-bank-issues",h);
@@ -5411,7 +6258,7 @@ function App(){
           setProfileMounted(true);
           return;
         }
-        setMountedTabs(function(m){ return m[id]? m : Object.assign({},m,{[id]:true}); });
+        prepMountId(id);
         mcScheduleIdle(siguiente, 900);
       };
       mcScheduleIdle(siguiente, 900);
@@ -5569,12 +6416,13 @@ function App(){
     );
   }, [seasonOn, seasonPool, season]);
   const paginas=tabIds.map(function(id,i){
-    var live=mountNeighbors ? Math.abs(tab-i)<=1 : (i===tab);
+    var live=mountNeighbors||nativo ? Math.abs(tab-i)<=1 : (i===tab);
     var show=live||!!mountedTabs[id];
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll,
+      inert:nativo&&!isHost?"":undefined},
       show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab,de:state._historyOwner}) : null
     );
   });
@@ -5593,6 +6441,11 @@ function App(){
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
 
+  // El mismo dedo puede empezar en el panel o en la franja que le queda
+  // por cubrir. El fondo no debe pasar a Gastos al cerrar Ajustes.
+  const cierreCajon=drawerOpen?{onTouchStart:drawerStart,onTouchMove:drawerMove,
+    onTouchEnd:drawerEnd,onTouchCancel:drawerCancel}:null;
+  const cierreFondo=nativo?cierreCajon:null;
   return React.createElement("div",{className:"app v4"+(mcSandbox()?" sandbox":"")},
     modeChangeWarning,
     // seasonLayers → portal en document.body (ver useMemo arriba)
@@ -5602,17 +6455,18 @@ function App(){
     mcSandbox() && React.createElement("button",{type:"button",className:"sandbox-bar",
       onClick:function(){ mcExitSandbox(); mcSandboxReload(); }},
       "🧪 MODO PRUEBAS · los datos no son reales · toca para salir"),
-    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef},
+    React.createElement("div",{className:"app-shell"+(hostTab>=0?" scroll-host-on":"")+(navBlurOff.current?" nav-sin-blur":""),ref:appShellRef,...cierreFondo},
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
-        React.createElement("div",{className:"track"+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef}, paginas)
+        React.createElement("div",{className:"track"+(nativo?" track-nativo":"")+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef,onScroll:nativo?onPageScroll:undefined}, paginas)
       ),
       // Márgenes de pantalla ancha (iPad): ver `margenIzqRef`. En el móvil no se pintan.
       React.createElement("div",{className:"mc-margen mc-margen-izq",ref:margenIzqRef,"aria-hidden":"true"}),
       React.createElement("div",{className:"mc-margen mc-margen-der",ref:margenDerRef,"aria-hidden":"true"}),
       // Una sola barra: dentro de `.app-shell` siempre, salvo con Tus recibos abierto, que va a <body>
       // para pasarle por encima (`billsOpen`). Cambiar de padre la remonta; es idéntica, no se nota.
-      React.createElement(BarraFuera,{fuera:billsOpen},
-      React.createElement("nav",{className:"botnav"+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&!drawerOpen&&!profileOpen?(billsOpen?"":" botnav-hidden"):""),"aria-label":t("nav_aria")},
+      React.createElement(BarraFuera,{fuera:billsOpen,actual:tab,aviso:avisoBarra},function(tab,indRef){
+      return React.createElement("nav",{className:"botnav"+(nativo?" botnav-nativa":"")+(billsOpen?" botnav-bills":"")+((navHidden||navHiddenRef.current)&&(nativo||!drawerOpen)&&!profileOpen&&!billsOpen?" botnav-hidden":""),"aria-label":t("nav_aria"),
+        onPointerDownCapture:toqueTab,onPointerMoveCapture:toqueTab,onPointerUpCapture:toqueTab,onPointerCancelCapture:toqueTab,onClickCapture:toqueTab},
         React.createElement("div",{className:"botnav-row"},
           React.createElement("div",{className:"botnav-ind"+(drawerOpen||profileOpen?" hide":""),ref:indRef,
             style:{transform:"translateX("+(tab<=1?tab*100:(tab+1)*100)+"%)"}},
@@ -5631,7 +6485,7 @@ function App(){
           React.createElement("button",{className:"botnav-tab"+(tab===3&&!drawerOpen&&!profileOpen?" active":""),"data-tour":"cartera",onTouchStart:function(){ prepMountTab(3); },onClick:function(){ setDrawerOpen(false); setProfileOpen(false); goTab(3); }},
             React.createElement(I.invest,null), t("tab_cartera"))
         )
-      ))
+      ); })
     ),
     React.createElement(AskHost,null),
     React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
@@ -5656,21 +6510,14 @@ function App(){
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state,uid),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
-    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
-    // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,"aria-hidden":"true",
-      onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
-      onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
-    React.createElement("div",{
-      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),
-      ref:drawerRef,
-      onTouchStart:drawerOpen?drawerStart:undefined,
-      onTouchMove:drawerOpen?drawerMove:undefined,
-      onTouchEnd:drawerOpen?drawerEnd:undefined,
-      // Mismo agujero que en las pestañas (ver `onCancel`): si el navegador se lleva el gesto,
-      // `touchend` no llega y Ajustes se quedaba con el candado y a medio arrastrar.
-      onTouchCancel:drawerOpen?drawerCancel:undefined
-    },
+    React.createElement("div",Object.assign({className:"shell-tapa","aria-hidden":"true",
+      style:cierreFondo?{visibility:"visible"}:null},cierreFondo)),
+    // Velo de Ajustes: solo en tableta a lo ancho.
+    React.createElement("div",Object.assign({className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,
+      "aria-hidden":"true",onClick:cierraAjustes},cierreCajon)),
+    React.createElement("div",Object.assign({
+      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),ref:drawerRef
+    },cierreCajon),
       React.createElement("div",{className:"settings-push-h"},
         React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:cierraAjustes},"‹"),
         React.createElement("h1",null, t("settings"))

@@ -57,7 +57,7 @@ async function tira(page, mes) {
   const va = {};
   for (const [z, donde] of Object.entries(ZONAS)) {
     if (mes) await mes();
-    expect(await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTop)).toBeLessThanOrEqual(2);
+    expect(await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTop)).toBeLessThanOrEqual(2);
     const [x, y] = await donde(page); await dedo(page, recta(x, y, 0, 160));
     await page.waitForTimeout(400);
     va[z] = (await secc(page)) === "movs";
