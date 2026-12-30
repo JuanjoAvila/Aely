@@ -16,6 +16,18 @@ const fila=(s,id)=>s.expenses.find(e=>e.id===id);
 const DIA_MS=864e5;
 const unionBc=(a,b,ahora)=>Object.assign({}, a, {bizumConcepto:c.bizumConceptoUnion(a.bizumConcepto, b.bizumConcepto, ahora)});
 
+test("al cambiar de pestaña, buscar preguntas pendientes no calcula la identidad de todo el histórico", ()=>{
+  // La consulta de la hoja cerrada se repite en cada render. Un gasto manual se
+  // puede descartar por su origen, sin construir su identidad ni leer el importe.
+  let lecturas=0;
+  const manuales=Array.from({length:1200},(_,i)=>({
+    id:"m"+i, source:"manual", date:d("2026-12-23"),
+    get amount(){ lecturas++; return 1; }
+  }));
+  same(ids(st([...manuales,biz("unico")])), ["unico"]);
+  assert.equal(lecturas,0);
+});
+
 test("pregunta por un Bizum enviado reciente sin concepto", ()=>{
   same(ids(st([biz("a")])), ["a"]);
   same(ids(st([biz("b",{merchant:"BIZUM ENVIADO", obName:"BIZUM ENVIADO", note:"Movimiento"})])), ["b"]);

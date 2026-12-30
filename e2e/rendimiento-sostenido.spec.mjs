@@ -112,7 +112,7 @@ async function windowMeasure(page, action, phase="normal") {
   return {...measured,valid,landings,failure};
 }
 async function scroll(page,cdp,down) {
-  const before=await page.evaluate(()=>document.querySelector(".page-scroll-host").scrollTop);
+  const before=await page.evaluate(()=>document.querySelector(".track-nativo, .page-scroll-host").scrollTop);
   const y=down?600:230;
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:187,y}]});
   for(let i=1;i<=14;i++){
@@ -121,7 +121,7 @@ async function scroll(page,cdp,down) {
   }
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   await delay(250);
-  const after=await page.evaluate(()=>document.querySelector(".page-scroll-host").scrollTop);
+  const after=await page.evaluate(()=>document.querySelector(".track-nativo, .page-scroll-host").scrollTop);
   if(down && after<before+20) throw new Error("Scroll táctil no aterrizó");
   if(!down && after>before-20) throw new Error("Scroll táctil arriba no aterrizó");
 }
@@ -133,7 +133,7 @@ async function cycle(page,cdp) {
     const active=await page.evaluate(()=>document.querySelector(".botnav-tab.active").dataset.tour);
     if(active!==tab)throw new Error("Tab no aterrizó: "+tab);landings.push(tab);
     if(tab==="inicio" || tab==="gastos"){
-      await page.evaluate(()=>{document.querySelector(".page-scroll-host").scrollTop=0;});
+      await page.evaluate(()=>{document.querySelector(".track-nativo, .page-scroll-host").scrollTop=0;});
       await delay(100);
       await markAction(page,"scroll-down-"+tab);await scroll(page,cdp,true);
       await markAction(page,"scroll-up-"+tab);await scroll(page,cdp,false);

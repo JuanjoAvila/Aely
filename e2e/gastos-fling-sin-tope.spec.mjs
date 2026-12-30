@@ -65,7 +65,7 @@ test("un fling largo hacia abajo en Movimientos no se estrella en «Cargando má
     }
   }
   await page.waitForTimeout(1500);
-  const r = await page.evaluate(() => { window.__on = false; return { f: window.__f, st: document.querySelector(".page-scroll-host").scrollTop }; });
+  const r = await page.evaluate(() => { window.__on = false; return { f: window.__f, st: document.querySelector(".track-nativo, .page-scroll-host").scrollTop }; });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 
   // El gesto tiene que aterrizar: si la lista ni se movió, la medida no vale.

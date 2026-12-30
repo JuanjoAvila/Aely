@@ -60,10 +60,22 @@ export async function installFixtureClock(page, epoch = FIXTURE_NOW) {
   }, epoch);
 }
 
+export async function simulaWebViewAndroid(page) {
+  // Solo en las pasadas explícitas de WebView. El UA Android del navegador
+  // por sí solo tiene que seguir probando la web. Respetar los dobles de plugins.
+  if (process.env.MC_E2E_ANDROID === "1") await page.addInitScript(() => {
+    if (!/Android/i.test(navigator.userAgent)) return;
+    const c = window.Capacitor ||= { Plugins: {} };
+    c.getPlatform = () => "android";
+    c.isNativePlatform = () => true;
+  });
+}
+
 /** Estado mínimo onboarded + sesión Supabase simulada (sin red).
  *  `overrides` se mezcla sobre el estado base (p.ej. {investments:[...]}) para que cada test
  *  no tenga que repetir el objeto entero. */
 export async function seedLoggedInDashboard(page, overrides = {}) {
+  await simulaWebViewAndroid(page);
   // Sin conexión, la app pregunta a la nube si de verdad no hay red (`redViva`), y ese ping salía a la
   // de producción: aquí no contesta, que es lo que dice una prueba sin red.
   await page.context().route("**/auth/v1/health**", (r) => r.abort("internetdisconnected"));

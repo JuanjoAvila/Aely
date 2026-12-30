@@ -39,7 +39,8 @@ function candidates(page) {
       let recorta = false;
       for (let a = cbOf(el); a; a = cbOf(a)) { const s = getComputedStyle(a); if (s.overflow !== "visible" || s.clipPath !== "none") { recorta = true; break; } }
       if (recorta) continue;
-      out.push(el.matches("[data-bills-manage]") ? "hub" : el.matches(".page-scroll-host") ? "plan" : String(el.className));
+      out.push(el.matches("[data-bills-manage]") ? "hub" : el.matches(".page-scroll-host") ? "plan" :
+        el.matches(".track-nativo") && el.querySelector(':scope > [data-raiz][data-pag="plan"].page-scroll-host') ? "plan" : String(el.className));
     }
     return out;
   });
@@ -47,7 +48,10 @@ function candidates(page) {
 // El `mc-page-enter` anima opacidad: hasta que acaba, Chromium tampoco la promociona.
 const quieto = (page) => page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && /mcPageEnter|v4BillsIn/.test(a.animationName || "")));
 
-test("Gestionar plan es el ÚNICO candidato a scroller raíz, como Plan", async ({ page }, info) => {
+for (const android of [false,true]) test("Gestionar plan es el ÚNICO candidato a scroller raíz, como Plan"+(android?" en WebView Android":""), async ({ page }, info) => {
+  if(android) await page.addInitScript(() => {
+    window.Capacitor={getPlatform:()=>"android",isNativePlatform:()=>true,Plugins:{}};
+  });
   const origin = new URL(info.project.use.baseURL).origin;
   await page.route("**/*", (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort("blockedbyclient")));
   await installFixtureClock(page);
@@ -61,17 +65,19 @@ test("Gestionar plan es el ÚNICO candidato a scroller raíz, como Plan", async 
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="plan"]').tap();
   await expect(page.locator(plan)).toBeVisible();
+  const sc=android||await page.locator(".track-nativo").count()?".track.track-nativo":plan;
+  await expect(page.locator(sc)).toBeVisible();
   await expect.poll(() => candidates(page), { message: "referencia: Plan, donde la ola sí sale" }).toEqual(["plan"]);
 
   await page.locator('.v4-screen > [data-seg="recibos"] button.link').filter({ hasText: /^(Gestionar|Todos)\b/ }).tap();
   await expect(page.locator(hub)).toBeVisible(); await quieto(page);
   // Plan tapado deja de desplazar con el dedo, pero `hidden` guarda su posición para la vuelta.
-  const planTop = await page.evaluate((s) => { const p = document.querySelector(s); p.scrollTop = 40; return p.scrollTop; }, plan);
+  const planTop = await page.evaluate((s) => { const p = document.querySelector(s); p.scrollTop = 40; return p.scrollTop; }, sc);
   expect(planTop).toBeGreaterThan(0);
   await expect.poll(() => candidates(page), { message: "Gestionar: Plan debajo no puede seguir compitiendo" }).toEqual(["hub"]);
 
   await page.keyboard.press("Escape");
   await expect(page.locator(hub)).toHaveCount(0);
   await expect.poll(() => candidates(page), { message: "al cerrar, Plan vuelve a ser la raíz" }).toEqual(["plan"]);
-  expect(await page.evaluate((s) => document.querySelector(s).scrollTop, plan), "Plan conserva su posición").toBe(planTop);
+  expect(await page.evaluate((s) => document.querySelector(s).scrollTop, sc), "Plan conserva su posición").toBe(planTop);
 });

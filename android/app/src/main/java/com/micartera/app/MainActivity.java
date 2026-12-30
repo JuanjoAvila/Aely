@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -23,8 +24,12 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
+
 public class MainActivity extends BridgeActivity {
     private Object edgeBackCallback;
+    private CadenciaGestos cadencia;
     private LaunchTheme tema = LaunchTheme.VERDE;
 
     @Override
@@ -54,6 +59,7 @@ public class MainActivity extends BridgeActivity {
             if (webView != null) {
                 webView.setVerticalScrollBarEnabled(false);
                 webView.setHorizontalScrollBarEnabled(false);
+                cadencia = new CadenciaGestos(getWindow(), webView);
             }
         } catch (Throwable ignored) {}
         /* Si el splash no encadenó bien al NoActionBar (falta postSplashScreenTheme o OEM raro),
@@ -259,8 +265,57 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    // Primero entregar el gesto a la WebView. El observador nunca decide quién lo consume.
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent evento) {
+        boolean atendido = super.dispatchTouchEvent(evento);
+        if (cadencia != null) cadencia.observa(evento);
+        return atendido;
+    }
+
+    @Override
+    public void dump(String prefijo, FileDescriptor fd, PrintWriter salida, String[] args) {
+        if (args != null && args.length == 2 && "fuvy-fps".equals(args[0])) {
+            // Una instalación de pruebas anterior puede conservar una web
+            // descargada. Seleccionar solo los recursos de esta APK y solo
+            // para la sesión. No borrar la actualización ni guardar la ruta.
+            if (BuildConfig.DEBUG && "local".equals(args[1])) {
+                final com.getcapacitor.Bridge actual = getBridge();
+                if (actual == null || actual.getWebView() == null || !hasWindowFocus()) {
+                    salida.println("FUVY abre la app de pruebas");
+                } else if ("public".equals(actual.getServerBasePath())) {
+                    salida.println("FUVY recursos de la APK");
+                } else {
+                    actual.getWebView().evaluateJavascript(
+                            "!navigator.onLine && document.hasFocus() && !!document.querySelector('.track')"
+                            + " && !!document.querySelector('.botnav-tab.active[data-tour=inicio]')"
+                            + " && !document.querySelector('.sheet-open,.settings-open,.bills-open,.profile-open')",
+                            listo -> {
+                                if ("true".equals(listo) && actual == getBridge() && hasWindowFocus()) {
+                                    if (cadencia != null) cadencia.pausa();
+                                    actual.setServerAssetPath("public");
+                                }
+                            });
+                    salida.println("FUVY requiere estar sin Internet en Inicio. Repite para comprobar");
+                }
+                return;
+            }
+            if (cadencia != null) cadencia.diagnostico(salida, args[1]);
+            else salida.println("FUVY WebView no disponible");
+            return;
+        }
+        super.dump(prefijo, fd, salida, args);
+    }
+
+    @Override
+    public void onPause() {
+        if (cadencia != null) cadencia.pausa();
+        super.onPause();
+    }
+
     @Override
     public void onDestroy() {
+        if (cadencia != null) cadencia.pausa();
         setEdgeBackEnabled(false);
         super.onDestroy();
     }

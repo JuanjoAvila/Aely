@@ -34,7 +34,7 @@ const escondida = (page) =>
 
 const alturaScroll = (page) =>
   page.evaluate(() => {
-    const h = document.querySelector(".page.page-scroll-host");
+    const h = document.querySelector(".track-nativo, .page.page-scroll-host");
     return h ? { y: h.scrollTop, max: h.scrollHeight - h.clientHeight } : { y: 0, max: 0 };
   });
 
@@ -212,7 +212,8 @@ test("si Android CANCELA el scroll vertical, la barra sigue oculta y el estado q
       bottom: parseFloat(getComputedStyle(n).bottom),
       rectBottom: n.getBoundingClientRect().bottom,
       viewport: window.innerHeight,
-      host: !!(p && p.classList.contains("page-scroll-host"))
+      host: !!(p && p.classList.contains("page-scroll-host") &&
+        (!p.parentElement.classList.contains("track-nativo") || p.hasAttribute("data-raiz")))
     };
   });
   expect(tras.oculta, "touchcancel vertical no equivale a subir contenido").toBe(true);

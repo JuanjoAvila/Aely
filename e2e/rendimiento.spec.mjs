@@ -46,7 +46,12 @@ test("Gastos aguanta 3.000 movimientos y sigue respondiendo al escribir", async 
 
   // Escribir en el buscador es el peor caso: refiltra y reordena el histórico en cada tecla.
   const t0 = Date.now();
-  await page.locator(".searchbar-in").fill("Repsol");
+  // En el carril nativo la vecina ya existe y ocupa espacio fuera de la
+  // pantalla. Incluimos la espera del campo interactivo en el mismo límite.
+  const campo = page.locator('.page[data-pag="gastos"]:not([inert]) .searchbar-in');
+  await expect(campo).toBeInViewport({ ratio: 0.99 });
+  await campo.fill("Repsol");
+  await expect(campo).toHaveValue("Repsol");
   await expect(page.locator("button.v4-mov").first()).toContainText("Repsol", { timeout: 10_000 });
   const ms = Date.now() - t0;
 

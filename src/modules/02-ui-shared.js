@@ -540,6 +540,27 @@ function mcReduced(){
 /* Curva de una transición que sigue a un dedo: sale a la velocidad que llevaba y frena hasta parar (26/12/2026). `s`: esa
    velocidad, en veces la justa para hacer lo que falta en lo que dura la transición. */
 function mcCurvaDedo(s){ return "cubic-bezier("+Math.min(.32,.72/s)+","+Math.min(.72,.32*s)+",0,1)"; }
+// En Android la pestaña en pantalla entrega los dos ejes al mismo scroller raíz.
+// Las que esperan a los lados conservan su propio scrollTop, igual que en la web.
+function mcScrollPagina(pg){ return pg&&pg.hasAttribute&&pg.hasAttribute("data-raiz")?pg.parentElement:pg; }
+function mcAlBajar(pg,fn){
+  const carril=pg.closest&&pg.closest(".track-nativo");
+  let antes=carril&&mcScrollPagina(pg).scrollTop;
+  const avisa=function(e){
+    if(carril){
+      const sc=mcScrollPagina(pg);
+      if(sc!==e.target||sc.scrollTop===antes) return;
+      antes=sc.scrollTop;
+    }
+    fn();
+  };
+  pg.addEventListener("scroll",avisa,{passive:true});
+  if(carril) carril.addEventListener("scroll",avisa,{passive:true});
+  return function(){
+    pg.removeEventListener("scroll",avisa);
+    if(carril) carril.removeEventListener("scroll",avisa);
+  };
+}
 /* Espera a que la pestaña de `dameEl()` termine de entrar por el carrusel (su `.page` quieta en x=0
    dos frames seguidos) y entonces llama a `fn`. Al tocar algo de Inicio que abre una ficha en otra
    pestaña, la hoja subiendo a la vez que la página deslizándose eran dos movimientos cruzados
@@ -761,6 +782,9 @@ function useTironSeccion(rootRef, o){
        había nada que recibiera el toque — el tirón que empezaba en la mitad baja no llegaba
        nunca (captura suya, 25/10/2026). La página es la de esta pestaña y llega al pie. */
     const zona=root.closest&&root.closest(".page")||root;
+    // En el carril de Android la WebView necesita saber antes del primer movimiento que
+    // no tendrá que esperar al JS de Plan o Gastos para desplazar la pestaña.
+    const nativo=!!(zona.closest&&zona.closest(".track-nativo"));
     // Orden fijo, leído UNA vez por montaje y NO de un array literal del render: si el efecto
     // dependiera de él, se desmontaría y remontaría en CUALQUIER re-render, y si eso pasa a mitad
     // de un gesto (entre un touchmove y el siguiente) los listeners viejos se sueltan y los nuevos
@@ -768,11 +792,9 @@ function useTironSeccion(rootRef, o){
     // (visto en el e2e de Plan: el primero no cambiaba de segmento y el segundo sí).
     const order=opts.current.orden;
     const TH=0.07, FLICK_V=0.4, FLICK_MIN=26, MAX_PULL=46;
-    // El contenedor va SIEMPRE en pan-y: si se pone `touch-action:none` estando arriba, bloquea
-    // también BAJAR a ver el contenido (feedback 5/8). Y ponerlo DENTRO del touchstart no sirve de
-    // nada: el navegador decide el touch-action de un gesto antes de ejecutar ese handler (medido
-    // 2026-10-13, ver `onMove`). Así que el tirón se reclama solo con preventDefault, y el scroll
-    // es del navegador.
+    // Siempre se permite el eje vertical. Cambiar touch-action al empezar llega tarde y
+    // dejarlo en none impediría bajar por la lista. En el carril nativo los dos ejes son
+    // del navegador y el tirón de sección se observa sin cancelar el desplazamiento.
     let sx=0, sy=0, t0=0, axis=null, mode=null, dir=0, dyRaw=0, raf=0, pend=null;
     let previo=0, ancla=0, vuelve=0;   // desde dónde cuenta lo que se pinta, y la vuelta que aún no ha acabado
     let startAtTop=false, pageEl=null;
@@ -795,7 +817,7 @@ function useTironSeccion(rootRef, o){
       const ign=opts.current.ignora;
       if(ign && e.target && e.target.closest && e.target.closest(ign)){ mode="x"; return; }
       const tt=e.touches[0];
-      pageEl=root.closest(".page");
+      pageEl=mcScrollPagina(root.closest(".page"));
       sx=tt.clientX; sy=previo=tt.clientY; t0=Date.now();
       dir=0; dyRaw=0;
       startAtTop=atTopOf(pageEl);
@@ -844,7 +866,7 @@ function useTironSeccion(rootRef, o){
       e.stopPropagation();
       if((dir>0&&ddy<0)||(dir<0&&ddy>0)){ dyRaw=0; queue(0); return; }
       dyRaw=Math.abs(ddy);
-      if(e.cancelable) e.preventDefault();
+      if(!nativo&&e.cancelable) e.preventDefault();
       queue(mcReduced()?0:dir*resist(Math.max(0,dir*(tt.clientY-ancla))));
     };
     const finish=function(allowCommit){
@@ -879,7 +901,7 @@ function useTironSeccion(rootRef, o){
     // mismo criterio que el cierre del perfil en `onCancel` de 11-app-main.js.
     const onTouchCancel=function(){ finish(false); };
     zona.addEventListener("touchstart", onStart, {passive:true});
-    zona.addEventListener("touchmove", onMove, {passive:false});
+    zona.addEventListener("touchmove", onMove, {passive:nativo});
     zona.addEventListener("touchend", onTouchEnd, {passive:true});
     zona.addEventListener("touchcancel", onTouchCancel, {passive:true});
     return function(){
@@ -934,7 +956,7 @@ function mcBindEdgeHaptics(root, blocked){
     for(let el=target;el&&el!==document.body;el=el.parentElement){
       const css=getComputedStyle(el);
       // La página nunca es un carrusel: el dibujo del calendario le asoma 6 px de lado y dejaba sin borde a todo Suscripciones.
-      if(!el.classList.contains("page")&&el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
+      if(!el.classList.contains("page")&&!el.classList.contains("track-nativo")&&el.scrollWidth>el.clientWidth+4&&/^(auto|scroll)$/.test(css.overflowX)) return;
       if(el.scrollHeight<=el.clientHeight+1||!/^(auto|scroll)$/.test(css.overflowY)) continue;
       // Un scroller interior sin ola no debe delegar su borde en la página exterior.
       if(css.overscrollBehaviorY==="none"||(el.classList.contains("page")&&!el.classList.contains("page-scroll-host"))) return;
@@ -954,6 +976,7 @@ function mcBindEdgeHaptics(root, blocked){
     buzz();
   };
   const scroll=function(e){
+    if(e.target.classList&&e.target.classList.contains("track-nativo")&&!e.target.classList.contains("scroll-host-park")) return;
     const el=scroller(e.target);
     if(!el||el!==e.target) return;
     const s=stateOf(el),edge=boundary(el),max=el.scrollHeight-el.clientHeight,menos=max<s.max,mueve=vivo()&&g.el===el;
