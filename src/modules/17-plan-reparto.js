@@ -247,10 +247,12 @@ const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!e
 /* El saldo inicial del periodo es una cifra de PRESENTACION, no otro presupuesto.
    Solo una cuenta de la nomina, y solo un saldo crudo cuya lectura se puede fechar: el value
    dinamico o una correccion a mano no son un extracto. Si falta identidad, no adivinamos. */
+// El importador OB guarda a mediodia local una fecha sin hora; el saldo de esa lectura ya trae su dia.
+function repLeida(e,ms,lim){return e.source==="ob"?diaMadrid(e.date)<=diaMadrid(new Date(lim).toISOString()):ms<=lim;}
 function repYaTenias(state,P,now,flows,nominaLlego,delSet){
   if(!nominaLlego) return null;
   const filas=state.expenses||[], cuentas=state.accounts||[];
-  const noms=filas.filter(function(e){const ms=e&&dateMs(e.date);return repViva(e,delSet)&&nominaAsentada(e)&&ms>=P.startMs&&ms<P.gastoEndMs&&ms<=now&&Number(e.amount)<=-200&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!traspasoPropioDerivado(e,state,true);});
+  const noms=filas.filter(function(e){const ms=e&&dateMs(e.date);return repViva(e,delSet)&&nominaAsentada(e)&&ms>=P.startMs&&ms<P.gastoEndMs&&repLeida(e,ms,now)&&Number(e.amount)<=-200&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!traspasoPropioDerivado(e,state,true);});
   if(!noms.length) return null;
   const bancos=new Set(noms.map(expenseBankOf));
   if(bancos.size!==1) return null;
@@ -270,11 +272,11 @@ function repYaTenias(state,P,now,flows,nominaLlego,delSet){
   if(!anclaConReglas(a)||!a.anclaReglas.t||a.balSaldo==null||!Number.isFinite(Number(a.balSaldo))) return null;
   const leida=typeof a.anclaReglas.t==="number"?a.anclaReglas.t:Date.parse(a.anclaReglas.t);
   const manual=typeof a.saldoLeidoAt==="number"?a.saldoLeidoAt:Date.parse(a.saldoLeidoAt||"");
-  if(!(leida>=P.startMs&&leida<=now)||manual>leida||noms.some(function(e){return dateMs(e.date)>leida;})) return null;
+  if(!(leida>=P.startMs&&leida<=now)||manual>leida||noms.some(function(e){return !repLeida(e,dateMs(e.date),leida);})) return null;
   let neto=0; const vistos=new Map(), ids=new Map();
   for(const e of filas){
     if(!repViva(e,delSet)||!nominaFirme(e)||expenseBankOf(e)!==ent) continue;
-    const ms=dateMs(e.date); if(!(ms>=P.startMs&&ms<=leida)) continue;
+    const ms=dateMs(e.date); if(!(ms>=P.startMs&&repLeida(e,ms,leida))) continue;
     const q=asigna(e); if(q!==a){if(!q&&!e.obAcc) return null;continue;}
     const c=Number(e.amount);if(!Number.isFinite(c)) return null;
     const k=e.extId?JSON.stringify([e.obAcc||"",e.extId,c>0]):e.id!=null?"id:"+e.id:null;

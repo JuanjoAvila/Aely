@@ -39,3 +39,21 @@ for(const when of ["last","first"]){
  const zc=z({flows:[{id:"nomina",kind:"income",name:"Nomina prueba",amount:1950,to:"sabadell",when}]});
  assert.equal(zc.yaTenias,r.yaTenias,when);
 }
+
+// 242: la hora del extracto no es la hora ficticia de sus filas de hoy.
+for(const hora of ["07:30:00","11:00:00","17:00:00"]){
+ const t=`2026-11-21T${hora}Z`,now=Date.parse(t)+300000,m=cargarMotor(null,now);
+ for(const tipo of ["abono","cargo","nomina"]){
+  const mov={id:"hoy",ent:"sabadell",source:"ob",status:"BOOK",obAcc:"synthetic-1",extId:"hoy",date:"2026-11-21T11:00:00Z",amount:tipo==="cargo"?40:tipo==="abono"?-200:-1950,merchant:tipo==="nomina"?"Nomina prueba":"Otro movimiento",category:tipo==="cargo"?"super":"ingreso"};
+  const rows=tipo==="nomina"?[mov,gasto,abono]:[n,gasto,abono,mov];
+  const neto=rows.reduce((v,e)=>v-Math.round(e.amount*100),0),saldo=(8036+neto)/100;
+  const a1={...a,value:saldo,balSaldo:saldo,anclaReglas:{r:240,v:saldo,t}};
+  const out=m.planReparto({...s,accounts:[a1],expenses:rows},{nowMs:now});
+  assert.equal(out.yaTenias,8036,hora+" "+tipo);assert.equal(out.yaTenias+neto,Math.round(saldo*100));
+ }
+ const antes={...n,source:"ob",date:"2026-11-21T06:00:00Z"},despues={...gasto,source:"manual",date:"2026-11-21T20:00:00Z"};
+ const neto=195000, saldo=(8036+neto)/100, a1={...a,value:saldo,balSaldo:saldo,anclaReglas:{r:240,v:saldo,t}};
+ const out=m.planReparto({...s,accounts:[a1],expenses:[antes,despues]},{nowMs:now});
+ assert.equal(out.yaTenias,8036,hora+" hora real futura excluida");
+}
+console.log("Lecturas 08:30, 12 y 18: abono/cargo/nomina del dia, mas hora real");
