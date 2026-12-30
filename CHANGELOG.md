@@ -1,3 +1,10 @@
+## [4.26.402] — 2026-12-30 · Candidata de beta: los gestos los lleva el navegador en Android y el widget suma el pago con la app cerrada
+
+- **El paso entre pestañas en Android** (`mcCarruselAndroid`): cada avance dependía de JavaScript y, con el hilo ocupado, la página repetía fotogramas. En una WebView compatible la mueve ahora el desplazamiento del navegador; donde no, sigue el camino de siempre. Medido en Chromium de escritorio con carga: de 21 repeticiones por gesto (mediana) a cero. La caída sostenida a 30 imágenes por segundo de un vídeo no se ha vuelto a ver y su causa sigue abierta (`docs/LAG-DESLIZAR.md`).
+- **El widget al pagar con la app cerrada** (`WidgetSnapshotArbiter`, `MiCarteraWidget`, `TrExpenseListener`, #1106): se quedaba en «—» hasta abrir la app. El pago se suma a la cifra que ya enseñaba; «—» queda para cuando de verdad no se sabe. Con un servidor que no manda `gastado` hace lo mismo que antes.
+- **«Tus recibos» sale del index** (`src/lazy/gestionar-recibos.js`): 39 KB menos en cada arranque, que es lo que ocupan los gestos sin subir el tope de peso. Se pide al ver Recibos, funciona sin red desde la primera instalación y, si se toca antes o no carga, lo dice y deja reintentar (`e2e/gestionar-recibos-perezoso.spec.mjs`). La pantalla no cambia.
+- **Nativo**: el widget, la frecuencia de pantalla durante el gesto y su medidor local necesitan la APK 74, que va aparte. Hasta que salga, beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.401] — 2026-12-30 · Candidata de beta: «Pregúntame» crea deudas y metas, y el pago de la tarjeta no cuenta dos veces
 
 - **Crear deudas y metas escribiendo** (`src/lazy/asistente.js`, `asistente-ejecutor.js`): antes solo mandaba a su pantalla. Pregunta lo que falta, enseña la tarjeta con las cifras y no guarda nada sin el «Sí»; se puede deshacer. El alta sale de una sola función, `deudaNueva` en `09-tab-debts-goals.js`, la misma que usa el formulario de Plan.

@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.402",
+  "d": "2026-12-30",
+  "t": {
+   "es": "En Android, las pestañas siguen mejor al dedo",
+   "en": "On Android, tabs follow your finger better",
+   "ca": "A Android, les pestanyes segueixen millor el dit"
+  },
+  "items": {
+   "es": [
+    "En Android, al pasar de una pestaña a otra, la pantalla sigue mejor al dedo.",
+    "En Android, con la aplicación actualizada, el widget suma cada pago aunque Fuvy esté cerrada."
+   ],
+   "en": [
+    "On Android, the screen follows your finger better when you move from one tab to another.",
+    "On Android, with the application updated, the widget adds each payment even when Fuvy is closed."
+   ],
+   "ca": [
+    "A Android, en passar d'una pestanya a una altra, la pantalla segueix millor el dit.",
+    "A Android, amb l'aplicació actualitzada, el giny suma cada pagament encara que Fuvy estigui tancada."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Android, pasa varias veces de una pestaña a otra con el dedo, también con la lista de Gastos en marcha. BIEN: la página va con el dedo y se para en la pestaña que toca. MAL: da tirones, se salta una pestaña o se queda a medias.",
+    "En Plan › Recibos, toca «Todos» y cierra con Atrás. BIEN: abre tus recibos con sus importes y Atrás vuelve a Plan. MAL: el toque no hace nada o se queda en «Abriendo…».",
+    "En Android, solo con la aplicación nueva instalada: cierra Fuvy, paga algo y mira el widget. BIEN: la cifra sube ese importe. MAL: sale «—» o la cifra no es la de Fuvy al abrirla."
+   ],
+   "en": [
+    "On Android, swipe from one tab to another several times, also while the Spending list is moving. RIGHT: the page follows your finger and stops on the right tab. WRONG: it stutters, skips a tab or stops halfway.",
+    "In Plan › Bills, tap “All” and close it with Back. RIGHT: it opens your bills with their amounts and Back returns to Plan. WRONG: the tap does nothing or it stays on “Opening…”.",
+    "On Android, only with the new application installed: close Fuvy, pay for something and look at the widget. RIGHT: the figure goes up by that amount. WRONG: it shows “—” or the figure is not the one in Fuvy when you open it."
+   ],
+   "ca": [
+    "A Android, passa diverses vegades d'una pestanya a una altra amb el dit, també amb la llista de Despeses en marxa. BÉ: la pàgina va amb el dit i s'atura a la pestanya que toca. MALAMENT: fa estrebades, se salta una pestanya o es queda a mitges.",
+    "A Pla › Rebuts, toca «Tots» i tanca amb Enrere. BÉ: obre els teus rebuts amb els seus imports i Enrere torna a Pla. MALAMENT: el toc no fa res o es queda a «Obrint…».",
+    "A Android, només amb l'aplicació nova instal·lada: tanca Fuvy, paga alguna cosa i mira el giny. BÉ: la xifra puja aquest import. MALAMENT: surt «—» o la xifra no és la de Fuvy en obrir-la."
+   ]
+  }
+ },
+ {
   "v": "4.26.401",
   "d": "2026-12-30",
   "t": {

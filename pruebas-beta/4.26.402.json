@@ -1,0 +1,37 @@
+{
+  "que": "Los gestos entre pestañas en Android, «Tus recibos» en su pieza aparte y el widget que suma el pago (APK 74)",
+  "e2e": [
+    "gestionar-recibos-perezoso",
+    "plan-gestionar",
+    "recibos-gestionar-v6",
+    "ola-root",
+    "carrusel-al-dedo",
+    "swipe-pestanas",
+    "gestos-sin-temblor",
+    "tour-tutorial",
+    "tutoriales",
+    "compartir-perezoso",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "carrusel-android-apoyo",
+    "widget-arbitraje",
+    "fixed-payment-state",
+    "fin04-plan-three-way",
+    "sw-trozos-sin-red",
+    "puerta-trozo",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "beta-rapida",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}
