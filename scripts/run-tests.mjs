@@ -420,6 +420,7 @@ const steps = [
   ["import-docx-pdf", ["node", "tests/import-docx-pdf.test.mjs"]],
   ["hist-import-dup", ["node", "tests/hist-import-dup.test.mjs"]],
   ["plan-charges", ["node", "tests/plan-charges.test.mjs"]],
+  ["plan-ya-tenias", ["node", "tests/plan-ya-tenias.test.mjs"]],
   ["plan-enlazado-y-dias", ["node", "tests/plan-enlazado-y-dias.test.mjs"]],
   ["plan-recibos-cerrado", ["node", "tests/plan-recibos-cerrado.test.mjs"]],
   ["mes-cerrado-cobrado", ["node", "tests/mes-cerrado-cobrado.test.mjs"]],

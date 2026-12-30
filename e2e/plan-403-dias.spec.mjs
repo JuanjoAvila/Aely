@@ -30,6 +30,25 @@ test("Enlace manual anterior: el ingreso ya ha entrado y la ficha conserva el mo
  await expect(page.getByTestId("flujo-mov")).toContainText("Ingreso prueba");
  await expect(page.getByTestId("flujo-nota-espera")).toBeVisible();
 });
+test("Saldo inicial: cabecera y hoja pintan la misma cifra sin cambiar el límite",async({page})=>{
+ await page.clock.install({time:new Date("2026-11-21T11:00:00Z")});
+ await page.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
+ const mov=(id,date,amount,merchant,category)=>({id,date,amount,merchant,category,ent:"sabadell",source:"ob",status:"BOOK",obAcc:"synthetic-1",extId:id});
+ await seedLoggedInDashboard(page,{__seedOnce:true,budget:890,bankTx:[],oneoffs:[],debts:[],goals:[],reservaLog:[],flows:[],_netoUnaCuenta:true,trAnchor:"2026-11",cierreSinDiaria:"2026-11",
+ fixed:[{id:"r",name:"Recibo prueba",amount:45,freq:"mes",day:25,account:"sabadell"}],
+ accounts:[{id:"sb",ent:"sabadell",role:"fijos",value:1883.42,balSaldo:1883.42,bankIban:"synthetic-1",anclaReglas:{r:240,v:1883.42,t:"2026-11-21T10:00:00Z"}}],
+ expenses:[mov("n","2026-11-03T10:00:00Z",-1950,"Nómina prueba","ingreso"),mov("g","2026-11-05T10:00:00Z",175.25,"Super prueba","super"),mov("a","2026-11-06T10:00:00Z",-28.31,"Abono prueba","ingreso")],
+ settings:{autoPrices:false,theme:"green",lang:"es",simpleMode:false,budgetCycle:false,expenseBanks:["sabadell"]}});
+ await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible({timeout:30000}); await page.waitForFunction(()=>!document.getElementById("mc-load")); await dismissNews(page);
+ await page.locator('.botnav-tab[data-tour="plan"]').click();
+ const cabecera=page.getByTestId("plan-reparto-res-cabecera"); await expect(cabecera).toBeVisible(); const txt=await cabecera.innerText();
+ await page.getByTestId("plan-reparto-chip").click();
+ const saldo=page.getByTestId("plan-reparto-ya-tenias"); await expect(saldo).toContainText("80,36"); await expect(saldo).toContainText("Sabadell");
+ await expect(page.getByTestId("plan-reparto-total-con")).toContainText("Para este mes");
+ const res=page.getByTestId("plan-reparto-res"); await expect(res).toBeVisible();
+ const lab=await res.locator(".cas-res-l").innerText(), cifra=await res.getByTestId("plan-reparto-cifra").innerText(); expect(txt).toBe(lab+" "+cifra);
+ for(const row of [saldo,page.getByTestId("plan-reparto-total-con"),res]) expect(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
 test("Mi ciclo en enero: enlace del 30 de diciembre de otro banco",async({page})=>{
  await page.clock.install({time:new Date("2026-12-30T12:00:00Z")});
  await page.route("**/*",r=>new URL(r.request().url()).hostname==="127.0.0.1"?r.continue():r.abort());
