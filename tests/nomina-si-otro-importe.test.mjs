@@ -123,3 +123,11 @@ for(const when of ["last","first",null]){
  assert.equal(ve(cf,no),ve(cf,sinYNo),when+" no conserva el importe equivocado");
 }
 console.log("Deshacer respuesta tras fecha: dia/first/last, con/sin lectura; mezcla y no");
+
+// 242-A: editar otro campo con el importe que ya se ve no es una baja de la decision.
+for(const [motor,estadoActual] of [[c,nuevo],[cj,j],[cf,jfin]]){
+ let x=estadoActual;motor.patchFlowById(fn=>{x=fn(x);},"nomina",{amount:1735,name:"Sueldo renombrado",day:31});
+ assert.equal(x.flows[0].name,"Sueldo renombrado");
+ assert.equal(motor.flowImporteEn(x,x.flows[0],2027,2),1735);
+ assert.equal(motor.saldoCuentaMostrada(x.accounts[0],motor.insumosSaldoGasto(x)),motor.saldoCuentaMostrada(estadoActual.accounts[0],motor.insumosSaldoGasto(estadoActual)));
+}

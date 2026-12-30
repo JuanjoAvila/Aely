@@ -10049,9 +10049,12 @@ function patchFlowById(set, id, patch){
   set(function(s){
     const f0=(s.flows||[]).find(function(f){return f&&f.id===id;});
     const h=madridYmdParts(Date.now()), v=f0&&nominaProxActiva(s,f0,h.y*12+h.m+1);
+    // Los formularios pueden enviar el importe vigente junto a otro campo: no es otra decision.
+    const p=Object.assign({},patch);if(v&&Number(p.amount)===v.nuevo) delete p.amount;
+    if(!Object.keys(p).length) return s;
     // Si esta editando la proxima cantidad, no reescribir los meses ya cobrados con patchFlowById.
-    if(v&&Object.keys(patch).length===1&&Number(patch.amount)>0){
-      const n=Number(patch.amount),t=Date.now(); if(n===v.nuevo) return s;
+    if(v&&Object.keys(p).length===1&&Number(p.amount)>0){
+      const n=Number(p.amount),t=Date.now(); if(n===v.nuevo) return s;
       const ym=h.y*12+h.m,desde=Math.max(v.desde,ym+(flowLlegoIn(s,f0,h.y,h.m,h.d)?1:0));
       const dato={h:"manual-"+obConfirmedHash(JSON.stringify([v.h,n,t])),f:v.f,desde:desde,base:v.base,antes:v.nuevo,nuevo:n,cambio:false,dia:v.dia,orden:Math.max(t,v.orden+1)};
       // Si el anterior ya era de un mes cobrado, conserva su historial y cambia solo lo que viene.
@@ -10060,7 +10063,7 @@ function patchFlowById(set, id, patch){
     }
     const flows=(s.flows||[]).map(function(f){
       if(f.id!==id) return f;
-      const n=Object.assign({},f,patch);
+      const n=Object.assign({},f,p);
       if(n.when){ delete n.day; }
       else { delete n.when; }
       if(n.amount!==f.amount || n.to!==f.to || n.kind!==f.kind || n.once!==f.once){
@@ -10070,7 +10073,7 @@ function patchFlowById(set, id, patch){
       return n;
     });
     let next=keepShownAcrossFlows(s,flows);
-    if(Object.prototype.hasOwnProperty.call(patch,"amount")){
+    if(Object.prototype.hasOwnProperty.call(p,"amount")){
       const claves=nominaProxReg(s).l.filter(function(v){return v.f===String(id);}).map(function(v){return NOMINA_PROX_NO+v.h;});
       if(claves.length) next=Object.assign({},next,reciboNoPon(next,claves,true,Date.now()));
     }
