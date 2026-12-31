@@ -160,16 +160,20 @@ test("deslizar entre pestañas solo mide la página si acaba de moverse, y frena
   const src = read("src/modules/11-app-main.js");
   const a = src.indexOf("const freezeShell="), z = src.indexOf("\n  };", a);
   assert.ok(a >= 0 && z > a, "no se encontró freezeShell");
-  const desliza = ({ hace, alto, arriba }) => {
+  const desliza = ({ hace, alto, arriba, nativo = false, tipo = "tab" }) => {
     let medidas = 0;
     const pag = { clientHeight: 700, scrollTop: arriba, dataset: {}, style: {}, get scrollHeight() { medidas++; return alto; } };
-    const c = vm.createContext({ appShellRef: { current: { classList: new Set() } }, trackRef: { current: { children: [pag] } }, tabRef: { current: 0 }, lastScrollAt: { current: 50000 - hace }, Date: { now: () => 50000 } });
-    vm.runInContext(src.slice(a, z) + "\n};freezeShell(true,'tab')", c);
-    return [medidas > 0, pag.style.overflow === "hidden", pag.dataset.mcLockY];
+    const clases = new Set();
+    const c = vm.createContext({ appShellRef: { current: { classList: clases } }, trackRef: { current: { children: [pag] } }, tabRef: { current: 0 }, lastScrollAt: { current: 50000 - hace }, Date: { now: () => 50000 }, nativo, bloqueoPanel: nativo ? "tapada" : "gesture-freeze", tipo });
+    vm.runInContext(src.slice(a, z) + "\n};freezeShell(true,tipo)", c);
+    return [medidas > 0, pag.style.overflow === "hidden", pag.dataset.mcLockY, [...clases]];
   };
-  assert.deepEqual(desliza({ hace: 5000, alto: 3000, arriba: 900 }), [false, false, undefined], "midió la página sin nada que frenar");
-  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900 }), [true, true, "900"], "con la inercia viva tiene que frenarla");
-  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 2300 }), [true, false, undefined], "abajo del todo no se pone el candado");
+  assert.deepEqual(desliza({ hace: 5000, alto: 3000, arriba: 900 }), [false, false, undefined, ["dragging"]], "midió la página sin nada que frenar");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900 }), [true, true, "900", ["dragging"]], "con la inercia viva tiene que frenarla");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 2300 }), [true, false, undefined, ["dragging"]], "abajo del todo no se pone el candado");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900, nativo: true }), [false, false, undefined, ["dragging"]], "en Android nativo la raíz del carril conserva su desplazamiento");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900, nativo: true, tipo: "profile" }), [false, false, undefined, ["dragging", "tapada", "profile-gesturing"]], "Perfil usa su tapa sin congelar el scroller nativo");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900, nativo: false, tipo: "profile" }), [true, true, "900", ["dragging", "gesture-freeze", "profile-gesturing"]], "Perfil web conserva el candado previo");
 });
 
 /* Lo que llega de la nube recién abierta la app (`mcEnTierra`, `mcEnCalma`). El caso del vídeo del 24/12: se va la
