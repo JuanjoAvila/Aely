@@ -9,11 +9,14 @@ import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const source=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const order=JSON.parse(source("src/build-order.json")), shell=source("src/shell.html"), CORE="00-core.js";
-const cargar=(cambiar,donde=CORE)=>loadPureLogic(shell.replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>{
-  const s=source("src/modules/"+f); return cambiar&&f===donde?cambiar(s):s; }).join("\n")));
+const cargar=(cambiar,donde=CORE)=>enDiciembre(loadPureLogic(shell.replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>{
+  const s=source("src/modules/"+f); return cambiar&&f===donde?cambiar(s):s; }).join("\n"))));
 const copia=x=>JSON.parse(JSON.stringify(x));
 const uuid=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
 const HORA=Date.parse("2026-12-22T18:00:00Z");
+// El reloj de la app va con los datos: el importador solo trae desde ocho días antes del día 1, así que estos cargos del
+// 22 de diciembre dejaban de entrar al empezar enero y la prueba se ponía roja sola (1/1/2027).
+function enDiciembre(c){ const Real=c.Date; c.Date=class Date extends Real{ constructor(...a){ if(a.length) super(...a); else super(HORA); } static now(){ return HORA; } }; return c; }
 const fila=(n,acc,extra)=>Object.assign({id:uuid(n),ent:"trade_republic",date:"2026-12-22T12:00:00.000Z",amount:25,merchant:"Tienda Ejemplo",obName:"Tienda Ejemplo",category:"otros",source:"ob",status:"BOOK",obAcc:acc,extId:"r"+n},extra||{});
 const con=(f,x)=>{ const y=Object.assign({},f,x); for(const k in y) if(y[k]===undefined) delete y[k]; return y; };
 
