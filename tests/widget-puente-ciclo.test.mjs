@@ -232,7 +232,8 @@ for(const [caso,{limite=800,movil,nube,base='macrodroid'}] of Object.entries(SIN
     const w=servidor.widgetSnapshot(enNube.st,enMovil,readAt,{id:p.id,event:p.ingest_event_id,key:'clave-'+p.id});
     assert.ok(w,clave+n+': la nube contesta con su propio alcance');
     const difieren=JSON.parse(w.scope).map((x,i)=>JSON.stringify(x)===JSON.stringify(JSON.parse(data.scope)[i])?-1:i).filter(i=>i>=0);
-    assert.deepEqual(difieren,{igual:[],limite:[5],banco:[6],ajeno:cycle?[6]:[4,6]}[caso],clave+n+': el hueco del alcance que cambia');
+    // La nómina es de hace unos días: a principios de mes cae en el anterior y no cambia el hueco de los ingresos (1/1/2027).
+    assert.deepEqual(difieren,{igual:[],limite:[5],banco:[6],ajeno:cycle||nowMs-dias*86400000<mes?[6]:[4,6]}[caso],clave+n+': el hueco del alcance que cambia');
     datos.pagos[clave+n]=contesta(p,p.ingest_event_id,w,readAt);
     datos.pagos[clave+n+'/nula']=contesta(p,p.ingest_event_id,null,readAt);
     datos.pagos[clave+n+'/vieja']=contesta(p,p.ingest_event_id,undefined,readAt); // servidor sin `widget`
