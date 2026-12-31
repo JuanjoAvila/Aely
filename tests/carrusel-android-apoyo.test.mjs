@@ -287,6 +287,43 @@ for (const sentido of [-1, 1]) {
   }
 }
 
+// Se encadenaron Inicio, Gastos, Plan y Cartera sin esperar a cada centro.
+// En el tercer gesto la página pasó de 542 a 625 px con el dedo puesto.
+// Conservar la parada de Plan (720) durante todo el arrastre impidió llegar
+// a Cartera (1080). Al invertir el dedo, la página pasó de largo hacia Gastos.
+for (const sentido of [-1, 1]) {
+  const destino = 2 + sentido;
+  for (const agrupado of [false, true]) {
+    test("al encadenar desde lejos se prepara la parada " + destino + (agrupado ? " al soltar" : " durante el arrastre"), t => {
+      const c = carril(t, {retoca: false, pausa: 0});
+      const falta = distancia => 720 - sentido * distancia;
+      c.avanza(falta(178));
+      c.dedo("touchstart", 180, 166);
+      const origen = c.el.children[2].style;
+      assert.equal(origen.scrollSnapAlign, "", "el apoyo no decide la página");
+      if (!agrupado) {
+        c.dedo("touchmove", 180 - 37 * sentido, 190);
+        assert.equal(origen.scrollSnapAlign, "", "aún falta la primera posición");
+        c.avanza(falta(165));
+        c.dedo("touchmove", 180 - 75 * sentido, 209);
+        c.avanza(falta(131));
+      }
+      c.el.scrollLeft = falta(95);
+      if (agrupado) c.dedo("touchend", 180 - 119 * sentido, 250);
+      else c.dedo("touchmove", 180 - 106 * sentido, 228);
+      assert.equal(origen.scrollSnapAlign, "none", "se sigue en la misma dirección desde lejos");
+      assert.equal(c.el.children[destino].style.scrollSnapAlign, "");
+      if (!agrupado) c.dedo("touchend", 180 - 119 * sentido, 250);
+      c.avanza(720);
+      assert.equal(origen.scrollSnapAlign, "none", "pasar por Plan no cancela la nueva parada");
+      c.avanza(destino * 360);
+      c.fin();
+      assert.equal(c.el.scrollLeft, destino * 360);
+      assert.equal(c.el.style.overflowX, "");
+    });
+  }
+}
+
 test("la vuelta puede empezar antes de que Plan llegue al centro", t => {
   const c = carril(t, {retoca: false, pausa: 0});
   c.avanza(642);

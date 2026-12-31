@@ -49078,12 +49078,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const sujetable=x=>Math.abs(x-base*ancho)>8;
   // El toque llegó a 690 px. Al recibir el movimiento aún se leía 713,
   // pero el compositor ya había llegado a 720 y volvía. Quitar la parada
-  // a los 713 hizo saltar una página entera. Mientras la posición esté
-  // entre la última lectura y el centro, sigue siendo el viaje anterior.
-  // Esto vale también si el dedo pide otra página en la misma dirección.
+  // a los 713 hizo saltar una página entera. Cerca del centro, la X
+  // que se acerca a esa parada sigue siendo del viaje anterior.
+  // Al encadenar desde lejos, esperar al centro bloqueó la siguiente
+  // parada. A 165 px de llegar la página ya seguía al nuevo dedo.
+  // Proteger solo el tramo que queda dentro del umbral de una pasada.
   const enSalida=()=>{
     const x=el.scrollLeft;
-    if(!sujeto&&(x-desde)*(base*ancho-x)>=0) desde=x;
+    if(!sujeto&&(x-desde)*(base*ancho-x)>=0&&Math.abs(x-base*ancho)<umbral) desde=x;
     return en(base)||Math.abs(x-desde)<=1;
   };
   const pasaUmbral=(d,t,minimo=32)=>d>umbral||(d>minimo&&d/Math.max(1,t-t0)>VELOCIDAD);
@@ -49206,7 +49208,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const preve=function(i){
     diferida=-1;
-    if(i===prevista||prevista<0&&i===base) return;
+    if(i===(prevista<0?base:prevista)) return;
     // El dedo y la posición del compositor llegan en distinto orden. Quitar el
     // anclaje estando aún en él puede saltar una página de golpe. Si el dedo
     // llegó primero, aplicar su dirección en el primer scroll que lo confirme.
@@ -49278,7 +49280,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       el.scrollLeft=actual*ancho; return;
     }
     arranca();
-    if(!tocando&&!orden&&diferida>=0&&!enSalida()){
+    if(tocando||orden){ vigila(); return; }
+    if(diferida>=0&&!enSalida()){
       destino=diferida; diferida=-1;
       if(mcReduced()){ coloca(destino,true); return; }
       if(destino===base){ rectifica(base); return; }
@@ -49288,14 +49291,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // El compositor puede haber elegido la parada anterior antes de recibir
     // la nueva. Si YA avanzó en el sentido pedido y vuelve hacia la salida,
     // completar el viaje antes de que Blink recoloque la página de golpe.
-    if(!tocando&&!orden&&destino>=0&&destino!==base&&diferida<0){
+    if(destino>=0&&destino!==base&&diferida<0){
       const sentido=destino-base, x=el.scrollLeft, paso=(x-desde)*sentido;
       if(paso>mayorAvance) mayorAvance=paso;
       else if(mayorAvance>1&&mayorAvance-paso>1&&(destino*ancho-x)*sentido>1){
         rectifica(destino); return;
       }
     }
-    if(!tocando&&!orden&&marcada!==destino&&destino>=0&&cerca()===destino) marca(destino);
+    if(marcada!==destino&&destino>=0&&cerca()===destino) marca(destino);
     vigila();
   };
   const empieza=function(e){
