@@ -183,6 +183,52 @@ test.describe("WebView Android", () => {
         await llega(page,id);
       }
     });
+    // Apoyar en pleno viaje no es un toque en una pestaña ya quieta.
+    // Verificar la X tanto al esperar como ANTES de soltar el segundo gesto.
+    for(const origen of [2,1]) for(const vuelve of [true,false]){
+      const tabs=["inicio","gastos","plan","cartera"];
+      const signo=origen===2?-1:1, sentido=vuelve?-signo:signo;
+      const espera=vuelve?95:150;
+      test("agarre desde "+tabs[origen]+" durante "+espera+" ms y "+(vuelve?"vuelta":"continuación"), async ({page})=>{
+        const dedo=await abre(page);
+        if(origen===2) await page.locator('.botnav-tab[data-tour="plan"]').click();
+        await llega(page,tabs[origen]);
+        const x=signo>0?337:57;
+        const lee=()=>page.evaluate(()=>{
+          const el=document.querySelector(".track.track-nativo");
+          return el.scrollLeft;
+        });
+        await page.evaluate(()=>{
+          window.pulsaciones=0;
+          // Antes del propio carril. El avance podía caber entero en los 22 ms de la primera espera.
+          window.addEventListener("touchstart",()=>{
+            window.alApoyar=document.querySelector(".track.track-nativo").scrollLeft;
+          },{capture:true,passive:true});
+          document.querySelector(".track").addEventListener("click",()=>window.pulsaciones++);
+        });
+        await recorre(dedo,x,x-signo*138,201,72);
+        await page.waitForTimeout(40);
+        const recorrido=((await lee())-origen*393)*signo;
+        expect(recorrido).toBeGreaterThan(3);
+        expect(recorrido).toBeLessThan(390);
+        await dedo("touchStart",196,201);
+        await page.waitForTimeout(22);
+        const antes=await lee();
+        await page.waitForTimeout(espera);
+        const quieta=await lee();
+        for(let i=1;i<=9;++i){
+          await dedo("touchMove",196-sentido*152*i/9,201);
+          await page.waitForTimeout(19);
+        }
+        const arrastre=(await lee())-quieta;
+        await dedo("touchEnd");
+        expect(antes-await page.evaluate(()=>window.alApoyar),"avance desde el contacto").toBe(0);
+        expect(quieta-antes,"avance sin mover el dedo").toBe(0);
+        expect(arrastre*sentido,"segunda pasada con el dedo puesto").toBeGreaterThan(60);
+        await llega(page,tabs[origen+signo+sentido]);
+        expect(await page.evaluate(()=>window.pulsaciones)).toBe(0);
+      });
+    }
   });
 
   test("un arco de 30 por 13 no adelanta al dedo y termina en Gastos", async ({ page }) => diagonalCorta(page));

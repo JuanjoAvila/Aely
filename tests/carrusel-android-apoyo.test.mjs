@@ -513,6 +513,28 @@ function primeraBajada(t, primerCuadro) {
   assert.equal(c.el.scrollTop, 90);
 }
 
+for (const agrupado of [true,false]) test("si sigue llegando inercia tras la suelta, el apoyo para en la última X y aún deja bajar" + (agrupado ? " al agrupar" : " con impulso"), t => {
+  const freno = agrupado ? 38 : 0;
+  const c = carril(t, {freno, agrupado, pausa:40, primerCuadro:null, retoca:false});
+  // La inercia no terminó al entregar la última muestra. La X acaba de llegar
+  // y el siguiente dedo aún no ha elegido el eje. No esperar al segundo dibujo.
+  c.ocupadoHasta(-8);
+  c.avanza(548);
+  c.dedo("touchstart", 284, 130 + freno);
+  assert.deepEqual(c.paradas, [[548, 140]]);
+  assert.equal(c.renovaciones(), 1);
+  assert.notEqual(c.el.style.overflowX, "hidden");
+  c.dibuja(16);
+  c.dibuja(33);
+  assert.equal(c.paradas.length, 1);
+  c.baja(57);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 90);
+});
+
 test("el segundo dibujo no quita la lista al dedo que empieza a bajar", t => {
   primeraBajada(t, 15);
 });
@@ -618,6 +640,22 @@ test("cuando se frenó se recibe la última posición antes de completar el viaj
     assert.equal(c.el.scrollLeft, 516);
     assert.equal(c.renovaciones(), 0);
   }
+});
+
+test("la llegada que avanzó justo al apoyar se corta en ese mismo turno y deja bajar", t => {
+  const c=carril(t,{freno:112,detenido:true,viajando:true,pausa:25,primerCuadro:null});
+  // El compositor acaba de entregar 532. Pedirle la misma X sin cortar su
+  // animación aún dejaba pasar otro paso entre el contacto y el primer dibujo.
+  assert.equal(c.pendiente(),null);
+  assert.equal(c.renovaciones(),1);
+  assert.deepEqual(c.paradas,[[532,140]]);
+  assert.notEqual(c.el.style.overflowX,"hidden");
+  c.baja(25);
+  assert.equal(c.el.children[1].scrollTop,140);
+  c.el.scrollTop=90;
+  c.suelta();
+  assert.equal(c.el.scrollLeft,720);
+  assert.equal(c.el.scrollTop,90);
 });
 
 test("si se invierte un viaje tras frenar, el ajuste anterior deja de empujar durante el arrastre", t => {
