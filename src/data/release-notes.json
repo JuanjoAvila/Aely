@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.404",
+  "d": "2027-01-01",
+  "t": {
+   "es": "Pasar de pestaña, más fluido",
+   "en": "Smoother tab swiping",
+   "ca": "Passar de pestanya, més fluid"
+  },
+  "items": {
+   "es": [
+    "Pasar de una pestaña a otra con el dedo va más fluido en Android.",
+    "Desde otra pestaña, Ajustes se abre con un segundo gesto cuando ya estás en Inicio."
+   ],
+   "en": [
+    "Swiping from one tab to another is smoother on Android.",
+    "From another tab, Settings opens with a second swipe once you are on Home."
+   ],
+   "ca": [
+    "Passar d'una pestanya a una altra amb el dit va més fluid a Android.",
+    "Des d'una altra pestanya, Ajustos s'obre amb un segon gest quan ja ets a Inici."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Android, pasa con el dedo entre Inicio, Gastos, Plan y Cartera, despacio, deprisa y varias veces seguidas. BIEN: la página va pegada al dedo y se para centrada. MAL: da tirones, salta hacia atrás o se queda entre dos pestañas.",
+    "En Android, desde Gastos, desliza hacia la derecha hasta Inicio y vuelve a deslizar. BIEN: el primer gesto se queda en Inicio y el segundo abre Ajustes. MAL: Ajustes no sale o sale a medias."
+   ],
+   "en": [
+    "On Android, swipe between Home, Expenses, Plan and Portfolio, slowly, fast and several times in a row. RIGHT: the page follows your finger and stops centred. WRONG: it stutters, jumps back or stops between two tabs.",
+    "On Android, from Expenses, swipe right to Home and swipe again. RIGHT: the first swipe stops on Home and the second opens Settings. WRONG: Settings does not open or opens halfway."
+   ],
+   "ca": [
+    "A Android, passa amb el dit entre Inici, Despeses, Pla i Cartera, a poc a poc, de pressa i diverses vegades seguides. BÉ: la pàgina va enganxada al dit i s'atura centrada. MALAMENT: fa estrebades, salta enrere o es queda entre dues pestanyes.",
+    "A Android, des de Despeses, llisca cap a la dreta fins a Inici i torna a lliscar. BÉ: el primer gest es queda a Inici i el segon obre Ajustos. MALAMENT: Ajustos no surt o surt a mitges."
+   ]
+  }
+ },
+ {
   "v": "4.26.403",
   "d": "2026-12-30",
   "t": {
