@@ -687,7 +687,7 @@
   /* Con el host fixed, no recortar el estirón nativo (Ajustes NO vive dentro de overflow:hidden). */
   .viewport.scroll-host-open{overflow:visible;}
   .track.scroll-host-park{transform:none !important;will-change:auto;overflow:hidden;}
-  /* Al deslizar tabs se QUITA `.page-scroll-host` (hace falta translate3d en el track).
+  /* En la web y en iOS al deslizar tabs se QUITA `.page-scroll-host` (hace falta translate3d en el track).
      Antes eso bajaba el padding de ST+10 a 6px con el mismo scrollTop → cabecera cortada
      en las DOS páginas a la vez (reportado 12/9 con capturas, ola ya OK).
 
@@ -2677,7 +2677,7 @@
      desplace, y SOLO si no hay otro igual: con dos, ninguno. Plan y Ajustes quedaban debajo
      desplazables y la hija dejaba al hub igual. Lo tapado no desplaza; `hidden` (no `clip`)
      conserva el scrollTop para volver donde estaba. Guardián: e2e `ola-root`. */
-  html.bills-open .page.page-scroll-host,
+  html.bills-open .page.page-scroll-host:not([data-raiz]),
   html.bills-open .settings-push:not(.v4-bills-push),
   .v4-bills-push[data-covered]{overflow-y:hidden;}
   /* El contenido de estas hijas también entrega sus bordes al navegador. La promoción de
@@ -3771,7 +3771,7 @@
      `.app-shell`, que es HEREDADA: al abrir y al cerrar se recalculaba el estilo de las cuatro pestañas
      enteras (unos 13 ms a x6, 22/12/2026) justo cuando arranca la animación. Así cambia una sola caja. */
   .shell-tapa{position:fixed;inset:0;z-index:69;visibility:hidden;}
-  .app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
+  .app-shell.tapada ~ .shell-tapa,.app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
   /* gesture-freeze: no re-pinta el shell. profile-gesturing: bloquea scroll de .page
      (si Resumen scrollea a la vez que el pull-down → lag — feedback 2026-07-18). */
   .app-shell.gesture-freeze{pointer-events:none;}
@@ -3783,7 +3783,7 @@
      HASTA 1, y el navegador lo re-rasteriza mientras crece. Eso no se arregla con una propiedad
      suelta: hay que reducir lo que se pinta durante el crecimiento. Pendiente, con el número
      medido para no volver a empezar de cero. */
-  .app-shell.gesture-freeze.profile-gesturing .page{overflow:hidden !important;overscroll-behavior:none;touch-action:none !important;}
+  .app-shell.gesture-freeze.profile-gesturing .page:not([data-raiz]){overflow:hidden !important;overscroll-behavior:none;touch-action:none !important;}
   .app-shell.settings-dim.dragging{transition:none;}
   /* margen inferior 14px: el cartelito chocaba con los chips de categorías (feedback 2026-07-18) */
   .v4-cycle-box{margin:10px 2px 14px;padding:14px 16px;border-radius:16px;background:rgba(95,208,138,.08);border:1px solid rgba(95,208,138,.22);font-size:13.5px;line-height:1.5;color:var(--muted);}

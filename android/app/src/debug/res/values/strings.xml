@@ -4,4 +4,6 @@
      instalada aparte gracias al applicationIdSuffix ".debug" en build.gradle. -->
 <resources>
     <string name="app_name">Fuvy (debug)</string>
+    <!-- El lanzador también puede usar la etiqueta de MainActivity. -->
+    <string name="title_activity_main">Fuvy (debug)</string>
 </resources>

@@ -33,6 +33,9 @@ const expenses = [
 async function abreGastos(page) {
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  // Si el velo del arranque sigue encima, al intentar alcanzar el botón
+  // Playwright desplaza la raíz implícita de Inicio y la barra se esconde.
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   // El filtro de banco arranca en la cuenta diaria; para ver los cuatro cajones hace falta todo.

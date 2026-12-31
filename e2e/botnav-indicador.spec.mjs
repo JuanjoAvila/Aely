@@ -3,7 +3,7 @@
  * La matriz no desactiva pseudos ni animaciones. Son pruebas sintéticas de Chromium. */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews , GASTO_VIEJO } from "./fixtures.mjs";
-import { decodePng } from "./helpers/fab-pixels.mjs";
+import { decodePng, recortePantalla } from "./helpers/fab-pixels.mjs";
 
 test.use({ viewport: { width: 393, height: 812 }, hasTouch: true });
 const movimientos = [
@@ -73,7 +73,7 @@ async function pixelesRayita(page) {
   // de la página, no de la rayita. No se fuerza scrollTop ni se pausa la corriente Cyberpunk.
   let ultimo = -1, quietas = 0;
   await expect.poll(async () => {
-    const y = await page.locator(".page.page-scroll-host").evaluate(el => el.scrollTop);
+    const y = await page.locator(".page.page-scroll-host").evaluate(el => (el.closest(".track-nativo") || el).scrollTop);
     quietas = y === ultimo ? quietas + 1 : 0;
     ultimo = y;
     return quietas;
@@ -82,9 +82,9 @@ async function pixelesRayita(page) {
     const r = el.getBoundingClientRect();
     return { x: Math.floor(r.left), y: Math.floor(r.top), width: Math.floor(r.width), height: 4 };
   });
-  const a = decodePng(await page.screenshot({ clip }));
+  const a = decodePng(await recortePantalla(page, clip));
   const control = await page.addStyleTag({ content: ".botnav-ind span{visibility:hidden!important}" });
-  const b = decodePng(await page.screenshot({ clip }));
+  const b = decodePng(await recortePantalla(page, clip));
   await control.evaluate(el => el.remove());
   let distintos = 0;
   for (let i = 0; i < a.px.length; i += 4) {
@@ -125,7 +125,7 @@ for (const tema of ["green", "cyber"]) for (const safe of [0, 34]) for (const mv
     if (tema === "cyber" && !mv.app && mv.sistema === "no-preference") {
       await expect.poll(async () => Number((await estado(page)).corriente.opacity), { timeout: 8000 }).toBeGreaterThan(0);
     }
-    expect(await page.locator(".page.page-scroll-host").evaluate(el => el.scrollTop), "el gesto movió el host").toBeGreaterThan(40);
+    expect(await page.locator(".page.page-scroll-host").evaluate(el => (el.closest(".track-nativo") || el).scrollTop), "el gesto movió el host").toBeGreaterThan(40);
     expect(await pixelesRayita(page), "la rayita oculta no pinta").toBe(0);
     await gesto(cdp, page, { desde: 200, paso: 16 });
     await comprobar(page, false, corriente);

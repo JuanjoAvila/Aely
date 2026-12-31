@@ -84,7 +84,7 @@ test("desde Gastos el borde NO abre Ajustes", async ({ page }) => {
     "el borde en Gastos abrió Ajustes").toBe(0);
 });
 
-test("en Resumen, Ajustes abre al momento tras llegar de Gastos", async ({ page }) => {
+async function ajustesAlVolver(page) {
   await seedLoggedInDashboard(page);
   await page.goto("/");
   await appLista(page);
@@ -99,6 +99,12 @@ test("en Resumen, Ajustes abre al momento tras llegar de Gastos", async ({ page 
   await deslizar(page, cdp, "anterior");
   await expect.poll(() => pestanaActiva(page), { timeout: 10_000 }).toBe(null);
   await expect(page.locator(".settings-push.open")).toHaveCount(1);
+}
+
+test("en Resumen, Ajustes abre al momento tras llegar de Gastos", async ({ page }) => ajustesAlVolver(page));
+test("WebView Android abre Ajustes incluso encadenando la vuelta de Gastos", async ({ page }) => {
+  await page.addInitScript(() => { window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} }; });
+  await ajustesAlVolver(page);
 });
 
 test("la pestaña que entra se pinta de verdad, no llega en blanco", async ({ page }) => {
@@ -251,7 +257,7 @@ test("un gesto que el navegador cancela no deja la app bloqueada", async ({ page
     const ps = [...document.querySelectorAll(".page")];
     const p = ps[1];
     return {
-      top: Math.round(p.scrollTop), alto: p.scrollHeight,
+      top: Math.round(p.hasAttribute("data-raiz") ? p.parentElement.scrollTop : p.scrollTop), alto: p.scrollHeight,
       bloqueo: ps.map((el) => el.style.touchAction || "").filter(Boolean).join(","),
       overflow: ps.map((el) => el.style.overflow || "").filter(Boolean).join(","),
     };
@@ -262,10 +268,12 @@ test("un gesto que el navegador cancela no deja la app bloqueada", async ({ page
   // más en pintarse y scrollear antes de tiempo no movía nada (fallo del 27/7).
   await expect(page.locator("button.v4-mov").first()).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => {
-    const p = document.querySelectorAll(".page")[1];
+    const t = document.querySelector(".track-nativo");
+    if (t && !t.querySelector(':scope > [data-pag="gastos"][data-raiz].page-scroll-host')) return false;
+    const p = t || document.querySelectorAll(".page")[1];
     return p.scrollHeight > p.clientHeight + 100;
   }), { timeout: 15_000 }).toBe(true);
-  await page.evaluate(() => { document.querySelectorAll(".page")[1].scrollTop = 300; });
+  await page.evaluate(() => { (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[1]).scrollTop = 300; });
   await page.waitForTimeout(60);
   expect((await pagina()).top, "la lista tiene que poder scrollear para que la prueba valga").toBeGreaterThan(0);
 
@@ -320,6 +328,9 @@ test("★ al reclamar el gesto, el carrusel arranca donde está y no pega un sal
     page.evaluate(() => {
       const t = document.querySelector(".track");
       if (!t) return null;
+      // La WebView desplaza el contenido sin transformar el carril. Se conserva
+      // el mismo límite de 12 px para el primer avance que se ve.
+      if (t.classList.contains("track-nativo")) return -t.scrollLeft;
       return new DOMMatrixReadOnly(getComputedStyle(t).transform).m41;
     });
 

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
+import { recortePantalla } from "./helpers/fab-pixels.mjs";
 import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "./fixtures.mjs";
 
 /* CARTERA, GASTOS Y PLAN BAJADOS, BAJO LA HORA Y LOS ICONOS DEL MÓVIL (23/12/2026). La misma medida que
@@ -25,18 +26,21 @@ async function abre(page, pestana, settings) {
   await page.waitForTimeout(900);   // la entrada de las tarjetas (`.rise`)
 }
 const host = (page) => page.locator(".page-scroll-host");
+// El título y ::before siguen en la columna. Con la raíz compartida la Y
+// pertenece al carril una vez que le ha entregado la altura a esa columna.
+const scroll = (page) => page.locator(".track:has(> .page-scroll-host[data-raiz]), .track:not(.track-nativo) > .page-scroll-host");
 const baja = async (page, y) => {
-  await host(page).evaluate((el, y) => { el.scrollTop = y; }, y);
-  await expect.poll(() => host(page).evaluate((el) => Math.round(el.scrollTop))).toBe(y);
+  await scroll(page).evaluate((el, y) => { el.scrollTop = y; }, y);
+  await expect.poll(() => scroll(page).evaluate((el) => Math.round(el.scrollTop))).toBe(y);
   await page.waitForTimeout(350);   // Gastos encoge su cabecera en 0,2 s
 };
-const franja = async (page) => PNG.sync.read(await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize().width, height: ALTO - 1 } }));
+const franja = async (page) => PNG.sync.read(await recortePantalla(page, { x: 0, y: 0, width: page.viewportSize().width, height: ALTO - 1 }));
 // La mayor diferencia de un canal entre dos franjas, sin las dos columnas físicas de cada borde (caen a medio píxel).
 const difiere = (a, b) => { let m = 0; for (let i = 0; i < a.data.length; i++) { const x = (i >> 2) % a.width; if (x > 1 && x < a.width - 2) m = Math.max(m, Math.abs(a.data[i] - b.data[i])); } return m; };
 
 async function compara(page, temas, umbral = 4) {
   await baja(page, 0);
-  const tope = await host(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  const tope = await scroll(page).evaluate((el) => el.scrollHeight - el.clientHeight);
   const paradas = [30, 45, 60, 110, 170, 240].filter((y) => y <= tope);
   expect(paradas.length, "la página no baja lo bastante para medir").toBeGreaterThan(3);
   const mal = [];

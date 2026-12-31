@@ -577,6 +577,8 @@ Multi-cuenta, ingest TR, OTA/APK, gamificación, onboarding, inversiones, deudas
 
 ## Pendiente / limitaciones conocidas
 
+**Deslizamiento en Android, prueba local.** La WebView compatible mueve las pestañas con desplazamiento nativo. La preferencia temporal de frecuencia y el medidor requieren otra APK. Falta contrastar la caída a 30 imágenes por segundo en el dispositivo y comprobar la ola real. [Expediente](LAG-DESLIZAR.md) y [prueba de 90 s](../tools/movil/README.md).
+
 | Tema | Notas |
 |------|--------|
 | **MyInvestor reCAPTCHA** | **4.6.4:** intento OTA — la app carga el reCAPTCHA de Google bajo demanda con el **site key de MyInvestor** (que el usuario pega en la tarjeta MI; su web va tras Incapsula y no se puede extraer desde el CI), ejecuta la acción, y reintenta el login con `X-Recaptcha-Token`. **Riesgo:** reCAPTCHA v3 suele atar el token al dominio registrado (`myinvestor.es`); si MI valida el origen, rechazará el token de nuestra WebView → entonces el único camino es una **WebView nativa** que cargue la web de MI (APK). El intento OTA se prueba en 1 min: si el token cuela, resuelto sin tocar nativo. Palancas previas: `x-myinvestor-app`=3.150.0, mensaje humano, `captchaToken` en cabeceras (plumbing listo). |
