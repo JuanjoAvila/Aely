@@ -642,14 +642,14 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
     }else assert.notEqual(betaRevision(id,changed).web,before.web,from);
   }
   const files=["src/modules/00-core.js","src/modules/01-i18n.js","src/modules/02-ui-shared.js","src/modules/03-tab-dash.js","src/modules/08-motor-bank.js"],functions=logicFunctions(source,files);
-  for(const name of ["NetWorthNow","netWorthSeries","netWorthDay","netWorthRanges","netWorthChartGeometry","netWorthDeltaMoney","netWorthDebtPolicy","recordAccountBalances","mcLoadRaw","mcSaveRaw","mcResetSandbox","cyclePaceState","cycleTiming","cycleMoney","cycleDailyMoney","mergeAccountBalanceHistory","recordAssetValues","slimForCloud","useCountUp","mcReduced","eurParts","fxRateOf","fxTableOf","netWorthCompare","netWorthInfoRows","NetWorthInfoSheet","useSheetSwipe"]){
+  for(const name of ["NetWorthNow","netWorthSeries","netWorthDay","netWorthRanges","netWorthChartGeometry","netWorthDeltaMoney","netWorthDebtPolicy","recordAccountBalances","mcLoadRaw","mcSaveRaw","mcResetSandbox","cyclePaceState","cycleTiming","cycleMoney","cycleDailyMoney","mergeAccountBalanceHistory","recordAssetValues","slimForCloud","useCountUp","mcReduced","eurParts","fxRateOf","fxTableOf","netWorthCompare","netWorthInfoRows","NetWorthInfoSheet","useSheetSwipe","flowImporteContable","flowImporteEn","nominaProxActiva","nominaProxReg","nominaProxRaiz"]){
     const fn=functions.get(name);assert.ok(fn,name+": función real localizada");
     assert.notEqual(betaRevision(id,f=>f===fn.file?mutateLogic(source(f),fn):source(f)).web,before.web,name);
   }
   // La lista explícita de lectores monetarios no se sustituye por un hash del renderer.
   for(const fn of scopeDependencies(scope,source,functions))assert.ok(scope.web.some(s=>s.file===fn.file&&s.function===fn.name),"dependencia v4.2 vigilada: "+fn.name);
   const data=logicData(source,files);
-  for(const name of ["NF","DISP","CUR_SYM","CURLANG","SIMPLEMODE","CYCLE_COMFORT_DIFF","CYCLE_GOOD_DIFF","CYCLE_TIGHT_DIFF"]){
+  for(const name of ["NF","DISP","CUR_SYM","CURLANG","SIMPLEMODE","CYCLE_COMFORT_DIFF","CYCLE_GOOD_DIFF","CYCLE_TIGHT_DIFF","NOMINA_PROX"]){
     const value=data.get(name);assert.ok(value,name+": dato real localizado");
     assert.notEqual(betaRevision(id,f=>f===value.file?mutateData(source(f),value):source(f)).web,before.web,name);
   }
