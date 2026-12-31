@@ -251,6 +251,136 @@ test("a pocos píxeles de llegar tampoco se retira la salida sin un nuevo movimi
   verificaAnclajeDeSalida(t, 714, 714);
 });
 
+// Con una tarea de 50 ms, el primer touchmove llegó cuando Blink leía
+// 713 px de la ida. El compositor ya había llegado a 720 y volvía por
+// 694 px. Retirar aquí el anclaje de Plan dibujó la siguiente imagen en
+// 308 px. Repetir ambos órdenes de entrega y el caso simétrico.
+for (const sentido of [-1, 1]) {
+  const destino = 2 + sentido;
+  for (const suelta of [false, true]) {
+    test("el avance pendiente de la ida no quita el anclaje de Plan " + (suelta ? "al soltar" : "durante el gesto") + " hacia " + destino, t => {
+      const c = carril(t, {retoca: false, pausa: 0});
+      c.avanza(720 + 29 * sentido);
+      c.dedo("touchstart", 183, 166);
+      const origen = c.el.children[2].style;
+      c.el.scrollLeft = 720 + 7 * sentido;
+      c.ocupadoHasta(135);
+      c.dedo("touchmove", 183 - 16 * sentido, 191);
+      c.dedo("touchmove", 183 - 51 * sentido, 224);
+      if (suelta) c.dedo("touchend", 183 - 91 * sentido, 225);
+      assert.equal(origen.scrollSnapAlign, "", "el dedo se invirtió pero la página aún no");
+      c.avanza(720 + 4 * sentido);
+      assert.equal(origen.scrollSnapAlign, "", "sigue llegando el viaje anterior");
+      c.avanza(720);
+      c.fin();
+      assert.equal(origen.scrollSnapAlign, "");
+      assert.equal(c.pendiente(), null);
+      c.avanza(720 + 26 * sentido);
+      assert.equal(origen.scrollSnapAlign, "none", "se confirma la nueva dirección");
+      assert.equal(c.el.children[destino].style.scrollSnapAlign, "");
+      if (!suelta) c.dedo("touchend", 183 - 91 * sentido, 256);
+      c.avanza(destino * 360);
+      c.fin();
+      assert.equal(c.el.scrollLeft, 360 * destino);
+      assert.equal(c.el.style.overflowX, "");
+    });
+  }
+}
+
+test("la vuelta puede empezar antes de que Plan llegue al centro", t => {
+  const c = carril(t, {retoca: false, pausa: 0});
+  c.avanza(642);
+  c.dedo("touchstart", 120, 166);
+  c.el.scrollLeft = 677;
+  c.dedo("touchmove", 172, 208);
+  c.avanza(686);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "", "todavía avanza la ida");
+  c.avanza(685.5);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "", "un redondeo no cuenta como avance");
+  c.avanza(661);
+  assert.equal(c.el.children[2].style.scrollSnapAlign, "none", "se vuelve aunque no se hayan cruzado los 642 px");
+  assert.equal(c.el.children[1].style.scrollSnapAlign, "");
+  c.dedo("touchend", 222, 243);
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("al encadenar dos idas se confirma la siguiente página al salir de Plan", t => {
+  const c = carril(t, {retoca: false, pausa: 0});
+  c.avanza(690);
+  c.dedo("touchstart", 254, 166);
+  c.el.scrollLeft = 713;
+  c.dedo("touchmove", 216, 206);
+  const origen = c.el.children[2].style;
+  assert.equal(origen.scrollSnapAlign, "", "el avance hasta 713 px aún era de la primera pasada");
+  c.avanza(720);
+  assert.equal(origen.scrollSnapAlign, "");
+  c.avanza(750);
+  assert.equal(origen.scrollSnapAlign, "none", "se confirma el viaje a Cartera");
+  assert.equal(c.el.children[3].style.scrollSnapAlign, "");
+  c.dedo("touchend", 158, 252);
+  c.avanza(1080);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 1080);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+// Una vuelta de Gastos a Inicio se reconoció tras 58,47 ms de apoyo.
+// Se repite en Plan para dejar sitio a ambos lados. En esos 58 ms llegaron
+// dos avisos más de la ida, que juntos apenas movieron 8 px la página.
+function apoyoAlFinalDeLaInercia(t, ultimo = 693) {
+  const c = carril(t, {pausa: 337.5, retoca: false, primerCuadro: null});
+  c.avanza(677);
+  c.dedo("touchstart", 284, 427.5);
+  c.avanza(681);
+  c.dibuja(4.6);
+  c.avanza(685);
+  c.dibuja(21.4);
+  assert.deepEqual(c.paradas, [[685, 140]]);
+  c.ocupadoHasta(38.4);
+  c.avanza(689);
+  c.ocupadoHasta(55);
+  c.avanza(ultimo);
+  return c;
+}
+
+test("un avance residual pequeño deja pasar la vuelta reconocida a los 58 ms", t => {
+  const c = apoyoAlFinalDeLaInercia(t);
+  c.invierte(58.5);
+  c.avanza(687);
+  assert.equal(c.renovaciones(), 0, "rehacer la caja descarta la primera posición nueva");
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.style.overflowX, "");
+});
+
+test("se puede bajar tras dos avisos pequeños al final de la inercia", t => {
+  const c = apoyoAlFinalDeLaInercia(t);
+  c.baja(58.5);
+  c.dibuja(69);
+  c.el.scrollTop = 90;
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  assert.equal(c.el.scrollTop, 90);
+  assert.equal(c.el.scrollLeft, 720);
+});
+
+test("si se mantiene el apoyo, incluso un avance pequeño vuelve a detener la inercia", t => {
+  const c = apoyoAlFinalDeLaInercia(t, 691);
+  assert.equal(c.renovaciones(), 0);
+  c.ocupadoHasta(73);
+  c.avanza(693);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[685, 140], [693, 140]]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
 test("el último avance de la inercia antes de sujetar no cuenta como avance del nuevo gesto", t => {
   for (const primerCuadro of [1, 21]) {
     const c = carril(t, {primerCuadro, pausa: 282});

@@ -49076,9 +49076,16 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const cerca=()=>limita(Math.round(el.scrollLeft/ancho));
   const en=i=>Math.abs(el.scrollLeft-i*ancho)<1;
   const sujetable=x=>Math.abs(x-base*ancho)>8;
-  // Al retomar, la X puede cambiar solo porque terminó el viaje anterior.
-  // El nuevo gesto necesita salir del anclaje y de la posición donde se sujetó.
-  const enSalida=()=>en(base)||Math.abs(el.scrollLeft-desde)<=1;
+  // El toque llegó a 690 px. Al recibir el movimiento aún se leía 713,
+  // pero el compositor ya había llegado a 720 y volvía. Quitar la parada
+  // a los 713 hizo saltar una página entera. Mientras la posición esté
+  // entre la última lectura y el centro, sigue siendo el viaje anterior.
+  // Esto vale también si el dedo pide otra página en la misma dirección.
+  const enSalida=()=>{
+    const x=el.scrollLeft;
+    if(!sujeto&&(x-desde)*(base*ancho-x)>=0) desde=x;
+    return en(base)||Math.abs(x-desde)<=1;
+  };
   const pasaUmbral=(d,t,minimo=32)=>d>umbral||(d>minimo&&d/Math.max(1,t-t0)>VELOCIDAD);
   /* Un fling puede nacer a la altura de la primera parada y saltarse el «always».
      Solo ofrecer los anclajes vecinos. Desde la barra se puede ir a cualquiera. */
@@ -49241,15 +49248,18 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         desde=el.scrollLeft; sujeto=interrumpido=false;
         el.style.overflowX=""; el.style.scrollSnapType="";
       }else if(sujetoX>=0&&Math.abs(el.scrollLeft-sujetoX)>1){
-        // La WebView puede avisar de dos avances de la ida antes de dar
-        // el primer movimiento de la vuelta. Con la X abierta confirmar
-        // el primer avance y dejar pasar los de los primeros 48 ms.
+        // Los últimos avisos de la ida pueden llegar antes de reconocer
+        // el nuevo gesto. Con la X abierta dejar pasar el primero y los
+        // de los primeros 48 ms. Si juntos ni siquiera cubren el umbral
+        // de un eje, esperar como máximo lo mismo que al pausar el dedo.
+        // Renovar la caja a los 55 ms anuló la vuelta que entró a los 58.
         // Si la primera X después de parar ya venía tarde, conservar su
         // hora. Otra tarea puede retrasar también el siguiente avance.
         // Pasado el margen, solo se permite una espera más. La renovación
         // con una lectura vieja hacía volver la imagen de 705 a 597 px.
         const ahora=performance.now();
-        const margen=!interrumpido&&el.style.overflowX!=="hidden"&&(sujetoX===desde||ahora-t0<4*TURNO);
+        const margen=!interrumpido&&el.style.overflowX!=="hidden"&&
+          (sujetoX===desde||ahora-t0<(Math.abs(el.scrollLeft-desde)<EJE?PAUSA_DEDO:4*TURNO));
         if(margen||ultima&&ahora-ultima>2*TURNO){
           ultima=margen||sujetoX===desde?ahora:0; sujetoX=el.scrollLeft; return;
         }
@@ -49520,7 +49530,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   const suelta=function(e){
     if(!tocando||e.touches.length) return;
     clearTimeout(caduca); tocando=false; diferida=-1;
-    if(sonda){ cancelAnimationFrame(sonda); sonda=0; }
+    cortaViaje();
     // Si estuvo quieto antes de soltar, Blink puede empezar el anclaje
     // incluso sin impulso. En tal caso el siguiente apoyo lo corta desde el inicio.
     const fin=e.timeStamp, demora=fin-ultimo;
@@ -49709,7 +49719,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     el.classList.toggle("gx-ordenando",activa);
   };
   const eventos={scroll,scrollend:fin,touchstart:empieza,touchmove:mueve,touchend:suelta,touchcancel:suelta};
-  for(const k in eventos) el.addEventListener(k,eventos[k],{passive:true});
+  const tipos=Object.keys(eventos);
+  for(const k of tipos) el.addEventListener(k,eventos[k],{passive:true});
   el.addEventListener("click",click,true);
   // Puede seguir viéndose casi media página de Gastos aunque la barra
   // ya marque Inicio. Con otro dedo primero terminar de llegar. Solo el
@@ -49719,7 +49730,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     delete el.mcImpulso; delete el.mcOrdena; el.classList.remove("gx-ordenando");
     cortaViaje(); clearTimeout(espera); espera=0; clearTimeout(caduca); tam.disconnect(); fondo.disconnect();
     window.removeEventListener("resize",redimensiona);
-    for(const k in eventos) el.removeEventListener(k,eventos[k]);
+    for(const k of tipos) el.removeEventListener(k,eventos[k]);
     el.removeEventListener("click",click,true);
   }};
 }
