@@ -687,53 +687,6 @@
   /* Con el host fixed, no recortar el estirón nativo (Ajustes NO vive dentro de overflow:hidden). */
   .viewport.scroll-host-open{overflow:visible;}
   .track.scroll-host-park{transform:none !important;will-change:auto;overflow:hidden;}
-  /* WebView Android. Una sola raíz a pantalla completa para la ola y para las pestañas.
-     Un scroller vertical DENTRO de otro horizontal no sirve: el recorte del padre
-     impide que Chromium lo promocione. La columna activa da el alto a la fila entera.
-     Las vecinas se quedan en la parte visible, cada una en su propio scrollTop. */
-  .track.track-nativo{position:fixed;inset:0;width:100%;z-index:35;
-    display:grid;grid-auto-flow:column;grid-auto-columns:100%;grid-template-rows:minmax(100%,auto);align-items:start;
-    transform:none!important;will-change:auto;overflow:auto;overscroll-behavior:none auto;overflow-anchor:none;
-    scroll-snap-type:x mandatory;scrollbar-width:none;--alto-pagina:calc(100dvh / var(--zoom,1));}
-  .track.track-nativo>.page{position:sticky;inset:auto;top:0;z-index:2;margin:0;width:100%;max-width:none;
-    height:var(--alto-pagina);padding-top:calc(var(--safe-top) + 10px);touch-action:auto;overflow:hidden;
-    scroll-snap-align:none start;scroll-snap-stop:always;overscroll-behavior-y:auto;contain:none;}
-  .track.track-nativo>.page[data-raiz]{position:relative;height:max-content;min-height:calc(var(--alto-pagina) + 1px);overflow:clip visible;}
-  /* Con la Y en el carril, el borde donde se fija cada cabecera ya no incluye el
-     relleno superior de la columna. Mantenerlo también en la raíz y al cederla. */
-  .track.track-nativo>.page[data-raiz]::before,
-  .track-nativo>.page[data-raiz] .v4-plan-techo,
-  html:not(.mc-ancho) .track-nativo>.page[data-raiz] .gx-head{top:calc(var(--safe-top) + 10px);}
-  html.mc-ancho .track-nativo>.page[data-raiz] .gx-root>.gx-izq{top:calc(var(--safe-top) + 18px);}
-  /* El lavado y la nieve están fijos. Una copia opaca en cada cabecera
-     viajaba sobre ellos como un rectángulo. Cubrir la lista solo si ha
-     bajado, también mientras se ve de lado como vecina. */
-  .track-nativo>.page:not([data-bajada]) :is(.gx-head,.v4-plan-techo)::before{visibility:hidden;}
-  /* Girar el móvil no puede despromover y volver a promover la raíz: Chromium
-     pierde la altura al volver. Centrar el contenido dentro de la pantalla. */
-  html:not(.mc-ancho) .track.track-nativo>.page{padding-inline:max(18px,calc((100% - var(--col)) / 2 + 18px));}
-  .track.track-nativo.scroll-host-park>.page:not(.page-scroll-host){visibility:visible;pointer-events:auto;}
-  /* Al pasar de Perfil a Ajustes, alternar overflow en cada arrastre y
-     suelta desmontaba la capa con todo Inicio. La tapa intercepta los
-     nuevos contactos y touch-action separa el primer dedo antes de mover. */
-  html:is(.bills-open,.sheet-open) .track.track-nativo,.track.track-nativo.gx-ordenando{overflow:hidden;}
-  /* Solo en Inicio en reposo la derecha del dedo abre Ajustes. En plena salida
-     aún se puede tocar la parte visible de Inicio para invertir la pasada.
-     Chromium decide el eje ya al tocar. pan-right permite el dedo a la izquierda. */
-  .track-nativo.scroll-host-park>.page-scroll-host[data-pag="dash"]{touch-action:pan-right pan-y;}
-  /* Cuando el tirón abre el perfil, Inicio no debe estirarse debajo.
-     Elegir antes de tocar. Se puede seguir bajando y volver desde mitad. */
-  .track-nativo.scroll-host-park>.page-scroll-host[data-pag="dash"]:not([data-bajada]){touch-action:pan-right pan-down;}
-  /* Los gestos locales (gráfica, calendario, buscador) y las tiras de filtros conservan
-     el eje horizontal, incluso al tirar desde el último chip. */
-  .track-nativo [data-noswipe]{touch-action:pan-y;}
-  .track-nativo :is(.gx-meses,.chips,.v4-chips,.v4-goals,.v4-bankpick,.v4-ficha-subs){
-    touch-action:auto;overscroll-behavior-x:contain;}
-  /* Al mantener las vecinas visibles, "both" dejaba las entradas ya acabadas en
-     capas propias. El último estado ya lo da el CSS de reposo. También las cifras
-     de Gastos solo necesitan capa mientras giran (35 → 17 capas en la lista). */
-  .track-nativo :is(.rise,.v4-stackbar i,.v4-goal .bar i,.v4-account-spark i,.v4-debt-bar i){animation-fill-mode:backwards;}
-  .track-nativo .gx-dig-tira{will-change:auto;}
   /* En la web y en iOS al deslizar tabs se QUITA `.page-scroll-host` (hace falta translate3d en el track).
      Antes eso bajaba el padding de ST+10 a 6px con el mismo scrollTop → cabecera cortada
      en las DOS páginas a la vez (reportado 12/9 con capturas, ola ya OK).

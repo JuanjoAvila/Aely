@@ -229,6 +229,105 @@ test.describe("WebView Android", () => {
         expect(await page.evaluate(()=>window.pulsaciones)).toBe(0);
       });
     }
+    test("los extremos de los meses dejan intacto el historial y el centro se desliza en los dos sentidos",async({page})=>{
+      const expenses=Array.from({length:260},(_,i)=>({id:"m"+i,merchant:"Prueba "+i,category:"super",
+        date:new Date(FIXTURE_NOW-(i<180?i*1800000:(i-179)*15*86400000)).toISOString(),amount:5,source:"manual"}));
+      const dedo=await abre(page,{expenses});
+      // Dejar disponibles tanto Atrás como Adelante. El mismo documento y la
+      // misma pestaña deben seguir activos incluso tras la animación del navegador.
+      await page.route("**/posterior.html",r=>r.fulfill({contentType:"text/html",body:"<!doctype html><title>Otra</title>"}));
+      await page.goto("/posterior.html");
+      await page.goBack();
+      await expect(page.locator(".botnav")).toBeVisible();
+      await page.waitForFunction(()=>!document.getElementById("mc-load"));
+      await dismissNews(page);
+      await aGastos(page);
+      const cdp=await page.context().newCDPSession(page);
+      const historial=async()=>{
+        const {currentIndex:i,entries}=await cdp.send("Page.getNavigationHistory");
+        return [i,entries.length,entries[i].id];
+      };
+      const antes=await historial(), visitas=[];
+      expect(antes[0]).toBeGreaterThan(0);
+      expect(antes[0]+1).toBeLessThan(antes[1]);
+      page.on("framenavigated",f=>{if(f===page.mainFrame()) visitas.push(f.url());});
+      await page.locator(".track.track-nativo").evaluate(el=>{el.scrollTop=300;});
+      const meses=page.locator('.page[data-pag="gastos"] .gx-meses');
+      await expect(meses).toHaveAttribute("aria-hidden","false");
+      await page.waitForTimeout(750);
+      for(const [p,x0,x1] of [[.5,330,76],[.5,60,330],[1,335,62],[0,60,335]]){
+        await meses.evaluate((el,p)=>el.scrollTo({left:p*(el.scrollWidth-el.clientWidth),behavior:"instant"}),p);
+        await page.waitForTimeout(300);
+        const [y,x,max]=await meses.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [r.y+r.height/2,el.scrollLeft,el.scrollWidth-el.clientWidth];
+        });
+        expect(max).toBeGreaterThan(200);
+        if(p!==.5) expect(Math.abs(x-p*max)).toBeLessThan(1);
+        await recorre(dedo,x0,x1,y,230);
+        await page.waitForTimeout(700);
+        expect(visitas).toEqual([]);
+        expect(await historial()).toEqual(antes);
+        const dx=(await meses.evaluate(el=>el.scrollLeft))-x;
+        if(p===.5) expect(dx*Math.sign(x0-x1)).toBeGreaterThan(30);
+        else expect(dx).toBe(0);
+        await llega(page,"gastos");
+      }
+    });
+    test("si la pieza de Android tarda, abre con el gesto web y no lo cambia a mitad",async({page})=>{
+      const dedo=await abre(page);
+      await expect(page.locator(".track.track-nativo")).toHaveCount(1);
+      let entrega;
+      const espera=new Promise(resolve=>{ entrega=resolve; });
+      const pide=page.waitForRequest("**/carrusel-android.js");
+      await page.route("**/carrusel-android.js",async r=>{ await espera; await r.continue(); });
+      try{
+        await page.reload({waitUntil:"domcontentloaded"});
+        await pide;
+        await expect(page.locator(".botnav")).toBeVisible();
+        await page.waitForFunction(()=>!document.getElementById("mc-load"));
+        await dismissNews(page);
+        await aGastos(page);
+        await expect(page.locator(".track.track-nativo")).toHaveCount(0);
+        await dedo("touchStart",330);
+        await dedo("touchMove",290);
+      }finally{ entrega(); }
+      await page.waitForFunction(()=>typeof window.mcCarruselAndroid==="function");
+      await dedo("touchMove",110);
+      await dedo("touchEnd");
+      await llega(page,"plan");
+      await expect(page.locator(".track.track-nativo")).toHaveCount(0);
+    });
+    test("los extremos de la fila de metas de Inicio no abren Ajustes ni pasan de pestaña",async({page})=>{
+      const goals=[1,2,3].map(i=>({id:"m"+i,name:"Meta "+i,emoji:"🎯",target:1000,saved:20*i}));
+      const dedo=await abre(page,{goals});
+      await page.locator('.botnav-tab[data-tour="inicio"]').click();
+      await llega(page,"inicio");
+      const fila=page.locator(".track .v4-goals");
+      await fila.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+      await page.waitForTimeout(500);
+      const visitas=[];
+      page.on("framenavigated",f=>{if(f===page.mainFrame()) visitas.push(f.url());});
+      for(const [p,x0,x1] of [[0,60,335],[0,330,76],[1,335,62],[1,60,330]]){
+        await fila.evaluate((el,p)=>el.scrollTo({left:el.scrollWidth*p,behavior:"instant"}),p);
+        await page.waitForTimeout(160);
+        const [y,x,max,acierta]=await fila.evaluate((el,x0)=>{
+          const r=el.getBoundingClientRect(), y=r.y+r.height/2;
+          return [y,el.scrollLeft,el.scrollWidth-el.clientWidth,el.contains(document.elementFromPoint(x0,y))];
+        },x0);
+        expect(acierta).toBe(true);
+        expect(max).toBeGreaterThan(100);
+        expect(Math.abs(x-p*max)).toBeLessThan(1);
+        await recorre(dedo,x0,x1,y,230);
+        await page.waitForTimeout(700);
+        expect(visitas).toEqual([]);
+        await expect(page.locator(".aj-cajon.open")).toHaveCount(0);
+        await llega(page,"inicio");
+        const dx=(await fila.evaluate(el=>el.scrollLeft))-x;
+        if((x0<x1)===(p===0)) expect(dx).toBe(0);
+        else expect(dx*Math.sign(x0-x1)).toBeGreaterThan(30);
+      }
+    });
   });
 
   test("un arco de 30 por 13 no adelanta al dedo y termina en Gastos", async ({ page }) => diagonalCorta(page));

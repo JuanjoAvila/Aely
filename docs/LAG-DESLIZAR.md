@@ -1,5 +1,11 @@
 # El lag al deslizar entre pestañas — expediente
 
+## Inercia y filas horizontales · 31/12/2026
+
+Con movimiento reducido, el carril cancela el impulso pendiente antes de fijar la única página vecina. Al apoyar otra vez durante un viaje se conserva la posición del contacto y se permite seguir o invertir. Las filas de meses, metas y filtros limitan la dirección táctil en cada extremo. Se mantiene el recorrido interior de la fila, el desplazamiento vertical y la navegación normal fuera de ella. Tirar de una meta tampoco abre Ajustes.
+
+La WebView Android solicita `carrusel-android.js` al arrancar. Se incluye en el paquete y en la caché sin conexión. Si falla o tarda más de 400 ms, se arranca con el comportamiento web. La elección queda fija durante ese montaje para que una respuesta tardía no altere un gesto en curso. El [grupo de pruebas de inercia](TESTING.md#carrusel-en-android) reproduce los fallos en Chromium con datos inventados. Queda para un Android físico verificar los bordes del sistema y la sensación al retomar el movimiento.
+
 ## Desplazamiento nativo de pestañas en Android · prueba local del 27/12/2026
 
 **Hay dos síntomas.** Durante un deslizamiento rápido faltan pasos alternos. Más adelante la presentación de toda la app se limita a unas 30 imágenes/s. En la medición temporal, el intervalo mediano entre cambios horizontales pasó de 8,31 a 33,21 ms. En el tramo lento 94 de 105 intervalos duraron cuatro muestras y ninguno menos. Al mismo tiempo el indicador táctil del sistema avanzó en ocho muestras seguidas en las que la página solo cambió una vez. Incluso al descansar la página se distingue el fondo a unos 33 ms. El cálculo descarta un temblor independiente de letras y filas. Queda por aislar el móvil, su WebView y la captura.

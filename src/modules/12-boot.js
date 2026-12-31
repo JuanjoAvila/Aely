@@ -780,6 +780,17 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
     var faltan=2, va=function(){ if(!--faltan) montar(); };
     requestAnimationFrame(function(){ requestAnimationFrame(va); });
+    // La APK ya trae la pieza. Pedirla a la vez que los dos dibujos de entrada.
+    // Una copia incompleta o lenta conserva el gesto web y nunca frena el arranque
+    // más que el plazo que ya usa el apuntador de la beta.
+    var c=window.Capacitor;
+    if(c&&c.getPlatform&&c.getPlatform()==="android"&&!mcIsIOS()&&"onscrollend" in document
+        &&typeof ResizeObserver==="function"&&CSS.supports("scroll-snap-stop","always")){
+      faltan++;
+      var listo=function(){ if(listo){ listo=null; va(); } };
+      setTimeout(listo,400);
+      trozoCarga("carrusel-android.js","mcCarruselAndroid").then(listo,listo);
+    }
     /* Solo en la beta y hasta que esta versión tenga su apertura apuntada: el apuntador de tirones (src/lazy/panel-beta.js)
        tiene que estar antes del primer dibujo. Viene de la copia del móvil a la vez que esos dos fotogramas; si tarda, sin él. */
     if(mcChannel()!=="beta"||localStorage.getItem("_mcTironesV")===CONFIG.APP_VERSION) return va();

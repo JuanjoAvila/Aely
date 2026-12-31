@@ -23,10 +23,11 @@ if (!(distancia>0 && distancia<=320 && duracion>=25 && duracion<=3000 && pausaFi
   throw Error("Gesto fuera del área de prueba o sin tiempo suficiente para enviar las muestras");
 const raiz = path.resolve("public");
 const versiones = [["local", fs.readFileSync(path.join(raiz, "index.html"))]];
-// Las dos piezas que cambian en esta prueba. Si se comparte el fichero diferido,
+// Comparar también las piezas diferidas de cada revisión. Si se comparte el fichero,
 // la base también se beneficia del ahorro al consultar pendientes en segundo plano.
 const desdeBase = nombre => execFileSync("git", ["show", base + ":public/" + nombre], { maxBuffer: 8e6 });
 const htmlBase = base && desdeBase("index.html"), bizumBase = base && desdeBase("bizum-concepto.js");
+const carruselBase = htmlBase && htmlBase.includes('"carrusel-android.js"') && desdeBase("carrusel-android.js");
 if (base) versiones.unshift([base, htmlBase]);
 const emite = o => console.log(JSON.stringify(o));
 const red = x => Math.round(x * 100) / 100;
@@ -58,6 +59,8 @@ async function abre(html) {
     if (url.origin !== origen) return r.abort();
     if (url.pathname === "/" || url.pathname === "/index.html")
       return r.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+    if (html === htmlBase && carruselBase && url.pathname === "/carrusel-android.js")
+      return r.fulfill({ contentType:"text/javascript; charset=utf-8", body:carruselBase });
     if (html === htmlBase && url.pathname === "/bizum-concepto.js")
       return r.fulfill({ contentType:"text/javascript; charset=utf-8", body:bizumBase });
     const f = path.resolve(raiz, "." + decodeURIComponent(url.pathname));
