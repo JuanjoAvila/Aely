@@ -53,7 +53,9 @@ async function diagonalCorta(page) {
   if (await page.locator(".track-nativo").count()) {
     // 30×13 es horizontal para Chromium. Puede acompañar al dedo, nunca
     // adelantarlo ni pasar de pestaña. La diagonal vertical se prueba abajo.
-    expect(dx).toBeLessThan(0);
+    // Chromium midió 16 px tras el umbral táctil: no basta un píxel.
+    expect(dx).toBeLessThanOrEqual(-8);
+    await activa(page, "gastos");
     expect(dx).toBeGreaterThanOrEqual(-30);
   } else expect(dx).toBe(0);
   await dedo("touchEnd");

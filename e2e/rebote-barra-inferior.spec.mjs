@@ -315,12 +315,17 @@ test("en el fondo reclama pronto un horizontal corto y recto, sin esperar varios
 
   const cdp = await page.context().newCDPSession(page);
   const y = 200, x0 = 300;
+  const carril = page.locator(".track-nativo");
+  const inicio = await carril.count() ? await carril.evaluate(h => h.scrollLeft) : null;
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 - 38, y: y - 1 }] });
-  if (await page.locator(".track-nativo").count()) {
-    // Con el nuevo motor no se desmonta la raíz. Exigir avance con ese único movimiento.
-    await expect.poll(() => page.locator(".track-nativo").evaluate((h) =>
-      h.scrollLeft - parseFloat(getComputedStyle(h).width)), { timeout: 500 }).toBeGreaterThan(1);
+  if (inicio !== null) {
+    // Un movimiento de 38 px avanzó 23 px tras el umbral nativo.
+    // Exigir recorrido material, no solo el primer píxel, sin pasarse.
+    const avance = () => carril.evaluate((h, x) => h.scrollLeft - x, inicio);
+    await expect.poll(avance, { timeout: 500 }).toBeGreaterThanOrEqual(12);
+    expect(await avance()).toBeLessThanOrEqual(38);
+    await expect(page.locator('.botnav-tab.active[data-tour="gastos"]')).toHaveCount(1);
   } else {
     expect((await estado(page)).host, "un horizontal recto debe reclamarse antes de que Android cancele").toBe(false);
   }
