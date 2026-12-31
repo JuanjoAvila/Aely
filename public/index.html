@@ -49332,10 +49332,6 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // reactivan aquí, el primer movimiento puede saltar una página entera.
     interrumpido=programado&&el.style.scrollSnapType==="none"&&
       (sujeto||moviendo&&el.style.overflowX==="hidden"&&!en(base));
-    // Si Chromium agrupó el último movimiento con la suelta, puede haber
-    // un ajuste en curso aunque no quedara impulso.
-    const desdeSuelta=t0-sueltaBreve;
-    const conservaCaja=sujeto&&!programado&&sueltaBreve>0&&desdeSuelta>2*TURNO;
     if(!moviendo) return;
     // Incluso a 1 px de llegar el nuevo dedo ya parte del destino. Si quedan los
     // anclajes de la página de salida, la segunda pasada seguida vuelve atrás.
@@ -49348,7 +49344,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // Si la última posición lleva dos turnos sin llegar, la imagen ya puede
     // ir más de 100 px por delante. Dejar que la parada use la siguiente X.
     const enViaje=interrumpido&&el.style.overflowX==="hidden";
-    const aplaza=enViaje&&performance.now()-ultima>2*TURNO;
+    // Hora de recepción en la página, que puede ir detrás del dedo.
+    const ahora=performance.now();
+    const aplaza=enViaje&&ahora-ultima>2*TURNO;
     if(recupera||enViaje&&!aplaza){
       el.style.scrollSnapType="none";
       el.scrollTo({left:desde,behavior:"instant"});
@@ -49360,6 +49358,10 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // Mantenerlos en pausa hasta que se decida la siguiente parada.
     if(!interrumpido) el.style.scrollSnapType="";
     if(!sujeto) return;
+    // Si Chromium agrupó el último movimiento con la suelta, puede haber
+    // un ajuste en curso aunque no quedara impulso.
+    const desdeSuelta=t0-sueltaBreve;
+    const conservaCaja=!programado&&sueltaBreve>0&&desdeSuelta>2*TURNO;
     // Si ya viene otro arrastre, ocultar la X en touchstart lo deja a la espera
     // del hilo principal. Dar margen al primer movimiento. Si sigue apoyado,
     // parar la inercia en el compositor. Durante el arrastre normal, reponer
@@ -49410,7 +49412,11 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
         // También se puede agarrar una orden con la X abierta. En este
         // caso ya se cortó su impulso al tocar y la parada se comprueba
         // sin el margen extra de los desplazamientos nativos.
-        const mantieneX=interrumpido||conImpulso&&(temprano||t-toque<4*TURNO)&&toque-impulso>2*PAUSA_DEDO;
+        // Un apoyo entregado 36 ms tarde puede parecer quieto a los 51 ms.
+        // Dar al movimiento 48 ms desde que se recibió el toque para no
+        // cerrar la X justo antes de que llegue la primera muestra. La
+        // velocidad y la antigüedad del impulso siguen el reloj del dedo.
+        const mantieneX=interrumpido||conImpulso&&(temprano||t-ahora<4*TURNO)&&toque-impulso>2*PAUSA_DEDO;
         if(!mantieneX) el.style.overflowX="hidden";
         // Conservar la caja solo si el primer aviso fue parcial y los
         // dos juntos no consumieron 24 ms. El primer aviso podía incluso

@@ -1240,6 +1240,67 @@ test("un primer turno de más de 24 ms aún puede adelantarse a la vuelta", t =>
   assert.equal(c.el.scrollTop, 140);
 });
 
+// El dedo toca durante una tarea. De los 50,8 ms que marca el segundo
+// dibujo, la página pasó los primeros 36,1 ms sin recibir el contacto.
+// Siguen llegando avances de la ida, pero el siguiente dedo ya se mueve.
+function apoyoRecibidoConRetraso(t, demora = 36.1, segundo = 50.8) {
+  const c = carril(t, {pausa: 337.2, retoca: false, primerCuadro: null});
+  c.avanza(678);
+  c.ocupadoHasta(demora);
+  c.dedo("touchstart", 284, 427.2);
+  c.avanza(682);
+  c.dibuja(34.1, demora - 34.1 + .6);
+  c.avanza(694);
+  c.dibuja(segundo, 1.2);
+  return c;
+}
+
+test("un apoyo entregado 36 ms tarde admite la vuelta antes del siguiente dibujo", t => {
+  const c = apoyoRecibidoConRetraso(t);
+  assert.deepEqual(c.paradas, [[694, 140]]);
+  assert.equal(c.renovaciones(), 0, "la vuelta ya está en camino");
+  assert.equal(c.el.style.overflowX, "");
+  c.invierte(58.5);
+  c.avanza(673);
+  c.acabaX();
+  c.avanza(360);
+  c.fin();
+  assert.equal(c.el.scrollLeft, 360);
+  assert.equal(c.el.scrollTop, 140);
+});
+
+test("se puede bajar si el toque llega después de empezar a mover el dedo", t => {
+  const c = apoyoRecibidoConRetraso(t, 41.4, 55.9);
+  c.baja(58.5);
+  c.dibuja(72.5);
+  c.el.scrollTop = 218;
+  c.suelta();
+  assert.equal(c.renovaciones(), 0);
+  assert.equal(c.el.children[1].scrollTop, 140);
+  assert.equal(c.el.scrollLeft, 720);
+  assert.equal(c.el.scrollTop, 218);
+});
+
+test("el apoyo entregado tarde también detiene el viaje si el dedo sigue quieto", t => {
+  const c = apoyoRecibidoConRetraso(t);
+  c.ocupadoHasta(67.5);
+  c.avanza(698);
+  c.ocupadoHasta(84.2);
+  c.avanza(702);
+  assert.equal(c.renovaciones(), 1);
+  assert.deepEqual(c.paradas, [[694, 140], [702, 140]]);
+  c.suelta();
+  assert.equal(c.pendiente(), 720);
+});
+
+test("el margen de un apoyo tardío se agota tras 48 ms de atención al dedo", t => {
+  for (const ms of [83.99, 84]) {
+    const c = apoyoRecibidoConRetraso(t, 36, ms);
+    assert.equal(c.renovaciones(), ms < 84 ? 0 : 1);
+    assert.equal(c.el.style.overflowX, ms < 84 ? "" : "hidden");
+  }
+});
+
 test("si se empieza a detener tarde también se detiene el segundo contacto quieto", t => {
   const c = apoyoConPrimerTurnoLargo(t, 38.76, 55.4, 1.68);
   assert.equal(c.renovaciones(), 1);
