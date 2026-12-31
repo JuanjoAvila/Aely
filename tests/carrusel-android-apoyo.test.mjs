@@ -7,9 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const main = readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8");
-const inicio = main.indexOf("function mcCarruselAndroid(");
-assert.ok(inicio >= 0);
-const fuente = main.slice(inicio, main.indexOf("\n}", inicio) + 2);
+const inicio = main.indexOf("function mcTacto(");
+const carrusel = main.indexOf("function mcCarruselAndroid(");
+assert.ok(inicio >= 0 && carrusel > inicio);
+const fuente = "(()=>{" + main.slice(inicio, main.indexOf("\n}", carrusel) + 2) + "\nreturn mcCarruselAndroid;})()";
 const nada = () => {};
 
 function carril(t, { pausa = 80, barra = false, recuperacion = null, freno = 0, agrupado = false, primerCuadro = 1, detenido = false, reanuda = false, retoca = true, viajando = false, atrasado = false, corto = false } = {}) {

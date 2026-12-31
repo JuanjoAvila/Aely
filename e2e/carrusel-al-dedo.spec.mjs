@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, chromium, devices } from "@playwright/test";
+import { conFreno } from "../scripts/freno-red.mjs";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW } from "./fixtures.mjs";
 
 /* LA PÁGINA VA PEGADA AL DEDO (26/12/2026). En Android esperaba a 36 px para moverse: un gesto rápido se soltaba antes de
@@ -125,6 +126,64 @@ test.describe("WebView Android", () => {
     for (let i=1; i<=n; ++i) await dedo("touchMove", x0+(x1-x0)*i/n, y+(y1-y)*i/n);
     await dedo("touchEnd");
   };
+
+  // Mismo recorrido temporal que en la reproducción con el compositor real.
+  // Los eventos sintéticos del DOM no dejan inercia pendiente en Chromium.
+  const recorre = async (dedo,x0,x1,y,ms,y1=y) => {
+    const n=Math.max(5,Math.round(ms/18));
+    await dedo("touchStart",x0,y);
+    for(let i=1;i<=n;i++){
+      await dedo("touchMove",x0+(x1-x0)*i/n,y+(y1-y)*i/n);
+      await new Promise(resolve=>setTimeout(resolve,ms/n));
+    }
+    await dedo("touchEnd");
+  };
+
+  test.describe("Inercia de Chromium",()=>{
+    // Chromium completo conserva la inercia táctil y el historial también sin ventana.
+    test.use({page:async({baseURL},usar)=>{
+      const navegador=await chromium.launch(await conFreno({
+        headless:true,channel:"chromium",args:["--mute-audio","--disable-gpu",
+          "--enable-blink-features=ImplicitRootScroller","--disable-gcm","--gaia-url="+baseURL,
+          "--gcm-checkin-url="+baseURL+"/checkin","--gcm-registration-url="+baseURL+"/register",
+          "--disable-features=NetworkTimeServiceQuerying,AimEnabled,AutofillServerCommunication,CaptivePortalDetection,OptimizationHints,PreconnectToSearch,NetworkPrediction"]
+      }));
+      try{
+        const page=await navegador.newPage({...devices["Pixel 5"],baseURL,locale:"es-ES",
+          viewport:{width:393,height:873},deviceScaleFactor:2.75,serviceWorkers:"block"});
+        await usar(page);
+      }finally{ await navegador.close(); }
+    }});
+    for(const origen of ["app","sistema"]) test("un solo vecino con movimiento reducido por "+origen, async ({page})=>{
+      await page.emulateMedia({reducedMotion:origen==="sistema"?"reduce":"no-preference"});
+      const dedo=await abre(page,{settings:{reduceMotion:origen==="app"}});
+      expect(await page.evaluate(()=>[document.documentElement.classList.contains("reduce-motion"),
+        matchMedia("(prefers-reduced-motion: reduce)").matches])).toEqual([origen==="app",origen==="sistema"]);
+      const pista=page.locator(".track.track-nativo");
+      await expect(pista).toHaveCount(1);
+      // El primer snap acertaba. El impulso sobrevivía y sacaba al usuario de
+      // Plan hacia Cartera o de Gastos hacia Inicio después de haber llegado.
+      for(const [x0,x1,id,i] of [[340,48,"plan",2],[50,345,"gastos",1]]){
+        await pista.evaluate((el,i)=>{
+          const objetivo=i*el.clientWidth;
+          window.medidaReducida={llego:false,desvio:0};
+          el.onscroll=()=>{
+            const d=Math.abs(el.scrollLeft-objetivo), m=window.medidaReducida;
+            if(d<1) m.llego=true;
+            if(m.llego) m.desvio=Math.max(m.desvio,d);
+          };
+        },i);
+        await recorre(dedo,x0,x1,201,210,202);
+        await page.waitForTimeout(850);
+        const estado=await pista.evaluate(el=>{
+          el.onscroll=null;
+          return [el.scrollLeft,window.medidaReducida.llego,window.medidaReducida.desvio];
+        });
+        expect(estado).toEqual([i*393,true,0]);
+        await llega(page,id);
+      }
+    });
+  });
 
   test("un arco de 30 por 13 no adelanta al dedo y termina en Gastos", async ({ page }) => diagonalCorta(page));
 
