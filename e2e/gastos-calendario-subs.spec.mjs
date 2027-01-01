@@ -231,6 +231,43 @@ test.describe("al soltar la hoja", () => {
   });
 });
 
+/* CON LA FLECHA (29/12/2026): arrancaba y se posaba al mismo ritmo, y acababa a casi 2 px por fotograma para pararse en seco. */
+async function pulsa(page, toques) {
+  await cal(page).locator("canvas:not([class])").waitFor({ state: "attached", timeout: 15_000 });
+  await page.waitForTimeout(700);
+  const c = await cal(page).boundingBox();
+  await page.evaluate(([k, toques]) => {
+    const px = document.querySelector('[data-testid="sub-cal"] canvas').getBoundingClientRect().width * 0.92; let n = 0;
+    window.__p = k;
+    window.__hoja = () => { const f = toques[n++]; if (f) document.querySelector(`[data-testid="sub-cal"] [data-f="${f}"]`).click(); return (window.__p - k) * px; };
+  }, [SET, toques]);
+  // El dedo de mentira solo pone su reloj: no se mueve.
+  const r = await dedo(page, { mira: '[data-testid="sub-cal"]', eje: "sonda", sonda: "__hoja", dedoEje: "x", puntero: true, sinHuella: true,
+    x0: c.x + c.width / 2, y0: c.y + c.height * 0.6, pasos: [0], tras: 220 });
+  const paso = r.x.slice(1).map((v, i) => v - r.x[i]), mueve = paso.map((v, i) => (Math.abs(v) > 0.005 ? i : -1)).filter((i) => i >= 0);
+  const tras = paso.slice(mueve[0], mueve.at(-1) + 1), cambios = tras.slice(1).map((v, i) => Math.abs(v - tras[i]));
+  return { fin: r.x.at(-1), tras, lee: `${tras.length} fotogramas: ${tras.map((v) => v.toFixed(1)).join(" ")}`, cambio: Math.max(...cambios) / Math.max(...tras.map(Math.abs)) };
+}
+test.describe("con la flecha", () => {
+  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5, serviceWorkers: "block" });
+  for (const [n, toques, mes] of [["al mes siguiente", { 2: 1 }, 1], ["al mes anterior", { 2: -1 }, -1], ["dos meses seguidos", { 2: 1, 14: 1 }, 2]]) test(`${n}: la hoja frena hasta posarse`, async ({ page }) => {
+    await sonda(page); const errores = await abre(page); await listo(page);
+    const r = await pulsa(page, toques), sentido = Math.sign(mes);
+    expect(Math.round(r.fin / 340), "llega a su mes: " + r.lee).toBe(mes);
+    expect(Math.min(...r.tras.map((v) => v * sentido)), "no vuelve atrás: " + r.lee).toBeGreaterThan(-0.01);
+    expect(Math.abs(r.tras.at(-1)), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
+    expect(errores).toEqual([]);
+  });
+  test("si se vuelve a medio camino, la hoja da la vuelta poco a poco", async ({ page }) => {
+    await sonda(page); await abre(page); await listo(page);
+    const r = await pulsa(page, { 2: 1, 30: -1 });
+    expect(Math.abs(r.fin), "vuelve: " + r.lee).toBeLessThan(0.01);
+    expect(r.cambio, "de un fotograma al siguiente era 2: " + r.lee).toBeLessThan(0.6);
+    expect(Math.abs(r.tras.at(-1)), "el último paso, menos de medio px: " + r.lee).toBeLessThan(0.5);
+    await expect(lista(page).locator("h2")).toHaveText("Próximas");
+  });
+});
+
 for (const reducedMotion of ["no-preference", "reduce"]) test.describe(`con un día elegido (${reducedMotion})`, () => {
   test.use({ reducedMotion });
   test("un gesto tan corto que la hoja no se mueve quita el día y también su lista", async ({ page }) => {

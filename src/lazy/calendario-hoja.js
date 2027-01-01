@@ -99,7 +99,7 @@ function calMotor(cv, o){
 /* `o`: {cal,quieta,anillas,hueco,ardilla,aro} los nodos; {ancho(),zoom(),cobros(k),pinta(c),hoy,min,max} lo que pregunta; y
    {linea(k),fuera(),posada(k),elige(d)} lo que avisa. Los meses van numerados como en el modelo (año*12 + mes-1). */
 function calHoja(o){
-  const H=342, CAB=34, SEM=68, TOP=82, ALTO=248, LADO=10, DUR=480, ANI=30;
+  const H=342, CAB=34, SEM=68, TOP=82, ALTO=248, LADO=10, DUR=480, FRENA=560, ANI=30;
   let W=0, DPR=1, css={}, motor=null, visto_=false, muerta=false;
   const hojas=new Map(), firmas=new Map();
   const lim=function(x){ return x<0?0:x>1?1:x; };
@@ -238,7 +238,7 @@ function calHoja(o){
     cuadro=0; if(pos.seg==null||!motor) return;
     if(muelle){
       const m=muelle; m.t+=antesT?Math.min(50,ts-antesT):8; antesT=ts;
-      const f=(m.d+(m.v+m.w*m.d)*m.t)*Math.exp(-m.w*m.t);
+      const s=lim(m.t/FRENA), f=m.w?(m.d+(m.v+m.w*m.d)*m.t)*Math.exp(-m.w*m.t):m.d*(1-s)*(1-s)*(1-s)*(1+2.65*s+1.7*s*s);
       if(Math.abs(f)*W*.92*DPR<1){ aterriza(meta); return sigue(); }
       x0=reloj(lim(meta+f-pos.seg)); sucio=true;
     }
@@ -277,9 +277,13 @@ function calHoja(o){
     o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
   },0); }
   const ritmo=function(){ const f=Math.abs(meta-(pos.seg==null?pos.k:pos.seg+x0)); return f>2.2?3.2:f>1.05?2.4:1; };
+  /* La última hoja frena hasta posarse: a este ritmo llegaba a 2 px por fotograma y se paraba en seco (29/12/2026). Sale igual
+     de deprisa y lo último va cada vez a menos. Si ya iba en el aire y se vuelve atrás, da la vuelta como al soltarla con el dedo. */
   function sigue(){
     if(pos.seg==null){ if(meta===pos.k) return prepara(); if(meta>pos.k) abre(pos.k,0); else abre(pos.k-1,1); }
-    mueve(x0,(meta>pos.seg?1:-1)*ritmo());
+    if(meta<pos.seg||meta>pos.seg+1) return mueve(x0,(meta>pos.seg?1:-1)*ritmo());
+    if(x0>0&&x0<1) return suelto(performance.now());
+    mueve(x0,0); muelle={d:pos.seg+x0-meta,t:0};
   }
   function llega(){ const k=pos.v>0?pos.seg+1:pos.seg; if(meta===k) aterriza(k); else posa(k); sigue(); }
   // Lo que puede hacer falta en el siguiente toque se deja hecho en reposo, de uno en uno.
