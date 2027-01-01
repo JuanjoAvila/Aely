@@ -151,12 +151,26 @@ function mcToqueBarra(){
   /* Al parar una inercia Chromium puede entregar down y up a la barra y tragarse
      el click. Solo reponer un toque corto en el mismo botón si faltó ese click.
      No repetir un toque real ni convertir un arrastre, el + o un segundo dedo. */
-  let toque=null;
+  let toque=null, repuesto=null;
   const pulsa=function(e){
     const b=e.target.closest(".botnav-tab");
     if(e.type==="pointerdown"){
+      // Otro apoyo tiene identidad propia, incluso en el mismo botón.
+      repuesto=null;
       toque=b&&e.isPrimary&&e.pointerType==="touch"?{b:b,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp}:null;
       return;
+    }
+    if(e.type==="click"){
+      const n=e.nativeEvent||e, p=repuesto;
+      // En un hilo lento el click confiable puede llegar DESPUÉS del rAF que lo repuso.
+      // Solo suprimir el mismo contacto nativo; teclado, ratón, click propio y otro dedo no.
+      const tactile=n.pointerType==="touch"||n.sourceCapabilities?.firesTouchEvents;
+      if(p&&b===p.b&&n.isTrusted&&n.detail&&tactile&&
+          (n.pointerType!=="touch"||n.pointerId==null||n.pointerId===p.id)&&
+          Math.hypot(n.clientX-p.x,n.clientY-p.y)<9){
+        repuesto=null; e.preventDefault(); e.stopPropagation();
+      }
+      toque=null; return;
     }
     const p=toque;
     if(!p) return;
@@ -166,7 +180,7 @@ function mcToqueBarra(){
       requestAnimationFrame(function(){
         if(toque!==p) return;
         toque=null;
-        if(b.isConnected&&b.contains(document.elementFromPoint(p.x,p.y))) b.click();
+        if(b.isConnected&&b.contains(document.elementFromPoint(p.x,p.y))){ repuesto=p; b.click(); }
       });
     }else toque=null;
   };
@@ -196,6 +210,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // el ajuste del navegador. La X con el dedo puesto siempre es del compositor.
   let sonda=0, pulso=0, aviso=0, periodo=0, seguidos=0, lentos=0, apoyo=-1, escala=1;
   let inicioVisible=false, filtroX=false;
+  let filaOrden=-1, filaAlzada=false;
   const mide=function(t){
     sonda=0;
     if(!tocando||vertical||t-t0>240) return;
@@ -470,6 +485,9 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     return x;
   };
   const scroll=function(){
+    // La pulsación larga ganó el contacto. Una X que entregue el compositor tarde
+    // (incluso después de soltar) no es un cambio de pestaña. La lista conserva su Y.
+    if(filaOrden>=0){ if(!en(filaOrden)) el.scrollLeft=filaOrden*ancho; return; }
     if(viaje) return;
     if(vertical&&tocando){
       if(alturaY!==null){
@@ -537,6 +555,23 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(marcada!==destino&&destino>=0&&cerca()===destino) marca(destino);
     vigila();
   };
+  const liberaFila=function(){
+    if(!filaAlzada) return;
+    filaAlzada=false;
+    bloqueaX(); anclas(filaOrden,true);
+    // Se suelta el overflow sólo después de cancelar el impulso que Blink aún puede tener en cola.
+    // Renovar una vez la caja sin perder el scroll vertical que hizo el orden de filas.
+    fija(true,filaOrden*ancho);
+    if(moviendo){ orden=false; termina(filaOrden); }
+    destino=diferida=prevista=-1; base=actual=filaOrden; orden=true;
+    anclas(base,true);
+    el.classList.remove("gx-ordenando"); el.style.overflowX=""; el.style.scrollSnapType="none";
+  };
+  const nuevaFila=function(){
+    if(filaOrden<0) return;
+    liberaFila(); filaOrden=-1;
+    anclas(actual); el.style.scrollSnapType="";
+  };
   const empieza=function(e){
     // Puede llegar un toque al carril mientras entra el panel. El gesto
     // pertenece al panel aunque el navegador ya haya elegido el fondo.
@@ -544,6 +579,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     // No deducir una pasada comparando solo los extremos.
     if(e.touches.length!==1){ filtroX=true; return; }
     if(el.closest&&el.closest("html.settings-open,html.profile-open")) return;
+    nuevaFila();
     cortaViaje();
     const recupera=reanudado>0&&!orden&&e.timeStamp-reanudado<2*TURNO;
     clearTimeout(espera); espera=0; reanudado=0;
@@ -692,7 +728,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     return true;
   };
   const mueve=function(e){
-    if(!tocando||vertical||!e.touches.length) return;
+    if(filaOrden>=0||!tocando||vertical||!e.touches.length) return;
     const p=e.touches[0], dx=p.clientX-x0, x=Math.abs(dx), y=Math.abs(p.clientY-y0);
     // Cerca de 45 grados Chromium permite los dos ejes a la vez. Un arrastre
     // de 245 x 270 px terminaba en Plan. Conservar la lista y la inercia en Y.
@@ -788,6 +824,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
     if(!tocando||e.touches.length) return;
     clearTimeout(caduca); tocando=false; diferida=-1;
     cortaViaje();
+    if(filaOrden>=0){ liberaFila(); return; }
     // Si estuvo quieto antes de soltar, Blink puede empezar el anclaje
     // incluso sin impulso. En tal caso el siguiente apoyo lo corta desde el inicio.
     const fin=e.timeStamp, demora=fin-ultimo;
@@ -918,7 +955,7 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   };
   const ir=function(i,barra){
     if((!barra&&i===marcada)||(i===actual&&!moviendo)) return;
-    cortaViaje();
+    nuevaFila(); cortaViaje();
     clearTimeout(caduca);
     tocando=sujeto=vertical=libre=false;
     diferida=-1;
@@ -993,8 +1030,14 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
   // Al arrastrar una fila se oculta la X y no se deduce una pasada de
   // sus extremos aunque la lista consuma los movimientos intermedios.
   el.mcOrdena=activa=>{
-    if(activa) filtroX=true;
-    el.classList.toggle("gx-ordenando",activa);
+    if(!activa){ liberaFila(); return; }
+    if(filaAlzada) return;
+    filtroX=filaAlzada=true; filaOrden=base;
+    cortaViaje(); clearTimeout(caduca); clearTimeout(espera); espera=0;
+    destino=diferida=prevista=-1; sujeto=vertical=false;
+    bloqueaX(); anclas(filaOrden,true);
+    el.classList.add("gx-ordenando");
+    if(!en(filaOrden)) fija(true,filaOrden*ancho);
   };
   window.addEventListener("scroll",enFila,{capture:true,passive:true});
   const quitaTacto=mcTacto(el,true,empieza,mueve,suelta,suelta,{scroll,scrollend:fin});
