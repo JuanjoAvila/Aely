@@ -4009,12 +4009,13 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
    Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
    del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, state, onClose, onSave}){
+function BudgetSheet({open, budget, state, despensaOriginal, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
      histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
      Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
   const hoy=open?madridYmdParts(Date.now()):null;
   const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
+  const motivo=useMemo(function(){return open&&state&&typeof despensaMotivo==="function"?despensaMotivo(state,despensaOriginal,Date.now()):null;},[hoy&&hoy.ym+"-"+hoy.d,despensaOriginal].concat(RPT_DEPS_REPARTO(state||{})));
   // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
   const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
@@ -4055,6 +4056,7 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
             React.createElement("div",{className:"serif num"}, eur0(b)),
             React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
+          motivo&&despensaNota(motivo),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
           sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",

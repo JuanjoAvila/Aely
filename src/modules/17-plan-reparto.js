@@ -378,6 +378,7 @@ function planReparto(state, o){
       if(!repEsRecibo(x)) return;
       if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       const c=repCosteRecibo(x);
+      if(o.recibo) o.recibo(x,c); // detalle opcional para explicar, sin cambiar la cuenta
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });

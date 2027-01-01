@@ -357,6 +357,7 @@ const steps = [
   ["deuda-filas", ["node", "tests/deuda-filas.test.mjs"]],
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
   ["despensa", ["node", "tests/despensa.test.mjs"]],
+  ["despensa-motivo-1299", ["node", "tests/despensa-motivo-1299.test.mjs"]],
   ["despensa-ardillas", ["node", "tests/despensa-ardillas.test.mjs"]],
   ["despensa-dibujos", ["node", "--test", "tests/despensa-dibujos.test.mjs"]],
   ["chat-ardilla", ["node", "tests/chat-ardilla.test.mjs"]],
