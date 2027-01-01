@@ -22517,7 +22517,7 @@ function gxConFavor(o,neto,texto){
   return o;
 }
 function gxEur(x){ return gxCifraOk(x)?eur(x):"—"; }
-// Twenty glyphs cover the shortest path around the decimal ring, including interruptions.
+// Veinte glifos permiten el camino corto del rodillo decimal, incluso al interrumpirlo.
 function gxRuedaCentro(pos){ return 5+((pos-5)%10+10)%10; }
 function gxRuedaMeta(pos,dg){ return pos+((dg-pos+15)%10+10)%10-5; }
 function gxRuedaY(pos){ return "translateY("+(-pos*5)+"%)"; }
@@ -43141,7 +43141,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="ec276da56def439aab2c8ec1a823477684a75af3b6a7c30da7e76a2c881e973e";
+var _rnSha="c5d0b3da2b708147265e45b38f19680d16e4f6984ac8b71298538dd1898a998f";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

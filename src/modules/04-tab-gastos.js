@@ -2982,7 +2982,7 @@ function gxConFavor(o,neto,texto){
   return o;
 }
 function gxEur(x){ return gxCifraOk(x)?eur(x):"—"; }
-// Twenty glyphs cover the shortest path around the decimal ring, including interruptions.
+// Veinte glifos permiten el camino corto del rodillo decimal, incluso al interrumpirlo.
 function gxRuedaCentro(pos){ return 5+((pos-5)%10+10)%10; }
 function gxRuedaMeta(pos,dg){ return pos+((dg-pos+15)%10+10)%10-5; }
 function gxRuedaY(pos){ return "translateY("+(-pos*5)+"%)"; }
