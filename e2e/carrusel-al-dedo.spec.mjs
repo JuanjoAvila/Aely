@@ -2,6 +2,14 @@ import { test, expect, chromium, devices } from "@playwright/test";
 import { conFreno } from "../scripts/freno-red.mjs";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW } from "./fixtures.mjs";
 
+// Laboratorio local: ralentizar el gesto, no el arranque de la aplicación.
+async function ralentizaGesto(page) {
+  const rate = Number(process.env.MC_CHATIN_THROTTLE || 0);
+  if (!rate) return;
+  const slow = await page.context().newCDPSession(page);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 /* LA PÁGINA VA PEGADA AL DEDO (26/12/2026). En Android esperaba a 36 px para moverse: un gesto rápido se soltaba antes de
    que se moviera nada, y tocar el carrusel en marcha no lo paraba. En iOS no cambia, y se comprueba aquí mismo. */
 const Y = 200;   // libre de zonas que se tragan el gesto, en Inicio y en Gastos
@@ -141,6 +149,55 @@ test.describe("WebView Android", () => {
     await dedo("touchEnd");
   };
 
+  const bajaYVuelveInicio = async (page, exigeFinNativo=false) => {
+    const dedo=await abre(page);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await llega(page,"inicio");
+    const carril=page.locator(".track");
+    await carril.evaluate(t=>{
+      const relleno=document.createElement("div");
+      relleno.style.height="1800px";
+      t.children[0].appendChild(relleno);
+      // El touchend no acaba necesariamente la inercia del navegador. Antes
+      // el scrollTo sintético podía ser pisado por un avance de 44-95 px.
+      window.__finBajada={y:null};
+      const baja=()=>{ if(window.__finBajada.y!==t.scrollTop) window.__finBajada.y=null; };
+      const termina=()=>{ if(t.scrollTop>110) window.__finBajada.y=t.scrollTop; };
+      t.addEventListener("scroll",baja,{passive:true});
+      t.addEventListener("scrollend",termina,{passive:true});
+      window.__finBajada.quita=()=>{
+        t.removeEventListener("scroll",baja); t.removeEventListener("scrollend",termina);
+      };
+    });
+    const y=()=>carril.evaluate(t=>t.scrollTop);
+    await ralentizaGesto(page);
+    await pasa(dedo,183,181,465,285);
+    await expect.poll(y).toBeGreaterThan(110);
+    // Esperar al evento natural de fin de la bajada y comprobar que la última Y
+    // sigue ahí en el siguiente dibujo, sin aumentar ningún plazo ni tolerancia.
+    await expect.poll(()=>carril.evaluate((t, exigeFinNativo)=>new Promise(fin=>{
+      let y=t.scrollTop, desde=performance.now(), quietos=0, cuadros=0;
+      const mira=ahora=>{
+        cuadros++;
+        if(t.scrollTop!==y){ y=t.scrollTop; desde=ahora; quietos=0; } else quietos++;
+        const finReal=window.__finBajada.y===y&&quietos>=2;
+        // El headless shell de escritorio no siempre entrega scrollend. Exigir
+        // estabilidad observada en seis dibujos consecutivos (no una espera fija).
+        // Chromium completo sí exige el fin nativo, con inercia real.
+        if(y>110&&(finReal||!exigeFinNativo&&quietos>=6&&ahora-desde>=90)) return fin(true);
+        if(cuadros>=14) return fin(false);
+        requestAnimationFrame(mira);
+      };
+      requestAnimationFrame(mira);
+    }),exigeFinNativo)).toBe(true);
+    await carril.evaluate(t=>{window.__finBajada.quita();t.scrollTo({top:350,behavior:"instant"});});
+    await expect.poll(y).toBe(350);
+    await pasa(dedo,181,190,275,463);
+    await expect.poll(y).toBeLessThan(214);
+    await expect(page.locator(".profile-pull.open")).toHaveCount(0);
+    await llega(page,"inicio");
+  };
+
   test.describe("Inercia de Chromium",()=>{
     // Chromium completo conserva la inercia táctil y el historial también sin ventana.
     test.use({page:async({baseURL},usar)=>{
@@ -156,6 +213,8 @@ test.describe("WebView Android", () => {
         await usar(page);
       }finally{ await navegador.close(); }
     }});
+    test("en Inicio baja y vuelve tras finalizar la inercia nativa", async ({page}) => bajaYVuelveInicio(page,true));
+
     for(const origen of ["app","sistema"]) test("un solo vecino con movimiento reducido por "+origen, async ({page})=>{
       await page.emulateMedia({reducedMotion:origen==="sistema"?"reduce":"no-preference"});
       const dedo=await abre(page,{settings:{reduceMotion:origen==="app"}});
@@ -485,26 +544,7 @@ test.describe("WebView Android", () => {
     expect(await page.locator(".track").evaluate(el=>[el.scrollLeft,el.scrollTop])).toEqual([0,0]);
   });
 
-  test("en Inicio se puede bajar y volver desde mitad de la página sin abrir el perfil", async ({page}) => {
-    const dedo=await abre(page);
-    await page.locator('.botnav-tab[data-tour="inicio"]').click();
-    await llega(page,"inicio");
-    const carril=page.locator(".track");
-    await carril.evaluate(t=>{
-      const relleno=document.createElement("div");
-      relleno.style.height="1800px";
-      t.children[0].appendChild(relleno);
-    });
-    const y=()=>carril.evaluate(t=>t.scrollTop);
-    await pasa(dedo,183,181,465,285);
-    await expect.poll(y).toBeGreaterThan(110);
-    await carril.evaluate(t=>t.scrollTo({top:350,behavior:"instant"}));
-    await expect.poll(y).toBe(350);
-    await pasa(dedo,181,190,275,463);
-    await expect.poll(y).toBeLessThan(214);
-    await expect(page.locator(".profile-pull.open")).toHaveCount(0);
-    await llega(page,"inicio");
-  });
+  test("en Inicio se puede bajar y volver desde mitad de la página sin abrir el perfil", async ({page}) => bajaYVuelveInicio(page));
 
   test("al salir de Inicio se puede invertir nada más soltar sobre la parte de Inicio aún visible", async ({ page }) => {
     const dedo=await abre(page);
@@ -707,6 +747,7 @@ test.describe("WebView Android", () => {
 
   test("un toque en la barra durante el viaje manda una vez, incluso si rectifica el destino", async ({ page }) => {
     const dedo=await abre(page);
+    await ralentizaGesto(page);
     await page.evaluate(() => {
       window.pulsaciones=[];
       document.querySelector(".botnav").addEventListener("click", e=>{

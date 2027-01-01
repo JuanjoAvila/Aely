@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
+// Laboratorio local: ralentizar el gesto, no el arranque de la aplicación.
+async function ralentizaGesto(page) {
+  const rate = Number(process.env.MC_CHATIN_THROTTLE || 0);
+  if (!rate) return;
+  const slow = await page.context().newCDPSession(page);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 /* LONG-PRESS PARA ORDENAR CUENTAS (12/9).
  *
  * Él: *«el mantener pulsado los bancos no los mueve»* y *«que se eleve con un efecto chulo de
@@ -163,6 +171,7 @@ test.describe("Listas en la WebView Android", () => {
     const mueve = async () => {
       for (const d of [14, 30, 55, 80, 110, 125]) await envia("touchMove", d);
     };
+    await ralentizaGesto(page);
     await envia("touchStart", 0);
     await expect(filas.first()).toHaveClass(/dragging/);
     await mueve();

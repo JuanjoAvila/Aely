@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, FIXTURE_NOW, installFixtureClock } from "./fixtures.mjs";
 
+// Laboratorio local: ralentizar el gesto, no el arranque de la aplicación.
+async function ralentizaGesto(page) {
+  const rate = Number(process.env.MC_CHATIN_THROTTLE || 0);
+  if (!rate) return;
+  const slow = await page.context().newCDPSession(page);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
 
 /* El orden manual no suplanta una hora que el banco no dio: guarda solo una lista de ids por
@@ -103,6 +111,7 @@ test("WebView Android conserva Gastos si se suelta de lado una fila que se está
   });
   const posicion = () => page.locator(".track-nativo").evaluate(el => [el.scrollLeft, el.scrollTop]);
   const desde = await posicion();
+  await ralentizaGesto(page);
   await envia("touchStart", 0);
   await expect(filas.first()).toHaveClass(/gx-alza/);
   for (const d of [15, 42, 75, 96, 123]) await envia("touchMove", -d);
