@@ -1,3 +1,13 @@
+## [4.26.406] - 2027-01-01 — Candidata de beta: reparto, patrimonio y calendario (plan B)
+
+- **Plan y Te deben**: hojas más compactas; Ya has gastado y las entradas muestran las cifras brutas, sin cambiar lo que queda.
+- **Recibos pagados más caros**: explicación de la reducción del presupuesto, sin editar movimientos.
+- **Ardilla durante la carga**: conserva contraste al mudar de tema.
+- **Suscripciones**: frenado de las flechas del calendario.
+- **Comparación de patrimonio**: alinea fases acreditadas de nóminas y explica la fecha de referencia, sin modificar el patrimonio actual.
+- **Conciliación nube**: conserva la copia firme con identidad bancaria exacta frente a una pendiente de otra fecha, sin modificar criterios heredados de fecha o categoría.
+- **Solo web/beta**: ni APK ni producción. No entra la pieza de saldo leído separado de previsión.
+
 ## [4.26.405] - 2027-01-01 · Candidata beta: rodillo de Gastos y Suscripciones
 
 - **La cifra rueda por el camino corto**: los dígitos no recorren la vuelta larga; las casillas que desaparecen se funden y las demás se deslizan al retirarlas.
