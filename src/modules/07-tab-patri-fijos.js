@@ -1420,7 +1420,7 @@ function cuotasSinDiaPorCobrar(s, ent, y, m, t){
    nuevo (860 con 800, Grok). El puente de TR pone su `ap` (`applyTrCash`, 00). Una cuenta sin banco sigue con lo tecleado. */
 function cuotaSinDiaComoAntes(s, ent){
   const c=cuentaDelNetoDeBanco(s.accounts, ent)||(s.accounts||[]).find(function(a){ return a&&a.ent===ent; });
-  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)) return false;
+  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||lecturaRealCuenta(c,s)) return false;
   return !(anclaConReglas(c)&&c.anclaReglas.ap>0);
 }
 /* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
@@ -1450,6 +1450,7 @@ function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
    vez (revisión de la 237, H4: mínimo 30 € más bajo). Si la espera llegó después de la lectura, el
    `value` ya se desplazó para no mover el saldo (`conSaldoMostrado`): da lo mismo. */
 function fixedEnSaldoMostrado(s,e,y,m,t,leidoMs,bp){
+  if(cuentaLecturaParaRecibos(s,accOf(e))) return false; // saldo real: el calendario no lo ha rebajado
   if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
   if(!(s.accounts||[]).some(function(a){ return a&&a.ent===accOf(e)&&accFixed(a); })||!fixedRestaDelSaldo(s,e,y,m,t,bp)) return false;
   if(!(leidoMs>0)) return true;

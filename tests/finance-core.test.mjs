@@ -174,6 +174,10 @@ t("pickBankBalance: solo basura negativa → null (se queda el saldo de antes)",
   assert.equal(ctx.pickBankBalance([{ type: "ITAV", amount: -204.54 }]), null);
   assert.equal(ctx.pickBankBalance([{ type: "ZZZ", amount: -1 }]), null);
 });
+t("i547: un saldo contable CLBD confirmado en descubierto se conserva",()=>{
+  assert.equal(ctx.pickBankBalance([{type:"CLBD",amount:-70}]),-70);
+  assert.equal(ctx.pickBankBalance([{type:"ITAV",amount:-204},{type:"CLBD",amount:-70}]),-70);
+});
 
 t("entFromAspsp: mapea Sabadell", () => {
   assert.equal(ctx.entFromAspsp("Banco de Sabadell"), "sabadell");

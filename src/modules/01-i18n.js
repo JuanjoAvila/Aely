@@ -2787,7 +2787,7 @@ Object.assign(LANG.es,{
   /* Antes esto era el aviso de un BLOQUEO. Desde el 2026-08-01 TR sí se puede conectar aquí y las
      dos integraciones conviven, así que el texto explica el reparto en vez de cerrar la puerta. */
   bp_tr_ob:"suma tus movimientos (el saldo lo sigue dando el bróker)",
-  bank_syncfail:"No pude leer el saldo ahora. No reconectes: vuelve a intentarlo más tarde", bank_sync_sin_nube:"No he podido bajar tus datos de la nube, así que no he mirado el banco (para no repetir movimientos). Prueba en un momento", bank_none:"No tienes ningún banco conectado", bank_sync_ya:"Ya se están leyendo tus bancos",
+  bank_syncfail:"No pude leer el saldo ahora. No reconectes: vuelve a intentarlo más tarde", bank_sync_sin_nube:"No he podido bajar tus datos de la nube, así que no he mirado el banco (para no repetir movimientos). Prueba en un momento", bank_none:"No tienes ningún banco conectado", bank_sync_ya:"Ya se están leyendo tus bancos", bank_sync_cola:"Actualizar queda en cola hasta que termine esta lectura", bank_auto_leyendo:"Leyendo {bank}…", bank_auto_leyendo_general:"Leyendo tus bancos…", bank_auto_actualizado:"{bank}: actualizado a las {hora}",
   bank_syncsoft:"{bank}: el banco no respondió ahora. No hace falta reconectar; inténtalo más tarde",
   // Resultado de «↻ Sincronizar bancos» (2026-07-26). Antes salía «🏦 CaixaBank: 1.234,56 €»:
   // un número suelto sin decir qué había pasado, que además solo enseñaba el PRIMER banco aunque
@@ -2824,7 +2824,7 @@ Object.assign(LANG.en,{
   bank_err_state:"That authorization doesn't match · tap Connect again from the app",
   bank_err_sin_cuenta:"The bank returned no account · check at the bank and reconnect",
   bp_tr_ob:"adds your transactions (the balance still comes from the broker)",
-  bank_syncfail:"I couldn't read the bank balance now. Do not reconnect; try again later", bank_sync_sin_nube:"I couldn't fetch your data from the cloud, so I didn't check the bank (to avoid repeating transactions). Try again in a moment", bank_none:"No bank connected", bank_sync_ya:"Your banks are already being read",
+  bank_syncfail:"I couldn't read the bank balance now. Do not reconnect; try again later", bank_sync_sin_nube:"I couldn't fetch your data from the cloud, so I didn't check the bank (to avoid repeating transactions). Try again in a moment", bank_none:"No bank connected", bank_sync_ya:"Your banks are already being read", bank_sync_cola:"Refresh queued until this reading finishes", bank_auto_leyendo:"Reading {bank}…", bank_auto_leyendo_general:"Reading your banks…", bank_auto_actualizado:"{bank}: updated at {hora}",
   bank_syncsoft:"{bank}: the bank didn't answer just now. No need to reconnect; try again later",
   bank_upd_one:"✓ {bank} up to date · {x}", bank_upd_puente:"✓ {bank} up to date · its balance comes with the broker", bank_upd_puente_de:"✓ {bank}: balance from the broker, read {x}", bank_upd_sin_saldo:"{bank}: balance not read, the bank did not send it", bank_upd_no_leido:"{bank}: not read, the bank did not answer",
   bank_upd_mov1:"1 new transaction", bank_upd_movn:"{n} new transactions",
@@ -2857,7 +2857,7 @@ Object.assign(LANG.ca,{
   bank_err_state:"L'autorització no encaixa · torna a prémer Connecta des de l'app",
   bank_err_sin_cuenta:"El banc no ha tornat cap compte · revisa al banc i torna a connectar",
   bp_tr_ob:"suma els teus moviments (el saldo el continua donant el broker)",
-  bank_syncfail:"No he pogut llegir el saldo ara. No reconnectis; torna-ho a provar més tard", bank_sync_sin_nube:"No he pogut baixar les teves dades del núvol, així que no he mirat el banc (per no repetir moviments). Prova-ho d'aquí a un moment", bank_none:"No tens cap banc connectat", bank_sync_ya:"Ja s'estan llegint els teus bancs",
+  bank_syncfail:"No he pogut llegir el saldo ara. No reconnectis; torna-ho a provar més tard", bank_sync_sin_nube:"No he pogut baixar les teves dades del núvol, així que no he mirat el banc (per no repetir moviments). Prova-ho d'aquí a un moment", bank_none:"No tens cap banc connectat", bank_sync_ya:"Ja s'estan llegint els teus bancs", bank_sync_cola:"Actualitzar queda en cua fins que acabi aquesta lectura", bank_auto_leyendo:"Llegint {bank}…", bank_auto_leyendo_general:"Llegint els teus bancs…", bank_auto_actualizado:"{bank}: actualitzat a les {hora}",
   bank_syncsoft:"{bank}: el banc no ha respost ara. No cal reconnectar; torna-ho a provar més tard",
   bank_upd_one:"✓ {bank} al dia · {x}", bank_upd_puente:"✓ {bank} al dia · el saldo arriba amb el broker", bank_upd_puente_de:"✓ {bank}: saldo del broker, llegit {x}", bank_upd_sin_saldo:"{bank}: saldo no llegit, el banc no l'ha donat", bank_upd_no_leido:"{bank}: no llegit, el banc no ha respost",
   bank_upd_mov1:"1 moviment nou", bank_upd_movn:"{n} moviments nous",
@@ -3682,6 +3682,40 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
 // `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+// Una anotacion real posterior no deja de ser un gasto si se enlaza con un
+// recibo del Plan. El calendario ya no toca la cuenta leida.
+function gastoPosteriorLectura(state,a,e,l,vistos,dia,hoy,deBanco,del,trAcc,ms){
+  if(!e||!a||!l||!Number.isFinite(e.amount)||e.amount<=0||esFilaDeBanco(e)||/^(?:ob|ob-hist):/.test(e.source||"")||e.obPending||e.possibleDup||
+    e.status&&String(e.status).toUpperCase()!=="BOOK"||expenseIsTombstoned(e,del)||
+    !expenseSaleDelSaldo(e,state)&&!cargoDeRecibo(e,state)) return 0;
+  const ent=expenseBankOf(e)||(trAcc&&trAcc.ent);
+  if(ent!==a.ent)return 0;
+  if(e.obAcc){if(e.obAcc!==a.bankIban&&e.obAcc!==a.bankUid)return 0;}
+  else if(deBanco.length>1&&(deBanco.find(function(x){return x.spendFrom;})||deBanco[0])!==a)return 0;
+  const fecha=diaDeGasto(e);
+  if(fecha<dia||fecha>hoy||vistos.has(String(e.id)))return 0;
+  if(fecha===dia){
+    const d=new Date(e.date), conHora=typeof e.date==="string"&&/T\d{2}:\d{2}/.test(e.date)&&(d.getHours()||d.getMinutes()||d.getSeconds());
+    if(conHora&&ms<=l.at||Number.isFinite(e.apuntadoAt)&&e.apuntadoAt<=l.at)return 0;
+    if(!conHora&&!Number.isFinite(e.apuntadoAt)&&!Array.isArray(l.vistos))return 0;
+  }
+  return e.amount;
+}
+// La usa tambien el recorrido de Te llega, para no volver a descontar un
+// movimiento que el saldo de la cuenta leida ya lleva dentro.
+function cargoDentroSaldoLeido(s,a,e){
+  const l=lecturaRealCuenta(a,s);
+  if(!l||!e)return false;
+  const dia=dayKey(new Date(l.at)),fecha=diaDeGasto(e),vistos=new Set(l.vistos||[]);
+  if(fecha<dia||vistos.has(String(e.id)))return true;
+  if(fecha===dia&&Number.isFinite(e.apuntadoAt)&&e.apuntadoAt<=l.at)return true;
+  const cuentas=(s.accounts||[]), tr=cuentas.find(function(x){return x.spendFrom;});
+  return gastoPosteriorLectura(s,a,e,l,vistos,dia,dayKey(new Date()),cuentas.filter(function(x){return x.ent===a.ent;}),expenseDeletedSet(s),tr,dateMs(e.date))>0;
+}
+function cuentaLecturaParaRecibos(s, ent){
+  const a=cuentaDelNetoDeBanco(s.accounts,ent)||((s.accounts||[]).filter(function(x){return x.ent===ent;}).length===1?(s.accounts||[]).find(function(x){return x.ent===ent;}):null);
+  return lecturaRealCuenta(a,s)?a:null;
+}
 function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
@@ -3720,7 +3754,19 @@ function insumosSaldoGasto(state, hoy){
   if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
   // Qué sobre lo resta, sin enumerar por lo mismo que `cuentaDe`.
   Object.defineProperty(spentByBank,"sobre",{value:sobreDelGasto(accounts)});
-  return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
+  const trasLectura=Object.create(null), lecturas=Object.create(null), del=expenseDeletedSet(state);
+  accounts.forEach(function(a){
+    const l=lecturaRealCuenta(a,state); if(!l) return;
+    lecturas[a.id]=l;
+    const vistos=new Set(l.vistos||[]), dia=dayKey(new Date(l.at)), hoy=dayKey(new Date());
+    const deBanco=accounts.filter(function(x){return x&&x.ent===a.ent;});
+    trasLectura[a.id]=exps.reduce(function(n,e,i){
+      return n+gastoPosteriorLectura(state,a,e,l,vistos,dia,hoy,deBanco,del,trAcc,ms[i]);
+    },0);
+  });
+  Object.defineProperty(spentByBank,"trasLectura",{value:trasLectura});
+  Object.defineProperty(spentByBank,"lecturas",{value:lecturas});
+  return { trasLectura:trasLectura, lecturas:lecturas, trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
     spentByBank:spentByBank, paidNetByBank:paidNetByBank, curMonth:curMonth, curYear:curYear, today:today,
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
     rewardsPending:recompensasPendientes(state, Date.now()) };
@@ -3975,6 +4021,11 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
+  const migradas=s.accounts.map(function(a){
+    const r=lecturaRealCuenta(a,s);
+    return r&&r!==a.leido?Object.assign({},a,{leido:r}):a;
+  });
+  if(migradas.some(function(a,i){return a!==s.accounts[i];}))s.accounts=migradas;
   // Puede no haberla: las demás cuentas cierran igual. Al salir aquí, el efectivo y los recibos de cada mes
   // cerrado dejaban de restar el día 1 y los saldos subían solos (24/12/2026).
   const acc=s.accounts.find(a=>a.spendFrom)||null;
@@ -4047,7 +4098,7 @@ function reconcileTR(s){
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
     let efectivo=0;
-    if(acc){
+    if(acc&&!lecturaRealCuenta(acc)){
       // Antes de tocar su `value`: con él movido, la marca de la lectura ya no vale y la nómina con «sí» se restaba dos veces (28/12/2026).
       const carga=accRole(acc)==="ambos"&&cargaNeto(acc), neto=carga?monthNetForAccount(s, acc.ent, ay, am+1, null, comoAntes.get(acc))+devueltoEn(acc, key):0, ad=carga?adelantado(acc):0;
       const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
@@ -4120,7 +4171,7 @@ function reconcileTR(s){
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
     const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
-      if(a2.spendFrom || leidaMes.get(a2)>key) return;
+      if(a2.spendFrom || lecturaRealCuenta(a2) || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
       let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, tope(ay, am+1), comoAntes.get(a2)) + devueltoEn(a2, key) : 0);
@@ -4139,7 +4190,7 @@ function reconcileTR(s){
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, null, a.anclaReglas.ap); });
+  if(guard) conMarca.forEach(function(a){ if(lecturaRealCuenta(a))return; a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, null, a.anclaReglas.ap); });
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));

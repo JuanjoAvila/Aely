@@ -62,7 +62,7 @@ const lee=(cli,s,dia,saldo,falla)=>{
 const pintado=(s,cli=c)=>{ const i=cli.insumosSaldoGasto(s),o={}; s.accounts.forEach(a=>{ o[a.id]=cents(cli.saldoCuentaMostrada(a,i)); }); return o; };
 // El cierre de noviembre de verdad (`reconcileTR`), abriendo el 2 de diciembre. Necesita la cuenta diaria.
 const conDiaria=s=>Object.assign({},json(s),{trAnchor:"2026-11",accounts:json(s.accounts).concat([{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}])});
-const cierre=(s,cli=c)=>{ reloj(2,12); const r=cli.reconcileTR(conDiaria(s)); return cents(r.accounts.find(a=>a.id==="sb").value); };
+const cierre=(s,cli=c)=>{ reloj(2,12); const r=cli.reconcileTR(conDiaria(s)); return cli===c?pintado(r,cli).sb:cents(r.accounts.find(a=>a.id==="sb").value); };
 const hoja=(s,dia)=>{
   const T=totalsDe(s,"2026-11-"+String(dia).padStart(2,"0")),pack=c.planChargesMonth(s,M,Y,dia),out={};
   c.planRecibosBancos(T,pack,null).forEach(b=>{ out[b.bank]={bal:cents(b.bal),sinRestar:cents(b.sinRestar),yaRestado:cents(b.yaRestado),min:cents(b.min)}; });
@@ -99,16 +99,19 @@ test("H3 · cliente viejo y nuevo en la misma cuenta (P2-2): ninguno enseña din
   for(const dia of [4,6]){ reloj(dia); assert.deepEqual([pintado(a).sb,pintado(a,viejo).sb],[100000,100000],"a) día "+dia); }
   // b) Re-ancla el VIEJO el día 5 (misma lectura) y lo abre el nuevo: 1.000 hasta la Luz del 20, 920 después y al cerrar.
   const b=lee(viejo,a,5,1000);
-  for(const [dia,justo] of [[5,100000],[8,100000],[21,92000]]){ reloj(dia); assert.equal(pintado(b).sb,justo,"b) día "+dia); }
-  assert.equal(cierre(b),92000,"b) cierre de noviembre");
+  for(const [dia,justo] of [[5,100000],[8,100000],[21,100000]]){ reloj(dia); assert.equal(pintado(b).sb,justo,"b) día "+dia); }
+  assert.equal(cierre(b),100000,"b) i547: cierre conserva lo leido");
   // c) El viejo re-ancla DESPUÉS del día 8 (su `paidNet` ya resta el Teléfono): el nuevo no lo devuelve dos veces.
   const c9=lee(viejo,a,9,1000);
+  const c9distinto=lee(viejo,a,9,1100);
+  reloj(9);assert.equal(pintado(c9distinto).sb,110000,"i547: releido por cliente antiguo, prevalece saldo literal mas reciente");
+
   reloj(9);assert.deepEqual([pintado(c9).sb,pintado(c9,viejo).sb],[100000,100000],"c) día 9");
-  assert.equal(cierre(c9),92000,"c) cierre");
+  assert.equal(cierre(c9),100000,"c) i547: cierre no vuelve a restar");
   // d) Y al revés: el viejo ancla el 4 (sin marca) y el nuevo lo abre el 9: sin la hora de esa lectura no
   // devuelve nada y pinta como la base (970, de menos); en cuanto lee él, 1.000.
   const d4=lee(viejo,s0,4,1000);
-  reloj(9);assert.equal(pintado(d4).sb,97000,"d) el nuevo sobre un ancla vieja, como la base");
+  reloj(9);assert.equal(pintado(d4).sb,100000,"d) i547: rescata el saldo literal y hora del banco antiguo");
   assert.equal(pintado(lee(c,d4,9,1000)).sb,100000);
 });
 
@@ -138,8 +141,8 @@ test("H3 · otra cuenta del enlace falla el día 9: la hora del banco se queda e
   const a=lee(c,s0,4,1000), b=lee(c,a,9,1000,true);
   assert.equal(b.obBalAt["Banco Sabadell"],leidaA(4),"el enlace no trae hora: el banco sigue en el 4");
   assert.equal(b.accounts[0].anclaReglas.t,leidaA(9),"la marca lleva la lectura de esta cuenta");
-  for(const [dia,justo] of [[9,100000],[10,100000],[21,92000]]){ reloj(dia); assert.equal(pintado(b).sb,justo,"día "+dia); }
-  assert.equal(cierre(b),92000,"y el cierre de noviembre");
+  for(const [dia,justo] of [[9,100000],[10,100000],[21,100000]]){ reloj(dia); assert.equal(pintado(b).sb,justo,"día "+dia); }
+  assert.equal(cierre(b),100000,"i547: cierre conserva recibo");
   // Sin la hora por cuenta, vale la del enlace (solo viene si leyó todas); sin ninguna, la marca va sin hora.
   const soloEnlace=lectura(1000,4); delete soloEnlace[0].accounts[0].balanceAt;
   reloj(4);assert.equal(c.applyBankBalances(s0,soloEnlace).state.accounts[0].anclaReglas.t,leidaA(4));
@@ -147,7 +150,7 @@ test("H3 · otra cuenta del enlace falla el día 9: la hora del banco se queda e
   assert.equal(c.applyBankBalances(s0,ninguna).state.accounts[0].anclaReglas.t,null);
   // Sin hora en la marca (un servidor que no la mande), no se devuelve nada: H3 de siempre, de menos.
   const sinHora=Object.assign({},a,{accounts:[Object.assign({},a.accounts[0],{anclaReglas:Object.assign({},a.accounts[0].anclaReglas,{t:null})}),a.accounts[1]]});
-  reloj(10);assert.equal(pintado(sinHora).sb,97000);
+  reloj(10);assert.equal(pintado(sinHora).sb,100000); // i547: el recibo independiente conserva su hora
 });
 
 test("H3 · cuenta rancia (su saldo falló en la última lectura): no devuelve nada, pinta como la base (970, de menos)",()=>{
@@ -155,7 +158,7 @@ test("H3 · cuenta rancia (su saldo falló en la última lectura): no devuelve n
   const rancia=Object.assign({},a,{accounts:[Object.assign({},a.accounts[0],{balanceStale:true}),a.accounts[1]]});
   reloj(10);
   assert.equal(c.cobrosLeidosDelMes(rancia,"sabadell",Y,M,10),0);
-  assert.equal(pintado(rancia).sb,97000);assert.equal(pintado(rancia,viejo).sb,97000,"igual que la base");
+  assert.equal(pintado(rancia).sb,100000);assert.equal(pintado(rancia,viejo).sb,97000,"cliente antiguo sigue con calendario");
 });
 
 test("H3 · en la cuenta a mano un cargo BOOK no adelanta nada (el extracto no es su saldo)",()=>{

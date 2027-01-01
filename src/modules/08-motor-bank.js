@@ -3106,7 +3106,12 @@ function pickBankBalanceInfo(balances){
   if(picked==null) return { valor:null, tipo:null, tipos:tipos };
   if(picked.valor<0){
     const pos=balances.filter(function(x){ return num(x)>=0; });
-    if(!pos.length) return { valor:null, tipo:null, tipos:tipos };
+    // i547: si el banco solo confirma un descubierto, ese es el saldo real.
+    // No ocultarlo ni mantener un recibo positivo anterior por falta de un tipo alternativo.
+    if(!pos.length){
+      const contable=balances.find(function(x){return String(x&&x.type).toUpperCase()==="CLBD"&&num(x)!=null;});
+      return contable?{valor:num(contable),tipo:"CLBD",tipos:tipos}:{valor:null,tipo:null,tipos:tipos};
+    }
     const better=known(pos);
     if(better!=null) return { valor:better.valor, tipo:better.tipo+"+", tipos:tipos };
     return { valor:num(pos[0]), tipo:"fallback", tipos:tipos };
@@ -3421,6 +3426,9 @@ function applyBankBalances(s, links){
       contributed++;
       if(ownerOf[k]!=null){
         const a=accounts[ownerOf[k]];
+        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
+        const lecturaAt=Date.parse(leidaAt||"")||+now, anterior=lecturaRealCuenta(a,s);
+        if(anterior&&anterior.at>lecturaAt)return;
         // re-anclaje = despejar `value` para que HOY muestre el saldo real del banco.
         // Misma fórmula que al pintar (`saldoCuentaMostrada` ↔ `valueDesdeSaldo`). Antes
         // `spentM` sumaba TODOS los bancos del mes y, con rol diario/ambos, inflaba la base
@@ -3458,7 +3466,6 @@ function applyBankBalances(s, links){
         // Y la marca de anclaje (`anclaConReglas`, 07): esta lectura ancla con las reglas de esta versión,
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
-        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
         // La misma lectura aplicada otro mes ancla con el neto de ese otro mes: la marca se renueva (`cuotasSinDiaEnElSaldo`, 07).
         const d = adelantosLeidos(s, a, leidaAt), plan = d ? Object.assign({d:d}, planAnclado(s, a)) : planAnclado(s, a);
         const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || (a.anclaReglas.p||0)!==(plan&&plan.p||0) || (a.anclaReglas.n||0)!==(plan&&plan.n||0) || JSON.stringify(a.anclaReglas.d||null)!==JSON.stringify(d) || mkOf(new Date(a.anclaReglas.ap||0))!==mkOf(now);
@@ -3475,6 +3482,8 @@ function applyBankBalances(s, links){
             uidCambia?{bankUid:String(ac.uid)}:null);
           changed=true;
         }
+        accounts[ownerOf[k]]=Object.assign({},accounts[ownerOf[k]],{balSaldo:bal,leido:nuevoSaldoLeido(s,a,bal,lecturaAt,"ob")});
+        changed=true;
         if(Object.prototype.hasOwnProperty.call(a,"balanceStale")){
           accounts[ownerOf[k]]=Object.assign({},accounts[ownerOf[k]]);
           delete accounts[ownerOf[k]].balanceStale;
@@ -3567,6 +3576,23 @@ function ningunSaldoLeido(s){
    que «Tienes hoy − filas = cifra» se cumpla siempre (revisión t3, R4-1).
    Las cuotas, como Plan (`debtPaymentState`, que hoy da por pagada una vencida); una cuota SIN
    día la descuenta `planCoverState` sin fecha. Puntuales y entradas, como siempre. */
+// Solo una salida real, identificada con el traspaso, puede quitar su reserva
+// en una cuenta cuyo saldo ya no sigue el calendario.
+function salidaTraspasoEnRecibo(s,f,y,m,today,a){
+  const dd=flowDay(f,y,m); if(dd==null)return false;
+  const bank=f.from||"sabadell", objetivo=Math.round(Number(f.amount)*100);
+  if(!(objetivo>0))return false;
+  const prevista=+new Date(y,m-1,dd), tope=+new Date(y,m-1,today,23,59,59);
+  const otros=(s.flows||[]).filter(function(x){return x.kind==="transfer"&&(x.from||"sabadell")===bank&&flowOccursIn(x,m,y)&&Math.round(Number(x.amount)*100)===objetivo;});
+  if(otros.length!==1)return false;
+  const del=expenseDeletedSet(s), candidatos=(s.expenses||[]).filter(function(e){
+    return e&&expenseBankOf(e)===bank&&e.category==="traspaso"&&Math.round(Number(e.amount)*100)===objetivo&&
+      !e.possibleDup&&!e.obPending&&(!e.status||String(e.status).toUpperCase()==="BOOK")&&!expenseIsTombstoned(e,del)&&
+      Math.abs(dateMs(e.date)-prevista)<=7.5*864e5&&dateMs(e.date)<=tope&&
+      (traspasoPropioDerivado(e,s,true)||recNameMatch(f.name,e.merchant));
+  });
+  return candidatos.length===1&&cargoDentroSaldoLeido(s,a,candidatos[0]);
+}
 function pendingWalkEvents(state, y, m, today){
   const evs=[], leido={}, bp=fixedSaldoBp(state,y,m,today);
   const hoy=function(d){ return d!=null&&d>0&&d<today?today:(d||0); };
@@ -3608,7 +3634,8 @@ function pendingWalkEvents(state, y, m, today){
       const dd=Number(st.day)>0?Number(st.day):1;
       const leidoTras=leido[b]>0&&leido[b]>=new Date(y,m-1,dd+1).getTime();
       const fija=(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); });
-      const resto=!dentro?banco:fija&&!leidoTras?Math.round((banco-a)*100)/100:0;
+      const real=cuentaLecturaParaRecibos(state,b);
+      const resto=!dentro?banco:!real&&fija&&!leidoTras?Math.round((banco-a)*100)/100:0;
       if(resto>0.005) evs.push({bank:b, day:dia, amt:-resto, sinRestar:true});
       return;
     }
@@ -3630,8 +3657,21 @@ function pendingWalkEvents(state, y, m, today){
   (state.debts||[]).forEach(function(d){
     if(!debtActive(d)&&!debtUltimaViva(d,y,m)) return;
     const st=debtPaymentState(state,d,y,m,today);
+    const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m), real=cuentaLecturaParaRecibos(state,b);
+    if(real){
+      // Si el saldo procede del banco, vencer por calendario no prueba que haya salido.
+      const cuota=st.paid&&Number.isFinite(st.paidAmount)&&st.paidAmount>0?st.paidAmount:debtCuotaIn(d,y,m)+bl;
+      const filas=st.parcial&&st.parcial.filas|| (st.expense?[st.expense]:[]);
+      let dentro=filas.reduce(function(n,x){return n+(cargoDentroSaldoLeido(state,real,x)?Number(x.amount)||0:0);},0);
+      // Un pago que corresponde a una cuenta distinta no se reserva dos veces en este banco.
+      if(st.paid&&st.paidBank&&st.paidBank!==b)return;
+      // Un vencimiento sin dia se mantiene en espera hasta que se asigne dia o haya cargo seguro.
+      if(st.day==null&&!st.expense&&!(st.parcial&&st.parcial.filas&&st.parcial.filas.length))return;
+      const resta=Math.max(0,cuota-dentro);
+      if(resta>0.005)evs.push({bank:b,day:hoy(st.day),amt:-resta,sinRestar:!!st.paid});
+      return;
+    }
     if(st.paid||st.day==null||!(Number(st.day)>0)) return;
-    const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m);
     // Con trozos ya cobrados solo sale del banco lo que falta (`debtPaymentState`), como en Plan.
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
@@ -3644,8 +3684,14 @@ function pendingWalkEvents(state, y, m, today){
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
   // Traspasos y entradas llevan su id: «¿Te llega?» enseña (y deja editar) justo los recorridos.
   (state.flows||[]).forEach(function(f){
-    if(!flowOccursIn(f,m,y)||flowPaidIn(state,f,y,m,today)) return;
+    if(!flowOccursIn(f,m,y))return;
     const dd=flowDay(f,y,m), tag={kind:f.kind,id:f.id,name:f.name};
+    const a=f.kind==="transfer"&&cuentaLecturaParaRecibos(state,f.from||"sabadell");
+    if(a){
+      if(!salidaTraspasoEnRecibo(state,f,y,m,today,a))evs.push(Object.assign({bank:f.from||"sabadell",day:hoy(dd),amt:-f.amount},tag));
+      return;
+    }
+    if(flowPaidIn(state,f,y,m,today))return;
     if(f.kind==="income") evs.push(Object.assign({bank:f.to||"sabadell", day:dd||99, amt:flowImporteEn(state,f,y,m)},tag));
     else if(f.kind==="transfer") evs.push(Object.assign({bank:f.from||"sabadell", day:dd||0, amt:-f.amount},tag));
   });
@@ -3689,6 +3735,8 @@ function saldoLeidoDelBanco(state, bank, soloCuenta){
   let viejo=Infinity;
   cuentas.forEach(function(a){
     // Con su sello, manda el sello: el puente puede leer las posiciones sin efectivo, y el saldo es de antes.
+    const real=lecturaRealCuenta(a,state);
+    if(real){viejo=Math.min(viejo,real.at);return;}
     let t=Math.max(ms(a.saldoLeidoAt)||tr, ms(a.balanceAt));
     if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
@@ -3732,6 +3780,14 @@ function horaSaldoDeBanco(state, l){
    Dice si está, no cuánto: en un compartido el `paidNet` solo lleva tu parte (lo resuelve
    `pendingWalkEvents`, H1). */
 function reciboEnElSaldo(state, e, y, m, today, leidoMs, dia, bp, st){
+  const real=cuentaLecturaParaRecibos(state,accOf(e));
+  if(real){
+    if(st&&st.expense&&cargoDentroSaldoLeido(state,real,st.expense))return true;
+    const l=lecturaRealCuenta(real,state), prueba=st&&(st.bankTx||st.proof);
+    if(prueba&&prueba.date)return diaDeGasto(prueba)<dayKey(new Date(l.at));
+    // Pago confirmado sin hora: solo si su dia es anterior a la lectura.
+    return Number(dia)>0&&l.at>=new Date(y,m-1,Number(dia)+1).getTime();
+  }
   if(e.paidYm===y*12+m) return true;
   const p=fixedPaymentProof(state,e,y,m,today);
   if(p&&p.kind==="expense"&&fixedPaymentDerivedDay(state,{proof:p})) return true;

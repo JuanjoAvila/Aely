@@ -433,6 +433,7 @@ const steps = [
   ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
   ["cuenta-otra-moneda", ["node", "tests/cuenta-otra-moneda.test.mjs"]],
   ["saldos-sin-leer", ["node", "tests/saldos-sin-leer.test.mjs"]],
+  ["i547-saldo-leido", ["node", "--test", "tests/i547-saldo-leido.test.mjs"]],
   ["noti-publicidad", ["node", "tests/noti-publicidad.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],

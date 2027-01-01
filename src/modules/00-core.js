@@ -5105,10 +5105,43 @@ function cuentaSinLeer(a){
 /* Saldo que se PINTA de una cuenta. Diaria → fórmula TR. Efectivo → value − gastos propios
    (nadie re-ancla el sobre). Resto → value + paidNet, SIN restar gastos: las manuales sin OB
    las ajusta él a mano (decisión pendiente del dueño; NO ensanchar a «sin bankIban»). */
+// Recibo independiente de la base proyectada: la hora y el importe siempre viajan juntos.
+function lecturaRealCuenta(a,s){
+  if(!a)return null;
+  const r=a.leido, actual=r&&Number.isFinite(r.v)&&Number.isFinite(r.at)&&r.at>0?r:null;
+  // El puente o la correccion manual no son una lectura OB: su antiguo balSaldo no manda.
+  if(actual&&(actual.origen==="puente"||actual.origen==="manual"||a.ent==="trade_republic"&&actual.origen!=="ob"))return actual;
+  if(!Number.isFinite(a.balSaldo))return actual;
+  let at=Date.parse(a.anclaReglas&&a.anclaReglas.t||a.balanceAt||"");
+  // Clientes anteriores escriben balSaldo sin conocer leido. Si el banco tiene una unica
+  // cuenta identificada, su hora de saldo vale para migrar ese recibo antiguo.
+  if(s&&(s.accounts||[]).filter(function(x){return x.ent===a.ent&&(x.bankIban||x.bankUid||x.balSaldo!=null);}).length===1){
+    const ts=Object.keys(s.obBalAt||{}).filter(function(k){return entFromAspsp(k)===a.ent;}).map(function(k){return Date.parse(s.obBalAt[k]);}).filter(function(t){return t>0;});
+    if(ts.length){const bancoAt=Math.min(...ts);if(!(at>0)||bancoAt>at)at=bancoAt;}
+  }
+  const manualAt=Date.parse(a.saldoLeidoAt||"");
+  if(!a.bankIban&&!a.bankUid&&manualAt>0&&manualAt>Math.max(at||0,actual&&actual.at||0)&&a.ent!=="trade_republic") return null;
+  if(at>0&&(!actual||at>actual.at))return {v:a.balSaldo,at:at,origen:"ob"};
+  return actual;
+}
+function nuevoSaldoLeido(s,a,v,at,origen){
+  const dia=dayKey(new Date(at)), vistos=[];
+  (s.expenses||[]).forEach(function(e){
+    if(!e||e.id==null||diaDeGasto(e)!==dia)return;
+    const d=new Date(e.date),hora=typeof e.date==="string"&&/T\d{2}:\d{2}/.test(e.date)&&(d.getHours()||d.getMinutes()||d.getSeconds());
+    // Un recibo retrasado puede aplicarse cuando ya entro otra compra: su
+    // hora real, no el momento de recibirlo, decide si estaba dentro.
+    if(Number.isFinite(e.apuntadoAt)&&e.apuntadoAt>at||hora&&+d>at)return;
+    vistos.push(String(e.id));
+  });
+  return {v:+Number(v).toFixed(2),at:at,vistos:vistos,origen:origen};
+}
 function saldoCuentaMostrada(a, o){
   o=o||{};
   if(!a||cuentaSinLeer(a)) return 0;
   const spentMap=o.spentByBank||{};
+  const leido=(o.lecturas||spentMap.lecturas||{})[a.id]||lecturaRealCuenta(a);
+  if(leido) return +((leido.v-((o.trasLectura||spentMap.trasLectura||{})[a.id]||0)).toFixed(2));
   const paidMap=o.paidNetByBank||{};
   const pn=paidNetDeCuenta(a, paidMap);
   if(typeof accDaily==="function" ? accDaily(a) : (a.role==="diario"||a.role==="ambos"||a.spendFrom)){
@@ -5615,8 +5648,8 @@ function applyTrCash(state, cash, totals){
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`). Sí lleva `ap`: es una lectura suya (`cuotaSinDiaComoAntes`, 07).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a),ahora)});
-  }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,leido:nuevoSaldoLeido(state,a,shown,ahora,"puente"),anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a),ahora)});
+  }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido,leido:nuevoSaldoLeido(state,null,shown,ahora,"puente")}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
   const ob=state.obAccounts||[], otras=sinTrDelBanco(ob);
@@ -5975,6 +6008,7 @@ function expenseFromRow(r){
     nativeTwin: nativeTwin || undefined,
     ingestOriginalTime: nativeTime ? Number(nativeTime[1]) : undefined,
     date: new Date(r.fecha).toISOString(),
+    apuntadoAt:Number.isFinite(Date.parse(r.created_at))?Date.parse(r.created_at):undefined,
     merchant: r.comercio || "Gasto",
     amount: Number(r.importe) || 0,
     // misma autodetección que el path del Sheet: si la cat es genérica, la deduce por comercio
@@ -6237,6 +6271,26 @@ function estadoSyncBase(s){
   return out;
 }
 // → {estado, conflictos, claves}. `estado` es el de antes (gana entero) con las `claves` fusionadas.
+// La lectura se fusiona por identidad de cuenta y hora, no por el _savedAt de un
+// estado que pudo salir de un movil antiguo despues de cerrar el mes.
+function conservaLecturasReales(cuentas, local, nube){
+  if(!Array.isArray(cuentas)) return cuentas;
+  const candidatos=(local.accounts||[]).map(a=>[a,local]).concat((nube.accounts||[]).map(a=>[a,nube]));
+  const misma=function(a,b){
+    return a&&b&&a.id!=null&&String(a.id)===String(b.id)&&a.ent===b.ent&&
+      (!a.bankIban||!b.bankIban||a.bankIban===b.bankIban)&&(!a.bankUid||!b.bankUid||a.bankUid===b.bankUid);
+  };
+  return cuentas.map(function(a){
+    let mejor=lecturaRealCuenta(a), elegido=a;
+    candidatos.forEach(function([x,origen]){
+      if(!misma(a,x))return;
+      const r=lecturaRealCuenta(x,origen);
+      if(r&&(!mejor||r.at>mejor.at||(r.at===mejor.at&&!Array.isArray(mejor.vistos)&&Array.isArray(r.vistos)))){mejor=r;elegido=x;}
+    });
+    if(!mejor||elegido===a)return a;
+    return Object.assign({},a,{leido:mejor},elegido.bankIban?{bankIban:elegido.bankIban}:null,elegido.bankUid?{bankUid:elegido.bankUid}:null,mejor.origen==="ob"?{balSaldo:mejor.v}:null);
+  });
+}
 function fusionarEstado3(base, local, nube, opts){
   local=local||{};nube=nube||{};
   const localNewer=opts&&typeof opts.localNewer==="boolean"?opts.localNewer:(local._savedAt||0)>(nube._savedAt||0);
@@ -6244,7 +6298,11 @@ function fusionarEstado3(base, local, nube, opts){
   const plano=function(v){return !!v&&typeof v==="object"&&!Array.isArray(v);};
   // Una base `{}` no es una foto de nada: tomarla por buena convertía todo en «alta» y
   // resucitaba las bajas de este móvil (verificación 03/12/2026). Vale como «sin base».
-  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
+  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer)){
+    const cuentas=conservaLecturasReales(hoy.accounts,local,nube);
+    if(cuentas&&!goalSyncEqual(cuentas,hoy.accounts))return {estado:Object.assign({},hoy,{accounts:cuentas}),conflictos:conflictos,claves:["accounts"]};
+    return {estado:hoy,conflictos:conflictos,claves:claves};
+  }
   const AUSENTE=Symbol("ausente"),gana=localNewer?"local":"nube";
   const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
   const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
@@ -6357,6 +6415,10 @@ function fusionarEstado3(base, local, nube, opts){
      lista venía de uno. Si la cuenta tiene saldo, la del banco sobra cuando manda el puente, y también cuando
      ya no manda (más de 30 días, o sin la baldosa) si esa cuenta la puso él y no va atada al banco: es el
      mismo dinero, y la siguiente lectura del banco la pone al día (22/12/2026). */
+  if(Array.isArray(estado.accounts)){
+    const cuentas=conservaLecturasReales(estado.accounts,local,nube);
+    if(!goalSyncEqual(cuentas,estado.accounts)){estado.accounts=cuentas;if(!claves.includes("accounts"))claves.push("accounts");}
+  }
   const mandaTr=saldoLoMandaPuenteNativo(estado,"trade_republic");
   if(estado.obAccounts&&(estado.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"&&!cuentaSinLeer(a)&&(mandaTr||estado.lastTrCash>0&&!(a.bankIban||a.bankUid||a.balSaldo!=null)); })) estado.obAccounts=sinTrDelBanco(estado.obAccounts);
   return {estado:estado,conflictos:conflictos,claves:claves};
@@ -7523,11 +7585,11 @@ function manualBalanceWrite(s,readings){
     if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&Math.abs(netoAlLeer(a,input.paidNetByBank)-antes)<0.005){
       changed=true;
       const dif=+(antes-pn).toFixed(2);
-      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido});
+      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido},saldoLoMandaPuenteNativo(s,a.ent)&&lecturaRealCuenta(a,s)?{leido:nuevoSaldoLeido(s,a,typed,Date.now(),"manual")}:{leido:undefined});
     }
     const spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
-    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido});
+    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido},saldoLoMandaPuenteNativo(s,a.ent)&&lecturaRealCuenta(a,s)?{leido:nuevoSaldoLeido(s,a,typed,Date.now(),"manual")}:{leido:undefined});
     changed=true;
     // Editabilidad y procedencia no son lo mismo: TR nativo sigue admitiendo corregir saldo,
     // aunque esa lectura nunca autorice a retirar una proyección al pausar.

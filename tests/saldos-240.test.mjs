@@ -61,7 +61,8 @@ test("tras sincronizar, cada cuenta pinta lo que dice su banco aunque haya posib
   // Y si él dice «son distintos», ese cargo pasa a restar como cualquier otro, con su redondeo
   // (48 → 1,00), hasta el siguiente sync.
   const distintos=json(s); distintos.expenses.find(e=>e.id==="o1").possibleDup=false;
-  assert.equal(pintado(distintos).a,127369-4800-100);
+  // i547: el banco ya dio el saldo despues de ese cargo, y el redondeo previsto no sale dos veces.
+  assert.equal(pintado(distintos).a,127369);
 });
 
 test("el redondeo que ancla es el que se pinta: la compra marcada como posible repetido no redondea",()=>{

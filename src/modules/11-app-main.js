@@ -1369,14 +1369,35 @@ function App(){
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
-    /* Pulsar «Actualizar» con la lectura sola de al entrar aún en marcha no hacía nada y no decía
-       nada (F-10): parecía que el botón no iba. Se avisa al momento y se espera a esa misma lectura,
-       sin lanzar otra encima (los bancos leen dos seguidas como un bot). */
+    /* Pulsar «Actualizar» con la lectura sola de al entrar aún en marcha:
+       la petición manual queda en cola, se ejecuta una vez al finalizar la anterior
+       y no cruza un cambio de titular. No se solapan los lectores. */
+    const de=sessionRef.current.user&&sessionRef.current.user.id;
+    const scope=opts.solo?JSON.stringify([opts.solo.ent||null,opts.solo.aspsp||null]):"todos";
+    const key=JSON.stringify([de,scope]);
     if(bankSyncing.current){
-      if(opts.manual) showToast(t("bank_sync_ya"));
-      return bankSyncEnCurso.current||Promise.resolve();
+      const previa=bankSyncing.peticion;
+      if(!opts.manual||previa&&previa.manual&&previa.de===de&&(previa.scope==="todos"||previa.scope===scope)){
+        return bankSyncEnCurso.current||Promise.resolve();
+      }
+      const hechas=bankSyncing.pendientes||(bankSyncing.pendientes=new Map());
+      if(hechas.has(key)) return hechas.get(key);
+      showToast(t("bank_sync_cola"));
+      const pendiente=Promise.resolve(bankSyncEnCurso.current).then(function(){
+        hechas.delete(key);
+        const ses=sessionRef.current;
+        if(!ses||!ses.user||ses.user.id!==de)return;
+        return runBankSync(opts);
+      },function(){
+        hechas.delete(key);
+        const ses=sessionRef.current;
+        if(!ses||!ses.user||ses.user.id!==de)return;
+        return runBankSync(opts);
+      });
+      hechas.set(key,pendiente);
+      return pendiente;
     }
-    bankSyncing.current=true; avisoSync.current=null;
+    bankSyncing.current=true; bankSyncing.peticion={manual:!!opts.manual,de:de,scope:scope}; avisoSync.current=null;
     // De quién es esta lectura: si entra otra cuenta mientras el banco contesta, lo suyo ni se apunta ni se sube.
     const dueno=sessionRef.current.user&&sessionRef.current.user.id;
     const sigueDentro=function(){ const s=sessionRef.current; return !!(s&&s.user&&s.user.id===dueno); };
@@ -1405,7 +1426,13 @@ function App(){
     let solo=null;
     const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
-      return opts.solo ? pDb.then(function(db){ solo=bancoSoloDe(db, opts.solo); }) : null;
+      return opts.solo||opts.auto ? pDb.then(function(db){
+        if(opts.solo)solo=bancoSoloDe(db, opts.solo);
+        if(opts.auto&&sigueDentro()){
+          const bancos=[...new Set((db||[]).filter(function(l){return l&&l.status!=="pending"&&l.aspsp_name;}).map(function(l){const ent=entFromAspsp(l.aspsp_name);return ent?entOf(ent).label:l.aspsp_name;}))];
+          showToast(bancos.length?tf("bank_auto_leyendo",{bank:bancos.join(", ")}):t("bank_auto_leyendo_general"));
+        }
+      }) : null;
     }).then(function(){
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
@@ -1589,6 +1616,11 @@ function App(){
           if(ci>=0) setTab(ci);
         }
       }
+      if(opts.auto&&sigueDentro()&&preview.synced.length){
+        const nombres=[...new Set(preview.synced.map(function(x){return x.ent?entOf(x.ent).label:"";}).filter(Boolean))];
+        const hora=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+        showToast(tf("bank_auto_actualizado",{bank:nombres.join(", "),hora:hora}));
+      }
       // El fallo pasajero (rate-limit PSD2, 5xx…) no pide reconectar: solo un aviso suave y solo
       // si lo pediste tú, en su fila de `filasSyncBancos` (feedback 2026-07-17: «se caen cada dos
       // por tres» era el «reconéctate» de un hipo). En auto-sync nos callamos: se reintenta solo.
@@ -1607,7 +1639,7 @@ function App(){
       if(opts.manual) avisaSync(opts, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail"));
       else if(!opts.auto) mcSiRedViva(function(){ avisaSync(null, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail")); });
     }).finally(function(){
-      bankSyncing.current=false;
+      bankSyncing.current=false; bankSyncing.peticion=null;
       /* AVISA DE QUE LA LISTA DE BANCOS HA CAMBIADO (2026-09-12, reportado por el desde la app:
          «si conectas un banco... no te aparece hasta que no tires para atras y vuelvas a entrar
          en la zona de bancos»). `BankPanel` carga sus links en un `useEffect(..., [uid])`, o sea
@@ -3466,7 +3498,10 @@ function App(){
     const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);
     const investedCost=state.investments.reduce((a,i)=>a+(invCostEur(i, state)||0),0);
     const rewardsPending=ins.rewardsPending;
-    const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;
+    // Si el efectivo se pinta con el recibo literal, una aportacion prevista
+    // no sale de ese efectivo ni se inventa una posicion 'en camino'.
+    const estimadoInversion=lecturaRealCuenta(ins.trAcc,state)?0:roundupThisMonth+savebackThisMonth+planInversionEnCamino(state,monthlyInvestThisMonth);
+    const invested=investedBase + estimadoInversion + rewardsPending;
     const assetsTotal=state.assets.reduce((a,i)=>a+i.value,0);
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
@@ -3559,7 +3594,18 @@ function App(){
     const minByBank={}, minDayByBank={};
     // Un banco con solo recibos vencidos sin cobrar no está en `pendingByBank` (que va por fecha):
     // también se recorre, o «¿Te llega?» lo pintaría como banco sin saldo.
-    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ if(mudo[b]) return; const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
+    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{
+      if(mudo[b]) return;
+      const r=minWalk(bankBal[b]||0,evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay;
+      // En cuentas leidas, la proyeccion parte del mismo recorrido del minimo.
+      // Las cuotas pendientes sin dia no estan en el recorrido, y se reservan aparte.
+      if(cuentaLecturaParaRecibos(state,b)){
+        const salida=(evsByBank[b]||[]).filter(function(e){return e.kind==="transfer"&&e.amt<0;}).reduce(function(t,e){return t-e.amt;},0);
+        pendingTransferOut+=salida-(transferOutByBank[b]||0);
+        if(salida>0)transferOutByBank[b]=salida;else delete transferOutByBank[b];
+        projectedByBank[b]=r.end-cuotasSinDiaPorCobrar(state,b,curYear,curMonth,today);
+      }
+    });
     // foco en el banco principal de gastos fijos (Sabadell)
     const mainBank="sabadell";
     const mainBal=bankBal[mainBank]||0;

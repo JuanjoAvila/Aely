@@ -80,7 +80,11 @@ const hueco=(c,{serie},unknown)=>{
 };
 // Falta una cuenta que aún no tiene uso: la gráfica es la de la 4.26.311 con el hueco apuntado.
 const conHueco=(c,s)=>{
-  const {serie}=inicio(c,plano(s)),v=inicio(viejo,plano(s)).serie;
+  // i547 cambia el saldo mostrado: para demostrar que el hueco no altera
+  // la grafica comparamos la MISMA cartera con y sin ese apunte de cobertura,
+  // no el motor antiguo que suma previsiones al efectivo.
+  const limpio=plano(s); limpio.obSinSaldo=[];
+  const {serie}=inicio(c,plano(s)),v=inicio(c,limpio).serie;
   assert.deepEqual(plano(serie),plano(v)); assert.equal(serie.fresh,v.fresh);
   assert.deepEqual(plano(serie.coverage),[{kind:'balance',sinLeer:true,unknown:false},...plano(v.coverage)]);
   return serie;
@@ -105,6 +109,15 @@ const alAzar=(c,n)=>{
     settings:{autoPrices:false,expenseBanks:[de(ents)],accountShare:r()<.3?{'acc:c0':50}:{}}});
 };
 
+// Referencia independiente de la nueva regla para el generador de estados:
+// hay como maximo una cuenta por entidad, el dato balSaldo=10 es literal,
+// y todas las anotaciones se construyen con hora explicita y origen conocido.
+const saldoFixture=(s,a,antes)=>{
+  if(!Number.isFinite(a.balSaldo)||!(Date.parse(a.balanceAt)>0))return antes;
+  const gastos=s.expenses.filter(e=>e.source==="manual"&&e.ent===a.ent&&e.amount>0&&Date.parse(e.date)>Date.parse(a.balanceAt)&&Date.parse(e.date)<=AHORA);
+  return +(a.balSaldo-gastos.reduce((n,e)=>n+e.amount,0)).toFixed(2);
+};
+const hayRecibo=s=>s.accounts.some(a=>Number.isFinite(a.balSaldo)&&Date.parse(a.balanceAt)>0);
 const reglas=[
 ['la primera lectura llega sin saldos: se apunta cada cuenta, sin importes',c=>{
   const s=lee(c,vacio(c),[CALLA()]);
@@ -349,9 +362,19 @@ const reglas=[
   for(let n=0;n<300;n++){
     const s=alAzar(c,n),a=inicio(c,plano(s)),b=inicio(viejo,plano(s)),{sinLeer,ningunSaldo,...tt}=plano(a.tt);
     assert.deepEqual([sinLeer,ningunSaldo],[[],false],'estado '+n);
-    assert.deepEqual(tt,plano(b.tt),'totales del estado '+n);
-    assert.deepEqual(plano(a.filas),plano(b.filas),'cierres del estado '+n);
-    assert.deepEqual(plano([a.serie,a.serie.coverage,a.serie.fresh]),plano([b.serie,b.serie.coverage,b.serie.fresh]),'gráfica del estado '+n);
+    if(!hayRecibo(s)){
+      assert.deepEqual(tt,plano(b.tt),'totales del estado '+n);
+      assert.deepEqual(plano(a.filas),plano(b.filas),'cierres del estado '+n);
+      assert.deepEqual(plano([a.serie,a.serie.coverage,a.serie.fresh]),plano([b.serie,b.serie.coverage,b.serie.fresh]),'grafica del estado '+n);
+    }else{
+      // i547: no comparar saldos crudos con el motor que los proyectaba.
+      const esperadas=plano(b.filas).map(f=>{ const cuenta=s.accounts.find(x=>"acc:"+x.id===f.key);return cuenta?{...f,value:saldoFixture(s,cuenta,f.value)}:f; });
+      assert.deepEqual(plano(a.filas),esperadas,'cierres del estado '+n);
+      s.accounts.forEach(x=>assert.equal(cent(tt.bankBal[x.ent]),cent(saldoFixture(s,x,b.tt.bankBal[x.ent])),'banco del estado '+n));
+      assert.equal(tt.thisMonthSpent,b.tt.thisMonthSpent);
+      assert.deepEqual(plano(a.serie.coverage),plano(b.serie.coverage),'cobertura sin cambios '+n);
+      assert.equal(a.serie.fresh,b.serie.fresh);
+    }
     if(c.netWorthCompare(a.serie,'1m',c.netWorthDay(),0)) comparan++;
   }
   assert.ok(comparan>=100,'el azar tiene que dar gráficas que comparan: '+comparan);
@@ -366,7 +389,11 @@ const reglas=[
   assert.deepEqual([algo.sinLeer,'ningunSaldo' in algo],[true,false]);
   assert.ok(!/revolut/i.test(JSON.stringify(algo)),'no nombra una cuenta que la foto no enseña');
   // Con todo leído la foto es, letra a letra, la de la 4.26.311.
-  for(let n=0;n<60;n++){ const s=alAzar(c,n); assert.deepEqual(foto(c,plano(s)),foto(viejo,plano(s)),'estado '+n); }
+  for(let n=0;n<60;n++){
+    const s=alAzar(c,n), actual=foto(c,plano(s)), anterior=foto(viejo,plano(s));
+    if(!hayRecibo(s))assert.deepEqual(actual,anterior,'estado '+n);
+    else assert.deepEqual(actual.accounts,anterior.accounts.map((a,i)=>({...a,value:saldoFixture(s,s.accounts[i],a.value)})),'saldo hogar '+n);
+  }
   const j=junta(c,nada,algo,todo);
   assert.deepEqual([j.sinLeer,j.members.map(m=>[m.sinLeer,m.ningunSaldo])],[true,[[true,true],[true,false],[false,false]]]);
   assert.equal(junta(c,todo,foto(viejo,conUso(c))).sinLeer,false,'una foto de antes no dice que falte nada');
@@ -387,7 +414,10 @@ const reglas=[
   let con=0;
   for(let n=0;n<100;n++){
     const z=alAzar(c,n); z.settings.widgetBank='sabadell';
-    const a=manda(c,plano(z)); assert.deepEqual(a,manda(viejo,plano(z)),'estado '+n); if(a.saldo!=null) con++;
+    const a=manda(c,plano(z)), antes=manda(viejo,plano(z)), cuenta=z.accounts.find(x=>x.ent==="sabadell");
+    if(!cuenta||!Number.isFinite(cuenta.balSaldo)||!(Date.parse(cuenta.balanceAt)>0))assert.deepEqual(a,antes,'estado '+n);
+    else{ assert.equal(cent(a.saldo),cent(saldoFixture(z,cuenta,antes.saldo)),'saldo widget '+n);assert.ok(a.liquidez>=0&&a.liquidez<=Math.max(0,a.saldo)+0.01); }
+    if(a.saldo!=null) con++;
   }
   assert.ok(con>=30,'el azar tiene que dar saldos que mandar: '+con);
 },[['trAccW&&!widgetSinLeer ? Math.round','trAccW ? Math.round'],['if(dailyEnt==null||widgetSinLeer) return null;','if(dailyEnt==null) return null;'],

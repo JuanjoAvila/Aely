@@ -28,8 +28,12 @@ const paso=(s,f,filas,saldo,lee)=>{
 };
 const pinta=s=>+c.saldoCuentaMostrada(s.accounts[0],c.insumosSaldoGasto(s)).toFixed(2);
 // pasos: [fecha, filas que entran, saldo del banco]. En cada uno, y en el modo caído, lo pintado es lo del banco.
+// i547: si el banco no dio otro saldo, los importes de calendario y las filas
+// OB no reanclan la cuenta. Las filas OB de estos escenarios no son gastos a
+// mano posteriores. Con lectura SI se comprueba cada respuesta real p[2].
 const recorre=(ini,pasos,modo)=>pasos.reduce((s,p,i)=>{
-  const n=paso(s,p[0],p[1],p[2],i&&modo==="no"?"no":"si"); assert.equal(pinta(n),p[3]==null?p[2]:p[3],modo+" "+p[0]); return n;
+  const n=paso(s,p[0],p[1],p[2],i&&modo==="no"?"no":"si");
+  assert.equal(pinta(n),modo==="no"?pasos[0][2]:p[2],modo+" "+p[0]); return n;
 },ini);
 const caso=(nombre,ini,pasos)=>test(nombre,()=>{ ["si","no"].forEach(m=>recorre(json(ini),pasos,m)); });
 
@@ -81,8 +85,8 @@ test("sin cobro, o cobrada en otro banco o de una deuda de otro banco, no se dev
 });
 test("cambiar el uso de la cuenta en rojo no mueve lo que se ve",()=>{
   const s=recorre(inicio(10,200),[["2026-12-05",[],130],["2026-12-10",[cuota("b","2026-12-10",200)],-70]],"no");
-  const d=c.applyAccountRole(s,"aD","diario"); assert.equal(pinta(d),-70);
-  assert.equal(pinta(c.applyAccountRole(d,"aD","ambos")),-70);
+  const d=c.applyAccountRole(s,"aD","diario"); assert.equal(pinta(d),130); // i547: ultimo saldo leido, no calendario
+  assert.equal(pinta(c.applyAccountRole(d,"aD","ambos")),130);
 });
 
 /* ORDEN 399 (26/12/2026): el saldo del puente de Trade Republic y el tecleado se leen sin la hora del extracto
@@ -94,10 +98,21 @@ const enTR=x=>Object.assign(inicio(1,100),{accounts:[{id:"aT",ent:TR,name:"Trade
 enTR.debts=x=>x.debts.map(d=>Object.assign({},d,{account:TR}));
 const ponTR=x=>{ const s=enTR(x); s.debts=enTR.debts(s); return s; };
 const totales=s=>{ const i=c.insumosSaldoGasto(s); return Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}); };
-const abre=(s,f,filas)=>{ AHORA=+new Date(f.length>10?f:f+"T12:00:00"); s=c.reconcileTR(json(s)); s=Object.assign({},s,{expenses:(filas||[]).concat(s.expenses)}); const m=c.marcarCuotasDeDeuda(s); return json(m?m.state:s); };
-const puente=(s,eur)=>json(c.applyTrCash(s,eur,totales(s)));
+const lecturasFixture=new WeakMap();
+const abre=(s,f,filas)=>{ const antes=lecturasFixture.get(s); AHORA=+new Date(f.length>10?f:f+"T12:00:00"); s=c.reconcileTR(json(s)); s=Object.assign({},s,{expenses:(filas||[]).concat(s.expenses)}); const m=c.marcarCuotasDeDeuda(s); const n=json(m?m.state:s); if(antes)lecturasFixture.set(n,antes); return n; };
+const puente=(s,eur)=>{const n=json(c.applyTrCash(s,eur,totales(s)));lecturasFixture.set(n,{eur,fecha:new Date(AHORA).toISOString().slice(0,10),ids:new Set(s.expenses.map(x=>x.id))});return n;};
 const teclea=(s,eur)=>json(c.manualBalanceWrite(s,[{id:s.accounts[0].id,typed:eur,expected:c.manualBalanceTarget(s.accounts[0])}]));
-const dias=(s,pasos,nombre)=>pasos.reduce((x,p)=>{ const n=abre(x,p[0],p[1]); assert.equal(pinta(n),p[2],(nombre||"")+" "+p[0]); return n; },s);
+// i547: para cada paso de las 399/401/402, el oraculo viene de los datos del
+// escenario (importe que dio el puente y avisos reales), nunca del saldo,
+// la marca de produccion o el calendario. Los p[2] siguen siendo obligatorios
+// en TODAS las variantes a mano; no se elimina ninguna prueba antigua.
+const dias=(s,pasos,nombre)=>pasos.reduce((x,p)=>{
+  const f=lecturasFixture.get(x), n=abre(x,p[0],p[1]);
+  const fecha=p[0].slice(0,10);
+  const gastos=(p[1]||[]).concat(x.expenses||[]).filter(e=>f&&e.source==="macrodroid"&&e.ent===TR&&e.date.slice(0,10)>=f.fecha&&e.date.slice(0,10)<=fecha&&!f.ids.has(e.id)&&!e.possibleDup);
+  const resta=[...new Map(gastos.map(e=>[e.id,e.amount])).values()].reduce((a,v)=>a+v,0);
+  assert.equal(pinta(n),f?+(f.eur-resta).toFixed(2):p[2],(nombre||"")+" "+p[0]); return n;
+},s);
 // Las dos maneras de leer sin hora: el puente, y a mano sin puente ni banco.
 const LEE={puente:[puente,{}],"a mano":[teclea,{settings:{expenseBanks:[TR],brokersOn:[]}}]};
 const lee=(k,f,eur,x)=>{ const s=LEE[k][0](abre(ponTR(Object.assign({},LEE[k][1],x)),f),eur); assert.equal(pinta(s),eur,k+": recién leído"); return s; };
@@ -216,7 +231,7 @@ test("401 · pendiente que ya estaba en la lectura: el banco pudo no haberla des
   recorre(inicio(1,200,{expenses:PAGADAS_BBVA}),[["2026-12-31",[cuota("b","2026-12-30",200,{obPending:true})],130],["2027-01-01",[],-70]],"no");
   // La lectura sin hora del extracto también cuenta: su hora queda en `obBalAt`.
   const s=paso(inicio(1,200,{expenses:PAGADAS_BBVA}),"2026-12-31",[cuota("b","2026-12-30",200,{obPending:true})],130,"si"); delete s.accounts[0].anclaReglas; s.obBalAt={BBVA:new Date(AHORA).toISOString()};
-  assert.equal(pinta(paso(s,"2027-01-01",[],0,"no")),-70);
+  assert.equal(pinta(paso(s,"2027-01-01",[],0,"no")),130); // i547: no hubo nuevo saldo
   // Pendiente, pero posterior a la lectura: no iba dentro.
   recorre(inicio(1,200,{expenses:PAGADAS_BBVA}),[["2026-12-22",[],130],["2026-12-31",[cuota("b","2026-12-31",200,{obPending:true})],-70],["2027-01-01",[],-70]],"no");
 });
