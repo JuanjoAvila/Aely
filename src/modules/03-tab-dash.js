@@ -299,7 +299,7 @@ function DespensaPuerta(p){
     React.createElement("button",{type:"button",className:"btn btn-ghost",disabled:va,onClick:otra},mediasTxt(2)));
   return e==="ok"?React.createElement(Despensa,p):null;
 }
-function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
+function Dashboard({state, despensaOriginal, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -617,7 +617,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,despensaOriginal:despensaOriginal,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});

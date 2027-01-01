@@ -37,7 +37,7 @@ export const PAQUETE_FIJO = {
     // Las cuentas.
     "dinero-240-clientes", "saldos-240", "recibos-237-dinero", "recibos-centimos", "amortizar-centimos",
     "deudas-fin-centimos", "cuentas-clave-repetida", "saldo-por-banco", "delta-mes-cuenta", "gastado-paridad",
-    "saldos-sin-leer", "saldos-cierres-por-clave", "patrimonio-serie-oraculo", "recibo-invariante", "despensa",
+    "saldos-sin-leer", "saldos-cierres-por-clave", "patrimonio-serie-oraculo", "recibo-invariante", "despensa", "despensa-motivo-1299",
   ],
   e2e: [
     "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs",

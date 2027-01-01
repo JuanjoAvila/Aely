@@ -89,10 +89,15 @@ function despensaOrden(state, nowMs){
   }
   return cambia?Object.assign({},state,{reservaLog:despensaCon(log)}):state;
 }
-function despensaAlDia(state, nowMs){
+function despensaAlDia(state, nowMs, info){
   if(!despensaHay(state)) return state;
   const out=despensaOrden(state,nowMs), P=repPeriodo(out,nowMs), hoy=despensaMes(nowMs), f=despensaMs;
-  const r=planReparto(out,{nowMs:nowMs});
+  const recibos=info?[]:null;
+  const r=planReparto(out,{nowMs:nowMs,recibo:recibos?function(x,c){
+    const extra=c-repCts(x.amount); if(!x.paid||!(extra>0)) return;
+    const fila=recibos.find(function(y){return y.id===x.id;});
+    if(fila) fila.extra+=extra; else recibos.push({id:x.id,name:x.name||"",extra:extra});
+  }:null});
   if(r.libre==null||r.sinPresupuesto||!(r.despensa>0)) return out;
   // `libre` ya lleva restado lo gastado: con eso de vuelta, es el límite que el dinero respalda.
   const baja=Math.min(r.despensa,Math.max(0,r.presupuestoRaw-r.libre-r.contra));
@@ -107,7 +112,25 @@ function despensaAlDia(state, nowMs){
     log[i]=Object.assign({},x,despensaMes(f(x))===hoy?{amount:-(repCts(-x.amount)-c)/100||0}
       :{q:Object.assign({},x.q,{[hoy]:(x.q&&x.q[hoy]||0)+c})});
   }
+  // El exceso de recibos solo explica la diferencia marginal de la baja.
+  // Si entraron otros cargos, no atribuirles a los recibos toda la reducción.
+  if(info&&resta===0){
+    const extra=recibos.reduce(function(a,x){return a+x.extra;},0);
+    const sin=Math.min(r.despensa,Math.max(0,r.presupuestoRaw-r.libre-r.contra-extra));
+    if(baja>sin) info.nota={baja:baja-sin,recibos:recibos};
+  }
   return Object.assign({},out,{reservaLog:despensaCon(log)});
+}
+function despensaMotivo(vista, original, ahora){
+  if(!Array.isArray(original)||original===vista.reservaLog)return null;
+  const info={}, calculada=despensaAlDia(Object.assign({},vista,{reservaLog:original}),ahora,info);
+  return info.nota&&goalSyncEqual(calculada.reservaLog,vista.reservaLog)?info.nota:null;
+}
+function despensaNota(nota){
+  if(!nota)return null;
+  const textos={es:["Por recibos más caros, la despensa aporta "," menos. Excesos: ","Recibo"],en:["More expensive bills reduce the stash contribution by ",". Overpayments: ","Bill"],ca:["Pels rebuts més cars, el rebost hi posa "," menys. Excessos: ","Rebut"]};
+  const z=textos[CURLANG]||textos.es, lista=nota.recibos.map(function(x){return (x.name||z[2])+" +"+eur(x.extra/100);}).join("; ");
+  return React.createElement("p",{className:"hint","data-testid":"budget-sheet-despensa-recibos",style:{margin:"12px 0 0"}},z[0]+eur(nota.baja/100)+z[1]+lista+".");
 }
 // Lo que App enseña en lugar de `state.reservaLog`, o null si es lo mismo. Nunca se guarda.
 function despensaVista(state, antes){
