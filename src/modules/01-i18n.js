@@ -6358,8 +6358,12 @@ fl_t_name:"Què entra?", fl_t_name_tr:"Què mous?", fl_name_ph:"Nòmina, pensió
 });
 /* Plan › barra de reparto, hoja «A dónde va tu sueldo», Deudas y Metas nuevas (prototipo aprobado). */
 Object.assign(LANG.es,{
+  rpt_libre_hasta:"Libre hasta hoy",
+  rpt_todo:"Todo asignado",
   rpt_faltan:"Te faltan",
   rpt_wait:"Falta tu nómina",
+  rpt_si_gastas_sobra:"Si gastas los {x} que quedan, sobrarían",
+  rpt_si_gastas_falta:"Si gastas los {x} que quedan, faltarían",
   rpt_gas_pasa:"Tu presupuesto de Gastos pasa de {a} a {b}",
   rpt_sheet_title:"A dónde va tu nómina",
   pr6_deben_toque_i547:"Toca ✓ cuando te lo hayan pagado.",
@@ -6367,6 +6371,7 @@ Object.assign(LANG.es,{
   rpt_entran:"Entran este mes",
   rpt_ya_tenias:"Ya tenías en {bank}", rpt_para_mes:"Para este mes", rpt_pendiente_anterior:"Pendiente del periodo anterior",
   fl_prox_aceptada:"Próxima: {x}, lo que aceptaste el {d}", fl_previa_cobrada:"La de {m} ya entró el {d}",
+  rpt_sobran:"Te sobran",
   rpt_rec:"Recibos",
   rpt_deu:"Deudas",
   rpt_met:"Metas",
@@ -6383,6 +6388,9 @@ Object.assign(LANG.es,{
   bud_ahorro_mes:"Ahorro al mes",
   bolsa_emergencia:"Emergencia", bolsa_inversion:"Inversión", bolsa_otros:"Otros", bolsa_propia:"Propio",
   bolsa_sel:"Apartado", sv_familia:"Familia", sv_sin_banco:"Sin banco",
+  rpt_gastado_hasta_hoy:"Gastado hasta hoy",
+  rpt_sobre_pres:"{x} sobre presupuesto",
+  rpt_de_x:"{a} de {b}",
   rpt_gastado:"Gastado",
   rpt_presupuesto:"Presupuesto",
   rpt_de_mas:"De más",
@@ -6458,8 +6466,12 @@ Object.assign(LANG.es,{
   rpt_m_conseguidas:"Conseguidas"
 });
 Object.assign(LANG.en,{
+  rpt_libre_hasta:"Free so far",
+  rpt_todo:"All assigned",
   rpt_faltan:"You are short",
   rpt_wait:"Your salary is missing",
+  rpt_si_gastas_sobra:"Spend the {x} left and you'd keep",
+  rpt_si_gastas_falta:"Spend the {x} left and you'd be short",
   rpt_gas_pasa:"Your Spending budget goes from {a} to {b}",
   rpt_sheet_title:"Where your salary goes",
   pr6_deben_toque_i547:"Tap ✓ when they have paid you.",
@@ -6467,6 +6479,7 @@ Object.assign(LANG.en,{
   rpt_entran:"Coming in this month",
   rpt_ya_tenias:"Already in {bank}", rpt_para_mes:"For this month", rpt_pendiente_anterior:"Due from the previous period",
   fl_prox_aceptada:"Next: {x}, accepted on the {d}", fl_previa_cobrada:"The {m} payment arrived on the {d}",
+  rpt_sobran:"You have left",
   rpt_rec:"Bills",
   rpt_deu:"Debts",
   rpt_met:"Goals",
@@ -6483,6 +6496,9 @@ Object.assign(LANG.en,{
   bud_ahorro_mes:"Savings per month",
   bolsa_emergencia:"Emergency", bolsa_inversion:"Investing", bolsa_otros:"Other", bolsa_propia:"Own",
   bolsa_sel:"Pot", sv_familia:"Family", sv_sin_banco:"No bank",
+  rpt_gastado_hasta_hoy:"Spent so far",
+  rpt_sobre_pres:"{x} over budget",
+  rpt_de_x:"{a} of {b}",
   rpt_gastado:"Spent",
   rpt_presupuesto:"Budget",
   rpt_de_mas:"Over",
@@ -6558,8 +6574,12 @@ Object.assign(LANG.en,{
   rpt_m_conseguidas:"Achieved"
 });
 Object.assign(LANG.ca,{
+  rpt_libre_hasta:"Lliure fins avui",
+  rpt_todo:"Tot assignat",
   rpt_faltan:"Et falten",
   rpt_wait:"Falta la teva nòmina",
+  rpt_si_gastas_sobra:"Si gastes els {x} que queden, en sobrarien",
+  rpt_si_gastas_falta:"Si gastes els {x} que queden, en faltarien",
   rpt_gas_pasa:"El teu pressupost de Despeses passa de {a} a {b}",
   rpt_sheet_title:"On va la teva nòmina",
   pr6_deben_toque_i547:"Toca ✓ quan t’ho hagin pagat.",
@@ -6567,6 +6587,7 @@ Object.assign(LANG.ca,{
   rpt_entran:"Entren aquest mes",
   rpt_ya_tenias:"Ja tenies a {bank}", rpt_para_mes:"Per a aquest mes", rpt_pendiente_anterior:"Pendent del període anterior",
   fl_prox_aceptada:"Pròxima: {x}, el que vas acceptar el {d}", fl_previa_cobrada:"La de {m} ja va entrar el {d}",
+  rpt_sobran:"Et sobren",
   rpt_rec:"Rebuts",
   rpt_deu:"Deutes",
   rpt_met:"Metes",
@@ -6583,6 +6604,9 @@ Object.assign(LANG.ca,{
   bud_ahorro_mes:"Estalvi al mes",
   bolsa_emergencia:"Emergència", bolsa_inversion:"Inversió", bolsa_otros:"Altres", bolsa_propia:"Pròpia",
   bolsa_sel:"Guardiola", sv_familia:"Família", sv_sin_banco:"Sense banc",
+  rpt_gastado_hasta_hoy:"Gastat fins avui",
+  rpt_sobre_pres:"{x} sobre el pressupost",
+  rpt_de_x:"{a} de {b}",
   rpt_gastado:"Gastat",
   rpt_presupuesto:"Pressupost",
   rpt_de_mas:"De més",
