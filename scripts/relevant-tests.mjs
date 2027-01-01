@@ -84,6 +84,11 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // 405: las hojas i547 y la nota de recibo tienen ruta selectiva en cada lector efectivo.
+  ...["00-core","01-i18n","11-app-main","14-v4-screens","17-plan-reparto","18-plan-deudas-metas"].map(m=>({file:`src/modules/${m}.js`,specs:["e2e/i547-hojas.spec.mjs"]})),
+  {file:"src/shell.html",specs:["e2e/i547-hojas.spec.mjs"]},
+  ...["03-tab-dash","04-tab-gastos","11-app-main","17-plan-reparto"].map(m=>({file:`src/modules/${m}.js`,specs:["e2e/despensa-motivo-1299.spec.mjs"]})),
+  {file:"src/lazy/despensa-oferta.js",specs:["e2e/despensa-motivo-1299.spec.mjs"]},
   { file: "src/lazy/recibo-pasos.js", specs: ["e2e/plan-403-dias.spec.mjs"] },
   ...["14-v4-screens","08-motor-bank","17-plan-reparto","18-plan-deudas-metas","01-i18n","07-tab-patri-fijos","03-tab-dash","04-tab-gastos"].map(m=>({file: `src/modules/${m}.js`, specs:["e2e/plan-403-dias.spec.mjs"]})),
   // Las pestañas que no se ven se ponen al día aparte y a trozos (`PaginaAparte`, 23/12/2026).

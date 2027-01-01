@@ -3010,6 +3010,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -6101,6 +6109,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -9022,6 +9042,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -10586,6 +10618,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "native": [
@@ -13240,6 +13280,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -16161,6 +16213,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -17069,6 +17133,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "auditoria": {
@@ -19826,6 +19914,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "unidades": true
@@ -20708,6 +20808,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ]
   },
@@ -25053,6 +25177,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "unidades": true
@@ -27856,6 +27996,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -30762,6 +30918,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -32209,6 +32377,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
       }
     ]
   },
@@ -35367,6 +35563,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -37184,6 +37388,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -39545,6 +39769,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -41331,6 +41567,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -44961,6 +45217,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "edge": [
@@ -46004,6 +46268,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "netoAlLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -49168,6 +49452,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -52543,6 +52835,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -53889,6 +54189,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ]
   },
@@ -54832,6 +55136,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -57981,6 +58309,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -58917,6 +59257,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ]
   },
@@ -61538,6 +61902,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -64459,6 +64835,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -67356,6 +67744,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -70262,6 +70662,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
       }
     ],
     "native": [
@@ -73062,6 +73474,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -75952,6 +76372,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "edge": [
@@ -79806,6 +80238,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "edge": [
@@ -82157,6 +82605,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -86697,6 +87165,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "edge": [
@@ -87159,6 +87643,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "obConfirmedReadCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "edge": [
@@ -89457,6 +89945,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -92183,6 +92691,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -96338,6 +96858,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "unidades": true
@@ -98547,6 +99083,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -99148,6 +99696,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -99800,6 +100356,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasDelPlan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -103474,6 +104050,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "edge": [
@@ -104363,6 +104955,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "edge": [
@@ -106478,6 +107090,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -109923,6 +110547,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -112849,6 +113481,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -114791,6 +115435,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -116689,6 +117345,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -118704,6 +119372,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "subsElegibles"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -120728,6 +121408,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -122254,6 +122946,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -124186,6 +124882,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -126976,6 +127684,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -130587,6 +131307,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -132441,6 +133169,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -134463,6 +135203,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -137180,6 +137936,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -139280,6 +140048,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "native": [
@@ -141897,6 +142677,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -145539,6 +146331,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -148206,6 +149006,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -150310,6 +151122,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "native": [
@@ -152891,6 +153715,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -154368,6 +155204,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -156641,6 +157481,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -161208,6 +162060,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "unidades": true
@@ -165946,6 +166826,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
       }
     ],
     "unidades": true
@@ -169292,6 +170200,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -171404,6 +172320,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "native": [
@@ -173683,6 +174611,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -176180,6 +177120,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -178118,6 +179070,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -181761,6 +182725,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "edge": [
@@ -183670,6 +184642,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -185620,6 +186604,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "edge": [
@@ -188018,6 +189014,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
       }
     ],
     "unidades": true
@@ -191472,6 +192496,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -195043,6 +196075,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -198430,6 +199470,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -201798,6 +202846,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -205196,6 +206252,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -208005,6 +209069,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -211416,6 +212496,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -214654,6 +215742,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -218055,6 +219159,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -221544,6 +222656,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -222667,6 +223787,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
       }
     ],
     "unidades": true
@@ -224288,6 +225436,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -227858,6 +229010,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -231404,6 +232564,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -234394,6 +235562,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -237067,6 +238247,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -239990,6 +241182,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -242386,6 +243590,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "edge": [
@@ -245593,6 +246809,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -247945,6 +249189,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -249844,6 +251100,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "native": [
@@ -251401,6 +252673,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "unidades": true
@@ -254177,6 +255453,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -256066,6 +257354,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -260111,6 +261411,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
       }
     ],
     "unidades": true
@@ -263209,6 +264537,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -266113,6 +267465,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -267430,6 +268794,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
       }
     ],
     "native": [
@@ -270125,6 +271493,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -271858,6 +273238,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -274855,6 +276247,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -278104,6 +279508,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -280410,6 +281822,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -283432,6 +284856,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -285266,6 +286702,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -287593,6 +289041,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -290773,6 +292233,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -293866,6 +295334,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -296776,6 +298256,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -299682,6 +301174,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -303591,6 +305095,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -307524,6 +309036,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -311528,6 +313048,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -315222,6 +316754,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -319265,6 +320805,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -322236,6 +323784,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -325985,6 +327549,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -328562,6 +330138,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
       }
     ],
     "unidades": true
@@ -331393,6 +332997,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conservaLecturasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -333393,6 +335017,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -336015,6 +337651,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "PAGO_TARJETA_S1"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -338005,6 +339653,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -340857,6 +342517,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -343174,6 +344862,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -345243,6 +346947,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorNuevo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -349353,6 +351069,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -350476,6 +352200,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoSale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -351989,6 +353729,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "dayKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -355159,6 +356919,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -358042,6 +359814,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "proxCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -360842,6 +362626,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -363785,6 +365581,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -366688,6 +368496,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaLecturaParaRecibos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDentroSaldoLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidaTraspasoEnRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
       }
     ],
     "unidades": true
@@ -369854,6 +371686,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true
@@ -371749,6 +373593,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaMotorVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nuevoSaldoLeido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaRealCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoPosteriorLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "diaDeGasto"
       }
     ],
     "unidades": true

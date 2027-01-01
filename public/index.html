@@ -1592,6 +1592,21 @@
   .pe-link{border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
   /* «Te deben» como el prototipo (auditoría 4.26.218): botón de contorno con «pendiente» al lado
      de la cifra; cinco mint rellenos gritaban más que el propio total. Quien ya pagó, apagado. */
+  .v4-sheet.pr6-ll.i547-deben{gap:0;}
+  .i547-deben .i547-deben-h{margin:0 0 4px;align-items:center;}
+  .i547-deben .i547-deben-h h2,.i547-deben .pr6-deben-tot{font-size:18px;font-weight:600;}
+  .i547-deben-row{display:flex;align-items:center;gap:8px;min-height:52px;padding:3px 0;border-bottom:1px solid var(--line-soft);}
+  .i547-deben-row .pe-ava{width:30px;height:30px;border-radius:50%;font-size:13px;}
+  .i547-deben-persona{min-width:0;min-height:44px;flex:1;display:grid;align-content:center;gap:1px;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer;}
+  .i547-deben-n{font-size:14px;font-weight:600;}
+  .i547-deben-n,.i547-deben-motivo,.i547-deben-estado{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .i547-deben-motivo,.i547-deben-estado{font-size:11px;line-height:1.15;color:var(--muted);}
+  .i547-deben-cifra{white-space:nowrap;font-size:15px;font-weight:600;}
+  .i547-deben-check,.i547-deben-undo{flex:none;min-width:44px;min-height:44px;padding:0 8px;cursor:pointer;font:inherit;color:var(--mint);background:none;border:0;}
+  .i547-deben-check{width:44px;border:1px solid var(--line-soft);border-radius:50%;font-size:19px;font-weight:600;}
+  .i547-deben-undo{font-size:12px;text-align:right;font-weight:600;}
+  .i547-deben-row.ok .i547-deben-persona,.i547-deben-row.ok .pe-ava{opacity:.52;}
+  .i547-deben-pie{font-size:12px;color:var(--muted);margin:9px 0 4px;}
   .pr6-deben-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
   .pr6-deben-tot{font-size:24px;font-weight:600;white-space:nowrap;}
   .pe-deben .pr6-ll-r{max-width:55%;}
@@ -3613,6 +3628,20 @@
   html.hugetext .cas-entra b,html.hugetext .cas-res b{font-size:clamp(24px,8vw,34px);overflow-wrap:anywhere;white-space:normal;}
   .cas-row:focus-visible{outline-color:var(--mint-ink,var(--mint));}
   html.hugetext .cas-row{grid-template-areas:"n" "s" "a";grid-template-columns:minmax(0,1fr);}
+  /* i547: la suma se lee de arriba abajo. Solo el resultado destaca. */
+  .cas-row.cas-compact{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 0;}
+  .cas-compact .cas-nm{font:inherit;font-weight:450;min-width:0;}
+  .cas-compact .cas-am{font:inherit;font-weight:500;white-space:nowrap;flex-shrink:0;text-decoration:none;}
+  .cas-i547-res{border-top:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 4px;}
+  .cas-i547-res b{font-size:34px;font-weight:650;}
+  .cas-i547-res .cas-res-l{font-size:15px;}
+  .cas-i547-hint{color:var(--muted);font-size:12px;line-height:1.35;margin-top:3px;}
+  [data-testid="plan-reparto-hoja"] .rpt-sb:last-child{padding-bottom:calc(14px + var(--safe-bottom));}
+  [data-testid="plan-reparto-hoja"] .cas-i547-res{padding:8px 0 2px;}
+  html.hugetext .cas-row.cas-compact{display:flex;flex-direction:row;align-items:center;min-height:36px;padding:5px 0;}
+  html.hugetext .cas-compact .cas-nm{overflow-wrap:anywhere;}
+  html.hugetext [data-testid="plan-reparto-hoja"] .rpt-sh{margin-bottom:2px;}
+  html.hugetext [data-testid="plan-reparto-hoja"] .cas-i547-res{padding-top:5px;}
   /* Restar del presupuesto */
   .rpt-rsv{margin-top:14px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line-soft);}
   .rpt-rsv-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer;}
@@ -4180,6 +4209,7 @@ window.mcPon=function(s){
 (function(){
   var l=document.getElementById("mc-load"), q=function(s){ return l.querySelector(s); }, salto=q(".ard-salto"), capas=l.querySelectorAll("img"), vez=0, seVe=true, lista=false;
   var raiz=document.documentElement, ojo=q(".ard-ojo"), tema=raiz.getAttribute("data-theme");
+  var muda=0, cambiando=null;
   /* Lo que lleva puesto. La temporada la dice `data-season` y el fichero, su línea del CSS: aquí no hay otra lista que se quede atrás.
      El salto lo espera dentro del mismo tope que a sus capas. */
   var comp=q(".ard-comp"), puesto=raiz.hasAttribute("data-season")&&/url\("?([^")]+)/.exec(getComputedStyle(comp).backgroundImage), extra=puesto&&new Image();
@@ -4188,12 +4218,12 @@ window.mcPon=function(s){
   function quieta(){ return !salto.animate||document.documentElement.classList.contains("reduce-motion")||matchMedia("(prefers-reduced-motion:reduce)").matches; }
   /** Una sola vez, y nunca con la cortina ya ida: un vaivén arrancado entonces no lo pararía nadie. */
   function sale(bien){
-    if(!l.classList.contains("mcl-espera")||!l.contains(salto)) return;
+    if(cambiando!==null||!l.classList.contains("mcl-espera")||!l.contains(salto)) return;
     if(bien&&!seVe&&!quieta()){ lista=true; return; }
     // Sale con lo que haya llegado y así se queda hasta su botón: nada de un gorro que aparece o cambia por el aire.
     comp.style.cssText=extra&&extra.complete&&extra.naturalWidth?"display:block;background-image:url("+puesto[1]+")":"display:none";
     l.classList.remove("mcl-espera");
-    if(bien) salta(); else l.classList.add("mcl-plana");
+    if(bien){ l.classList.remove("mcl-plana"); salta(); } else l.classList.add("mcl-plana");
   }
   /* EN CLARO, ELLA VA OSCURA (#1185): blanca no se vería. Son otros dos ficheros y no un filtro, que teñiría
      también lo que lleve puesto. Se cambia antes de mirar si han llegado: si falta uno, sale la plana. */
@@ -4203,8 +4233,8 @@ window.mcPon=function(s){
     ojo.classList.toggle("ard-osc",oscura());
     // Con las nuevas ya cargadas se cambia la imagen entera: cambiarle el `src` a la que se ve la deja vacía un fotograma mientras lo relee.
     [[".ard-mece img","cola"],[".ard-cuerpo","cuerpo"]].forEach(function(p,k){ var i=q(p[0]), f=capa(p[1]), n=nuevas&&nuevas[k];
-      if(i.getAttribute("src")===f) return;
-      if(n&&n.getAttribute("src")===f){ n.className=i.className; n.alt=i.alt; i.replaceWith(n); } else i.src=f; });
+      if(i.getAttribute("src")===f&&(!n||i.complete&&i.naturalWidth)) return;
+      if(n&&n.getAttribute("src")===f){ n.className=i.className; n.alt=i.alt; n.decoding=i.decoding; i.replaceWith(n); } else if(!nuevas) i.src=f; });
     capas=l.querySelectorAll("img");
   }
   pinta();
@@ -4213,10 +4243,20 @@ window.mcPon=function(s){
   /** Lo llama `applyTheme`: la nube puede traer otro tema con la carga puesta. Ella se cambia cuando ya tiene las
       dos capas nuevas, nunca a medias; si no llegan, la plana, y sin dejar en marcha el vaivén, que no acaba solo. */
   l.mcViste=function(){
-    if(!l.contains(salto)||ojo.classList.contains("ard-osc")===oscura()) return;
+    if(!l.contains(salto)||cambiando===oscura()) return;
+    var id=++muda, tono=oscura(); cambiando=null;
+    var listaAhora=function(){ if(l.classList.contains("mcl-espera")) sale(true); else l.classList.remove("mcl-plana"); };
+    if(ojo.classList.contains("ard-osc")===tono&&[].every.call(capas,function(i){ return i.complete&&i.naturalWidth; })){ listaAhora(); return; }
+    // El fondo cambia ya. Mientras llegan las dos capas, el trazo del nuevo tema nunca queda sin contraste.
+    cambiando=tono; l.classList.add("mcl-plana");
     var nuevas=["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i; });
-    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(nuevas); },
-      function(){ sale(false); l.classList.add("mcl-plana"); if(l.mcArd) l.mcArd.anims.forEach(function(a){ a.cancel(); }); });
+    var vigente=function(){ return l.contains(salto)&&id===muda&&tono===oscura(); };
+    function fallo(){ if(!vigente()) return; cambiando=null; sale(false); l.classList.add("mcl-plana"); if(l.mcArd){ l.mcArd.anims.forEach(function(a){ a.cancel(); }); l.mcArd=null; } }
+    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){
+      if(!vigente()) return; // una muda antigua no vuelve a escribir src en imágenes visibles
+      if(!nuevas.every(function(i,k){ return i.complete&&i.naturalWidth&&i.getAttribute("src")===capa(["cola","cuerpo"][k]); })) return fallo();
+      cambiando=null; pinta(nuevas); listaAhora();
+    },fallo);
   };
   l.classList.add("mcl-espera");
   /* EN LA APP DE iPHONE EL SALTO ESPERA A QUE SE VEA LA PÁGINA (22/12). Medido en simulador, nueve tomas: hasta después
@@ -9687,10 +9727,43 @@ function cuentaSinLeer(a){
 /* Saldo que se PINTA de una cuenta. Diaria → fórmula TR. Efectivo → value − gastos propios
    (nadie re-ancla el sobre). Resto → value + paidNet, SIN restar gastos: las manuales sin OB
    las ajusta él a mano (decisión pendiente del dueño; NO ensanchar a «sin bankIban»). */
+// Recibo independiente de la base proyectada: la hora y el importe siempre viajan juntos.
+function lecturaRealCuenta(a,s){
+  if(!a)return null;
+  const r=a.leido, actual=r&&Number.isFinite(r.v)&&Number.isFinite(r.at)&&r.at>0?r:null;
+  // El puente o la correccion manual no son una lectura OB: su antiguo balSaldo no manda.
+  if(actual&&(actual.origen==="puente"||actual.origen==="manual"||a.ent==="trade_republic"&&actual.origen!=="ob"))return actual;
+  if(!Number.isFinite(a.balSaldo))return actual;
+  let at=Date.parse(a.anclaReglas&&a.anclaReglas.t||a.balanceAt||"");
+  // Clientes anteriores escriben balSaldo sin conocer leido. Si el banco tiene una unica
+  // cuenta identificada, su hora de saldo vale para migrar ese recibo antiguo.
+  if(s&&(s.accounts||[]).filter(function(x){return x.ent===a.ent&&(x.bankIban||x.bankUid||x.balSaldo!=null);}).length===1){
+    const ts=Object.keys(s.obBalAt||{}).filter(function(k){return entFromAspsp(k)===a.ent;}).map(function(k){return Date.parse(s.obBalAt[k]);}).filter(function(t){return t>0;});
+    if(ts.length){const bancoAt=Math.min(...ts);if(!(at>0)||bancoAt>at)at=bancoAt;}
+  }
+  const manualAt=Date.parse(a.saldoLeidoAt||"");
+  if(!a.bankIban&&!a.bankUid&&manualAt>0&&manualAt>Math.max(at||0,actual&&actual.at||0)&&a.ent!=="trade_republic") return null;
+  if(at>0&&(!actual||at>actual.at))return {v:a.balSaldo,at:at,origen:"ob"};
+  return actual;
+}
+function nuevoSaldoLeido(s,a,v,at,origen){
+  const dia=dayKey(new Date(at)), vistos=[];
+  (s.expenses||[]).forEach(function(e){
+    if(!e||e.id==null||diaDeGasto(e)!==dia)return;
+    const d=new Date(e.date),hora=typeof e.date==="string"&&/T\d{2}:\d{2}/.test(e.date)&&(d.getHours()||d.getMinutes()||d.getSeconds());
+    // Un recibo retrasado puede aplicarse cuando ya entro otra compra: su
+    // hora real, no el momento de recibirlo, decide si estaba dentro.
+    if(Number.isFinite(e.apuntadoAt)&&e.apuntadoAt>at||hora&&+d>at)return;
+    vistos.push(String(e.id));
+  });
+  return {v:+Number(v).toFixed(2),at:at,vistos:vistos,origen:origen};
+}
 function saldoCuentaMostrada(a, o){
   o=o||{};
   if(!a||cuentaSinLeer(a)) return 0;
   const spentMap=o.spentByBank||{};
+  const leido=(o.lecturas||spentMap.lecturas||{})[a.id]||lecturaRealCuenta(a);
+  if(leido) return +((leido.v-((o.trasLectura||spentMap.trasLectura||{})[a.id]||0)).toFixed(2));
   const paidMap=o.paidNetByBank||{};
   const pn=paidNetDeCuenta(a, paidMap);
   if(typeof accDaily==="function" ? accDaily(a) : (a.role==="diario"||a.role==="ambos"||a.spendFrom)){
@@ -10197,8 +10270,8 @@ function applyTrCash(state, cash, totals){
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`). Sí lleva `ap`: es una lectura suya (`cuotaSinDiaComoAntes`, 07).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a),ahora)});
-  }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,leido:nuevoSaldoLeido(state,a,shown,ahora,"puente"),anclaReglas:selloAncla(+stored.toFixed(2),null,planAnclado(state,a),ahora)});
+  }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido,leido:nuevoSaldoLeido(state,null,shown,ahora,"puente")}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
   const ob=state.obAccounts||[], otras=sinTrDelBanco(ob);
@@ -10557,6 +10630,7 @@ function expenseFromRow(r){
     nativeTwin: nativeTwin || undefined,
     ingestOriginalTime: nativeTime ? Number(nativeTime[1]) : undefined,
     date: new Date(r.fecha).toISOString(),
+    apuntadoAt:Number.isFinite(Date.parse(r.created_at))?Date.parse(r.created_at):undefined,
     merchant: r.comercio || "Gasto",
     amount: Number(r.importe) || 0,
     // misma autodetección que el path del Sheet: si la cat es genérica, la deduce por comercio
@@ -10819,6 +10893,26 @@ function estadoSyncBase(s){
   return out;
 }
 // → {estado, conflictos, claves}. `estado` es el de antes (gana entero) con las `claves` fusionadas.
+// La lectura se fusiona por identidad de cuenta y hora, no por el _savedAt de un
+// estado que pudo salir de un movil antiguo despues de cerrar el mes.
+function conservaLecturasReales(cuentas, local, nube){
+  if(!Array.isArray(cuentas)) return cuentas;
+  const candidatos=(local.accounts||[]).map(a=>[a,local]).concat((nube.accounts||[]).map(a=>[a,nube]));
+  const misma=function(a,b){
+    return a&&b&&a.id!=null&&String(a.id)===String(b.id)&&a.ent===b.ent&&
+      (!a.bankIban||!b.bankIban||a.bankIban===b.bankIban)&&(!a.bankUid||!b.bankUid||a.bankUid===b.bankUid);
+  };
+  return cuentas.map(function(a){
+    let mejor=lecturaRealCuenta(a), elegido=a;
+    candidatos.forEach(function([x,origen]){
+      if(!misma(a,x))return;
+      const r=lecturaRealCuenta(x,origen);
+      if(r&&(!mejor||r.at>mejor.at||(r.at===mejor.at&&!Array.isArray(mejor.vistos)&&Array.isArray(r.vistos)))){mejor=r;elegido=x;}
+    });
+    if(!mejor||elegido===a)return a;
+    return Object.assign({},a,{leido:mejor},elegido.bankIban?{bankIban:elegido.bankIban}:null,elegido.bankUid?{bankUid:elegido.bankUid}:null,mejor.origen==="ob"?{balSaldo:mejor.v}:null);
+  });
+}
 function fusionarEstado3(base, local, nube, opts){
   local=local||{};nube=nube||{};
   const localNewer=opts&&typeof opts.localNewer==="boolean"?opts.localNewer:(local._savedAt||0)>(nube._savedAt||0);
@@ -10826,7 +10920,11 @@ function fusionarEstado3(base, local, nube, opts){
   const plano=function(v){return !!v&&typeof v==="object"&&!Array.isArray(v);};
   // Una base `{}` no es una foto de nada: tomarla por buena convertía todo en «alta» y
   // resucitaba las bajas de este móvil (verificación 03/12/2026). Vale como «sin base».
-  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
+  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer)){
+    const cuentas=conservaLecturasReales(hoy.accounts,local,nube);
+    if(cuentas&&!goalSyncEqual(cuentas,hoy.accounts))return {estado:Object.assign({},hoy,{accounts:cuentas}),conflictos:conflictos,claves:["accounts"]};
+    return {estado:hoy,conflictos:conflictos,claves:claves};
+  }
   const AUSENTE=Symbol("ausente"),gana=localNewer?"local":"nube";
   const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
   const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
@@ -10939,6 +11037,10 @@ function fusionarEstado3(base, local, nube, opts){
      lista venía de uno. Si la cuenta tiene saldo, la del banco sobra cuando manda el puente, y también cuando
      ya no manda (más de 30 días, o sin la baldosa) si esa cuenta la puso él y no va atada al banco: es el
      mismo dinero, y la siguiente lectura del banco la pone al día (22/12/2026). */
+  if(Array.isArray(estado.accounts)){
+    const cuentas=conservaLecturasReales(estado.accounts,local,nube);
+    if(!goalSyncEqual(cuentas,estado.accounts)){estado.accounts=cuentas;if(!claves.includes("accounts"))claves.push("accounts");}
+  }
   const mandaTr=saldoLoMandaPuenteNativo(estado,"trade_republic");
   if(estado.obAccounts&&(estado.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"&&!cuentaSinLeer(a)&&(mandaTr||estado.lastTrCash>0&&!(a.bankIban||a.bankUid||a.balSaldo!=null)); })) estado.obAccounts=sinTrDelBanco(estado.obAccounts);
   return {estado:estado,conflictos:conflictos,claves:claves};
@@ -12105,11 +12207,11 @@ function manualBalanceWrite(s,readings){
     if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&Math.abs(netoAlLeer(a,input.paidNetByBank)-antes)<0.005){
       changed=true;
       const dif=+(antes-pn).toFixed(2);
-      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido});
+      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido},saldoLoMandaPuenteNativo(s,a.ent)&&lecturaRealCuenta(a,s)?{leido:nuevoSaldoLeido(s,a,typed,Date.now(),"manual")}:{leido:undefined});
     }
     const spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
-    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido});
+    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido},saldoLoMandaPuenteNativo(s,a.ent)&&lecturaRealCuenta(a,s)?{leido:nuevoSaldoLeido(s,a,typed,Date.now(),"manual")}:{leido:undefined});
     changed=true;
     // Editabilidad y procedencia no son lo mismo: TR nativo sigue admitiendo corregir saldo,
     // aunque esa lectura nunca autorice a retirar una proyección al pausar.
@@ -13371,6 +13473,40 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
 // `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+// Una anotacion real posterior no deja de ser un gasto si se enlaza con un
+// recibo del Plan. El calendario ya no toca la cuenta leida.
+function gastoPosteriorLectura(state,a,e,l,vistos,dia,hoy,deBanco,del,trAcc,ms){
+  if(!e||!a||!l||!Number.isFinite(e.amount)||e.amount<=0||esFilaDeBanco(e)||/^(?:ob|ob-hist):/.test(e.source||"")||e.obPending||e.possibleDup||
+    e.status&&String(e.status).toUpperCase()!=="BOOK"||expenseIsTombstoned(e,del)||
+    !expenseSaleDelSaldo(e,state)&&!cargoDeRecibo(e,state)) return 0;
+  const ent=expenseBankOf(e)||(trAcc&&trAcc.ent);
+  if(ent!==a.ent)return 0;
+  if(e.obAcc){if(e.obAcc!==a.bankIban&&e.obAcc!==a.bankUid)return 0;}
+  else if(deBanco.length>1&&(deBanco.find(function(x){return x.spendFrom;})||deBanco[0])!==a)return 0;
+  const fecha=diaDeGasto(e);
+  if(fecha<dia||fecha>hoy||vistos.has(String(e.id)))return 0;
+  if(fecha===dia){
+    const d=new Date(e.date), conHora=typeof e.date==="string"&&/T\d{2}:\d{2}/.test(e.date)&&(d.getHours()||d.getMinutes()||d.getSeconds());
+    if(conHora&&ms<=l.at||Number.isFinite(e.apuntadoAt)&&e.apuntadoAt<=l.at)return 0;
+    if(!conHora&&!Number.isFinite(e.apuntadoAt)&&!Array.isArray(l.vistos))return 0;
+  }
+  return e.amount;
+}
+// La usa tambien el recorrido de Te llega, para no volver a descontar un
+// movimiento que el saldo de la cuenta leida ya lleva dentro.
+function cargoDentroSaldoLeido(s,a,e){
+  const l=lecturaRealCuenta(a,s);
+  if(!l||!e)return false;
+  const dia=dayKey(new Date(l.at)),fecha=diaDeGasto(e),vistos=new Set(l.vistos||[]);
+  if(fecha<dia||vistos.has(String(e.id)))return true;
+  if(fecha===dia&&Number.isFinite(e.apuntadoAt)&&e.apuntadoAt<=l.at)return true;
+  const cuentas=(s.accounts||[]), tr=cuentas.find(function(x){return x.spendFrom;});
+  return gastoPosteriorLectura(s,a,e,l,vistos,dia,dayKey(new Date()),cuentas.filter(function(x){return x.ent===a.ent;}),expenseDeletedSet(s),tr,dateMs(e.date))>0;
+}
+function cuentaLecturaParaRecibos(s, ent){
+  const a=cuentaDelNetoDeBanco(s.accounts,ent)||((s.accounts||[]).filter(function(x){return x.ent===ent;}).length===1?(s.accounts||[]).find(function(x){return x.ent===ent;}):null);
+  return lecturaRealCuenta(a,s)?a:null;
+}
 function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
@@ -13409,7 +13545,19 @@ function insumosSaldoGasto(state, hoy){
   if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
   // Qué sobre lo resta, sin enumerar por lo mismo que `cuentaDe`.
   Object.defineProperty(spentByBank,"sobre",{value:sobreDelGasto(accounts)});
-  return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
+  const trasLectura=Object.create(null), lecturas=Object.create(null), del=expenseDeletedSet(state);
+  accounts.forEach(function(a){
+    const l=lecturaRealCuenta(a,state); if(!l) return;
+    lecturas[a.id]=l;
+    const vistos=new Set(l.vistos||[]), dia=dayKey(new Date(l.at)), hoy=dayKey(new Date());
+    const deBanco=accounts.filter(function(x){return x&&x.ent===a.ent;});
+    trasLectura[a.id]=exps.reduce(function(n,e,i){
+      return n+gastoPosteriorLectura(state,a,e,l,vistos,dia,hoy,deBanco,del,trAcc,ms[i]);
+    },0);
+  });
+  Object.defineProperty(spentByBank,"trasLectura",{value:trasLectura});
+  Object.defineProperty(spentByBank,"lecturas",{value:lecturas});
+  return { trasLectura:trasLectura, lecturas:lecturas, trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
     spentByBank:spentByBank, paidNetByBank:paidNetByBank, curMonth:curMonth, curYear:curYear, today:today,
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
     rewardsPending:recompensasPendientes(state, Date.now()) };
@@ -13664,6 +13812,11 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
+  const migradas=s.accounts.map(function(a){
+    const r=lecturaRealCuenta(a,s);
+    return r&&r!==a.leido?Object.assign({},a,{leido:r}):a;
+  });
+  if(migradas.some(function(a,i){return a!==s.accounts[i];}))s.accounts=migradas;
   // Puede no haberla: las demás cuentas cierran igual. Al salir aquí, el efectivo y los recibos de cada mes
   // cerrado dejaban de restar el día 1 y los saldos subían solos (24/12/2026).
   const acc=s.accounts.find(a=>a.spendFrom)||null;
@@ -13736,7 +13889,7 @@ function reconcileTR(s){
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
     let efectivo=0;
-    if(acc){
+    if(acc&&!lecturaRealCuenta(acc)){
       // Antes de tocar su `value`: con él movido, la marca de la lectura ya no vale y la nómina con «sí» se restaba dos veces (28/12/2026).
       const carga=accRole(acc)==="ambos"&&cargaNeto(acc), neto=carga?monthNetForAccount(s, acc.ent, ay, am+1, null, comoAntes.get(acc))+devueltoEn(acc, key):0, ad=carga?adelantado(acc):0;
       const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
@@ -13809,7 +13962,7 @@ function reconcileTR(s){
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
     const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
-      if(a2.spendFrom || leidaMes.get(a2)>key) return;
+      if(a2.spendFrom || lecturaRealCuenta(a2) || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
       let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, tope(ay, am+1), comoAntes.get(a2)) + devueltoEn(a2, key) : 0);
@@ -13828,7 +13981,7 @@ function reconcileTR(s){
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, null, a.anclaReglas.ap); });
+  if(guard) conMarca.forEach(function(a){ if(lecturaRealCuenta(a))return; a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, null, a.anclaReglas.ap); });
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
@@ -19052,7 +19205,7 @@ function DespensaPuerta(p){
     React.createElement("button",{type:"button",className:"btn btn-ghost",disabled:va,onClick:otra},mediasTxt(2)));
   return e==="ok"?React.createElement(Despensa,p):null;
 }
-function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
+function Dashboard({state, despensaOriginal, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -19370,7 +19523,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,despensaOriginal:despensaOriginal,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
@@ -23538,12 +23691,13 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
    Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
    del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, state, onClose, onSave}){
+function BudgetSheet({open, budget, state, despensaOriginal, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
      histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
      Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
   const hoy=open?madridYmdParts(Date.now()):null;
   const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
+  const motivo=useMemo(function(){return open&&state&&typeof despensaMotivo==="function"?despensaMotivo(state,despensaOriginal,Date.now()):null;},[hoy&&hoy.ym+"-"+hoy.d,despensaOriginal].concat(RPT_DEPS_REPARTO(state||{})));
   // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
   const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
@@ -23584,6 +23738,7 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
             React.createElement("div",{className:"serif num"}, eur0(b)),
             React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
+          motivo&&despensaNota(motivo),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
           sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
@@ -26874,7 +27029,7 @@ function cuotasSinDiaPorCobrar(s, ent, y, m, t){
    nuevo (860 con 800, Grok). El puente de TR pone su `ap` (`applyTrCash`, 00). Una cuenta sin banco sigue con lo tecleado. */
 function cuotaSinDiaComoAntes(s, ent){
   const c=cuentaDelNetoDeBanco(s.accounts, ent)||(s.accounts||[]).find(function(a){ return a&&a.ent===ent; });
-  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)) return false;
+  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||lecturaRealCuenta(c,s)) return false;
   return !(anclaConReglas(c)&&c.anclaReglas.ap>0);
 }
 /* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
@@ -26904,6 +27059,7 @@ function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
    vez (revisión de la 237, H4: mínimo 30 € más bajo). Si la espera llegó después de la lectura, el
    `value` ya se desplazó para no mover el saldo (`conSaldoMostrado`): da lo mismo. */
 function fixedEnSaldoMostrado(s,e,y,m,t,leidoMs,bp){
+  if(cuentaLecturaParaRecibos(s,accOf(e))) return false; // saldo real: el calendario no lo ha rebajado
   if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
   if(!(s.accounts||[]).some(function(a){ return a&&a.ent===accOf(e)&&accFixed(a); })||!fixedRestaDelSaldo(s,e,y,m,t,bp)) return false;
   if(!(leidoMs>0)) return true;
@@ -30238,7 +30394,12 @@ function pickBankBalanceInfo(balances){
   if(picked==null) return { valor:null, tipo:null, tipos:tipos };
   if(picked.valor<0){
     const pos=balances.filter(function(x){ return num(x)>=0; });
-    if(!pos.length) return { valor:null, tipo:null, tipos:tipos };
+    // i547: si el banco solo confirma un descubierto, ese es el saldo real.
+    // No ocultarlo ni mantener un recibo positivo anterior por falta de un tipo alternativo.
+    if(!pos.length){
+      const contable=balances.find(function(x){return String(x&&x.type).toUpperCase()==="CLBD"&&num(x)!=null;});
+      return contable?{valor:num(contable),tipo:"CLBD",tipos:tipos}:{valor:null,tipo:null,tipos:tipos};
+    }
     const better=known(pos);
     if(better!=null) return { valor:better.valor, tipo:better.tipo+"+", tipos:tipos };
     return { valor:num(pos[0]), tipo:"fallback", tipos:tipos };
@@ -30553,6 +30714,9 @@ function applyBankBalances(s, links){
       contributed++;
       if(ownerOf[k]!=null){
         const a=accounts[ownerOf[k]];
+        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
+        const lecturaAt=Date.parse(leidaAt||"")||+now, anterior=lecturaRealCuenta(a,s);
+        if(anterior&&anterior.at>lecturaAt)return;
         // re-anclaje = despejar `value` para que HOY muestre el saldo real del banco.
         // Misma fórmula que al pintar (`saldoCuentaMostrada` ↔ `valueDesdeSaldo`). Antes
         // `spentM` sumaba TODOS los bancos del mes y, con rol diario/ambos, inflaba la base
@@ -30590,7 +30754,6 @@ function applyBankBalances(s, links){
         // Y la marca de anclaje (`anclaConReglas`, 07): esta lectura ancla con las reglas de esta versión,
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
-        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
         // La misma lectura aplicada otro mes ancla con el neto de ese otro mes: la marca se renueva (`cuotasSinDiaEnElSaldo`, 07).
         const d = adelantosLeidos(s, a, leidaAt), plan = d ? Object.assign({d:d}, planAnclado(s, a)) : planAnclado(s, a);
         const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || (a.anclaReglas.p||0)!==(plan&&plan.p||0) || (a.anclaReglas.n||0)!==(plan&&plan.n||0) || JSON.stringify(a.anclaReglas.d||null)!==JSON.stringify(d) || mkOf(new Date(a.anclaReglas.ap||0))!==mkOf(now);
@@ -30607,6 +30770,8 @@ function applyBankBalances(s, links){
             uidCambia?{bankUid:String(ac.uid)}:null);
           changed=true;
         }
+        accounts[ownerOf[k]]=Object.assign({},accounts[ownerOf[k]],{balSaldo:bal,leido:nuevoSaldoLeido(s,a,bal,lecturaAt,"ob")});
+        changed=true;
         if(Object.prototype.hasOwnProperty.call(a,"balanceStale")){
           accounts[ownerOf[k]]=Object.assign({},accounts[ownerOf[k]]);
           delete accounts[ownerOf[k]].balanceStale;
@@ -30699,6 +30864,23 @@ function ningunSaldoLeido(s){
    que «Tienes hoy − filas = cifra» se cumpla siempre (revisión t3, R4-1).
    Las cuotas, como Plan (`debtPaymentState`, que hoy da por pagada una vencida); una cuota SIN
    día la descuenta `planCoverState` sin fecha. Puntuales y entradas, como siempre. */
+// Solo una salida real, identificada con el traspaso, puede quitar su reserva
+// en una cuenta cuyo saldo ya no sigue el calendario.
+function salidaTraspasoEnRecibo(s,f,y,m,today,a){
+  const dd=flowDay(f,y,m); if(dd==null)return false;
+  const bank=f.from||"sabadell", objetivo=Math.round(Number(f.amount)*100);
+  if(!(objetivo>0))return false;
+  const prevista=+new Date(y,m-1,dd), tope=+new Date(y,m-1,today,23,59,59);
+  const otros=(s.flows||[]).filter(function(x){return x.kind==="transfer"&&(x.from||"sabadell")===bank&&flowOccursIn(x,m,y)&&Math.round(Number(x.amount)*100)===objetivo;});
+  if(otros.length!==1)return false;
+  const del=expenseDeletedSet(s), candidatos=(s.expenses||[]).filter(function(e){
+    return e&&expenseBankOf(e)===bank&&e.category==="traspaso"&&Math.round(Number(e.amount)*100)===objetivo&&
+      !e.possibleDup&&!e.obPending&&(!e.status||String(e.status).toUpperCase()==="BOOK")&&!expenseIsTombstoned(e,del)&&
+      Math.abs(dateMs(e.date)-prevista)<=7.5*864e5&&dateMs(e.date)<=tope&&
+      (traspasoPropioDerivado(e,s,true)||recNameMatch(f.name,e.merchant));
+  });
+  return candidatos.length===1&&cargoDentroSaldoLeido(s,a,candidatos[0]);
+}
 function pendingWalkEvents(state, y, m, today){
   const evs=[], leido={}, bp=fixedSaldoBp(state,y,m,today);
   const hoy=function(d){ return d!=null&&d>0&&d<today?today:(d||0); };
@@ -30740,7 +30922,8 @@ function pendingWalkEvents(state, y, m, today){
       const dd=Number(st.day)>0?Number(st.day):1;
       const leidoTras=leido[b]>0&&leido[b]>=new Date(y,m-1,dd+1).getTime();
       const fija=(state.accounts||[]).some(function(x){ return x&&x.ent===b&&accFixed(x); });
-      const resto=!dentro?banco:fija&&!leidoTras?Math.round((banco-a)*100)/100:0;
+      const real=cuentaLecturaParaRecibos(state,b);
+      const resto=!dentro?banco:!real&&fija&&!leidoTras?Math.round((banco-a)*100)/100:0;
       if(resto>0.005) evs.push({bank:b, day:dia, amt:-resto, sinRestar:true});
       return;
     }
@@ -30762,8 +30945,21 @@ function pendingWalkEvents(state, y, m, today){
   (state.debts||[]).forEach(function(d){
     if(!debtActive(d)&&!debtUltimaViva(d,y,m)) return;
     const st=debtPaymentState(state,d,y,m,today);
+    const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m), real=cuentaLecturaParaRecibos(state,b);
+    if(real){
+      // Si el saldo procede del banco, vencer por calendario no prueba que haya salido.
+      const cuota=st.paid&&Number.isFinite(st.paidAmount)&&st.paidAmount>0?st.paidAmount:debtCuotaIn(d,y,m)+bl;
+      const filas=st.parcial&&st.parcial.filas|| (st.expense?[st.expense]:[]);
+      let dentro=filas.reduce(function(n,x){return n+(cargoDentroSaldoLeido(state,real,x)?Number(x.amount)||0:0);},0);
+      // Un pago que corresponde a una cuenta distinta no se reserva dos veces en este banco.
+      if(st.paid&&st.paidBank&&st.paidBank!==b)return;
+      // Un vencimiento sin dia se mantiene en espera hasta que se asigne dia o haya cargo seguro.
+      if(st.day==null&&!st.expense&&!(st.parcial&&st.parcial.filas&&st.parcial.filas.length))return;
+      const resta=Math.max(0,cuota-dentro);
+      if(resta>0.005)evs.push({bank:b,day:hoy(st.day),amt:-resta,sinRestar:!!st.paid});
+      return;
+    }
     if(st.paid||st.day==null||!(Number(st.day)>0)) return;
-    const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m);
     // Con trozos ya cobrados solo sale del banco lo que falta (`debtPaymentState`), como en Plan.
     const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
     if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
@@ -30776,8 +30972,14 @@ function pendingWalkEvents(state, y, m, today){
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
   // Traspasos y entradas llevan su id: «¿Te llega?» enseña (y deja editar) justo los recorridos.
   (state.flows||[]).forEach(function(f){
-    if(!flowOccursIn(f,m,y)||flowPaidIn(state,f,y,m,today)) return;
+    if(!flowOccursIn(f,m,y))return;
     const dd=flowDay(f,y,m), tag={kind:f.kind,id:f.id,name:f.name};
+    const a=f.kind==="transfer"&&cuentaLecturaParaRecibos(state,f.from||"sabadell");
+    if(a){
+      if(!salidaTraspasoEnRecibo(state,f,y,m,today,a))evs.push(Object.assign({bank:f.from||"sabadell",day:hoy(dd),amt:-f.amount},tag));
+      return;
+    }
+    if(flowPaidIn(state,f,y,m,today))return;
     if(f.kind==="income") evs.push(Object.assign({bank:f.to||"sabadell", day:dd||99, amt:flowImporteEn(state,f,y,m)},tag));
     else if(f.kind==="transfer") evs.push(Object.assign({bank:f.from||"sabadell", day:dd||0, amt:-f.amount},tag));
   });
@@ -30821,6 +31023,8 @@ function saldoLeidoDelBanco(state, bank, soloCuenta){
   let viejo=Infinity;
   cuentas.forEach(function(a){
     // Con su sello, manda el sello: el puente puede leer las posiciones sin efectivo, y el saldo es de antes.
+    const real=lecturaRealCuenta(a,state);
+    if(real){viejo=Math.min(viejo,real.at);return;}
     let t=Math.max(ms(a.saldoLeidoAt)||tr, ms(a.balanceAt));
     if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
@@ -30864,6 +31068,14 @@ function horaSaldoDeBanco(state, l){
    Dice si está, no cuánto: en un compartido el `paidNet` solo lleva tu parte (lo resuelve
    `pendingWalkEvents`, H1). */
 function reciboEnElSaldo(state, e, y, m, today, leidoMs, dia, bp, st){
+  const real=cuentaLecturaParaRecibos(state,accOf(e));
+  if(real){
+    if(st&&st.expense&&cargoDentroSaldoLeido(state,real,st.expense))return true;
+    const l=lecturaRealCuenta(real,state), prueba=st&&(st.bankTx||st.proof);
+    if(prueba&&prueba.date)return diaDeGasto(prueba)<dayKey(new Date(l.at));
+    // Pago confirmado sin hora: solo si su dia es anterior a la lectura.
+    return Number(dia)>0&&l.at>=new Date(y,m-1,Number(dia)+1).getTime();
+  }
   if(e.paidYm===y*12+m) return true;
   const p=fixedPaymentProof(state,e,y,m,today);
   if(p&&p.kind==="expense"&&fixedPaymentDerivedDay(state,{proof:p})) return true;
@@ -39475,6 +39687,7 @@ function planReparto(state, o){
       if(!repEsRecibo(x)) return;
       if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       const c=repCosteRecibo(x);
+      if(o.recibo) o.recibo(x,c); // detalle opcional para explicar, sin cambiar la cuenta
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });
@@ -39562,6 +39775,8 @@ function planReparto(state, o){
   const bud=typeof state.budget==="number"&&state.budget>0?repCts(state.budget):null;
   const limRaw=bud==null?null:bud-reservasC-resD.total, lim=limRaw==null?null:Math.max(0,limRaw);
   const gasC=gastado;
+  // i547: el reparto visual descuenta solo el ingreso que compensa gasto, sin alterar los totales brutos de Gastos.
+  const otrosAplicados=Math.min(gastado,otrosDia);
   /* Contra el límite, los otros ingresos dan margen, como en Gastos e Inicio (`against`): sin esto la hoja decía «De más
      55,56 €» con Gastos en «84,79 € por debajo» (21/12/2026). Lo gastado que se enseña sigue siendo el entero. */
   const contra=Math.max(0,gastado-otrosDia);
@@ -39587,7 +39802,8 @@ function planReparto(state, o){
   const tenias=entraC==null?null:repYaTenias(state,P,now,flows,nominaLlego,delSet);
   const libreCon=tenias?libre+tenias.c-tenias.pendiente:libre;
   return {yaTenias:tenias?tenias.c:null,yaTeniasEnt:tenias?tenias.ent:null,pendienteAnterior:tenias?tenias.pendiente:0,
-    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
+    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,
+    entraNeto:entraC==null?null:entraC-otrosAplicados, totalConNeto:entraC==null?null:(tenias?entraC+tenias.c-tenias.pendiente:entraC)-otrosAplicados, gasNeto:gasC-otrosAplicados,otrosAplicados:otrosAplicados,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
     libreSiGastasCon:libreCon==null?null:libreCon-gasQ,
     periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,
@@ -39905,7 +40121,7 @@ function RptBarra({state,set,showToast,totals,onJump,openRef}){
 /* La cifra y la cuenta de Recibos como botón: mismo dibujo de siempre. Abre la hoja de «A dónde va tu sueldo» (lo dice la
    «i» del título); si los ingresos no llegan al plan, la etiqueta del botón lo dice también para quien la lee en voz alta. */
 function rptResultadoCon(r){
-  return r.faltaCon>0?t("rpt_faltan")+" "+rptC(r.faltaCon):r.libreCon>0?t(r.sinPresupuesto?"rpt_libre_hasta":"rpt_sobran")+" "+rptC(r.libreCon):t("rpt_todo");
+  return r.libreCon==null?t("rpt_wait"):(r.faltaCon>0?t("rpt_faltan"):t("rpt_te_quedan"))+" "+rptC(r.libreCon);
 }
 function PlanMesTap({state,totals,onOpen,children}){
   const r=useReparto(state,totals);
@@ -39966,22 +40182,16 @@ function rptRecibosTxt(nRec,nDeudas){
   if(deu&&!(nRec>0)) return deu;
   return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
-const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
+const rptKv=function(k,v,key,testid){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k,"data-testid":testid},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
-  const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,0);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
-    if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
-    if(k==="aho") return t("rpt_plan_mensual");
-    return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
-      :r.gastado>r.presupuesto?tf("gv5_han_entrado",{x:rptC(r.otros)}):tf("rpt_de_x",{a:rptC(r.gastado),b:rptC(r.presupuesto)});
-  };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
     const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto+r.despensa:0, conPartes=apartado>0||r.despensa>0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
+        r.otrosAplicados>0?rptKv(t("rpt_ingreso_compensa"),"- "+rptC(r.otrosAplicados),"compensa"):null,
+        r.otrosAplicados>0?rptKv(t("rpt_gasto_neto"),rptC(r.gasNeto),"neto"):null,
         /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
            justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
         conPartes?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
@@ -39989,7 +40199,7 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.despensa>0?rptKv(t("rpt_despensa"),"+"+rptC(r.despensa),"despensa"):null,
         r.presupuesto==null?null:rptKv(conPartes?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
         // Lo que ha entrado aparte da margen: con su línea, la resta se puede seguir con el dedo.
-        r.presupuesto!=null&&r.otros>0?rptKv(t("rpt_han_entrado"),"+"+rptC(r.otros),"otros"):null,
+        r.presupuesto!=null&&r.otros>r.otrosAplicados?React.createElement("div",{className:"hint"},t("rpt_ingreso_exceso")+": "+rptC(r.otros-r.otrosAplicados)):null,
         r.presupuesto==null?null:rptKv(r.contra>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.contra)))));
   }
   if(vista==="aho"){
@@ -40015,36 +40225,48 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
-  /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
-     resultado. Los destinos son exactamente los de `planReparto` (`r.total` = su suma), así que la cuenta cuadra al
-     céntimo y el resultado es el mismo número que la línea de la cabecera. Nada de «Otros»: lo que no existe no sale. */
-  // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
-  const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
-  const res=r.entra==null?null:r.faltaCon>0?{l:t("rpt_faltan"),a:rptC(r.faltaCon),c:"rojo"}:r.libreCon>0?{l:r.sinPresupuesto?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libreCon),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
-  // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
-  const paso=function(x){
-    return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
-      onClick:function(){ if(x.k==="aho"||x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
-      React.createElement("span",{className:"cas-nm"},React.createElement("i",{className:"rpt-sw",style:{background:"var("+RPT_COLS[x.k]+")"}}),nombre[x.k]),
-      React.createElement("span",{className:"cas-sub"},subDe(x.k)),
-      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
+  // i547: cuatro filas, una sola cifra grande. Cada grupo abre el detalle
+  // original sin ocultar ninguno de los destinos ni sumar dos veces un ingreso.
+  const grupoNombre={entradas:t("rpt_tenias_entrado"),recdeu:t("rpt_rec_deu"),ahomet:t("rpt_aho_met"),gas:t("rpt_ya_gastado")};
+  const grupoItems={recdeu:[{k:"rec",c:r.rec},{k:"deu",c:r.deu}],ahomet:[{k:"aho",c:r.aho},{k:"met",c:r.met}]};
+  const firmado=function(c){return (c<0?"- ":"")+rptC(c);};
+  const fila=function(k,label,c,act,entrada,sub){
+    return React.createElement("button",{key:k,type:"button",className:"cas-row cas-compact","data-k":k,"data-c":c,onClick:act},
+      React.createElement("span",{className:"cas-nm"},sub!=null?React.createElement(React.Fragment,null,React.createElement("span",{className:"rpt-sw",style:{background:"var("+RPT_COLS[k]+")"},"aria-hidden":true}),label,React.createElement("span",{className:"cas-sub",style:{display:"block"}},sub)):label),
+      React.createElement("span",{className:"cas-am","data-testid":entrada?"plan-reparto-entra":undefined},c==null?"—":(entrada?firmado(c):"- "+rptC(c)),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
   };
+  if(vista==="entradas"){
+    return React.createElement(RptHoja,{title:grupoNombre.entradas,onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"rpt-sg"},
+        rptKv(t("rpt_entran"),r.entraNeto==null?null:firmado(r.entraNeto),"entra"),
+          r.otrosAplicados>0?React.createElement("div",{className:"hint"},t("rpt_ingreso_compensa")+": "+rptC(r.otrosAplicados)):null,
+        r.yaTenias!=null?rptKv(tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label}),firmado(r.yaTenias),"tenias","plan-reparto-ya-tenias"):null,
+        r.pendienteAnterior>0?rptKv(t("rpt_pendiente_anterior"),"- "+rptC(r.pendienteAnterior),"pendiente"):null,
+        r.traspaso>0?rptKv(t("rpt_traspaso"),rptC(r.traspaso),"interno"):null,
+        r.traspaso>0?React.createElement("div",{className:"hint"},t("rpt_traspaso_no_suma")):null,
+        r.totalConNeto!=null?rptKv(t("rpt_para_mes"),firmado(r.totalConNeto),"total","plan-reparto-total-con"):null));
+  }
+  if(grupoItems[vista]){
+    return React.createElement(RptHoja,{title:grupoNombre[vista],onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"cas-list"},grupoItems[vista].map(function(x){
+        return fila(x.k,nombre[x.k],x.c,function(){if(x.k==="aho")setVista("aho");else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas");},false,x.k==="rec"?rptRecibosTxt(r.nRec,0):x.k==="deu"?rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu})):x.k==="aho"?t("rpt_plan_mensual"):tf("rpt_n_ritmo",{n:r.nMet}));
+      })));
+  }
+  const importe=r.libreCon, falta=importe!=null&&importe<0;
+  const fecha=r.periodo&&r.periodo.cycle&&r.periodo.endMs>r.now?new Date(r.periodo.endMs).toLocaleDateString(undefined,{day:"numeric",month:"long"}):null;
+  const presupuestoFalta=importe==null?0:Math.max(0,r.previsto-Math.max(0,importe));
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
-    React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
-      React.createElement("b",{className:"serif num","data-testid":"plan-reparto-entra"},r.entra==null?"—":rptC(r.entra))),
-    r.yaTenias!=null&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-ya-tenias"},React.createElement("span",null,tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label})),React.createElement("b",{className:"num"},rptC(r.yaTenias))),
-    r.yaTenias!=null&&r.pendienteAnterior>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-pendiente-anterior"},React.createElement("span",null,t("rpt_pendiente_anterior")),React.createElement("b",{className:"num"},"− "+rptC(r.pendienteAnterior))),
-    r.yaTenias!=null&&React.createElement("div",{className:"cas-entra","data-testid":"plan-reparto-total-con"},React.createElement("span",null,t("rpt_para_mes")),React.createElement("b",{className:"serif num"},rptC(r.totalCon))),
-    React.createElement("div",{className:"cas-list","data-testid":"plan-cascada"},pasos.map(paso)),
-    React.createElement("div",{className:"cas-res"+(res?" "+res.c:""),"data-testid":"plan-reparto-res"},
-      React.createElement("span",{className:"cas-res-l"},res?res.l:t("rpt_wait")),
-      res&&res.a&&React.createElement("b",{className:"serif num","data-testid":"plan-reparto-cifra"},res.a)),
-    /* La previsión, aparte y en una línea: lo que queda de presupuesto aún no se ha gastado, así que no entra en «Te sobran»
-       (26/11), pero se dice qué pasaría si se gasta entero. */
-    r.libre!=null&&r.previsto>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-prevision"},
-      React.createElement("span",null,tf(r.libreSiGastasCon<0?"rpt_si_gastas_falta":"rpt_si_gastas_sobra",{x:rptC(r.previsto)})),
-      React.createElement("b",{className:"num"},rptC(Math.abs(r.libreSiGastasCon)))),
-    r.traspaso>0&&React.createElement("div",{className:"rpt-own"},React.createElement("span",null,t("rpt_traspaso")),React.createElement("s",null,rptC(r.traspaso))));
+    React.createElement("div",{className:"cas-list cas-i547","data-testid":"plan-cascada"},
+      fila("entradas",grupoNombre.entradas,r.totalConNeto,function(){setVista("entradas");},true),
+      fila("recdeu",grupoNombre.recdeu,r.rec+r.deu,function(){setVista("recdeu");}),
+      fila("ahomet",grupoNombre.ahomet,r.aho+r.met,function(){setVista("ahomet");}),
+      fila("gas",grupoNombre.gas,r.gasNeto,function(){setVista("gas");})),
+    React.createElement("div",{className:"cas-res cas-i547-res"+(falta?" rojo":" verde"),"data-testid":"plan-reparto-res"},
+      React.createElement("span",{className:"cas-res-l"},importe==null?t("rpt_wait"):falta?t("rpt_faltan"):t("rpt_te_quedan")),
+      importe!=null&&React.createElement("b",{className:"num","data-testid":"plan-reparto-cifra"},rptC(Math.abs(importe)))),
+    React.createElement("div",{className:"cas-i547-hint"},fecha?tf("rpt_hasta_nomina",{d:fecha}):r.periodo&&r.periodo.cycle?t("rpt_hasta_proxima"):t("rpt_hasta_mes")),
+    presupuestoFalta>0&&React.createElement("div",{className:"cas-i547-hint","data-testid":"plan-reparto-prevision"},tf("rpt_pres_falta_i547",{x:rptC(presupuestoFalta)})));
+
 }
 
 /* ---------------- Interruptor «Restar del presupuesto» (ficha de una deuda y hoja de alta/edición) ---------------- */
@@ -43087,7 +43309,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="7772e72ede3866200aff2e4270ccfd0f54ee2321686851a2ff26640acffe409b";
+var _rnSha="bd1942784406b17c631322a5ae5c1a9b2b2e7ac7d1ce66aec6f6c9dcfb68c95a";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45278,39 +45500,30 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
   return ReactDOM.createPortal(
     React.createElement(React.Fragment,null,
       React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
-        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
+        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll i547-deben","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
           ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
           React.createElement("div",{className:"v4-sheet-handle"}),
-          React.createElement("div",{className:"pr6-deben-h"},
+          React.createElement("div",{className:"pr6-deben-h i547-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
-            queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
-            React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
-              React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
+            React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total","aria-live":"polite"}, eur(queda))),
           filas.map(function(p){
-            // Con el ingreso que lo pagó, por dónde y qué día («Bizum el 6», SPEC §5); marcado a mano no
-            // hay fecha que dar y se dice solo por dónde (no se inventa).
             const via=p.auto&&!p.aMano?tf("pr6_deben_via_dia",{via:t(p.viaRec==="bizum"?"pe_bizum":"pe_transfer"),d:p.dia})
               :p.via==="bizum"||p.via==="transfer"?peViaTxt(state,p):t("pr6_te_lo_ha_pagado");
             const parcial=!p.pagado&&p.recibido>0;
-            return React.createElement("div",{className:"pr6-ll-b pe-deben"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
-              React.createElement("div",{className:"pr6-ll-h"},
-                React.createElement("span",{className:"pe-ava","aria-hidden":"true"}, pr6Inicial(p.n)),
-                React.createElement("button",{type:"button",className:"pr6-ficha-t pe-link","data-act":"persona",onClick:function(){ setPersona(p.id); }},
-                  React.createElement("span",{className:"pr6-ll-n"}, p.n),
-                  React.createElement("span",{className:"pr6-ficha-s"}, p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + "))),
-                React.createElement("span",{className:"pr6-ll-r"},
-                  React.createElement("span",{className:"serif num pr6-ll-a","data-testid":"deben-cifra"}, eur(p.amt)),
-                  p.pagado
-                    ?React.createElement("button",{type:"button",className:"pe-deben-ok","data-act":"deben-pagado","aria-pressed":"true",onClick:function(){ marcar(p); }},
-                      "✓ "+via+" · "+t("f_undo"))
-                    :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
-                      parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
-              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
-                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
-          }))),
+            const motivo=p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + ");
+            const estado=p.pagado?via:parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend");
+            const accion=t(p.pagado?"f_undo":p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado");
+            return React.createElement("div",{className:"i547-deben-row"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
+              React.createElement("span",{className:"pe-ava","aria-hidden":"true"},pr6Inicial(p.n)),
+              React.createElement("button",{type:"button",className:"i547-deben-persona","data-act":"persona",onClick:function(){setPersona(p.id);}},
+                React.createElement("span",{className:"i547-deben-n",title:p.n},p.n),
+                React.createElement("span",{className:"i547-deben-motivo",title:motivo},motivo),
+                React.createElement("span",{className:"i547-deben-estado","data-testid":"deben-estado",title:estado},estado)),
+              !p.pagado&&React.createElement("span",{className:"num i547-deben-cifra","data-testid":"deben-cifra",title:eur(p.amt)},eur(p.falta)),
+              React.createElement("button",{type:"button",className:p.pagado?"i547-deben-undo":"i547-deben-check","data-act":"deben-pagado","aria-pressed":p.pagado,"aria-label":accion+" · "+p.n,title:accion,onClick:function(){marcar(p);}},p.pagado?t("f_undo"):"✓"));
+          }),
+          todos&&React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"},t("pr6_te_han_pagado_todos")),
+          React.createElement("div",{className:"i547-deben-pie"},t("pr6_deben_toque_i547")))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
 }
@@ -48292,7 +48505,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     // Guardamos en € (base de la app); lo tecleado iba en entryCur.
     const amtEur=+toEurAmt(amt, entryCur, state).toFixed(2);
     const e={
-      id:mcExpenseId(), date:date||isoLocal(),
+      id:mcExpenseId(), date:date||isoLocal(), apuntadoAt:Date.now(),
       amount:isIn?-Math.abs(amtEur):Math.abs(amtEur),
       merchant:note.trim()||(isIn?t("cat_ingreso"):catName(cat)),
       category:isIn?"ingreso":cat, source:"manual"
@@ -50177,14 +50390,35 @@ function App(){
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
-    /* Pulsar «Actualizar» con la lectura sola de al entrar aún en marcha no hacía nada y no decía
-       nada (F-10): parecía que el botón no iba. Se avisa al momento y se espera a esa misma lectura,
-       sin lanzar otra encima (los bancos leen dos seguidas como un bot). */
+    /* Pulsar «Actualizar» con la lectura sola de al entrar aún en marcha:
+       la petición manual queda en cola, se ejecuta una vez al finalizar la anterior
+       y no cruza un cambio de titular. No se solapan los lectores. */
+    const de=sessionRef.current.user&&sessionRef.current.user.id;
+    const scope=opts.solo?JSON.stringify([opts.solo.ent||null,opts.solo.aspsp||null]):"todos";
+    const key=JSON.stringify([de,scope]);
     if(bankSyncing.current){
-      if(opts.manual) showToast(t("bank_sync_ya"));
-      return bankSyncEnCurso.current||Promise.resolve();
+      const previa=bankSyncing.peticion;
+      if(!opts.manual||previa&&previa.manual&&previa.de===de&&(previa.scope==="todos"||previa.scope===scope)){
+        return bankSyncEnCurso.current||Promise.resolve();
+      }
+      const hechas=bankSyncing.pendientes||(bankSyncing.pendientes=new Map());
+      if(hechas.has(key)) return hechas.get(key);
+      showToast(t("bank_sync_cola"));
+      const pendiente=Promise.resolve(bankSyncEnCurso.current).then(function(){
+        hechas.delete(key);
+        const ses=sessionRef.current;
+        if(!ses||!ses.user||ses.user.id!==de)return;
+        return runBankSync(opts);
+      },function(){
+        hechas.delete(key);
+        const ses=sessionRef.current;
+        if(!ses||!ses.user||ses.user.id!==de)return;
+        return runBankSync(opts);
+      });
+      hechas.set(key,pendiente);
+      return pendiente;
     }
-    bankSyncing.current=true; avisoSync.current=null;
+    bankSyncing.current=true; bankSyncing.peticion={manual:!!opts.manual,de:de,scope:scope}; avisoSync.current=null;
     // De quién es esta lectura: si entra otra cuenta mientras el banco contesta, lo suyo ni se apunta ni se sube.
     const dueno=sessionRef.current.user&&sessionRef.current.user.id;
     const sigueDentro=function(){ const s=sessionRef.current; return !!(s&&s.user&&s.user.id===dueno); };
@@ -50213,7 +50447,13 @@ function App(){
     let solo=null;
     const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
-      return opts.solo ? pDb.then(function(db){ solo=bancoSoloDe(db, opts.solo); }) : null;
+      return opts.solo||opts.auto ? pDb.then(function(db){
+        if(opts.solo)solo=bancoSoloDe(db, opts.solo);
+        if(opts.auto&&sigueDentro()){
+          const bancos=[...new Set((db||[]).filter(function(l){return l&&l.status!=="pending"&&l.aspsp_name;}).map(function(l){const ent=entFromAspsp(l.aspsp_name);return ent?entOf(ent).label:l.aspsp_name;}))];
+          showToast(bancos.length?tf("bank_auto_leyendo",{bank:bancos.join(", ")}):t("bank_auto_leyendo_general"));
+        }
+      }) : null;
     }).then(function(){
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
@@ -50397,6 +50637,11 @@ function App(){
           if(ci>=0) setTab(ci);
         }
       }
+      if(opts.auto&&sigueDentro()&&preview.synced.length){
+        const nombres=[...new Set(preview.synced.map(function(x){return x.ent?entOf(x.ent).label:"";}).filter(Boolean))];
+        const hora=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+        showToast(tf("bank_auto_actualizado",{bank:nombres.join(", "),hora:hora}));
+      }
       // El fallo pasajero (rate-limit PSD2, 5xx…) no pide reconectar: solo un aviso suave y solo
       // si lo pediste tú, en su fila de `filasSyncBancos` (feedback 2026-07-17: «se caen cada dos
       // por tres» era el «reconéctate» de un hipo). En auto-sync nos callamos: se reintenta solo.
@@ -50415,7 +50660,7 @@ function App(){
       if(opts.manual) avisaSync(opts, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail"));
       else if(!opts.auto) mcSiRedViva(function(){ avisaSync(null, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail")); });
     }).finally(function(){
-      bankSyncing.current=false;
+      bankSyncing.current=false; bankSyncing.peticion=null;
       /* AVISA DE QUE LA LISTA DE BANCOS HA CAMBIADO (2026-09-12, reportado por el desde la app:
          «si conectas un banco... no te aparece hasta que no tires para atras y vuelvas a entrar
          en la zona de bancos»). `BankPanel` carga sus links en un `useEffect(..., [uid])`, o sea
@@ -52274,7 +52519,10 @@ function App(){
     const investedBase=state.investments.reduce((a,i)=>a+(invValueEur(i, state)||0),0);
     const investedCost=state.investments.reduce((a,i)=>a+(invCostEur(i, state)||0),0);
     const rewardsPending=ins.rewardsPending;
-    const invested=investedBase + roundupThisMonth + savebackThisMonth + planInversionEnCamino(state, monthlyInvestThisMonth) + rewardsPending;
+    // Si el efectivo se pinta con el recibo literal, una aportacion prevista
+    // no sale de ese efectivo ni se inventa una posicion 'en camino'.
+    const estimadoInversion=lecturaRealCuenta(ins.trAcc,state)?0:roundupThisMonth+savebackThisMonth+planInversionEnCamino(state,monthlyInvestThisMonth);
+    const invested=investedBase + estimadoInversion + rewardsPending;
     const assetsTotal=state.assets.reduce((a,i)=>a+i.value,0);
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
@@ -52367,7 +52615,18 @@ function App(){
     const minByBank={}, minDayByBank={};
     // Un banco con solo recibos vencidos sin cobrar no está en `pendingByBank` (que va por fecha):
     // también se recorre, o «¿Te llega?» lo pintaría como banco sin saldo.
-    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ if(mudo[b]) return; const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
+    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{
+      if(mudo[b]) return;
+      const r=minWalk(bankBal[b]||0,evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay;
+      // En cuentas leidas, la proyeccion parte del mismo recorrido del minimo.
+      // Las cuotas pendientes sin dia no estan en el recorrido, y se reservan aparte.
+      if(cuentaLecturaParaRecibos(state,b)){
+        const salida=(evsByBank[b]||[]).filter(function(e){return e.kind==="transfer"&&e.amt<0;}).reduce(function(t,e){return t-e.amt;},0);
+        pendingTransferOut+=salida-(transferOutByBank[b]||0);
+        if(salida>0)transferOutByBank[b]=salida;else delete transferOutByBank[b];
+        projectedByBank[b]=r.end-cuotasSinDiaPorCobrar(state,b,curYear,curMonth,today);
+      }
+    });
     // foco en el banco principal de gastos fijos (Sabadell)
     const mainBank="sabadell";
     const mainBal=bankBal[mainBank]||0;
@@ -54254,7 +54513,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:vista,despensaOriginal:state.reservaLog,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.
@@ -55393,7 +55652,7 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
          YA: en el iPad pasaba más de medio segundo encima del texto de la bienvenida. Sin el motor, basta con su botón. */
       l.style.pointerEvents="none";
       var ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
-      if(falta>0&&(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) setTimeout(sale,falta); else sale();
+      if(falta>0&&!l.classList.contains("mcl-plana")&&(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) setTimeout(sale,falta); else sale();
       function sale(){
         arma(); // otra vez desde aquí: 2 s como mucho esperando a que Inicio acabe de entrar, más la voltereta
         var dentro=l.querySelectorAll(".mcl-trazo,.mcl-luz,.mcl-name,.mcl-retry");
@@ -55402,7 +55661,7 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
         // el vaivén. Con la plana, o si aún no ha salido (sin imágenes o, en el iPhone, sin verse todavía la página), no hay
         // figura que soltar: se va con la palabra.
         var tapa=l.querySelector(".mcl-tapa"), vuela=false; figura=tapa.firstElementChild;
-        if(/mcl-(espera|plana)/.test(l.className)) tapa.remove();
+        if(/mcl-(espera|plana)/.test(l.className)){ ard.anims.forEach(function(a){ a.cancel(); }); tapa.remove(); }
         else{
           document.body.appendChild(tapa);
           vuela=!!(window.mcArdilla&&mcArdilla.vuela(figura));

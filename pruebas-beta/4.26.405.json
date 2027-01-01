@@ -1,0 +1,41 @@
+{
+  "que": "Saldo leído, reparto y calendario",
+  "e2e": [
+    "revisar-beta",
+    "smoke",
+    "i547-hojas",
+    "despensa-motivo-1299",
+    "splash-temas",
+    "gastos-calendario-subs",
+    "plan-reparto",
+    "modo-inicial"
+  ],
+  "node": [
+    "check-syntax",
+    "i547-saldo-leido",
+    "cuota-dos-veces",
+    "cuota-sin-dia",
+    "saldos-sin-leer",
+    "saldos-240",
+    "recibos-240-saldo",
+    "finance-core",
+    "f10-actualizar-en-curso",
+    "widget-inicio-paridad",
+    "widget-coherente",
+    "plan-reparto",
+    "despensa",
+    "despensa-motivo-1299",
+    "cruces-405-reparto",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "guard-privacy",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "beta-rapida",
+    "ci-reparto-e2e"
+  ]
+}

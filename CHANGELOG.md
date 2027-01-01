@@ -1,3 +1,12 @@
+## [4.26.405] - 2027-01-02 — Candidata de beta: saldo leído, reparto y calendario
+
+- **Saldo leído y previsión por separado**: la cifra de banco se conserva; los próximos recibos se consultan aparte.
+- **Plan y Te deben**: hoja de reparto y cobros más compactas, sin cambiar el motor bruto.
+- **Recibos pagados más caros**: explicación de la reducción del presupuesto, sin editar movimientos.
+- **Ardilla durante la carga**: conserva contraste al mudar de tema.
+- **Suscripciones**: frenado de las flechas del calendario.
+- **Solo web/beta**: ni APK ni producción. No se incluyen las propuestas pendientes de revisión de comparación de nóminas o conciliación de movimientos pendientes.
+
 ## [4.26.404] — 2027-01-01 · Candidata de beta: pasar de pestaña con el dedo, más fluido en la app de Android
 
 - **Pasar de pestaña con el dedo en la app de Android** (`src/lazy/carrusel-android.js`, `11-app-main.js`, `12-boot.js`): cada avance esperaba a JavaScript para dibujarse, y con el hilo ocupado se repetían fotogramas. Ahora mueve la página el desplazamiento propio del navegador, que sigue aunque el hilo esté ocupado. iPhone y la web de escritorio conservan el gesto anterior.

@@ -1,5 +1,61 @@
 [
  {
+  "v": "4.26.405",
+  "d": "2027-01-02",
+  "t": {
+   "es": "Saldo leído y hojas más claras",
+   "en": "Bank balance and clearer sheets",
+   "ca": "Saldo llegit i fulls més clars"
+  },
+  "items": {
+   "es": [
+    "El saldo de tu banco se muestra separado de lo que todavía está previsto.",
+    "El reparto del sueldo y la hoja de Te deben son más compactos.",
+    "El presupuesto explica cuándo un recibo pagado más caro reduce lo que quedaba.",
+    "La ardilla conserva su dibujo al cambiar de tema durante la carga.",
+    "Las flechas del calendario de Suscripciones frenan suavemente al cambiar de mes."
+   ],
+   "en": [
+    "Your bank balance is shown separately from planned amounts.",
+    "Salary breakdown and money owed to you are more compact.",
+    "The budget explains when a paid bill costs more and reduces what remains.",
+    "The squirrel stays visible when changing themes during loading.",
+    "The subscription calendar arrows ease to a stop when changing month."
+   ],
+   "ca": [
+    "El saldo del banc es mostra separat del que encara està previst.",
+    "El repartiment del sou i el full Et deuen són més compactes.",
+    "El pressupost explica quan un rebut pagat més car redueix el que quedava.",
+    "L'esquirol manté el dibuix en canviar de tema durant la càrrega.",
+    "Les fletxes del calendari de Subscripcions frenen suaument en canviar de mes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Actualiza una cuenta y mira su saldo y lo pendiente de los próximos días. BIEN: lo que dice el banco es el saldo; la previsión aparece aparte. MAL: el saldo cambia por un recibo que aún no ha llegado.",
+    "En Plan, abre el reparto y Te deben; toca una persona y deshazlo. BIEN: los importes cuadran y se ve todo sin filas gigantes. MAL: faltan importes o marcar y deshacer cambia una cifra incorrecta.",
+    "Mira un presupuesto en el que un recibo haya costado más de lo previsto. BIEN: la explicación identifica ese recibo y la diferencia. MAL: atribuye el ajuste a otro gasto o cambia el recibo.",
+    "Abre Fuvy con tema claro y oscuro, también con una carga más lenta. BIEN: el dibujo se distingue desde el principio. MAL: desaparece, se rompe la imagen o se retrasa Inicio.",
+    "En Suscripciones, toca las flechas de mes varias veces y cambia de dirección. BIEN: la hoja frena y se posa en el mes correcto. MAL: se para de golpe, salta o termina en otro mes."
+   ],
+   "en": [
+    "Refresh an account and check its balance and upcoming items. RIGHT: the bank balance stays separate from the forecast. WRONG: an upcoming bill changes the bank balance.",
+    "In Plan, open the salary breakdown and Money owed to you; mark one person and undo. RIGHT: amounts add up and rows are compact. WRONG: amounts are missing or marking and undoing changes the wrong amount.",
+    "Check a budget where a bill cost more than expected. RIGHT: the explanation identifies the bill and the difference. WRONG: the adjustment is attributed to another expense or changes the bill.",
+    "Open Fuvy in light and dark themes, including a slower load. RIGHT: the squirrel is visible from the start. WRONG: the image disappears, breaks or delays Home.",
+    "In Subscriptions, tap the month arrows several times and reverse direction. RIGHT: the calendar slows and settles on the correct month. WRONG: it stops abruptly, jumps or lands on another month."
+   ],
+   "ca": [
+    "Actualitza un compte i mira el saldo i el que queda pendent. BÉ: el saldo del banc es manté separat de la previsió. MALAMENT: el saldo canvia per un rebut que encara no ha arribat.",
+    "A Pla, obre el repartiment i Et deuen; marca una persona i desfés-ho. BÉ: els imports quadren i les files són compactes. MALAMENT: falten imports o marcar i desfer canvia una xifra incorrecta.",
+    "Mira un pressupost amb un rebut que hagi costat més del previst. BÉ: l'explicació identifica el rebut i la diferència. MALAMENT: atribueix l'ajust a una altra despesa o canvia el rebut.",
+    "Obre Fuvy amb tema clar i fosc, també amb una càrrega més lenta. BÉ: el dibuix es veu des del principi. MALAMENT: desapareix, es trenca la imatge o es retarda Inici.",
+    "A Subscripcions, toca les fletxes del mes diverses vegades i canvia de direcció. BÉ: el full frena i s'atura al mes correcte. MALAMENT: es para de cop, salta o acaba en un altre mes."
+   ]
+  }
+ },
+ {
   "v": "4.26.404",
   "d": "2027-01-01",
   "t": {
