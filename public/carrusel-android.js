@@ -363,8 +363,8 @@ function mcCarruselAndroid(el,inicial,alMover,alMarcar,alLlegar,prepara,easeTrac
       if(raiz) raiz.removeAttribute("data-raiz");
       p.setAttribute("data-raiz","");
       // Cero también es una posición: subir del todo debe borrar la memoria anterior.
-      if(raiz) raiz.scrollTop=y;
-      el.scrollTop=vuelve;
+      if(raiz&&raiz.scrollTop!==y) raiz.scrollTop=y;
+      if(el.scrollTop!==vuelve) el.scrollTop=vuelve;
       raiz=p;
     }
     fondo.disconnect(); fondo.observe(raiz);
