@@ -82157,6 +82157,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_PROX"
+      },
+      {
+        "file": "src/modules/02-ui-shared.js",
+        "function": "netWorthPayrollDays"
+      },
+      {
+        "file": "src/modules/02-ui-shared.js",
+        "function": "netWorthRangeStart"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "nominaAsentada"
+      },
+      {
+        "file": "src/modules/04-tab-gastos.js",
+        "function": "nominaFlowsOf"
+      },
+      {
+        "file": "src/modules/04-tab-gastos.js",
+        "function": "esNomina"
+      },
+      {
+        "file": "src/modules/04-tab-gastos.js",
+        "function": "esPagaExtra"
+      },
+      {
+        "file": "src/modules/04-tab-gastos.js",
+        "data": "NOMINAS_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/04-tab-gastos.js",
+        "data": "PAGA_EXTRA_RE"
+      },
+      {
+        "file": "src/modules/17-plan-reparto.js",
+        "function": "sueldoPagador"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debenPersonaFisica"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_JURIDICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_COMERCIO"
+      },
+      {
+        "file": "src/modules/17-plan-reparto.js",
+        "data": "SUELDO_EXTRA_RE"
+      },
+      {
+        "file": "src/modules/17-plan-reparto.js",
+        "data": "SUELDO_RUIDO_RE"
       }
     ],
     "unidades": true
