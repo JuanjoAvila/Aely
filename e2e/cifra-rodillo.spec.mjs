@@ -78,11 +78,33 @@ test('Suscripciones: al perder varias cifras el FLIP no pega un salto tardío',a
   await page.waitForTimeout(800);
   const button=cal.getByRole('button',{name:'Mes anterior'});
   const r=await button.evaluate(async btn=>{
-    const num=btn.closest('.gx-root').querySelector('.gx-num');const x=()=>{const ds=num.querySelectorAll('.gx-num-ent .gx-dig');return {x:ds[ds.length-1]?.getBoundingClientRect().left, n:ds.length,txt:num.querySelector('[data-testid="gastos-cifra"]').textContent};};
-    const before=x(), frames=[];btn.click();const start=performance.now();while(performance.now()-start<850){await new Promise(requestAnimationFrame);frames.push(x());}return {before,frames,after:x()};
+    const num=btn.closest('.gx-root').querySelector('.gx-num');
+    const last=()=>[...num.querySelectorAll('.gx-num-ent .gx-dig')].at(-1);
+    const x=()=>({x:last()?.getBoundingClientRect().left,n:num.querySelectorAll('.gx-num-ent .gx-dig').length,txt:num.querySelector('[data-testid="gastos-cifra"]').textContent});
+    const target=last(), before=x(), orig=Element.prototype.animate;
+    const frames=[],flips=[];
+    // Congelar cada FLIP real al crearla, incluida la retirada diferida de las casillas.
+    // La carga de CI no decide cuantos fotogramas conseguimos leer.
+    Element.prototype.animate=function(keyframes,opts){
+      const a=orig.call(this,keyframes,opts);
+      if(this===target && Array.isArray(keyframes) && String(keyframes[0]?.transform).startsWith('translateX(')){
+        a.pause(); const tramo=[];
+        for(const t of [0,25,50,75,100,125,150,175,200]){a.currentTime=t;tramo.push(x());}
+        flips.push(tramo);frames.push(...tramo);a.finish();
+      }
+      return a;
+    };
+    try{btn.click();await new Promise(resolve=>setTimeout(resolve,850));}
+    finally{Element.prototype.animate=orig;}
+    return {before,frames,after:x(),flips:flips.length,sameTarget:target===last()};
   });
-  console.log('FLIP',r.before,r.after,r.frames.map(x=>Math.round(x.x)).filter((x,i,a)=>i===0||x!==a[i-1]));
+  console.log('FLIP fijo',r.before,r.after,r.frames.map(x=>Math.round(x.x)));
   expect(r.before.n).toBeGreaterThan(r.after.n);const delta=r.before.x-r.after.x;expect(delta).toBeGreaterThan(20);
-  const pos=[r.before.x,...r.frames.map(f=>f.x)];expect(pos.filter(x=>x<r.before.x-3&&x>r.after.x+3).length).toBeGreaterThan(2);
+  expect(r.flips).toBeGreaterThanOrEqual(2);expect(r.sameTarget).toBe(true);
+  const pos=[r.before.x,...r.frames.map(f=>f.x),r.after.x];
+  expect(Math.abs(pos[1]-r.before.x)).toBeLessThan(3);
+  expect(Math.abs(pos.at(-2)-r.after.x)).toBeLessThan(3);
+  expect(pos.filter(x=>x<r.before.x-3&&x>r.after.x+3).length).toBeGreaterThan(2);
+  expect(pos.every((x,i)=>i===0||x<=pos[i-1]+1)).toBe(true);
   expect(Math.max(...pos.slice(1).map((x,i)=>Math.abs(x-pos[i])))).toBeLessThan(delta*.8);
 });
