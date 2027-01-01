@@ -10,15 +10,18 @@
   "items": {
    "es": [
     "Pasar de una pestaña a otra con el dedo va más fluido en la app de Android.",
-    "Desde otra pestaña, Ajustes se abre con un segundo gesto cuando ya estás en Inicio."
+    "Desde otra pestaña, Ajustes se abre con un segundo gesto cuando ya estás en Inicio.",
+    "Al bajar por Gastos o Suscripciones, la cifra rueda por el camino corto y las cifras que sobran se funden. No cambian los importes."
    ],
    "en": [
     "Swiping from one tab to another is smoother in the Android app.",
-    "From another tab, Settings opens with a second swipe once you are on Home."
+    "From another tab, Settings opens with a second swipe once you are on Home.",
+    "When scrolling Expenses or Subscriptions, digits roll along the shortest path and disappearing digits fade. Amounts are unchanged."
    ],
    "ca": [
     "Passar d'una pestanya a una altra amb el dit va més fluid a l'app d'Android.",
-    "Des d'una altra pestanya, Ajustos s'obre amb un segon gest quan ja ets a Inici."
+    "Des d'una altra pestanya, Ajustos s'obre amb un segon gest quan ja ets a Inici.",
+    "En baixar per Despeses o Subscripcions, les xifres roden pel camí curt i les que sobren es fonen. Els imports no canvien."
    ]
   },
   "tandas": [],

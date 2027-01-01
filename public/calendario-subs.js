@@ -961,11 +961,7 @@ function calLetras(){
     '.cs-estado{position:relative;display:inline-block;height:19px;vertical-align:top;}.cs-estado span{display:inline-block;white-space:nowrap;}'+
     '.cs-estado .sale{position:absolute;left:0;top:0;}'+
     // La cifra rueda más despacio que en Movimientos, y cada casilla un poco después que la de su derecha.
-    '[data-secc="subs"] .gx-dig-tira{transition:transform .62s cubic-bezier(.3,.9,.3,1);}'+
-    '.gx-num.cs-rueda .gx-dig{transition:none;}'+
-    '[data-secc="subs"] .gx-num-ent .gx-dig .gx-dig-tira{transition-delay:.105s;}'+
-    '[data-secc="subs"] .gx-num-ent .gx-dig:nth-last-child(2) .gx-dig-tira{transition-delay:.07s;}'+
-    '[data-secc="subs"] .gx-num-ent .gx-dig:nth-last-child(1) .gx-dig-tira{transition-delay:.035s;}'+
+    '.gx-num.cs-rueda .gx-dig{transition:opacity .18s var(--ease);}'+
     '@media (prefers-reduced-motion:reduce){.cs *,.cs-snack,[data-secc="subs"] .gx-dig-tira{transition:none!important;animation:none!important;}}'+
     'html.reduce-motion :is(.cs *,.cs-snack,[data-secc="subs"] .gx-dig-tira){transition:none!important;animation:none!important;}';
   document.head.appendChild(estilo);

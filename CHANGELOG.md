@@ -1,5 +1,7 @@
 ## [4.26.404] — 2027-01-01 · Candidata de beta: pasar de pestaña con el dedo, más fluido en la app de Android
 
+- **Cifra de Gastos y Suscripciones (beta de ajuste)**: el rodillo recorre el camino corto y funde las cifras sobrantes; el valor accesible y las sumas no cambian.
+
 - **Pasar de pestaña con el dedo en la app de Android** (`src/lazy/carrusel-android.js`, `11-app-main.js`, `12-boot.js`): cada avance esperaba a JavaScript para dibujarse, y con el hilo ocupado se repetían fotogramas. Ahora mueve la página el desplazamiento propio del navegador, que sigue aunque el hilo esté ocupado. iPhone y la web de escritorio conservan el gesto anterior.
 - **Ajustes desde otra pestaña**: el gesto que llega a Inicio termina ahí; Ajustes se abre con el siguiente.
 - **Nativo, sin APK todavía**: `CadenciaGestos` (pide la frecuencia alta de la pantalla durante el gesto) y `MedidorGestos` están en el código y no llegan al móvil hasta la próxima APK. Beta sigue anunciando la 4.26.402 (74).
