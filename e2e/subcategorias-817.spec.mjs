@@ -83,7 +83,7 @@ test("es: elegir sub al apuntar, etiqueta, desglose y filtro por sub",async({pag
   await expect(gastosRoot(page).locator('[data-testid="gastos-cifra"]')).toHaveText(/^12,00\s€$/);
   await page.evaluate(()=>Promise.all([...document.querySelectorAll(".gx-num")].flatMap(e=>e.getAnimations({subtree:true}).map(a=>a.finished))));
   const tiras=await gastosRoot(page).locator(".gx-num-ent .gx-dig-tira, .gx-num-dec .gx-dig-tira").evaluateAll(ts=>ts.map(t=>{
-    const m=new DOMMatrix(getComputedStyle(t).transform); return Math.abs(Math.round(m.m42/t.getBoundingClientRect().height*10));}));
+    const r=t.parentElement.getBoundingClientRect(), y=(r.top+r.bottom)/2; const visible=[...t.children].filter(g=>{const b=g.getBoundingClientRect();return b.top<=y&&b.bottom>y;}); return visible.length===1?Number(visible[0].textContent):NaN;}));
   expect(tiras).toEqual([1,2,0,0]);
   if(CAPT) await page.screenshot({path:CAPT+"/4-filtro-salud-farmacia.png"});
   // Inicio no cambia con #817: solo se fotografía para compararlo a ojo.

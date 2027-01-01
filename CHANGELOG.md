@@ -1,3 +1,8 @@
+## [4.26.405] - 2027-01-01 · Candidata beta: rodillo de Gastos y Suscripciones
+
+- **La cifra rueda por el camino corto**: los dígitos no recorren la vuelta larga; las casillas que desaparecen se funden y las demás se deslizan al retirarlas.
+- Se mantiene la raya del importe inválido, texto accesible, preferencia de reducir movimiento y sumas originales. Solo web, sin APK ni cambios de dinero.
+
 ## [4.26.404] — 2027-01-01 · Candidata de beta: pasar de pestaña con el dedo, más fluido en la app de Android
 
 - **Pasar de pestaña con el dedo en la app de Android** (`src/lazy/carrusel-android.js`, `11-app-main.js`, `12-boot.js`): cada avance esperaba a JavaScript para dibujarse, y con el hilo ocupado se repetían fotogramas. Ahora mueve la página el desplazamiento propio del navegador, que sigue aunque el hilo esté ocupado. iPhone y la web de escritorio conservan el gesto anterior.

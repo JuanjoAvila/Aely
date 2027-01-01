@@ -1,0 +1,28 @@
+{
+  "que": "Rodillo de Gastos y Suscripciones: camino corto y fundido, sin tocar dinero",
+  "e2e": [
+    "revisar-beta",
+    "smoke",
+    "csp",
+    "cifra-rodillo",
+    "gastos-traspaso-propio",
+    "gastos-v5-secciones",
+    "gastos-calendario-subs",
+    "subcategorias-817",
+    "ardilla-chat"
+  ],
+  "node": [
+    "check-syntax",
+    "gastos-v5-cifra",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "beta-rapida"
+  ]
+}

@@ -2982,30 +2982,78 @@ function gxConFavor(o,neto,texto){
   return o;
 }
 function gxEur(x){ return gxCifraOk(x)?eur(x):"—"; }
+// Veinte glifos permiten el camino corto del rodillo decimal, incluso al interrumpirlo.
+function gxRuedaCentro(pos){ return 5+((pos-5)%10+10)%10; }
+function gxRuedaMeta(pos,dg){ return pos+((dg-pos+15)%10+10)%10-5; }
+function gxRuedaY(pos){ return "translateY("+(-pos*5)+"%)"; }
+const GxRueda=React.memo(function({dg,pos,base,visible,entra}){
+  const tira=useRef(null), previo=useRef(dg), vuelo=useRef(null);
+  const glifos=useMemo(function(){ return Array.from({length:20},function(_,i){ return React.createElement("span",{key:i},GX_DIGITOS[i%10]); }); },[]);
+  useLayoutEffect(function(){
+    const el=tira.current, old=previo.current; previo.current=dg;
+    if(!el||old===dg) return;
+    let desde=old;
+    const v=vuelo.current;
+    if(v){
+      const p=v.anim.effect.getComputedTiming().progress;
+      desde=v.from+(v.to-v.from)*(p==null?0:p);
+      v.anim.cancel(); vuelo.current=null;
+    }
+    if(mcReduced()||!el.animate||!visible) return;
+    desde=gxRuedaCentro(desde);
+    const hasta=gxRuedaMeta(desde,dg);
+    if(Math.abs(hasta-desde)<.001) return;
+    const subs=!!el.closest('[data-secc="subs"]');
+    const anim=el.animate([{transform:gxRuedaY(desde)},{transform:gxRuedaY(hasta)}],{
+      duration:subs?620:200, delay:subs&&base==="e"?Math.min(pos,3)*35:0,
+      easing:subs?"cubic-bezier(.3,.9,.3,1)":"cubic-bezier(.22,.61,.36,1)",fill:"both"});
+    const mov={anim:anim,from:desde,to:hasta}; vuelo.current=mov;
+    anim.onfinish=function(){ if(vuelo.current===mov){ vuelo.current=null; anim.cancel(); } };
+  },[dg,visible,base,pos]);
+  useLayoutEffect(function(){ return function(){ if(vuelo.current){ vuelo.current.anim.cancel(); vuelo.current=null; } }; },[]);
+  const centro=gxRuedaY(gxRuedaCentro(dg));
+  return React.createElement("span",{className:"gx-dig"+(entra?" gx-entra":"")+(visible?"":" gx-sale"),style:{width:"calc("+GX_ANCHO[dg]+"em - 1px)"}},
+    React.createElement("span",{className:"gx-dig-tira",ref:tira,style:{transform:centro,"--gx-rest":centro}},glifos));
+});
+// Al retirar las casillas fundidas de Suscripciones, repetir el FLIP; la flecha ya
+// midió antes del fundido y no puede medir este cambio de anchura diferido.
+function gxCifraRetira(num,quita){
+  if(!num||!num.closest('[data-secc="subs"]')||mcReduced()||!num.animate){quita();return;}
+  const select=".gx-dig,.gx-sep", x0=new Map();
+  num.querySelectorAll(select).forEach(function(e){x0.set(e,e.getBoundingClientRect().left);if(e.csVa){e.csVa.cancel();e.csVa=null;}});
+  ReactDOM.flushSync(quita);
+  const z=gxZoom(), va=[];
+  num.querySelectorAll(select).forEach(function(e){if(x0.has(e)){const d=(x0.get(e)-e.getBoundingClientRect().left)/z;if(Math.abs(d)>.5)va.push([e,d]);}});
+  va.forEach(function(v){const e=v[0], a=e.animate([{transform:"translateX("+v[1]+"px)"},{transform:"none"}],{duration:200,easing:"cubic-bezier(.22,.61,.36,1)"});e.csVa=a;a.onfinish=function(){if(e.csVa===a)e.csVa=null;};});
+}
+function GxCeldas({txt,base,numRef}){
+  const previo=useRef(txt), [,repinta]=useState(0);
+  const antes=previo.current, reducido=mcReduced();
+  const completo=!reducido&&antes.length>txt.length?antes.slice(0,antes.length-txt.length)+txt:txt;
+  useLayoutEffect(function(){
+    previo.current=completo;
+    if(completo.length===txt.length) return;
+    const timer=setTimeout(function(){ gxCifraRetira(numRef.current,function(){previo.current=txt;repinta(function(n){return n+1;});}); },200);
+    return function(){clearTimeout(timer);};
+  },[txt,completo]);
+  return Array.from(completo,function(ch,i){
+    const pos=completo.length-i, visible=pos<=txt.length, entra=!reducido&&pos>antes.length;
+    const dg=GX_DIGITOS.indexOf(ch);
+    return dg<0?React.createElement("span",{key:base+"s"+pos+ch,className:"gx-sep"+(entra?" gx-entra":"")+(visible?"":" gx-sale")},ch):
+      React.createElement(GxRueda,{key:base+pos,dg:dg,pos:pos,base:base,visible:visible,entra:entra});
+  });
+}
 function GxCifra({n, favor}){
+  const numRef=useRef(null);
   const ok=gxCifraOk(n);
   if(!ok) return React.createElement("div",{className:"gx-num num"},React.createElement("span",{"data-testid":"gastos-cifra"},"—"));
   const p=eurParts(n), ent=p.ent, dec=p.sep+p.dec;
-  const celdas=function(txt, base){
-    const out=[];
-    for(let i=0;i<txt.length;i++){
-      const ch=txt[i], pos=txt.length-i;   // posición desde la derecha: estable al crecer
-      const dg=GX_DIGITOS.indexOf(ch);
-      out.push(dg<0
-        ? React.createElement("span",{key:base+"s"+pos+ch,className:"gx-sep"},ch)
-        : React.createElement("span",{key:base+pos,className:"gx-dig",style:{width:"calc("+GX_ANCHO[dg]+"em - 1px)"}},
-            React.createElement("span",{className:"gx-dig-tira",style:{transform:"translateY("+(-dg*10)+"%)"}},
-              GX_DIGITOS.map(function(d){ return React.createElement("span",{key:d},d); }))));
-    }
-    return out;
-  };
-  // El texto entero va en un nodo oculto a la vista: es el que leen los lectores de pantalla (las
-  // tiras de dígitos son `aria-hidden`) y el que comprueban los e2e.
+  // El texto entero sigue siendo el que leen los lectores de pantalla y los e2e.
   const signo=favor?"+":"", txt=signo+ent+dec+" "+p.sym;
-  return React.createElement("div",{className:"gx-num num"},
+  return React.createElement("div",{className:"gx-num num",ref:numRef},
     React.createElement("span",{className:"gx-num-txt","data-testid":"gastos-cifra"},txt),
-    React.createElement("span",{className:"gx-num-ent","aria-hidden":true},signo?React.createElement("span",{key:"signo",className:"gx-sep"},signo):null,celdas(ent,"e")),
-    React.createElement("span",{className:"gx-num-dec","aria-hidden":true},celdas(dec,"d")," "+p.sym));
+    React.createElement("span",{className:"gx-num-ent","aria-hidden":true},signo?React.createElement("span",{key:"signo",className:"gx-sep"},signo):null,React.createElement(GxCeldas,{txt:ent,base:"e",numRef:numRef})),
+    React.createElement("span",{className:"gx-num-dec","aria-hidden":true},React.createElement(GxCeldas,{txt:dec,base:"d",numRef:numRef})," "+p.sym));
 }
 /* FILA GRIS: los cargos de un día que pagan cuotas, van a una meta o a un bróker, o son traspasos (SPEC §4.4). Se
    ven, no suman al día ni a la cifra (ya cuentan en el Plan, o son dinero tuyo que cambia de sitio), y se despliegan con un solo toque

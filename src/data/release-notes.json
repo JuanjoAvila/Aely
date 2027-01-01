@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.405",
+  "d": "2027-01-01",
+  "t": {
+   "es": "Cifras que ruedan suavemente",
+   "en": "Smoothly rolling digits",
+   "ca": "Xifres que roden suaument"
+  },
+  "items": {
+   "es": [
+    "En Gastos y Suscripciones las cifras ruedan por el camino corto; las que sobran se funden y el resto se desliza sin saltos.",
+    "No cambian los importes ni las reglas de cálculo."
+   ],
+   "en": [
+    "In Expenses and Subscriptions digits roll along the shortest path; disappearing digits fade and the remaining digits slide smoothly.",
+    "Amounts and calculation rules are unchanged."
+   ],
+   "ca": [
+    "A Despeses i Subscripcions les xifres roden pel camí curt; les sobrants es fonen i la resta llisca suaument.",
+    "Els imports i les regles de càlcul no canvien."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Al bajar por Gastos y cambiar el mes de Suscripciones, la cifra rueda sin recorrer todos los dígitos y conserva el importe final."
+   ],
+   "en": [
+    "Scroll Expenses and switch the month in Subscriptions. Digits roll without running through every number and settle on the final amount."
+   ],
+   "ca": [
+    "Baixa per Despeses i canvia el mes de Subscripcions. Les xifres roden sense passar per tots els dígits i conserven l'import final."
+   ]
+  }
+ },
+ {
   "v": "4.26.404",
   "d": "2027-01-01",
   "t": {

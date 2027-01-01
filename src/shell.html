@@ -2004,10 +2004,16 @@
   /* El rodillo: cada dígito es una ventana de 1em con la tira 0–9 dentro. Solo se mueve la tira.
      El ancho lo pone `GxCifra` según el dígito: Fraunces no trae cifras tabulares y la ventana del
      ancho del «0» dejaba huecos alrededor del 1 y del 7 («8 7,99 €», auditoría 14/11). */
-  .gx-dig{display:inline-block;height:1em;overflow:hidden;vertical-align:top;transition:width .2s var(--ease);}
-  .gx-dig-tira{display:flex;flex-direction:column;transition:transform .2s var(--ease);will-change:transform;}
+  .gx-dig{display:inline-block;height:1em;overflow:hidden;vertical-align:top;opacity:1;transition:width .2s var(--ease),opacity .18s var(--ease);}
+  .gx-dig-tira{display:flex;flex-direction:column;transition:none;will-change:transform;}
+  .gx-dig.gx-sale,.gx-sep.gx-sale{opacity:0;}
+  .gx-entra{animation:gx-aparece .18s var(--ease);}
+  @keyframes gx-aparece{from{opacity:0;}to{opacity:1;}}
+  html.reduce-motion .gx-dig-tira{transform:var(--gx-rest)!important;}
+  html.reduce-motion .gx-entra{animation:none!important;}
+  @media(prefers-reduced-motion:reduce){.gx-dig-tira{transform:var(--gx-rest)!important;}.gx-entra{animation:none!important;}.gx-sale{opacity:0!important;}}
   .gx-dig-tira > span{height:1em;line-height:1;text-align:center;}
-  .gx-sep{display:inline-block;vertical-align:top;}
+  .gx-sep{display:inline-block;vertical-align:top;opacity:1;transition:opacity .18s var(--ease);}
   .gx-status{margin-top:6px;min-height:19px;font-size:14px;line-height:19px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:transform .22s var(--ease);}
   .gx-head.compact .gx-status{transform:translateY(-12px);}
