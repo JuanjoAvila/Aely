@@ -439,6 +439,7 @@ const steps = [
   ["cuenta-otra-moneda", ["node", "tests/cuenta-otra-moneda.test.mjs"]],
   ["saldos-sin-leer", ["node", "tests/saldos-sin-leer.test.mjs"]],
   ["cruces-405-reparto", ["node", "tests/cruces-405-reparto.test.mjs"]],
+  ["cruces-405-planb", ["node", "tests/cruces-405-planb.test.mjs"]],
   ["noti-publicidad", ["node", "tests/noti-publicidad.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],

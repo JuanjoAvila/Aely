@@ -114,8 +114,6 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto+r.despensa:0, conPartes=apartado>0||r.despensa>0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
-        r.otrosAplicados>0?rptKv(t("rpt_ingreso_compensa"),"- "+rptC(r.otrosAplicados),"compensa"):null,
-        r.otrosAplicados>0?rptKv(t("rpt_gasto_neto"),rptC(r.gasNeto),"neto"):null,
         /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
            justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
         conPartes?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
@@ -123,7 +121,7 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.despensa>0?rptKv(t("rpt_despensa"),"+"+rptC(r.despensa),"despensa"):null,
         r.presupuesto==null?null:rptKv(conPartes?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
         // Lo que ha entrado aparte da margen: con su línea, la resta se puede seguir con el dedo.
-        r.presupuesto!=null&&r.otros>r.otrosAplicados?React.createElement("div",{className:"hint"},t("rpt_ingreso_exceso")+": "+rptC(r.otros-r.otrosAplicados)):null,
+        r.presupuesto!=null&&r.otros>0?rptKv(t("rpt_han_entrado"),"+"+rptC(r.otros),"otros"):null,
         r.presupuesto==null?null:rptKv(r.contra>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.contra)))));
   }
   if(vista==="aho"){
@@ -162,13 +160,12 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   if(vista==="entradas"){
     return React.createElement(RptHoja,{title:grupoNombre.entradas,onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},
-        rptKv(t("rpt_entran"),r.entraNeto==null?null:firmado(r.entraNeto),"entra"),
-          r.otrosAplicados>0?React.createElement("div",{className:"hint"},t("rpt_ingreso_compensa")+": "+rptC(r.otrosAplicados)):null,
+        rptKv(t("rpt_entran"),r.entra==null?null:firmado(r.entra),"entra"),
         r.yaTenias!=null?rptKv(tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label}),firmado(r.yaTenias),"tenias","plan-reparto-ya-tenias"):null,
         r.pendienteAnterior>0?rptKv(t("rpt_pendiente_anterior"),"- "+rptC(r.pendienteAnterior),"pendiente"):null,
         r.traspaso>0?rptKv(t("rpt_traspaso"),rptC(r.traspaso),"interno"):null,
         r.traspaso>0?React.createElement("div",{className:"hint"},t("rpt_traspaso_no_suma")):null,
-        r.totalConNeto!=null?rptKv(t("rpt_para_mes"),firmado(r.totalConNeto),"total","plan-reparto-total-con"):null));
+        r.totalCon!=null?rptKv(t("rpt_para_mes"),firmado(r.totalCon),"total","plan-reparto-total-con"):null));
   }
   if(grupoItems[vista]){
     return React.createElement(RptHoja,{title:grupoNombre[vista],onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
@@ -181,10 +178,10 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const presupuestoFalta=importe==null?0:Math.max(0,r.previsto-Math.max(0,importe));
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
     React.createElement("div",{className:"cas-list cas-i547","data-testid":"plan-cascada"},
-      fila("entradas",grupoNombre.entradas,r.totalConNeto,function(){setVista("entradas");},true),
+      fila("entradas",grupoNombre.entradas,r.totalCon,function(){setVista("entradas");},true),
       fila("recdeu",grupoNombre.recdeu,r.rec+r.deu,function(){setVista("recdeu");}),
       fila("ahomet",grupoNombre.ahomet,r.aho+r.met,function(){setVista("ahomet");}),
-      fila("gas",grupoNombre.gas,r.gasNeto,function(){setVista("gas");})),
+      fila("gas",grupoNombre.gas,r.gastado,function(){setVista("gas");})),
     React.createElement("div",{className:"cas-res cas-i547-res"+(falta?" rojo":" verde"),"data-testid":"plan-reparto-res"},
       React.createElement("span",{className:"cas-res-l"},importe==null?t("rpt_wait"):falta?t("rpt_faltan"):t("rpt_te_quedan")),
       importe!=null&&React.createElement("b",{className:"num","data-testid":"plan-reparto-cifra"},rptC(Math.abs(importe)))),
