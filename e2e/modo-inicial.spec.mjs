@@ -20,9 +20,17 @@ async function ajustes(page, estado) {
   await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
 }
 
+// La subida inicial normal de la cartera puede persistir su revision y foto del saldo
+// mientras Ajustes ya esta visible. Esperar ese recibo REAL del fixture antes de comparar
+// el vaciado; no ignoramos ningun campo ni permitimos escrituras de la prueba.
+async function realAsentada(page) {
+  await page.waitForFunction(() => typeof mcLoadRaw("micartera_v3")?._stateSync?.revision === "string", null, { timeout: 15_000 });
+}
+
 test("★ la cartera REAL no se toca al sembrar la vacía", async ({ page }) => {
   await ajustes(page, { budget: 777, accounts: [{ id: "a1", ent: "sabadell", name: "Banco", value: 4321 }] });
 
+  await realAsentada(page);
   const antes = await page.evaluate(() => localStorage.getItem("micartera_v3"));
   await page.evaluate(() => mcSeedSandboxVacio());
   const despues = await page.evaluate(() => localStorage.getItem("micartera_v3"));
@@ -93,6 +101,7 @@ test("★ vaciar las pruebas las deja SIN GASTOS de verdad (la mitad partida tam
 
 test("★ y la cartera REAL sigue intacta, con sus gastos", async ({ page }) => {
   await ajustes(page, { budget: 777, accounts: [{ id: "a1", ent: "sabadell", name: "Banco", value: 4321 }] });
+  await realAsentada(page);
   await page.evaluate(() => {
     const real = mcLoadRaw("micartera_v3") || {};
     real.expenses = [{ id: "r1", amount: 40, cat: "casa", date: "2026-09-02" }];

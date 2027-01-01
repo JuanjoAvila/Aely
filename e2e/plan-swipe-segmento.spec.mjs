@@ -43,6 +43,8 @@ async function irAPlan(page) {
     () => {
       const tr = document.querySelector(".track");
       if (!tr) return false;
+      if (tr.classList.contains("track-nativo")) return tr.classList.contains("scroll-host-park") &&
+        !!tr.querySelector('[data-pag="plan"][data-raiz].page-scroll-host');
       const ahora = getComputedStyle(tr).transform;
       const quieto = window.__trQuieto;
       window.__trQuieto = { v: ahora, n: quieto && quieto.v === ahora ? quieto.n + 1 : 0 };
@@ -118,7 +120,7 @@ test("abajo del todo, tirar hacia arriba no cambia de sección", async ({ page }
 
   expect(await segmentoActivo(page)).toBe("recibos");
   await page.evaluate(() => {
-    const pg = document.querySelectorAll(".page")[2];
+    const pg = document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2];
     pg.scrollTop = pg.scrollHeight;
   });
   await deslizarV(page, cdp, { y0: 500, dy: -190 });
@@ -142,13 +144,13 @@ test("a mitad de una lista larga de Deudas, tirar no cambia de sección", async 
   // 16 deudas exceden de sobra el alto de un Pixel 5: confirma que la lista scrollea de verdad
   // antes de fiarse de la prueba (si no scrollea, el test no comprobaría nada).
   await expect.poll(() => page.evaluate(() => {
-    const pg = document.querySelectorAll(".page")[2];
+    const pg = document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2];
     return pg.scrollHeight > pg.clientHeight + 200;
   }), { timeout: 10_000 }).toBe(true);
 
   // A mitad de scroll, ni arriba ni abajo del todo.
-  await page.evaluate(() => { document.querySelectorAll(".page")[2].scrollTop = 300; });
-  const antes = await page.evaluate(() => document.querySelectorAll(".page")[2].scrollTop);
+  await page.evaluate(() => { (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop = 300; });
+  const antes = await page.evaluate(() => (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop);
   expect(antes).toBeGreaterThan(0);
 
   const cdp = await page.context().newCDPSession(page);
@@ -158,7 +160,7 @@ test("a mitad de una lista larga de Deudas, tirar no cambia de sección", async 
   await page.waitForTimeout(150);
 
   expect(await segmentoActivo(page), "tirar a mitad de lista cambió de sección: no debería").toBe("deudas");
-  const despues = await page.evaluate(() => document.querySelectorAll(".page")[2].scrollTop);
+  const despues = await page.evaluate(() => (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop);
   expect(despues, "el scroll normal de la lista se quedó bloqueado").not.toBe(antes);
   expect(await pestanaActiva(page), "a mitad de lista también cambió de pestaña").toBe("plan");
 });
@@ -173,7 +175,7 @@ test("a mitad de Deudas, un arco de pulgar no cambia de sección ni de pestaña"
   await irAPlan(page);
   await page.locator(".v4-seg-btn", { hasText: /deuda/i }).click();
   await expect.poll(() => segmentoActivo(page), { timeout: 5_000 }).toBe("deudas");
-  await page.evaluate(() => { document.querySelectorAll(".page")[2].scrollTop = 300; });
+  await page.evaluate(() => { (document.querySelector(".track-nativo") || document.querySelectorAll(".page")[2]).scrollTop = 300; });
   const cdp = await page.context().newCDPSession(page);
   await arcoPulgar(page, cdp, { x0: 196, y0: 260, dx: 40, dy: 190 });
   await page.waitForTimeout(150);

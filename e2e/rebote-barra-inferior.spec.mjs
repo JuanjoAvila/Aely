@@ -21,10 +21,12 @@ async function appLista(page) {
   await dismissNews(page);
 }
 
+// En Android la misma raíz desplaza la pestaña en Y y el conjunto en X.
+// El contenido sigue viviendo en la página, también al hacer crecer la lista.
 async function scrollear(page, scrollTop) {
   await page.evaluate((st) => {
     const idx = Array.from(document.querySelectorAll(".botnav-tab")).findIndex((b) => b.classList.contains("active"));
-    const live = document.querySelector(".page.page-scroll-host") || document.querySelectorAll(".page")[idx];
+    const live = document.querySelector(".track-nativo, .page.page-scroll-host") || document.querySelectorAll(".page")[idx];
     live.scrollTop = st;
     live.dispatchEvent(new Event("scroll", { bubbles: true }));
     live.dispatchEvent(new Event("scrollend", { bubbles: true }));
@@ -33,7 +35,7 @@ async function scrollear(page, scrollTop) {
 
 const alturaMax = (page) => page.evaluate(() => {
   const idx = Array.from(document.querySelectorAll(".botnav-tab")).findIndex((b) => b.classList.contains("active"));
-  const live = document.querySelector(".page.page-scroll-host") || document.querySelectorAll(".page")[idx];
+  const live = document.querySelector(".track-nativo, .page.page-scroll-host") || document.querySelectorAll(".page")[idx];
   return live.scrollHeight - live.clientHeight;
 });
 
@@ -42,7 +44,7 @@ async function irAlFondo(page) {
     await scrollear(page, await alturaMax(page));
     await page.waitForTimeout(100);
     const queda = await page.evaluate(() => {
-      const h = document.querySelector(".page.page-scroll-host");
+      const h = document.querySelector(".track-nativo, .page.page-scroll-host");
       return h ? (h.scrollHeight - h.clientHeight - h.scrollTop) : 9999;
     });
     if (queda <= 2) return;
@@ -54,9 +56,10 @@ async function estado(page) {
   return page.evaluate(() => {
     const nav = document.querySelector(".botnav");
     const idx = Array.from(document.querySelectorAll(".botnav-tab")).findIndex((b) => b.classList.contains("active"));
-    const live = document.querySelector(".page.page-scroll-host") || document.querySelectorAll(".page")[idx];
+    const live = document.querySelector(".track-nativo, .page.page-scroll-host") || document.querySelectorAll(".page")[idx];
     const css = getComputedStyle(live);
-    return { hidden: nav.classList.contains("botnav-hidden"), host: live.classList.contains("page-scroll-host"),
+    return { hidden: nav.classList.contains("botnav-hidden"), host: live.classList.contains("track-nativo") ?
+      !!live.querySelector(":scope > .page-scroll-host[data-raiz]") : live.classList.contains("page-scroll-host"),
       touchAction: css.touchAction, overscrollY: css.overscrollBehaviorY };
   });
 }
@@ -66,6 +69,7 @@ async function irAGastosConTodo(page) {
   await expect.poll(() => page.evaluate(() => document.querySelector(".botnav-tab.active")?.getAttribute("data-tour"))).toBe("gastos");
   // Gastos v5: la vista de entrada ya es el histórico entero, mes a mes (antes había que pedir «Todo»).
   await expect(page.locator("button.v4-mov").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.track.scroll-host-park > .page-scroll-host[data-pag="gastos"]')).toHaveCount(1);
   await expect.poll(() => alturaMax(page), { timeout: 15_000 }).toBeGreaterThan(300);
 }
 
@@ -141,11 +145,11 @@ test("la lista que crece y recoloca el scroll hacia arriba no devuelve la barra 
   await page.waitForTimeout(400);
 
   await page.evaluate(() => {
-    const h = document.querySelector(".page.page-scroll-host");
+    const h = document.querySelector(".track-nativo, .page.page-scroll-host");
     const y = h.scrollTop;
     const relleno = document.createElement("div");
     relleno.style.cssText = "height:900px";
-    h.appendChild(relleno);          // el contenido crece...
+    (h.querySelector(":scope > [data-raiz]") || h).appendChild(relleno);          // el contenido crece...
     h.scrollTop = y - 96;            // ...y el motor recoloca el scroll hacia arriba
     h.dispatchEvent(new Event("scroll", { bubbles: true }));
   });
@@ -184,7 +188,7 @@ test("un fling hasta el fondo con la barra escondida no desplaza la página ente
   await page.waitForTimeout(1200);
 
   const fin = await page.evaluate(() => {
-    const h = document.querySelector(".page.page-scroll-host");
+    const h = document.querySelector(".track-nativo, .page.page-scroll-host");
     return { quedan: h.scrollHeight - h.clientHeight - h.scrollTop, raiz: document.scrollingElement.scrollTop,
       raizMax: document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight,
       navAbajo: Math.round(document.querySelector(".botnav").getBoundingClientRect().bottom) };
@@ -215,7 +219,7 @@ test("el rebote grande con el dedo aún empujando abajo no revela la barra", asy
   /* Android llega a devolver más de 160 px de scrollTop durante el stretch. Sin mirar la
      dirección del dedo, ese dy negativo se confundía con subir y sacaba la barra. */
   await page.evaluate(() => {
-    const h = document.querySelector(".page.page-scroll-host");
+    const h = document.querySelector(".track-nativo, .page.page-scroll-host");
     const m = h.scrollHeight - h.clientHeight;
     h.scrollTop = Math.max(0, m - 220);
     h.dispatchEvent(new Event("scroll", { bubbles: true }));
@@ -252,6 +256,7 @@ test("una deriva lateral del pulgar en el borde sigue siendo ola y no abre la ba
   expect(s.hidden, "el arco del pulgar no puede resucitar la barra en el fondo").toBe(true);
   expect(s.host, "el arco del pulgar no puede desmontar el host de la ola").toBe(true);
   expect(await page.evaluate(() => document.querySelector(".botnav-tab.active")?.getAttribute("data-tour"))).toBe("gastos");
+  await expect(page.locator('.track.scroll-host-park > [data-pag="gastos"].page-scroll-host')).toHaveCount(1);
 });
 
 test("un gesto que empieza lateral y gira hacia arriba sigue siendo ola", async ({ page }) => {
@@ -275,6 +280,7 @@ test("un gesto que empieza lateral y gira hacia arriba sigue siendo ola", async 
 
   expect((await estado(page)).host, "el giro vertical no puede desmontar el host de la ola").toBe(true);
   expect(await page.evaluate(() => document.querySelector(".botnav-tab.active")?.getAttribute("data-tour"))).toBe("gastos");
+  await expect(page.locator('.track.scroll-host-park > [data-pag="gastos"].page-scroll-host')).toHaveCount(1);
 });
 
 test("en el fondo un gesto horizontal claro cambia de pantalla sin tener que subir antes", async ({ page }) => {
@@ -309,9 +315,20 @@ test("en el fondo reclama pronto un horizontal corto y recto, sin esperar varios
 
   const cdp = await page.context().newCDPSession(page);
   const y = 200, x0 = 300;
+  const carril = page.locator(".track-nativo");
+  const inicio = await carril.count() ? await carril.evaluate(h => h.scrollLeft) : null;
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 - 38, y: y - 1 }] });
-  expect((await estado(page)).host, "un horizontal recto debe reclamarse antes de que Android cancele").toBe(false);
+  if (inicio !== null) {
+    // Un movimiento de 38 px avanzó 23 px tras el umbral nativo.
+    // Exigir recorrido material, no solo el primer píxel, sin pasarse.
+    const avance = () => carril.evaluate((h, x) => h.scrollLeft - x, inicio);
+    await expect.poll(avance, { timeout: 500 }).toBeGreaterThanOrEqual(12);
+    expect(await avance()).toBeLessThanOrEqual(38);
+    await expect(page.locator('.botnav-tab.active[data-tour="gastos"]')).toHaveCount(1);
+  } else {
+    expect((await estado(page)).host, "un horizontal recto debe reclamarse antes de que Android cancele").toBe(false);
+  }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 - 110, y: y - 3 }] });
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
@@ -324,21 +341,18 @@ test("las pantallas y Ajustes conservan scroll pero no dibujan la barra lateral"
   await page.goto("/");
   await appLista(page);
   await irAGastosConTodo(page);
+  // Comprobar cada superficie cuando está activa. Con el cajón desplegado
+  // el carril del fondo se bloquea a propósito para evitar mover lo de detrás.
+  const superficie = (el) => {
+    const css = getComputedStyle(el), bar = getComputedStyle(el, "::-webkit-scrollbar");
+    return { overflowY:css.overflowY, ancho:css.scrollbarWidth, display:bar.display };
+  };
+  const contenido = await page.locator(".track-nativo, .track:not(.track-nativo) > .page.page-scroll-host").evaluate(superficie);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
   await expect(page.locator(".settings-push.open")).toBeVisible();
 
-  const superficies = await page.evaluate(() => {
-    const els = [document.querySelector(".page.page-live"), document.querySelector(".settings-push.open")];
-    return els.map((el) => {
-      if (!el) return { existe:false };
-      const css = getComputedStyle(el);
-      const bar = getComputedStyle(el, "::-webkit-scrollbar");
-      return { existe:!!el, overflowY:css.overflowY, ancho:css.scrollbarWidth, display:bar.display,
-        barWidth:bar.width };
-    });
-  });
-  for (const s of superficies) {
-    expect(s.existe).toBe(true);
+  const ajustes = await page.locator(".settings-push.open").evaluate(superficie);
+  for (const s of [contenido, ajustes]) {
     expect(["auto", "scroll"]).toContain(s.overflowY);
     expect(s.ancho).toBe("none");
     expect(s.display).toBe("none");

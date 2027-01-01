@@ -1,0 +1,33 @@
+{
+  "que": "En la app de Android, pasar de una pestaña a otra con el dedo va más fluido",
+  "e2e": [
+    "revisar-beta",
+    "smoke",
+    "csp",
+    "carrusel-al-dedo",
+    "rebote-barra-inferior",
+    "gestos-sin-temblor",
+    "swipe-pestanas",
+    "fluidez-android-intacta",
+    "botnav-esconder",
+    "botnav-indicador",
+    "plan-swipe-segmento",
+    "gastos-fling-sin-tope"
+  ],
+  "node": [
+    "check-syntax",
+    "carrusel-android-apoyo",
+    "apertura-fluida",
+    "bizum-concepto",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "huella-bundle",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "docs-frescura",
+    "beta-rapida"
+  ]
+}

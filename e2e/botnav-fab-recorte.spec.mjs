@@ -7,7 +7,7 @@
  */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
-import { decodePng, fabPixels } from "./helpers/fab-pixels.mjs";
+import { decodePng, fabPixels, recortePantalla } from "./helpers/fab-pixels.mjs";
 
 test.use({ viewport: { width: 393, height: 812 }, hasTouch: true });
 
@@ -45,7 +45,7 @@ for (const tm of TEMAS) for (const mv of MOVS) {
     // Solo dentro del círculo del FAB en reposo (ver `fabPixels`): lo que asoma por las esquinas
     // del recorte es la página, no el FAB.
     const circulo = { cx: box.cx, cy: box.cy, r: box.r, w: box.width };
-    const medir = async () => fabPixels(decodePng(await page.screenshot({ clip: { x: box.x, y: box.y, width: box.width, height: box.height } })), circulo);
+    const medir = async () => fabPixels(decodePng(await recortePantalla(page, { x: box.x, y: box.y, width: box.width, height: box.height })), circulo);
     const completo = await medir();
     expect(completo, "el FAB visible tiene que pintar un círculo medible").toBeGreaterThan(1500);
 
@@ -65,7 +65,8 @@ for (const tm of TEMAS) for (const mv of MOVS) {
       // El gesto ya se midió en rAF naturales. Para comparar píxeles, la inercia del fondo
       // debe haber acabado: moverlo entre dos capturas parecía un resto del FAB (10/10/2026).
       const fondo=await page.evaluate(()=>new Promise((resolve,reject)=>{
-        const p=document.querySelector(".page.page-live"),start=performance.now();
+        const pg=document.querySelector(".page.page-live"),start=performance.now();
+        const p=pg.hasAttribute("data-raiz") ? pg.parentElement : pg;
         let last=p.scrollTop,stable=start;
         function frame(now){
           const y=p.scrollTop;if(y!==last){stable=now;last=y;}
@@ -76,11 +77,11 @@ for (const tm of TEMAS) for (const mv of MOVS) {
         requestAnimationFrame(frame);
       }));
       expect(await oculta(),"la captura final conserva la barra oculta").toBe(true);
-      const a = decodePng(await page.screenshot({ clip: franja }));
+      const a = decodePng(await recortePantalla(page, franja));
       const st = await page.addStyleTag({ content: ".botnav-fab{visibility:hidden!important}" });
-      const b = decodePng(await page.screenshot({ clip: franja }));
+      const b = decodePng(await recortePantalla(page, franja));
       await st.evaluate((n) => n.remove());
-      expect(await page.evaluate(()=>document.querySelector(".page.page-live").scrollTop),
+      expect(await page.evaluate(()=>document.querySelector(".track-nativo, .page.page-live").scrollTop),
         "ambas capturas comparan el mismo fondo").toBe(fondo);
       expect(await oculta(),"el fondo estable no ha revelado la barra").toBe(true);
       let dif = 0;

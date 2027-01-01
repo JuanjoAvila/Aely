@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
+import { recortePantalla } from "./helpers/fab-pixels.mjs";
 import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "./fixtures.mjs";
 
 /* INICIO BAJADO, BAJO LA HORA Y LOS ICONOS DEL MÓVIL (22/12/2026). La barra de estado es transparente
@@ -23,12 +24,13 @@ async function abre(page, settings) {
   await page.addStyleTag({ content: `:root:root:root{--safe-top:${ALTO}px!important}` });
   await page.waitForTimeout(900);   // la entrada de la cabecera (`.rise`)
 }
+const scroll = (page) => page.locator(".track:has(> .page-scroll-host[data-raiz]), .track:not(.track-nativo) > .page-scroll-host");
 const baja = async (page, y) => {
-  await page.locator(".page-scroll-host").evaluate((el, y) => { el.scrollTop = y; }, y);
-  await expect.poll(() => page.locator(".page-scroll-host").evaluate((el) => el.scrollTop)).toBe(y);
+  await scroll(page).evaluate((el, y) => { el.scrollTop = y; }, y);
+  await expect.poll(() => scroll(page).evaluate((el) => el.scrollTop)).toBe(y);
   await page.waitForTimeout(250);
 };
-const franja = async (page) => PNG.sync.read(await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize().width, height: ALTO - 1 } }));
+const franja = async (page) => PNG.sync.read(await recortePantalla(page, { x: 0, y: 0, width: page.viewportSize().width, height: ALTO - 1 }));
 // La mayor diferencia de un canal entre dos franjas. Sin las dos columnas físicas de cada borde: a 2,625 de densidad la última
 // cae a medio píxel y el lavado de temporada sale ahí unos niveles distinto aunque sea el mismo.
 const difiere = (a, b) => { let m = 0; for (let i = 0; i < a.data.length; i++) { const x = (i >> 2) % a.width; if (x > 1 && x < a.width - 2) m = Math.max(m, Math.abs(a.data[i] - b.data[i])); } return m; };

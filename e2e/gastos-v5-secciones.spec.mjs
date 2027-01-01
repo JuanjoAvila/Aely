@@ -154,10 +154,10 @@ test("Categorías enseña el desglose de antes sin la barra del presupuesto, y l
 
 test("cambiar de sección vuelve arriba del todo", async ({ page }) => {
   await abre(page);
-  await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTo(0, 900));
+  await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTo({top:900}));
   await expect(gastosRoot(page).locator(".gx-head")).toHaveClass(/compact/);
   await tab(page, "cats").click();
-  await expect.poll(() => page.evaluate(() => document.querySelector(".page-scroll-host").scrollTop)).toBe(0);
+  await expect.poll(() => page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTop)).toBe(0);
   await expect(gastosRoot(page).locator(".gx-head")).not.toHaveClass(/compact/);
   // En Categorías la fila de meses está siempre (tanda 3, SPEC §2.1), con el mes en curso marcado.
   await expect(gastosRoot(page).getByTestId("gastos-meses")).toHaveAttribute("aria-hidden", "false");
@@ -205,11 +205,11 @@ test("al salir de Gastos y volver por la barra sigue la sección; «Ver todo» d
 
 test("a mitad de la lista, tirar hacia abajo es scroll normal y no cambia de sección", async ({ page }) => {
   await abre(page);
-  await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTo(0, 1200));
+  await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTo({top:1200}));
   await tiron(page, { y0: 400, dy: 200 });
   await page.waitForTimeout(300);
   expect(await seccion(page)).toBe("movs");
-  expect(await page.evaluate(() => document.querySelector(".page-scroll-host").scrollTop)).toBeLessThan(1200);
+  expect(await page.evaluate(() => document.querySelector(".track-nativo, .page-scroll-host").scrollTop)).toBeLessThan(1200);
 });
 
 test("un tirón corto vuelve a su sitio sin cambiar de sección", async ({ page }) => {

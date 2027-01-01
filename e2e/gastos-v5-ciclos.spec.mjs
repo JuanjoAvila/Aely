@@ -44,6 +44,8 @@ async function abre(page, overrides = {}) {
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosCifra(page)).toBeVisible();
+  // La cifra se ve mientras corre el carril. Esperar la entrega del eje vertical.
+  await expect(page.locator(".track.scroll-host-park > .page-scroll-host[data-pag=gastos]")).toHaveCount(1);
 }
 const fila = (page) => gastosRoot(page).getByTestId("gastos-meses");
 const euros = (txt) => Number(txt.replace(/[^\d,+-]/g, "").replace(",", "."));
@@ -55,20 +57,25 @@ const euros = (txt) => Number(txt.replace(/[^\d,+-]/g, "").replace(",", "."));
    la primera y el scroll a mano caía justo dentro del salto. */
 async function alFinal(page) {
   await page.evaluate(() => new Promise((ok) => {
-    const h = document.querySelector(".page-scroll-host");
+    const h = document.querySelector(".track-nativo, .page-scroll-host");
     let st = -1, quietos = 0;
     const paso = () => { quietos = Math.abs(h.scrollTop - st) < 0.5 ? quietos + 1 : 0; st = h.scrollTop; if (quietos >= 8) ok(); else requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
   }));
   await expect.poll(async () => {
-    await page.evaluate(() => { const h = document.querySelector(".page-scroll-host"); h.scrollTop = h.scrollHeight; });
+    await page.evaluate(() => { const h = document.querySelector(".track-nativo, .page-scroll-host"); h.scrollTop = h.scrollHeight; });
     return gastosRoot(page).locator(".gx-fin").count();
   }).toBe(1);
-  await page.evaluate(() => { const h = document.querySelector(".page-scroll-host"); h.scrollTop = h.scrollHeight; });
+  await page.evaluate(() => { const h = document.querySelector(".track-nativo, .page-scroll-host"); h.scrollTop = h.scrollHeight; });
 }
 /* Un poco de scroll: lo justo para que la cabecera se encoja y salga la fila de ciclos. */
 async function bajaUnPoco(page) {
-  await page.evaluate(() => { const h = document.querySelector(".page-scroll-host"); h.scrollTop = Math.min(120, h.scrollHeight - h.clientHeight); });
+  const recorrido = await page.evaluate(() => {
+    const h = document.querySelector(".track-nativo, .page-scroll-host"), max = h.scrollHeight - h.clientHeight;
+    h.scrollTop = Math.min(120, max);
+    return max;
+  });
+  expect(recorrido, "con pocos movimientos siguen disponibles los 64 px de Mi ciclo").toBeGreaterThanOrEqual(64);
   await expect(fila(page)).toHaveAttribute("aria-hidden", "false");
 }
 /* Suma con signo de los totales de cada día («+» = entra más de lo que sale). */
@@ -84,8 +91,9 @@ test("al final de la lista no queda un hueco vacío y el último día llega a la
   await alFinal(page);
   await expect(gastosRoot(page).locator(".gx-pie")).toHaveCount(0);
   const m = await page.evaluate(() => {
-    const h = document.querySelector(".page-scroll-host"), fin = h.querySelector('[data-gx-secc="movs"] .gx-fin');
-    const pad = parseFloat(getComputedStyle(h).paddingBottom) || 0;
+    const p = document.querySelector(".page-scroll-host"), fin = p.querySelector('[data-gx-secc="movs"] .gx-fin');
+    const h = p.hasAttribute("data-raiz") ? p.parentElement : p;
+    const pad = parseFloat(getComputedStyle(p).paddingBottom) || 0;
     // Lo que queda entre «Hasta aquí» y el final del scroll: solo el margen de la barra de abajo.
     return { hueco: Math.round(h.getBoundingClientRect().bottom - fin.getBoundingClientRect().bottom - pad), alTope: h.scrollTop >= h.scrollHeight - h.clientHeight - 1 };
   });

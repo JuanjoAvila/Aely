@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, FIXTURE_NOW, installFixtureClock } from "./fixtures.mjs";
 
+// Laboratorio local: ralentizar el gesto, no el arranque de la aplicación.
+async function ralentizaGesto(page) {
+  const rate = Number(process.env.MC_CHATIN_THROTTLE || 0);
+  if (!rate) return;
+  const slow = await page.context().newCDPSession(page);
+  await slow.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
 
 /* El orden manual no suplanta una hora que el banco no dio: guarda solo una lista de ids por
@@ -75,4 +83,49 @@ test("Gastos: se mantienen pulsados, se arrastran dentro del mismo día y el ord
   await expect(page.locator(".v4-gastos-list button.v4-mov").nth(0)).toContainText("Primero");
   const dates=await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").map((e) => e.date));
   expect(dates.sort()).toEqual(expenses.map((e) => e.date).sort());
+});
+
+test("WebView Android conserva Gastos si se suelta de lado una fila que se está ordenando", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Capacitor = { getPlatform: () => "android", isNativePlatform: () => true, Plugins: {} };
+  });
+  const dia = new Date(FIXTURE_NOW).toISOString().slice(0, 10);
+  const expenses = ["uno", "dos"].map((id, i) => ({
+    id, merchant: id, date: dia + (i ? "T10:00:00Z" : "T08:00:00Z"), amount: 1, category: "super", source: "manual"
+  }));
+  await seedLoggedInDashboard(page, { expenses });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  const gastos = page.locator('.track-nativo.scroll-host-park > .page-scroll-host[data-pag="gastos"]');
+  await expect(gastos).toHaveCount(1);
+  const filas = page.locator(".v4-gastos-list button.v4-mov[data-reorden]");
+  await expect(filas).toHaveCount(2);
+  await filas.first().evaluate(el => el.scrollIntoView({ block: "center" }));
+  const r = await filas.first().boundingBox();
+  const x = Math.round(r.x + r.width / 2), y = Math.round(r.y + r.height / 2);
+  const cdp = await page.context().newCDPSession(page);
+  const envia = (type, dx) => cdp.send("Input.dispatchTouchEvent", {
+    type, touchPoints: dx == null ? [] : [{ x: x + dx, y }]
+  });
+  const posicion = () => page.locator(".track-nativo").evaluate(el => [el.scrollLeft, el.scrollTop]);
+  const desde = await posicion();
+  await ralentizaGesto(page);
+  await envia("touchStart", 0);
+  await expect(filas.first()).toHaveClass(/gx-alza/);
+  for (const d of [15, 42, 75, 96, 123]) await envia("touchMove", -d);
+  expect(await posicion()).toEqual(desde);
+  await envia("touchEnd");
+  await expect(filas.first()).not.toHaveClass(/gx-alza/);
+  await page.waitForTimeout(500);
+  expect(await posicion()).toEqual(desde);
+  await expect(gastos).toHaveCount(1);
+  await expect(page.locator('.botnav-tab.active[data-tour="gastos"]')).toHaveCount(1);
+  await expect(filas.first()).toHaveAttribute("data-expense-id", "dos");
+  await envia("touchStart", 0);
+  for (const d of [15, 42, 75, 96, 123]) await envia("touchMove", -d);
+  await envia("touchEnd");
+  await expect(page.locator('.track-nativo.scroll-host-park > .page-scroll-host[data-pag="plan"]')).toHaveCount(1);
+  await cdp.detach();
 });

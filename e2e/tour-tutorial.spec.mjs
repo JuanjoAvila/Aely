@@ -3,7 +3,7 @@
  * Con la letra «Normal» (`html.smalltext body{zoom:0.92}`) el foco del recorrido viejo salía descuadrado en su Oppo (4/8): el rect
  * viene en px de pantalla y left/top se leían antes del zoom. Es la letra que deja la bienvenida, así que se mira aquí siempre. */
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, simulaWebViewAndroid } from "./fixtures.mjs";
 import { espera, saltar } from "./helpers/bienvenida.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 755 }, serviceWorkers: "block", locale: "es-ES" });
@@ -15,6 +15,7 @@ const hechos = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("mi
 async function bienvenida(page) {
   // Quien salta la bienvenida no tiene sesión, y la app pregunta igual por sus bancos: sin esto salía a la nube y el freno de red paraba la prueba.
   await page.route(/supabase\.co\//, (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+  await simulaWebViewAndroid(page);
   await page.goto("/");
   await espera(page);
   await saltar(page).click();
