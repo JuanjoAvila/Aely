@@ -44,11 +44,11 @@ test("tocar la cabecera abre la hoja de la cascada y se cierra con Esc, scrim y 
   await expect(hoja).toBeVisible();
   await expect(hoja).toHaveAttribute("aria-modal", "true");
   await expect(page.getByTestId("plan-reparto-entra")).toContainText(/\d/);
-  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("Recibos");
-  await expect(hoja.locator('.cas-row[data-k="deu"]')).toContainText("Deudas");
-  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText("Gastos");
-  await expect(hoja.locator('.cas-row[data-k="aho"]')).toContainText("Ahorro");
-  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+  await expect(hoja.locator('.cas-row[data-k="recdeu"]')).toContainText("Recibos");
+  await expect(hoja.locator('.cas-row[data-k="recdeu"]')).toContainText("deudas");
+  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText("gastado");
+  await expect(hoja.locator('.cas-row[data-k="ahomet"]')).toContainText("Ahorro");
+  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
   await expect(page.getByTestId("plan-reparto-pend")).toHaveCount(0);
   await expect(hoja).not.toContainText("Ver banco a banco");
   await page.waitForTimeout(500);

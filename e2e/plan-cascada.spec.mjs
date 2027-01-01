@@ -33,12 +33,12 @@ const cts = (txt) => Math.round(parseFloat(txt.replace(/[^0-9,]/g, "").replace("
 async function lee(page) {
   const hoja = page.getByTestId("plan-reparto-hoja");
   const entra = cts(await page.getByTestId("plan-reparto-entra").innerText());
-  const filas = await hoja.locator(".cas-row[data-c]").evaluateAll((els) => els.map((e) => ({ k: e.dataset.k, c: Number(e.dataset.c), txt: e.querySelector(".cas-am").innerText })));
+  const filas = await hoja.locator('.cas-row[data-c]:not([data-k="entradas"])').evaluateAll((els) => els.map((e) => ({ k: e.dataset.k, c: Number(e.dataset.c), txt: e.querySelector(".cas-am").innerText })));
   const res = await page.getByTestId("plan-reparto-res").getAttribute("class");
   const cifra = (await page.getByTestId("plan-reparto-cifra").count()) ? cts(await page.getByTestId("plan-reparto-cifra").innerText()) : 0;
   // La previsión (26/11): «Si gastas los X que quedan, sobrarían/faltarían Y» → Y con signo; 0 si no sale.
   const pv = page.getByTestId("plan-reparto-prevision");
-  const prev = (await pv.count()) ? (/faltar/.test(await pv.innerText()) ? -1 : 1) * cts(await pv.locator("b").innerText()) : 0;
+  const prev = (await pv.count()) ? cts(await pv.innerText()) : 0;
   return { entra, filas, signo: /rojo/.test(res) ? -1 : 1, cifra, prev };
 }
 
@@ -48,7 +48,7 @@ test("sobra dinero: las líneas suman el plan y entra − plan = «Te sobran»",
   await barra.click();
   if (process.env.CAPTURAS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.CAPTURAS + "/cascada-sobran-" + (process.env.TEMA || "oscuro") + ".png" }); }
   const x = await lee(page);
-  expect(x.filas.map((f) => f.k)).toEqual(["rec", "deu", "met", "aho", "gas"]);
+  expect(x.filas.map((f) => f.k)).toEqual(["recdeu", "ahomet", "gas"]);
   // Lo que se pinta es lo que se suma: cada importe del DOM = su céntimo, con signo menos.
   for (const f of x.filas) expect(cts(f.txt)).toBe(f.c);
   const plan = x.filas.reduce((a, f) => a + f.c, 0);
@@ -58,9 +58,9 @@ test("sobra dinero: las líneas suman el plan y entra − plan = «Te sobran»",
   expect(x.signo).toBe(1);
   expect(x.cifra).toBe(x.entra - plan);
   // Y lo que queda del presupuesto (900 − 120,50) va aparte, como previsión.
-  expect(x.prev).toBe(x.cifra - (90000 - 12050));
-  await expect(page.getByTestId("plan-reparto-prevision")).toContainText("779,50");
-  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+  expect(x.prev).toBe(0);
+  await expect(page.getByTestId("plan-reparto-prevision")).toHaveCount(0);
+  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
 });
 
 test("faltan dinero: «Te faltan» = plan − entra, y sin bloque de aviso aparte", async ({ page }) => {
@@ -81,7 +81,7 @@ test("una categoría con dinero en el plan nunca se cae de la suma: con Ahorro a
   await abrePlan(page, { ...base(3000), aportaciones: [] });
   await page.getByTestId("plan-reparto-chip").click();
   const x = await lee(page);
-  expect(x.filas.map((f) => f.k)).toEqual(["rec", "deu", "met", "gas"]);
+  expect(x.filas.map((f) => f.k)).toEqual(["recdeu", "ahomet", "gas"]);
   expect(x.cifra).toBe(x.entra - x.filas.reduce((a, f) => a + f.c, 0));
 });
 
@@ -123,7 +123,7 @@ test("gastado por encima del presupuesto: Gastos cuenta lo gastado y la cascada 
 test("sin presupuesto el resultado dice «Libre hasta hoy», no «Te sobran»", async ({ page }) => {
   await abrePlan(page, { ...base(3000), budget: 0 });
   await page.getByTestId("plan-reparto-chip").click();
-  await expect(page.getByTestId("plan-reparto-res")).toContainText("Libre hasta hoy");
+  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
 });
 
 test("una deuda con cuota de siete cifras no desaparece de la cascada ni descuadra: su línea sale entera, sin desbordar la hoja", async ({ page }) => {
@@ -133,10 +133,10 @@ test("una deuda con cuota de siete cifras no desaparece de la cascada ni descuad
   const barra = page.getByTestId("plan-reparto-chip");
   await barra.click();
   const x = await lee(page);
-  const deu = x.filas.find((f) => f.k === "deu");
+  const deu = x.filas.find((f) => f.k === "recdeu");
   expect(deu).toBeTruthy();
-  expect(deu.c).toBe(123456789);
-  expect(cts(deu.txt)).toBe(123456789);
+  expect(deu.c).toBe(123456789+9500);
+  expect(cts(deu.txt)).toBe(123456789+9500);
   expect(x.signo).toBe(-1);
   expect(x.cifra).toBe(x.filas.reduce((a, f) => a + f.c, 0) - x.entra);
   // Nada se sale por el lado: ni la fila ni la cifra gigante del resultado.
@@ -169,7 +169,7 @@ test("cambiar el presupuesto desde Inicio mueve la previsión y no lo que sobra 
   const res = (x) => x.signo * x.cifra;
   expect(res(despues)).toBe(res(antes));
   // Lo que cambia es la previsión: 100 € más por gastar, 100 € menos al final.
-  expect(despues.prev).toBe(antes.prev - 10000);
+  expect(despues.prev).toBe(antes.prev + 10000);
 });
 
 test("cambiar el presupuesto con Mi ciclo y deuda que resta del presupuesto mueve la previsión y no lo que sobra hoy", async ({ page }) => {
@@ -195,7 +195,7 @@ test("cambiar el presupuesto con Mi ciclo y deuda que resta del presupuesto muev
   const res = (x) => x.signo * x.cifra;
   expect(res(despues)).toBe(res(antes));
   // Lo que cambia es la previsión: 100 € más por gastar, 100 € menos al final.
-  expect(despues.prev).toBe(antes.prev - 10000);
+  expect(despues.prev).toBe(antes.prev + 10000);
 });
 
 test("«Entran este mes» suma los ingresos reales del mes que no bajan lo gastado, sin contarlos dos veces", async ({ page }) => {
@@ -204,8 +204,8 @@ test("«Entran este mes» suma los ingresos reales del mes que no bajan lo gasta
   await abrePlan(page, { ...base(3000), expenses: [nomina(3000), gasto, otro] });
   await page.getByTestId("plan-reparto-chip").click();
   const a = await lee(page);
-  expect(a.entra).toBe(300000 + 14685);
-  expect(a.filas.find((f) => f.k === "gas").c).toBe(12050);
+  expect(a.entra).toBe(300000 + 14685-12050);
+  expect(a.filas.find((f) => f.k === "gas").c).toBe(0);
   expect(a.cifra).toBe(a.entra - a.filas.reduce((x, f) => x + f.c, 0));
   await page.keyboard.press("Escape");
 });
@@ -218,9 +218,10 @@ test("la fila Ahorro abre su hoja con el plan por bróker y cambiarlo mueve el a
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   const antes = await lee(page);
-  expect(antes.filas.find((f) => f.k === "aho").c).toBe(20000);
-  await expect(hoja.locator('.cas-row[data-k="aho"]')).not.toHaveAttribute("aria-expanded", /.*/);
-  await hoja.locator('.cas-row[data-k="aho"]').click();
+  expect(antes.filas.find((f) => f.k === "ahomet").c).toBe(50000);
+  await expect(hoja.locator('.cas-row[data-k="ahomet"]')).not.toHaveAttribute("aria-expanded", /.*/);
+  await hoja.locator('.cas-row[data-k="ahomet"]').click();
+  await page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   await expect(det.locator(".rpt-kv").first()).toContainText("200");
   await expect(det.locator("[data-savings-plan]")).toBeVisible();
@@ -229,7 +230,7 @@ test("la fila Ahorro abre su hoja con el plan por bróker y cambiarlo mueve el a
   await det.locator("[data-savings-save]").click();
   await det.locator(".rpt-sback").click();
   const despues = await lee(page);
-  expect(despues.filas.find((f) => f.k === "aho").c).toBe(30000);
+  expect(despues.filas.find((f) => f.k === "ahomet").c).toBe(60000);
   expect(despues.cifra * despues.signo).toBe(antes.cifra * antes.signo - 10000);
   await page.keyboard.press("Escape");
 });
@@ -243,13 +244,16 @@ test("espejo 26/11: con una cuota en «Restar del presupuesto», Gastos es lo ga
   await page.getByTestId("plan-reparto-chip").click();
   if (process.env.CAPTURAS) { await page.waitForTimeout(700); await page.screenshot({ path: process.env.CAPTURAS + "/espejo-despues.png" }); }
   const on = await lee(page);
-  expect(on.filas.find((f) => f.k === "deu").c).toBe(26000 + 12040);
+  expect(on.filas.find((f) => f.k === "recdeu").c).toBe(9500 + 26000 + 12040);
   expect(on.filas.find((f) => f.k === "gas").c).toBe(12050);
   expect(on.cifra).toBe(on.entra - on.filas.reduce((a, f) => a + f.c, 0));
-  await expect(page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"] .cas-sub')).toContainText("120,50");
+  await expect(page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"] .cas-am')).toContainText("120,50");
   // Presupuesto 1.200 − 300 de la meta − 120,40 de la cuota = 779,60; quedan 659,10 por gastar.
-  await expect(page.getByTestId("plan-reparto-prevision")).toContainText("659,10");
-  expect(on.prev).toBe(on.cifra - 65910);
+  await expect(page.getByTestId("plan-reparto-prevision")).toHaveCount(0);
+  await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"]').click();
+  await expect(page.getByTestId("plan-reparto-detalle")).toContainText("659,10");
+  await page.getByTestId("plan-reparto-detalle").locator(".rpt-sback").click();
+  expect(on.prev).toBe(0);
   // Sin el interruptor lo que sobra hoy es lo mismo: la cuota solo está en Deudas.
   // Se escribe a espaldas de la app, así que el volcado pendiente (400 ms) que `pagehide` fuerza al recargar pisaba
   // el cambio con el estado de React: la sincronización de Plan/Metas sella su revisión ~1,6 s tras arrancar y en CI
@@ -263,5 +267,7 @@ test("espejo 26/11: con una cuota en «Restar del presupuesto», Gastos es lo ga
   await page.getByTestId("plan-reparto-chip").click();
   const off = await lee(page);
   expect(off.cifra).toBe(on.cifra);
-  expect(off.prev).toBe(on.prev - 12040);
+  expect(off.prev).toBe(0);
+  await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"]').click();
+  await expect(page.getByTestId("plan-reparto-detalle")).toContainText("779,50");
 });

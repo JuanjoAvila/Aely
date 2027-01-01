@@ -465,6 +465,8 @@ function planReparto(state, o){
   const bud=typeof state.budget==="number"&&state.budget>0?repCts(state.budget):null;
   const limRaw=bud==null?null:bud-reservasC-resD.total, lim=limRaw==null?null:Math.max(0,limRaw);
   const gasC=gastado;
+  // i547: el reparto visual descuenta solo el ingreso que compensa gasto, sin alterar los totales brutos de Gastos.
+  const otrosAplicados=Math.min(gastado,otrosDia);
   /* Contra el límite, los otros ingresos dan margen, como en Gastos e Inicio (`against`): sin esto la hoja decía «De más
      55,56 €» con Gastos en «84,79 € por debajo» (21/12/2026). Lo gastado que se enseña sigue siendo el entero. */
   const contra=Math.max(0,gastado-otrosDia);
@@ -490,7 +492,8 @@ function planReparto(state, o){
   const tenias=entraC==null?null:repYaTenias(state,P,now,flows,nominaLlego,delSet);
   const libreCon=tenias?libre+tenias.c-tenias.pendiente:libre;
   return {yaTenias:tenias?tenias.c:null,yaTeniasEnt:tenias?tenias.ent:null,pendienteAnterior:tenias?tenias.pendiente:0,
-    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
+    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,
+    entraNeto:entraC==null?null:entraC-otrosAplicados, totalConNeto:entraC==null?null:(tenias?entraC+tenias.c-tenias.pendiente:entraC)-otrosAplicados, gasNeto:gasC-otrosAplicados,otrosAplicados:otrosAplicados,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
     libreSiGastasCon:libreCon==null?null:libreCon-gasQ,
     periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,

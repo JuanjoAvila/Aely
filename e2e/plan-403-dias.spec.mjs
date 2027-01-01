@@ -43,11 +43,14 @@ test("Saldo inicial: cabecera y hoja pintan la misma cifra sin cambiar el límit
  await page.locator('.botnav-tab[data-tour="plan"]').click();
  const cabecera=page.getByTestId("plan-reparto-res-cabecera"); await expect(cabecera).toBeVisible(); const txt=await cabecera.innerText();
  await page.getByTestId("plan-reparto-chip").click();
+ await page.getByTestId("plan-reparto-hoja").locator('[data-k="entradas"]').click();
  const saldo=page.getByTestId("plan-reparto-ya-tenias"); await expect(saldo).toContainText("80,36"); await expect(saldo).toContainText("Sabadell");
  await expect(page.getByTestId("plan-reparto-total-con")).toContainText("Para este mes");
+ for(const row of [saldo,page.getByTestId("plan-reparto-total-con")]) expect(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.getByTestId("plan-reparto-detalle").locator(".rpt-sback").click();
  const res=page.getByTestId("plan-reparto-res"); await expect(res).toBeVisible();
  const lab=await res.locator(".cas-res-l").innerText(), cifra=await res.getByTestId("plan-reparto-cifra").innerText(); expect(txt).toBe(lab+" "+cifra);
- for(const row of [saldo,page.getByTestId("plan-reparto-total-con"),res]) expect(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ for(const row of [res]) expect(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
 test("Mi ciclo en enero: enlace del 30 de diciembre de otro banco",async({page})=>{
  await page.clock.install({time:new Date("2026-12-30T12:00:00Z")});

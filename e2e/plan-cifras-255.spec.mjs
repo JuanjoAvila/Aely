@@ -51,11 +51,10 @@ test("2 · el Plan gasta lo mismo que Gastos (881,08) y los Bizums (140,35) entr
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   // Entran la nómina (3.333) y los Bizums (140,35), una sola vez: no bajan lo gastado.
-  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/3\.473,35/);
+  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/3\.333,00/);
   // La fila es lo gastado (881,08), no el presupuesto (1.000): 26/11.
-  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText(/881,08/);
-  await expect(hoja.locator('.cas-row[data-k="gas"]')).not.toContainText(/740,73/);
-  await expect(hoja.locator('.cas-row[data-k="gas"] .cas-sub')).not.toContainText("sobre presupuesto");
+  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText(/740,73/);
+  await expect(hoja.locator('.cas-row[data-k="gas"]')).not.toContainText(/881,08/);
 });
 
 test("3 · «Restar del presupuesto» encendido en la ficha: Gastos baja el límite igual que el Plan", async ({ page }) => {
@@ -78,7 +77,7 @@ test("3 · «Restar del presupuesto» encendido en la ficha: Gastos baja el lím
   await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   await expect(det).toContainText(/881,08/);
-  await expect(det).toContainText(/Han entrado aparte\s*\+140,35/);
+  await expect(det).toContainText(/Ingresos que compensan gastos\s*- ?140,35/);
   await expect(det).toContainText(/Quedan/);
   await expect(det).toContainText(/825,52/);
   await expect(det).toContainText(/84,79/);

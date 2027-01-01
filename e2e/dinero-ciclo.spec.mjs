@@ -35,8 +35,12 @@ test("nómina retrasada: el alquiler y la cuota que ya han caído salen en la ho
     expenses:[fila("n1","2026-10-23",-1500,"Nómina Empresa SL","ingreso"),fila("g1","2026-11-26",60,"Super Ejemplo","super"),
       fila("a1","2026-10-26",500,"ALQUILER EJEMPLO","vivienda"),fila("a2","2026-11-26",500,"ALQUILER EJEMPLO","vivienda"),
       fila("q1","2026-10-27",95,"PRESTAMO COCHE","deudas",{debtId:"d1"}),fila("q2","2026-11-27",95,"PRESTAMO COCHE","deudas",{debtId:"d1"})]}));
-  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
-  await expect(hoja.locator('.cas-row[data-k="deu"] .cas-am')).toContainText(/190,00/);
+  await expect(hoja.locator('.cas-row[data-k="recdeu"] .cas-am')).toContainText(/1\.190,00/);
+  await hoja.locator('.cas-row[data-k="recdeu"]').click();
+  const det=page.getByTestId("plan-reparto-detalle");
+  await expect(det.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
+  await expect(det.locator('.cas-row[data-k="deu"] .cas-am')).toContainText(/190,00/);
+  await det.locator(".rpt-sback").click();
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/250,00/);
 });
 
@@ -45,7 +49,7 @@ test("el alquiler apuntado a mano no sale otra vez como gasto, tampoco con la n�
   const hoja=await abreHoja(page,"2026-11-28T11:00:00Z",estado({
     fixed:[{id:"r1",name:"Alquiler Ejemplo",amount:500,day:26,freq:"mes",account:"sabadell",category:"vivienda"}],
     expenses:[fila("n1","2026-10-23",-1500,"Nómina Empresa SL","ingreso"),fila("g1","2026-11-26",60,"Super Ejemplo","super"),mano("a1","2026-10-26"),mano("a2","2026-11-26")]}));
-  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
+  await expect(hoja.locator('.cas-row[data-k="recdeu"] .cas-am')).toContainText(/1\.000,00/);
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/440,00/);
 });
 
@@ -54,6 +58,6 @@ test("una compra que se llama como el alquiler, pero de Ocio, sigue contando com
   const hoja=await abreHoja(page,"2026-11-28T11:00:00Z",estado({
     fixed:[{id:"r1",name:"Alquiler Ejemplo",amount:500,day:26,freq:"mes",account:"sabadell",category:"vivienda"}],
     expenses:[fila("n1","2026-10-23",-1500,"Nómina Empresa SL","ingreso"),fila("g1","2026-11-26",60,"Super Ejemplo","super"),mano("a1","2026-10-26","vivienda"),mano("a2","2026-11-26","ocio","Compra, no es el alquiler")]}));
-  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
+  await expect(hoja.locator('.cas-row[data-k="recdeu"] .cas-am')).toContainText(/1\.000,00/);
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/(^|\D)60,00/);
 });

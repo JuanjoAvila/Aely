@@ -30,7 +30,8 @@ async function abreAhorroDelPlan(page) {
   await expect(page.locator(".botnav")).not.toHaveClass(/botnav-hidden/);
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await page.getByTestId("plan-reparto-chip").click();
-  return page.getByTestId("plan-reparto-hoja");
+  await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="ahomet"]').click();
+  return page.getByTestId("plan-reparto-detalle");
 }
 
 // Antes: «fijar el ahorro desde Inicio» (230,50 en el campo). Ahora no hay campo: con 230,50 guardados en `ahorroMes` por

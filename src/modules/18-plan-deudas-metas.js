@@ -45,7 +45,7 @@ function RptBarra({state,set,showToast,totals,onJump,openRef}){
 /* La cifra y la cuenta de Recibos como botón: mismo dibujo de siempre. Abre la hoja de «A dónde va tu sueldo» (lo dice la
    «i» del título); si los ingresos no llegan al plan, la etiqueta del botón lo dice también para quien la lee en voz alta. */
 function rptResultadoCon(r){
-  return r.faltaCon>0?t("rpt_faltan")+" "+rptC(r.faltaCon):r.libreCon>0?t(r.sinPresupuesto?"rpt_libre_hasta":"rpt_sobran")+" "+rptC(r.libreCon):t("rpt_todo");
+  return r.libreCon==null?t("rpt_wait"):(r.faltaCon>0?t("rpt_faltan"):t("rpt_te_quedan"))+" "+rptC(r.libreCon);
 }
 function PlanMesTap({state,totals,onOpen,children}){
   const r=useReparto(state,totals);
@@ -106,22 +106,16 @@ function rptRecibosTxt(nRec,nDeudas){
   if(deu&&!(nRec>0)) return deu;
   return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
-const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
+const rptKv=function(k,v,key,testid){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k,"data-testid":testid},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
-  const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,0);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
-    if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
-    if(k==="aho") return t("rpt_plan_mensual");
-    return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
-      :r.gastado>r.presupuesto?tf("gv5_han_entrado",{x:rptC(r.otros)}):tf("rpt_de_x",{a:rptC(r.gastado),b:rptC(r.presupuesto)});
-  };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
     const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto+r.despensa:0, conPartes=apartado>0||r.despensa>0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
+        r.otrosAplicados>0?rptKv(t("rpt_ingreso_compensa"),"- "+rptC(r.otrosAplicados),"compensa"):null,
+        r.otrosAplicados>0?rptKv(t("rpt_gasto_neto"),rptC(r.gasNeto),"neto"):null,
         /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
            justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
         conPartes?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
@@ -129,7 +123,7 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.despensa>0?rptKv(t("rpt_despensa"),"+"+rptC(r.despensa),"despensa"):null,
         r.presupuesto==null?null:rptKv(conPartes?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
         // Lo que ha entrado aparte da margen: con su línea, la resta se puede seguir con el dedo.
-        r.presupuesto!=null&&r.otros>0?rptKv(t("rpt_han_entrado"),"+"+rptC(r.otros),"otros"):null,
+        r.presupuesto!=null&&r.otros>r.otrosAplicados?React.createElement("div",{className:"hint"},t("rpt_ingreso_exceso")+": "+rptC(r.otros-r.otrosAplicados)):null,
         r.presupuesto==null?null:rptKv(r.contra>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.contra)))));
   }
   if(vista==="aho"){
@@ -155,36 +149,48 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
-  /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
-     resultado. Los destinos son exactamente los de `planReparto` (`r.total` = su suma), así que la cuenta cuadra al
-     céntimo y el resultado es el mismo número que la línea de la cabecera. Nada de «Otros»: lo que no existe no sale. */
-  // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
-  const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
-  const res=r.entra==null?null:r.faltaCon>0?{l:t("rpt_faltan"),a:rptC(r.faltaCon),c:"rojo"}:r.libreCon>0?{l:r.sinPresupuesto?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libreCon),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
-  // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
-  const paso=function(x){
-    return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
-      onClick:function(){ if(x.k==="aho"||x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
-      React.createElement("span",{className:"cas-nm"},React.createElement("i",{className:"rpt-sw",style:{background:"var("+RPT_COLS[x.k]+")"}}),nombre[x.k]),
-      React.createElement("span",{className:"cas-sub"},subDe(x.k)),
-      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
+  // i547: cuatro filas, una sola cifra grande. Cada grupo abre el detalle
+  // original sin ocultar ninguno de los destinos ni sumar dos veces un ingreso.
+  const grupoNombre={entradas:t("rpt_tenias_entrado"),recdeu:t("rpt_rec_deu"),ahomet:t("rpt_aho_met"),gas:t("rpt_ya_gastado")};
+  const grupoItems={recdeu:[{k:"rec",c:r.rec},{k:"deu",c:r.deu}],ahomet:[{k:"aho",c:r.aho},{k:"met",c:r.met}]};
+  const firmado=function(c){return (c<0?"- ":"")+rptC(c);};
+  const fila=function(k,label,c,act,entrada,sub){
+    return React.createElement("button",{key:k,type:"button",className:"cas-row cas-compact","data-k":k,"data-c":c,onClick:act},
+      React.createElement("span",{className:"cas-nm"},sub!=null?React.createElement(React.Fragment,null,React.createElement("span",{className:"rpt-sw",style:{background:"var("+RPT_COLS[k]+")"},"aria-hidden":true}),label,React.createElement("span",{className:"cas-sub",style:{display:"block"}},sub)):label),
+      React.createElement("span",{className:"cas-am","data-testid":entrada?"plan-reparto-entra":undefined},c==null?"—":(entrada?firmado(c):"- "+rptC(c)),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
   };
+  if(vista==="entradas"){
+    return React.createElement(RptHoja,{title:grupoNombre.entradas,onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"rpt-sg"},
+        rptKv(t("rpt_entran"),r.entraNeto==null?null:firmado(r.entraNeto),"entra"),
+          r.otrosAplicados>0?React.createElement("div",{className:"hint"},t("rpt_ingreso_compensa")+": "+rptC(r.otrosAplicados)):null,
+        r.yaTenias!=null?rptKv(tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label}),firmado(r.yaTenias),"tenias","plan-reparto-ya-tenias"):null,
+        r.pendienteAnterior>0?rptKv(t("rpt_pendiente_anterior"),"- "+rptC(r.pendienteAnterior),"pendiente"):null,
+        r.traspaso>0?rptKv(t("rpt_traspaso"),rptC(r.traspaso),"interno"):null,
+        r.traspaso>0?React.createElement("div",{className:"hint"},t("rpt_traspaso_no_suma")):null,
+        r.totalConNeto!=null?rptKv(t("rpt_para_mes"),firmado(r.totalConNeto),"total","plan-reparto-total-con"):null));
+  }
+  if(grupoItems[vista]){
+    return React.createElement(RptHoja,{title:grupoNombre[vista],onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"cas-list"},grupoItems[vista].map(function(x){
+        return fila(x.k,nombre[x.k],x.c,function(){if(x.k==="aho")setVista("aho");else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas");},false,x.k==="rec"?rptRecibosTxt(r.nRec,0):x.k==="deu"?rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu})):x.k==="aho"?t("rpt_plan_mensual"):tf("rpt_n_ritmo",{n:r.nMet}));
+      })));
+  }
+  const importe=r.libreCon, falta=importe!=null&&importe<0;
+  const fecha=r.periodo&&r.periodo.cycle&&r.periodo.endMs>r.now?new Date(r.periodo.endMs).toLocaleDateString(undefined,{day:"numeric",month:"long"}):null;
+  const presupuestoFalta=importe==null?0:Math.max(0,r.previsto-Math.max(0,importe));
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
-    React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
-      React.createElement("b",{className:"serif num","data-testid":"plan-reparto-entra"},r.entra==null?"—":rptC(r.entra))),
-    r.yaTenias!=null&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-ya-tenias"},React.createElement("span",null,tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label})),React.createElement("b",{className:"num"},rptC(r.yaTenias))),
-    r.yaTenias!=null&&r.pendienteAnterior>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-pendiente-anterior"},React.createElement("span",null,t("rpt_pendiente_anterior")),React.createElement("b",{className:"num"},"− "+rptC(r.pendienteAnterior))),
-    r.yaTenias!=null&&React.createElement("div",{className:"cas-entra","data-testid":"plan-reparto-total-con"},React.createElement("span",null,t("rpt_para_mes")),React.createElement("b",{className:"serif num"},rptC(r.totalCon))),
-    React.createElement("div",{className:"cas-list","data-testid":"plan-cascada"},pasos.map(paso)),
-    React.createElement("div",{className:"cas-res"+(res?" "+res.c:""),"data-testid":"plan-reparto-res"},
-      React.createElement("span",{className:"cas-res-l"},res?res.l:t("rpt_wait")),
-      res&&res.a&&React.createElement("b",{className:"serif num","data-testid":"plan-reparto-cifra"},res.a)),
-    /* La previsión, aparte y en una línea: lo que queda de presupuesto aún no se ha gastado, así que no entra en «Te sobran»
-       (26/11), pero se dice qué pasaría si se gasta entero. */
-    r.libre!=null&&r.previsto>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-prevision"},
-      React.createElement("span",null,tf(r.libreSiGastasCon<0?"rpt_si_gastas_falta":"rpt_si_gastas_sobra",{x:rptC(r.previsto)})),
-      React.createElement("b",{className:"num"},rptC(Math.abs(r.libreSiGastasCon)))),
-    r.traspaso>0&&React.createElement("div",{className:"rpt-own"},React.createElement("span",null,t("rpt_traspaso")),React.createElement("s",null,rptC(r.traspaso))));
+    React.createElement("div",{className:"cas-list cas-i547","data-testid":"plan-cascada"},
+      fila("entradas",grupoNombre.entradas,r.totalConNeto,function(){setVista("entradas");},true),
+      fila("recdeu",grupoNombre.recdeu,r.rec+r.deu,function(){setVista("recdeu");}),
+      fila("ahomet",grupoNombre.ahomet,r.aho+r.met,function(){setVista("ahomet");}),
+      fila("gas",grupoNombre.gas,r.gasNeto,function(){setVista("gas");})),
+    React.createElement("div",{className:"cas-res cas-i547-res"+(falta?" rojo":" verde"),"data-testid":"plan-reparto-res"},
+      React.createElement("span",{className:"cas-res-l"},importe==null?t("rpt_wait"):falta?t("rpt_faltan"):t("rpt_te_quedan")),
+      importe!=null&&React.createElement("b",{className:"num","data-testid":"plan-reparto-cifra"},rptC(Math.abs(importe)))),
+    React.createElement("div",{className:"cas-i547-hint"},fecha?tf("rpt_hasta_nomina",{d:fecha}):r.periodo&&r.periodo.cycle?t("rpt_hasta_proxima"):t("rpt_hasta_mes")),
+    presupuestoFalta>0&&React.createElement("div",{className:"cas-i547-hint","data-testid":"plan-reparto-prevision"},tf("rpt_pres_falta_i547",{x:rptC(presupuestoFalta)})));
+
 }
 
 /* ---------------- Interruptor «Restar del presupuesto» (ficha de una deuda y hoja de alta/edición) ---------------- */
