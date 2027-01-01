@@ -1,3 +1,12 @@
+## [4.26.404] — 2027-01-01 · Candidata de beta: pasar de pestaña con el dedo, más fluido en la app de Android
+
+- **Pasar de pestaña con el dedo en la app de Android** (`src/lazy/carrusel-android.js`, `11-app-main.js`, `12-boot.js`): cada avance esperaba a JavaScript para dibujarse, y con el hilo ocupado se repetían fotogramas. Ahora mueve la página el desplazamiento propio del navegador, que sigue aunque el hilo esté ocupado. iPhone y la web de escritorio conservan el gesto anterior.
+- **Ajustes desde otra pestaña**: el gesto que llega a Inicio termina ahí; Ajustes se abre con el siguiente.
+- **Nativo, sin APK todavía**: `CadenciaGestos` (pide la frecuencia alta de la pantalla durante el gesto) y `MedidorGestos` están en el código y no llegan al móvil hasta la próxima APK. Beta sigue anunciando la 4.26.402 (74).
+- **Registro de pruebas** (`scripts/beta-sources.json`): Inicio apunta las lecturas del importe de la próxima nómina que ya hacía desde la 4.26.403. Ningún cálculo cambia.
+- **Orden de filas de Cartera y Gastos**: al levantar una fila, el desplazamiento horizontal permanece bloqueado hasta soltarla; no cambia de pestaña ni al cancelar el gesto.
+- **Barra inferior**: un mismo toque no ejecuta dos veces la acción cuando llega tarde el evento nativo; los toques distintos y el teclado siguen funcionando.
+
 ## [4.26.403] — 2026-12-30 · Candidata de beta: Plan cuenta lo que ya tenías, y tres arreglos del día de cobro
 
 - **Lo que ya había en la cuenta de la nómina** (`17-plan-reparto.js`, `18`): el reparto empezaba cada mes en cero y decía «Te faltan» con saldo en el banco. Va en cifras aparte: `libre`, la despensa y el límite sugerido no cambian. Con la cuenta sin leer, compartida sin parte conocida o de una meta, no se enseña.

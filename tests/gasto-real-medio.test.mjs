@@ -173,7 +173,7 @@ t("al cambiar el día se rehace, el del móvil o solo el de Madrid, y Mi ciclo n
 // Abrir la app (24/12/2026): los seis meses de golpe eran un trozo de ~70 ms dentro de la vista de Metas. `GrmMes` hace uno
 // por componente, que es donde React puede soltar el hilo, y la vista ya no calcula ninguno. La cifra, la misma.
 t("mes a mes: cada GrmMes hace uno, la vista ninguno y la cifra no cambia", ()=>{
-  const m=cargarMotor(), T=Date.now(); let n=0;
+  const m=cargarMotor(), T=m.Date.now(); let n=0;
   m.__cuenta=()=>{ n++; }; vm.runInContext("const __cm=closedMonthBudgetStats; closedMonthBudgetStats=function(){ __cuenta(); return __cm.apply(null,arguments); }",m);
   const veces=f=>{ n=0; f(); return n; };
   // Movimientos en los seis meses cerrados antes de HOY, con un banco que no es de gasto diario.
