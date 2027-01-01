@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { loadPureLogicFromFile, loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
-/* «X € más que el mes pasado» = hoy frente al mismo día de hace un mes (3M: tres meses; Todo:
+/* Cuando NO hay nómina conocida, «X € más que el mes pasado» = hoy frente al mismo día de hace un mes (3M: tres meses; Todo:
  * el primer punto), los dos extremos que se ven en la gráfica (decisión del dueño, 14/10). Antes
  * comparaba mínimos de dos ventanas de 45 días y con un patrimonio que sube dentro del mes
  * mezclaba dos nóminas con un mes de gastos (+3.769 € con +1.452 de verdad). Datos sintéticos. */
@@ -71,7 +71,7 @@ const mutantes = [
   ["mínimo de 45 días", "const delta=Math.round((last.value-from.value)*100)/100;",
     "const low=function(end){ let v=Infinity; for(let i=Math.max(0,end-44);i<=end;i++) if(series[i].value<v) v=series[i].value; return v; };\n  const delta=Math.round((low(series.length-1)-low(series.indexOf(from)))*100)/100;"],
   ["primer punto siempre", "from=series.find(function(p){ return p.day>=start; });", "from=series[0];"],
-  ["30 días fijos", "const start=netWorthMonthsBack(last.day,months);", "const start=new Date(Date.parse(last.day+\"T12:00:00Z\")-months*30*864e5).toISOString().slice(0,10);"],
+  ["30 días fijos", "const last=series[series.length-1], base=netWorthMonthsBack(last.day,months);", "const last=series[series.length-1], base=new Date(Date.parse(last.day+\"T12:00:00Z\")-months*30*864e5).toISOString().slice(0,10);"],
   ["sin recortar al fin de mes", "d.setUTCDate(Math.min(max,end.getUTCDate()));", "d.setUTCDate(end.getUTCDate());"],
 ];
 for (const [nombre, de, a] of mutantes) {

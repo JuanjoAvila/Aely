@@ -5446,7 +5446,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:vista,despensaOriginal:state.reservaLog,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.

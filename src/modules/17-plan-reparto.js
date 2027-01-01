@@ -378,6 +378,7 @@ function planReparto(state, o){
       if(!repEsRecibo(x)) return;
       if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       const c=repCosteRecibo(x);
+      if(o.recibo) o.recibo(x,c); // detalle opcional para explicar, sin cambiar la cuenta
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });
@@ -490,7 +491,8 @@ function planReparto(state, o){
   const tenias=entraC==null?null:repYaTenias(state,P,now,flows,nominaLlego,delSet);
   const libreCon=tenias?libre+tenias.c-tenias.pendiente:libre;
   return {yaTenias:tenias?tenias.c:null,yaTeniasEnt:tenias?tenias.ent:null,pendienteAnterior:tenias?tenias.pendiente:0,
-    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
+    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,
+    libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
     libreSiGastasCon:libreCon==null?null:libreCon-gasQ,
     periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,

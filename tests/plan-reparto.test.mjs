@@ -20,6 +20,15 @@ const suma=r=>r.trozos.reduce((a,x)=>a+x.c,0);
 const cargoCuota=mov("c1",5,260,{category:"otros",source:"ob:sabadell",merchant:"Cargo cuota"});
 
 const SUITE=[
+["i547: cinco cifras brutas, excedente, cero y falta; libre intacto",c=>{
+  const state=(n,g,i)=>base({budget:1000,expenses:[...(n?[mov("n",1,-n,{merchant:"Nómina"})]:[]),mov("g",5,g,{category:"super"}),...(i?[mov("i",6,-i,{category:"bizum"})]:[])]});
+  for(const [n,g,i,libre] of [[3000,200,5,280500],[0,200,300,10000],[0,200,200,0],[1000,1200,5,-19500]]){
+    const r=c.planReparto(state(n,g,i),{});
+    assert.equal(r.entra,(n+i)*100);assert.equal(r.gas,g*100);
+    assert.equal(r.gastado,g*100);assert.equal(r.libre,libre);
+    assert.equal(r.totalCon-r.rec-r.deu-r.aho-r.met-r.gastado,r.libreCon);
+  }
+}],
 ["Entra y Libre: nómina + ingreso real, sin traspasos, duplicados ni devoluciones",c=>{
   const e=base().expenses.concat([
     mov("i2",6,-50,{merchant:"Venta sintética"}),

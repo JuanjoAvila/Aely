@@ -109,7 +109,8 @@ test("A dónde va tu nómina: Deudas va en verde (no amarillo) en su leyenda", a
   await expect(hoja).toBeVisible();
   const col = (loc) => loc.evaluate((e) => getComputedStyle(e).backgroundColor);
   const verde = await page.evaluate(() => { const d = document.createElement("i"); d.style.background = "var(--mint)"; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
-  expect(await col(hoja.locator('.cas-row[data-k="deu"] .rpt-sw'))).toBe(verde);
+  await hoja.locator('.cas-row[data-k="recdeu"]').click();
+  expect(await col(page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="deu"] .rpt-sw'))).toBe(verde);
   await captura(page, "hoja-cifras-" + (process.env.TEMA || "oscuro"));
 });
 

@@ -136,3 +136,82 @@ test("si la nube trae otro tema con la carga puesta, cambian el fondo y la ardil
   await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
   expect(await page.evaluate(() => window.__v)).toEqual({ tonos: ["dark " + css(TEMAS.dark), "light " + css(TEMAS.light)], capas: OSCURAS, vacias: 0 });
 });
+
+/* #1322: el fondo y las capas no pueden discrepar ni un cuadro. Se retiene únicamente la entrega de la
+ * promesa decode REAL, no su resultado ni los píxeles. Simula el orden de finalización de varias mudas. */
+async function puertasMuda(page) {
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    window.__mudas = { hold: false, gates: [], cuadros: [] };
+    HTMLImageElement.prototype.decode = function () {
+      const p = decode.call(this), v = window.__mudas;
+      if (!v.hold) return p;
+      let release;
+      const gate = new Promise((r) => { release = r; });
+      const entry = { src: this.src, release, entregada: false }; v.gates.push(entry);
+      return p.then(() => gate).then(() => { entry.entregada = true; });
+    };
+  });
+}
+const cambiaMuda = (page, tema) => page.evaluate((t) => {
+  document.documentElement.dataset.theme = t; document.getElementById("mc-load").mcViste();
+}, tema);
+const capasMuda = (page) => page.evaluate(() => [...document.querySelectorAll("#mc-load img")].map((i) => [i.getAttribute("src"), i.complete, i.naturalWidth > 0]));
+const listaMuda = (f) => f.map((s) => [s, true, true]);
+async function sueltaMuda(page, ids) {
+  await page.evaluate((indices) => indices.forEach((i) => window.__mudas.gates[i].release()), ids);
+  await page.waitForFunction((indices) => indices.every((i) => window.__mudas.gates[i].entregada), ids);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+for (const [de, a, inicio, final] of [["dark", "light", BLANCAS, OSCURAS], ["light", "dark", OSCURAS, BLANCAS]]) {
+  test(`muda ${de} → ${a}: dibujo con contraste aunque las dos nuevas capas tarden`, async ({ page }) => {
+    await seedLoggedInDashboard(page, { settings: { theme: de } }); await puertasMuda(page); await retiene(page);
+    await page.evaluate(() => { window.__mudas.hold = true; });
+    await cambiaMuda(page, a); await page.waitForFunction(() => window.__mudas.gates.length === 2);
+    expect(await capasMuda(page)).toEqual(listaMuda(inicio));
+    const z = await carga(page), cdp = await page.context().newCDPSession(page), fotograma = foto((await cdp.send("Page.captureScreenshot", { format: "png" })).data, page), mide = (parte) => color(pixeles(fotograma, trozo(z.ard, parte)));
+    expect(contraste(mide([.25,.55,.45,.85]), mide([-.2,.4,-.05,.6])), "la silueta se lee incluso antes de la descarga").toBeGreaterThan(4.5);
+    await sueltaMuda(page, [0,1]); expect(await capasMuda(page)).toEqual(listaMuda(final));
+    await expect(page.locator("#mc-load .mcl-tapa")).toBeVisible(); await expect(page.locator("#mc-load .mcl-trazo")).toBeHidden();
+  });
+}
+test("muda encadenada: la promesa vieja no cambia src ni deja capas sin dibujo", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { theme: "dark" } }); await puertasMuda(page); await retiene(page);
+  await page.evaluate(() => {
+    const v = window.__mudas; v.hold = true;
+    new MutationObserver(() => v.cuadros.push([...document.querySelectorAll("#mc-load img")].map(i => [i.complete, i.naturalWidth]))).observe(document.getElementById("mc-load"), { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+  });
+  await cambiaMuda(page, "light"); await cambiaMuda(page, "dark"); await cambiaMuda(page, "light");
+  await page.waitForFunction(() => window.__mudas.gates.length === 4);
+  await sueltaMuda(page, [2,3]); expect(await capasMuda(page)).toEqual(listaMuda(OSCURAS));
+  await cambiaMuda(page, "dark"); await page.waitForFunction(() => window.__mudas.gates.length === 6);
+  await sueltaMuda(page, [0,1]); // la primera petición de claro llega tarde, todavía no llegó la actual de oscuro
+  expect(await capasMuda(page), "una promesa vieja no puede escribir el src del tema de ahora").toEqual(listaMuda(OSCURAS));
+  await expect(page.locator("#mc-load .mcl-trazo")).toBeVisible();
+  await sueltaMuda(page, [4,5]); expect(await capasMuda(page)).toEqual(listaMuda(BLANCAS));
+  expect(await page.evaluate(() => window.__mudas.cuadros.every(c => c.every(([ok, w]) => ok && w > 0)))).toBe(true);
+  await expect(page.locator("#mc-load .mcl-trazo")).toBeHidden();
+});
+
+test("muda rechazada antigua no tapa la pareja válida al volver de tema", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { theme: "dark" } });
+  await page.addInitScript(() => { const decode = HTMLImageElement.prototype.decode; window.__rechazoMuda = false; HTMLImageElement.prototype.decode = function () { return decode.call(this).catch((e) => { if (this.src.includes("oscura")) window.__rechazoMuda = true; throw e; }); }; });
+  let llega, suelta;
+  const iniciada = new Promise((r) => { llega = r; }), libre = new Promise((r) => { suelta = r; });
+  await page.route("**/ardilla-cola-oscura.webp", async (r) => { llega(); await libre; await r.fulfill({ status: 404 }); });
+  await retiene(page); await cambiaMuda(page, "light"); await iniciada; await cambiaMuda(page, "dark"); suelta();
+  await page.waitForFunction(() => window.__rechazoMuda);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await capasMuda(page)).toEqual(listaMuda(BLANCAS));
+  await expect(page.locator("#mc-load .mcl-trazo")).toBeHidden(); await expect(page.locator("#mc-load .mcl-tapa")).toBeVisible();
+});
+test("muda pendiente no retiene Inicio ni deja una animación viva al cerrar la carga", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { theme: "dark" } }); await puertasMuda(page); const salida = await retiene(page);
+  await page.evaluate(() => { window.__mudas.hold = true; window.__mudas.animaciones = [...document.getElementById("mc-load").mcArd.anims]; });
+  await page.evaluate(() => { const s=JSON.parse(localStorage.getItem("micartera_v3")); s.settings.theme="light"; localStorage.setItem("micartera_v3", JSON.stringify(s)); });
+  await cambiaMuda(page, "light"); await page.waitForFunction(() => window.__mudas.gates.length === 2);
+  await expect(page.locator("#mc-load .mcl-trazo")).toBeVisible(); salida();
+  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 }); await expect(page.locator(".botnav")).toBeVisible();
+  expect(await page.evaluate(() => window.__mudas.animaciones.map(a => a.playState))).toEqual(["idle", "idle", "idle", "idle"]);
+  await sueltaMuda(page, [0,1]); await expect(page.locator("#mc-load, body > .ard, .mcl-tapa")).toHaveCount(0);
+});

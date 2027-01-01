@@ -6161,25 +6161,48 @@ function gastosNuevosDeLectura(previousExpenses, incoming, identityScope, del){
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
    Cuenta ausente solo casa con ausente; nunca presta identidad a otra cuenta conocida. */
-function obBookedPreferenceKey(e){
+function obBookedPreferenceKey(e,sinDia){
   const bank=e&&expenseBankOf(e), day=String(e&&e.date||"").slice(0,10), cents=Math.round(Number(e&&e.amount)*100);
   if(!e||!esFilaDeBanco(e)||!bank||!e.extId||!String(e.extId).trim()||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isSafeInteger(cents)||!e.merchant)return "";
   // Sin la meta: es una marca suya sobre el gasto, no del banco, y el BOOK que la lleva y su
   // pendiente sin ella siguen siendo el mismo cargo.
   const marks=expenseSourceForCloud(e.goalId?Object.assign({},e,{goalId:undefined}):e).split("#").filter(function(t){return !/^(?:pdng|n\d{1,6})$/.test(t)&&!/^ref|^acc/.test(t);}).join("#");
-  return JSON.stringify([bank,String(e.extId),day,obOrdinalOf(e),String(e.obAcc||""),cents,e.merchant,e.category||"",marks]);
+  return JSON.stringify([bank,String(e.extId),sinDia?"":day,obOrdinalOf(e),String(e.obAcc||""),cents,e.merchant,e.category||"",marks]);
 }
-function preferBookedExpenses(rows,delSet){
+function preferBookedExpenses(rows,delSet,cruce,desdeNube){
   // Sin pendientes no hay estado que promover. La referencia barata solo recorta
   // candidatas; la clave completa sigue exigiendo cuenta, día, dinero y marcas.
   const candidates=new Set();
   rows.forEach(function(e){if(e&&e.obPending&&esFilaDeBanco(e)&&e.extId)candidates.add(expenseBankOf(e)+"|"+e.extId);});
   if(!candidates.size)return rows;
-  const books=new Set(); let out=rows;
-  rows.forEach(function(e){if(e&&!e.obPending&&e.extId&&candidates.has(expenseBankOf(e)+"|"+e.extId)&&!expenseIsTombstoned(e,delSet)){const k=obBookedPreferenceKey(e);if(k)books.add(k);}});
+  const books=new Set(), otros=cruce||desdeNube?new Map():null; let out=rows;
+  const identidad=e=>JSON.stringify([expenseBankOf(e),String(e.obAcc),String(e.extId),Math.round(Number(e.amount)*100)]);
+  rows.forEach(function(e,i){
+    if(!e||e.obPending||!e.extId||!candidates.has(expenseBankOf(e)+"|"+e.extId)||expenseIsTombstoned(e,delSet)
+      ||(cruce||desdeNube)&&e.status&&String(e.status).trim().toUpperCase()!=="BOOK")return;
+    const k=obBookedPreferenceKey(e);if(!k)return;books.add(k);
+    // El estado de otra fecha solo vale con cuenta y cargo exactos, sin duplicados ni dos BOOK rivales.
+    if(otros&&e.obAcc){
+      const x=identidad(e),v=otros.get(x);
+      if(e.possibleDup)otros.set(x,null);
+      else if(!otros.has(x))otros.set(x,{e,i});
+      else if(v&&(v.e.id!==e.id||obBookedPreferenceKey(v.e)!==k))otros.set(x,null);
+      else if(v&&i>=cruce)otros.set(x,{e,i});
+    }
+  });
   rows.forEach(function(e,i){
     if(!e||!e.obPending||expenseIsTombstoned(e,delSet))return;
-    const k=obBookedPreferenceKey(e);if(!k||!books.has(k))return;
+    const k=obBookedPreferenceKey(e);if(!k)return;
+    if(!books.has(k)){
+      // Solo un pendiente previo y una lectura entrante, no dos filas sin cronología de un mismo pull.
+      // En un pull de la tabla de gastos la evidencia puede llegar toda junta,
+      // o el BOOK ya estar en local y volver a bajar la copia pendiente antigua.
+      // Conservamos el id local y solo promovemos con prueba exacta y sin rivales.
+      const v=otros&&(desdeNube||i<cruce)&&e.obAcc&&!e.possibleDup&&!e.status&&otros.get(identidad(e)), b=v&&(desdeNube||v.i>=cruce)&&v.e;
+      if(!b||obBookedPreferenceKey(b,true)!==obBookedPreferenceKey(e,true))return;
+      const d=String(e.date).slice(0,10), f=String(b.date).slice(0,10), dt=Date.parse(d), ft=Date.parse(f);
+      if(!(Math.abs(dt-ft)<=8*864e5)||new Date(dt).toISOString().slice(0,10)!==d||new Date(ft).toISOString().slice(0,10)!==f)return;
+    }
     // Solo el estado del BOOK: conserva UUID, orden y decisiones del superviviente local.
     if(out===rows)out=rows.slice();out[i]=Object.assign({},e);delete out[i].obPending;
   });
@@ -6423,7 +6446,7 @@ function estadoSondeoCambio(conocida,nube){
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */
 function mergeExpenses(prevList, incoming, delSet){
-  const combined=preferBookedExpenses((prevList||[]).concat(incoming||[]),delSet),scope=expenseIdentityScopes(combined);
+  const combined=preferBookedExpenses((prevList||[]).concat(incoming||[]),delSet,(prevList||[]).length),scope=expenseIdentityScopes(combined);
   const rows=expenseBankIdOrdinals(combined,null,scope);
   const previousLength=(prevList||[]).length;
   prevList=rows.slice(0,previousLength); incoming=rows.slice(previousLength);
@@ -6759,7 +6782,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
   prevList=unique;
   yield;
-  const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
+  const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet,(prevList||[]).length,true);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
   const rows=yield* expenseBankIdOrdinals(combined,null,scope,true);
 

@@ -151,6 +151,36 @@ t("veredicto del promote: solo su workflow y con todos los trozos en verde", () 
   assert.equal(veredictoPromote(run, trozos.map((j) => j.name === "e2e-perf 1/" + E2E_PERF_SHARDS ? { ...j, conclusion: "skipped" } : j)).ok, false);
 });
 
+// 405: el workflow literal de test tambien debe elegir los trozos del plan.
+// La matriz generada por ciJobs no acredita por si sola lo que el YAML pide.
+t("test.yml literal: cada selector aparece una vez y cubre el inventario", () => {
+  const y = fs.readFileSync(path.join(root, ".github/workflows/test.yml"), "utf8").replace(/\r\n/g, "\n");
+  const esperados = ciJobs(planFromFiles([".github/workflows/beta.yml"]), 212);
+  const comprueba = texto => {
+    const bs = texto.match(/shard: (\[[^\n]+\])/);
+    assert.ok(bs, "sin matriz beta-sources");
+    const beta = JSON.parse(bs[1]);
+    assert.deepEqual(beta, Array.from({length:BETA_SOURCES_SHARDS},(_,i)=>(i+1)+"/"+BETA_SOURCES_SHARDS));
+    const e = [...texto.matchAll(/\{ part: (e2e(?:-perf)?), shard: "(\d+\/\d+)" \}/g)].map(m=>({part:m[1],shard:m[2]}));
+    const esperado = [...Array.from({length:E2E_SHARDS},(_,i)=>({part:"e2e",shard:(i+1)+"/"+E2E_SHARDS})),...Array.from({length:E2E_PERF_SHARDS},(_,i)=>({part:"e2e-perf",shard:(i+1)+"/"+E2E_PERF_SHARDS}))];
+    assert.deepEqual(e,esperado,"faltante, repetido u ordinal antiguo de E2E");
+    assert.equal((texto.match(/run: node scripts\/run-tests\.mjs --part unit\s*$/gm)||[]).length,1,"unit sin trocear una vez en test.yml");
+    return {beta,e};
+  };
+  const {beta,e}=comprueba(y);
+  const ultimo='{ part: e2e, shard: "'+E2E_SHARDS+'/'+E2E_SHARDS+'" }';
+  assert.throws(()=>comprueba(y.replace(ultimo,"")),/faltante/);
+  assert.throws(()=>comprueba(y.replace(ultimo,ultimo+"\n          - "+ultimo)),/faltante/);
+  for(const part of ["e2e","e2e-perf"]){
+    const todo=lista(["--part",part]).e2e;
+    const union=e.filter(x=>x.part===part).flatMap(x=>lista(["--part",part,"--shard",x.shard]).e2e);
+    assert.equal(union.length,new Set(union).size,"spec duplicada en "+part);
+    assert.deepEqual([...union].sort(),[...todo].sort(),"hueco en "+part);
+  }
+  for(const shard of beta) assert.deepEqual(lista(["--part","beta-sources","--shard",shard]).steps,["beta-sources"]);
+  if(esperados.unitShards.length) assert.ok(lista(["--part","unit"]).steps.length>100);
+});
+
 t("promote-beta.yml: matrices = constantes, SHA fijado y sintaxis antes de empujar", () => {
   const y = fs.readFileSync(path.join(root, ".github/workflows/promote-beta.yml"), "utf8").replace(/\r\n/g, "\n");
   const lista = (N) => "[" + Array.from({ length: N }, (_, i) => '"' + (i + 1) + "/" + N + '"').join(", ") + "]";

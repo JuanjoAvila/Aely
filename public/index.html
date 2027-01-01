@@ -1592,6 +1592,21 @@
   .pe-link{border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;}
   /* «Te deben» como el prototipo (auditoría 4.26.218): botón de contorno con «pendiente» al lado
      de la cifra; cinco mint rellenos gritaban más que el propio total. Quien ya pagó, apagado. */
+  .v4-sheet.pr6-ll.i547-deben{gap:0;}
+  .i547-deben .i547-deben-h{margin:0 0 4px;align-items:center;}
+  .i547-deben .i547-deben-h h2,.i547-deben .pr6-deben-tot{font-size:18px;font-weight:600;}
+  .i547-deben-row{display:flex;align-items:center;gap:8px;min-height:52px;padding:3px 0;border-bottom:1px solid var(--line-soft);}
+  .i547-deben-row .pe-ava{width:30px;height:30px;border-radius:50%;font-size:13px;}
+  .i547-deben-persona{min-width:0;min-height:44px;flex:1;display:grid;align-content:center;gap:1px;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer;}
+  .i547-deben-n{font-size:14px;font-weight:600;}
+  .i547-deben-n,.i547-deben-motivo,.i547-deben-estado{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .i547-deben-motivo,.i547-deben-estado{font-size:11px;line-height:1.15;color:var(--muted);}
+  .i547-deben-cifra{white-space:nowrap;font-size:15px;font-weight:600;}
+  .i547-deben-check,.i547-deben-undo{flex:none;min-width:44px;min-height:44px;padding:0 8px;cursor:pointer;font:inherit;color:var(--mint);background:none;border:0;}
+  .i547-deben-check{width:44px;border:1px solid var(--line-soft);border-radius:50%;font-size:19px;font-weight:600;}
+  .i547-deben-undo{font-size:12px;text-align:right;font-weight:600;}
+  .i547-deben-row.ok .i547-deben-persona,.i547-deben-row.ok .pe-ava{opacity:.52;}
+  .i547-deben-pie{font-size:12px;color:var(--muted);margin:9px 0 4px;}
   .pr6-deben-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
   .pr6-deben-tot{font-size:24px;font-weight:600;white-space:nowrap;}
   .pe-deben .pr6-ll-r{max-width:55%;}
@@ -3619,6 +3634,22 @@
   html.hugetext .cas-entra b,html.hugetext .cas-res b{font-size:clamp(24px,8vw,34px);overflow-wrap:anywhere;white-space:normal;}
   .cas-row:focus-visible{outline-color:var(--mint-ink,var(--mint));}
   html.hugetext .cas-row{grid-template-areas:"n" "s" "a";grid-template-columns:minmax(0,1fr);}
+  /* i547: la suma se lee de arriba abajo. Solo el resultado destaca. */
+  .cas-row.cas-compact{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 0;}
+  .cas-compact .cas-nm{font:inherit;font-weight:450;min-width:0;}
+  .cas-compact .cas-am{font:inherit;font-weight:500;white-space:nowrap;flex-shrink:0;text-decoration:none;}
+  .cas-i547-res{border-top:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 4px;}
+  .cas-i547-res b{font-size:34px;font-weight:650;}
+  .cas-i547-res .cas-res-l{font-size:15px;}
+  .cas-i547-hint{color:var(--muted);font-size:12px;line-height:1.35;margin-top:3px;}
+  [data-testid="plan-reparto-hoja"] .rpt-sb:last-child{padding-bottom:calc(21px + var(--safe-bottom));}
+  [data-testid="plan-reparto-hoja"] .cas-i547-res{padding:8px 0 2px;}
+  html.hugetext .cas-row.cas-compact{display:flex;flex-direction:row;align-items:center;min-height:36px;padding:5px 0;}
+  html.hugetext .cas-compact .cas-nm{overflow-wrap:anywhere;}
+  html.hugetext [data-testid="plan-reparto-hoja"] .rpt-sh{margin-bottom:2px;}
+  html.hugetext [data-testid="plan-reparto-hoja"].rpt-sheet:has(>.v4-sheet-body){padding-top:6px;}
+  html.hugetext [data-testid="plan-reparto-hoja"] .cas-i547-res{padding-top:5px;gap:2px;}
+  html.hugetext [data-testid="plan-reparto-hoja"] .cas-i547-hint{margin-top:1px;}
   /* Restar del presupuesto */
   .rpt-rsv{margin-top:14px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line-soft);}
   .rpt-rsv-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer;}
@@ -4186,6 +4217,7 @@ window.mcPon=function(s){
 (function(){
   var l=document.getElementById("mc-load"), q=function(s){ return l.querySelector(s); }, salto=q(".ard-salto"), capas=l.querySelectorAll("img"), vez=0, seVe=true, lista=false;
   var raiz=document.documentElement, ojo=q(".ard-ojo"), tema=raiz.getAttribute("data-theme");
+  var muda=0, cambiando=null;
   /* Lo que lleva puesto. La temporada la dice `data-season` y el fichero, su línea del CSS: aquí no hay otra lista que se quede atrás.
      El salto lo espera dentro del mismo tope que a sus capas. */
   var comp=q(".ard-comp"), puesto=raiz.hasAttribute("data-season")&&/url\("?([^")]+)/.exec(getComputedStyle(comp).backgroundImage), extra=puesto&&new Image();
@@ -4194,12 +4226,12 @@ window.mcPon=function(s){
   function quieta(){ return !salto.animate||document.documentElement.classList.contains("reduce-motion")||matchMedia("(prefers-reduced-motion:reduce)").matches; }
   /** Una sola vez, y nunca con la cortina ya ida: un vaivén arrancado entonces no lo pararía nadie. */
   function sale(bien){
-    if(!l.classList.contains("mcl-espera")||!l.contains(salto)) return;
+    if(cambiando!==null||!l.classList.contains("mcl-espera")||!l.contains(salto)) return;
     if(bien&&!seVe&&!quieta()){ lista=true; return; }
     // Sale con lo que haya llegado y así se queda hasta su botón: nada de un gorro que aparece o cambia por el aire.
     comp.style.cssText=extra&&extra.complete&&extra.naturalWidth?"display:block;background-image:url("+puesto[1]+")":"display:none";
     l.classList.remove("mcl-espera");
-    if(bien) salta(); else l.classList.add("mcl-plana");
+    if(bien){ l.classList.remove("mcl-plana"); salta(); } else l.classList.add("mcl-plana");
   }
   /* EN CLARO, ELLA VA OSCURA (#1185): blanca no se vería. Son otros dos ficheros y no un filtro, que teñiría
      también lo que lleve puesto. Se cambia antes de mirar si han llegado: si falta uno, sale la plana. */
@@ -4209,8 +4241,8 @@ window.mcPon=function(s){
     ojo.classList.toggle("ard-osc",oscura());
     // Con las nuevas ya cargadas se cambia la imagen entera: cambiarle el `src` a la que se ve la deja vacía un fotograma mientras lo relee.
     [[".ard-mece img","cola"],[".ard-cuerpo","cuerpo"]].forEach(function(p,k){ var i=q(p[0]), f=capa(p[1]), n=nuevas&&nuevas[k];
-      if(i.getAttribute("src")===f) return;
-      if(n&&n.getAttribute("src")===f){ n.className=i.className; n.alt=i.alt; i.replaceWith(n); } else i.src=f; });
+      if(i.getAttribute("src")===f&&(!n||i.complete&&i.naturalWidth)) return;
+      if(n&&n.getAttribute("src")===f){ n.className=i.className; n.alt=i.alt; n.decoding=i.decoding; i.replaceWith(n); } else if(!nuevas) i.src=f; });
     capas=l.querySelectorAll("img");
   }
   pinta();
@@ -4219,10 +4251,20 @@ window.mcPon=function(s){
   /** Lo llama `applyTheme`: la nube puede traer otro tema con la carga puesta. Ella se cambia cuando ya tiene las
       dos capas nuevas, nunca a medias; si no llegan, la plana, y sin dejar en marcha el vaivén, que no acaba solo. */
   l.mcViste=function(){
-    if(!l.contains(salto)||ojo.classList.contains("ard-osc")===oscura()) return;
+    if(!l.contains(salto)||cambiando===oscura()) return;
+    var id=++muda, tono=oscura(); cambiando=null;
+    var listaAhora=function(){ if(l.classList.contains("mcl-espera")) sale(true); else l.classList.remove("mcl-plana"); };
+    if(ojo.classList.contains("ard-osc")===tono&&[].every.call(capas,function(i){ return i.complete&&i.naturalWidth; })){ listaAhora(); return; }
+    // El fondo cambia ya. Mientras llegan las dos capas, el trazo del nuevo tema nunca queda sin contraste.
+    cambiando=tono; l.classList.add("mcl-plana");
     var nuevas=["cola","cuerpo"].map(function(n){ var i=new Image(); i.src=capa(n); return i; });
-    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){ if(l.contains(salto)) pinta(nuevas); },
-      function(){ sale(false); l.classList.add("mcl-plana"); if(l.mcArd) l.mcArd.anims.forEach(function(a){ a.cancel(); }); });
+    var vigente=function(){ return l.contains(salto)&&id===muda&&tono===oscura(); };
+    function fallo(){ if(!vigente()) return; cambiando=null; sale(false); l.classList.add("mcl-plana"); if(l.mcArd){ l.mcArd.anims.forEach(function(a){ a.cancel(); }); l.mcArd=null; } }
+    Promise.all(nuevas.map(function(i){ return i.decode(); })).then(function(){
+      if(!vigente()) return; // una muda antigua no vuelve a escribir src en imágenes visibles
+      if(!nuevas.every(function(i,k){ return i.complete&&i.naturalWidth&&i.getAttribute("src")===capa(["cola","cuerpo"][k]); })) return fallo();
+      cambiando=null; pinta(nuevas); listaAhora();
+    },fallo);
   };
   l.classList.add("mcl-espera");
   /* EN LA APP DE iPHONE EL SALTO ESPERA A QUE SE VEA LA PÁGINA (22/12). Medido en simulador, nueve tomas: hasta después
@@ -10749,25 +10791,48 @@ function gastosNuevosDeLectura(previousExpenses, incoming, identityScope, del){
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
    Cuenta ausente solo casa con ausente; nunca presta identidad a otra cuenta conocida. */
-function obBookedPreferenceKey(e){
+function obBookedPreferenceKey(e,sinDia){
   const bank=e&&expenseBankOf(e), day=String(e&&e.date||"").slice(0,10), cents=Math.round(Number(e&&e.amount)*100);
   if(!e||!esFilaDeBanco(e)||!bank||!e.extId||!String(e.extId).trim()||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isSafeInteger(cents)||!e.merchant)return "";
   // Sin la meta: es una marca suya sobre el gasto, no del banco, y el BOOK que la lleva y su
   // pendiente sin ella siguen siendo el mismo cargo.
   const marks=expenseSourceForCloud(e.goalId?Object.assign({},e,{goalId:undefined}):e).split("#").filter(function(t){return !/^(?:pdng|n\d{1,6})$/.test(t)&&!/^ref|^acc/.test(t);}).join("#");
-  return JSON.stringify([bank,String(e.extId),day,obOrdinalOf(e),String(e.obAcc||""),cents,e.merchant,e.category||"",marks]);
+  return JSON.stringify([bank,String(e.extId),sinDia?"":day,obOrdinalOf(e),String(e.obAcc||""),cents,e.merchant,e.category||"",marks]);
 }
-function preferBookedExpenses(rows,delSet){
+function preferBookedExpenses(rows,delSet,cruce,desdeNube){
   // Sin pendientes no hay estado que promover. La referencia barata solo recorta
   // candidatas; la clave completa sigue exigiendo cuenta, día, dinero y marcas.
   const candidates=new Set();
   rows.forEach(function(e){if(e&&e.obPending&&esFilaDeBanco(e)&&e.extId)candidates.add(expenseBankOf(e)+"|"+e.extId);});
   if(!candidates.size)return rows;
-  const books=new Set(); let out=rows;
-  rows.forEach(function(e){if(e&&!e.obPending&&e.extId&&candidates.has(expenseBankOf(e)+"|"+e.extId)&&!expenseIsTombstoned(e,delSet)){const k=obBookedPreferenceKey(e);if(k)books.add(k);}});
+  const books=new Set(), otros=cruce||desdeNube?new Map():null; let out=rows;
+  const identidad=e=>JSON.stringify([expenseBankOf(e),String(e.obAcc),String(e.extId),Math.round(Number(e.amount)*100)]);
+  rows.forEach(function(e,i){
+    if(!e||e.obPending||!e.extId||!candidates.has(expenseBankOf(e)+"|"+e.extId)||expenseIsTombstoned(e,delSet)
+      ||(cruce||desdeNube)&&e.status&&String(e.status).trim().toUpperCase()!=="BOOK")return;
+    const k=obBookedPreferenceKey(e);if(!k)return;books.add(k);
+    // El estado de otra fecha solo vale con cuenta y cargo exactos, sin duplicados ni dos BOOK rivales.
+    if(otros&&e.obAcc){
+      const x=identidad(e),v=otros.get(x);
+      if(e.possibleDup)otros.set(x,null);
+      else if(!otros.has(x))otros.set(x,{e,i});
+      else if(v&&(v.e.id!==e.id||obBookedPreferenceKey(v.e)!==k))otros.set(x,null);
+      else if(v&&i>=cruce)otros.set(x,{e,i});
+    }
+  });
   rows.forEach(function(e,i){
     if(!e||!e.obPending||expenseIsTombstoned(e,delSet))return;
-    const k=obBookedPreferenceKey(e);if(!k||!books.has(k))return;
+    const k=obBookedPreferenceKey(e);if(!k)return;
+    if(!books.has(k)){
+      // Solo un pendiente previo y una lectura entrante, no dos filas sin cronología de un mismo pull.
+      // En un pull de la tabla de gastos la evidencia puede llegar toda junta,
+      // o el BOOK ya estar en local y volver a bajar la copia pendiente antigua.
+      // Conservamos el id local y solo promovemos con prueba exacta y sin rivales.
+      const v=otros&&(desdeNube||i<cruce)&&e.obAcc&&!e.possibleDup&&!e.status&&otros.get(identidad(e)), b=v&&(desdeNube||v.i>=cruce)&&v.e;
+      if(!b||obBookedPreferenceKey(b,true)!==obBookedPreferenceKey(e,true))return;
+      const d=String(e.date).slice(0,10), f=String(b.date).slice(0,10), dt=Date.parse(d), ft=Date.parse(f);
+      if(!(Math.abs(dt-ft)<=8*864e5)||new Date(dt).toISOString().slice(0,10)!==d||new Date(ft).toISOString().slice(0,10)!==f)return;
+    }
     // Solo el estado del BOOK: conserva UUID, orden y decisiones del superviviente local.
     if(out===rows)out=rows.slice();out[i]=Object.assign({},e);delete out[i].obPending;
   });
@@ -11011,7 +11076,7 @@ function estadoSondeoCambio(conocida,nube){
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */
 function mergeExpenses(prevList, incoming, delSet){
-  const combined=preferBookedExpenses((prevList||[]).concat(incoming||[]),delSet),scope=expenseIdentityScopes(combined);
+  const combined=preferBookedExpenses((prevList||[]).concat(incoming||[]),delSet,(prevList||[]).length),scope=expenseIdentityScopes(combined);
   const rows=expenseBankIdOrdinals(combined,null,scope);
   const previousLength=(prevList||[]).length;
   prevList=rows.slice(0,previousLength); incoming=rows.slice(previousLength);
@@ -11347,7 +11412,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
   prevList=unique;
   yield;
-  const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
+  const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet,(prevList||[]).length,true);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
   const rows=yield* expenseBankIdOrdinals(combined,null,scope,true);
 
@@ -16380,7 +16445,7 @@ function settingsDeps(settings, keys){
    `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró.
    `obBalAt` (26/12/2026): el saldo devuelve la cuota que resta dos veces según cuándo se leyó (`lecturaDeSuSaldo`).
    `cuotaNo` (27/12/2026): lo que él marcó «no es una cuota» no prueba que la adelantada lo sea (`cuotaAdelantadaDeVerdad`). */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cierreDesde","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cierreDesde","cuotaAlias","cuotaMano","cuotaNo","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaMano","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","cuotaMano","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
@@ -16796,7 +16861,11 @@ function netWorthSeries(state, options){
     });
     out.push({day:day,value:value/100});cash-=daily[day]||0;
   }
-  out.reverse();return done();
+  out.reverse();
+  // Solo fechas: no variar el patrimonio de ningún día por la comparación.
+  out.payrollReceipts=[];
+  out.payrollDays=netWorthPayrollDays(state,entries,flowBanks,out.payrollReceipts);
+  return done();
 }
 
 // Mismo día de hace `months` meses en el calendario de la serie (días de Madrid). Si ese día
@@ -16809,6 +16878,73 @@ function netWorthMonthsBack(day, months){
   return d.toISOString().slice(0,10);
 }
 const NW_MONTHS={"1m":1,"3m":3,"6m":6,"1y":12};
+// Solo cobros asentados del histórico que alimenta la gráfica, usando la
+// misma identidad de sueldo que Mi ciclo. No inferir nóminas por una subida
+// del patrimonio ni sumar una previsión de Plan. La paga extra es un ingreso
+// real en la gráfica, no el inicio de otro ciclo ordinario.
+function netWorthPayrollDays(state,entries,flowBanks,abonos){
+  const candidatos=entries.filter(function(r){
+    const e=r.expense;
+    return flowBanks[r.bank]&&r.f>0&&!r.ownTransfer&&e.amount<=-200&&
+      nominaAsentada(e)&&!CAT_HOGAR_IN[e.category];
+  });
+  if(!candidatos.length) return [];
+  const flows=nominaFlowsOf(state);
+  const ordinarias=candidatos.filter(function(r){
+    const e=r.expense;
+    return esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!esPagaExtra(e,state)&&!esDevolucionDeCompra(e,state);
+  });
+  if(abonos) ordinarias.forEach(function(r){ abonos.push({day:r.day,payer:sueldoPagador(r.expense)}); });
+  return [...new Set(ordinarias.map(function(r){ return r.day; }))].sort();
+}
+// Las nóminas próximas pertenecen a un mismo ciclo, como en Gastos.
+// Elegir el día más cercano al de calendario que deja exactamente N ciclos
+// entre los dos extremos. No inventar ciclos ausentes ni acortar un mes
+// a unos días si el histórico no acredita una cadencia mensual.
+function netWorthRangeStart(series,months){
+  const last=series[series.length-1], base=netWorthMonthsBack(last.day,months);
+  if(![1,3,6].includes(months)||!series.payrollDays?.length) return base;
+  const dias=series.payrollDays.filter(function(d){ return d<=last.day; }).slice().sort();
+  const civil=d=>Date.parse(d+"T12:00:00Z")/864e5;
+  const ciclos=[];
+  for(let i=dias.length-1;i>=0;i--){
+    const d=dias[i], c=ciclos[ciclos.length-1];
+    if(c&&civil(c.last)-civil(d)<=NOMINAS_VENTANA_DIAS)c.first=d;
+    else ciclos.push({first:d,last:d});
+  }
+  if(ciclos.length<=months||civil(last.day)-civil(ciclos[0].last)>45)return base;
+  for(let i=0;i<months;i++){
+    const salto=civil(ciclos[i].first)-civil(ciclos[i+1].first);
+    if(salto<18||salto>50)return base;
+  }
+  let min=ciclos[months].last, max=new Date((civil(ciclos[months-1].first)-1)*864e5).toISOString().slice(0,10);
+  // Varios pagadores: comparar la misma fase, no el cierre de un ciclo
+  // completo contra otro que acaba de empezar. Identidad literal acreditada
+  // de los cobros ordinarios; ante identidad/cadencia incierta, calendario.
+  if(Array.isArray(series.payrollReceipts)){
+    const grupos=ciclos.slice(0,months+1).map(function(c){return series.payrollReceipts.filter(function(r){return r.day>=c.first&&r.day<=c.last;});});
+    if(grupos.some(g=>!g.length||g.some(r=>!r.payer)))return base;
+    const claves=g=>[...new Set(g.map(r=>r.payer))].sort();
+    const todas=claves(grupos.flat());
+    if(todas.length>1){
+      const hoy=claves(grupos[0]), anterior=grupos[months], esperado=claves(anterior);
+      if(!hoy.every(p=>esperado.includes(p))||esperado.length<2||todas.length!==esperado.length ||
+        grupos.some(g=>g.length!==claves(g).length)||grupos.slice(1).some(g=>JSON.stringify(claves(g))!==JSON.stringify(esperado)))return base;
+      const pagos=anterior.filter(r=>hoy.includes(r.payer)).map(r=>r.day).sort();
+      const faltan=anterior.filter(r=>!hoy.includes(r.payer)).map(r=>r.day).sort();
+      if(pagos.length!==hoy.length)return base;
+      min=pagos[pagos.length-1];
+      if(faltan.length){
+        if(faltan[0]<=min)return base; // ese ciclo no vivio la misma fase
+        const limite=new Date((civil(faltan[0])-1)*864e5).toISOString().slice(0,10);
+        if(limite<max)max=limite;
+      }
+    }
+  }
+  if(min>max)return base;
+  const desde=base<min?min:base>max?max:base;
+  return Math.abs(civil(desde)-civil(base))<=NOMINAS_VENTANA_DIAS+4?desde:base;
+}
 function netWorthRanges(series, today){
   if(!series||series.length<2) return [];
   const first=series[0].day, last=series[series.length-1].day;
@@ -16816,12 +16952,13 @@ function netWorthRanges(series, today){
   ["1m","3m","6m","1y"].forEach(function(id){
     // Los meses del selector se comparan con hoy, no con una foto bancaria atrasada.
     if(today&&last!==today) return;
-    const start=netWorthMonthsBack(last,NW_MONTHS[id]);
+    const start=netWorthRangeStart(series,NW_MONTHS[id]);
     if(first<=start) out.push({id:id,points:series.filter(function(p){ return p.day>=start; })});
   });
   out.push({id:"all",points:series}); return out;
 }
-// «X más que el mes pasado» compara los dos extremos que se ven en la gráfica: hoy frente al
+// «X más que el mes pasado» compara los dos extremos que se ven en la gráfica: con nóminas
+// ordinarias acreditadas se alinea el número de ciclos en 1M/3M/6M; si no, hoy frente al
 // mismo día de hace 1, 3, 6 o 12 meses, y «Todo» frente al primer punto. Se mueve cada día,
 // como la gráfica (decisión del dueño, 14/10). Antes comparaba el mínimo de dos ventanas de
 // 45 días suponiendo que era la víspera del cobro; con un patrimonio que sube dentro del mes
@@ -16836,7 +16973,7 @@ function netWorthCompare(series, rangeId, today, invested){
   const last=series[series.length-1], months=NW_MONTHS[rangeId];
   let from=series[0];
   if(months){
-    const start=netWorthMonthsBack(last.day,months);
+    const start=netWorthRangeStart(series,months);
     if(start<from.day) return null;
     from=series.find(function(p){ return p.day>=start; });
   }
@@ -18842,7 +18979,10 @@ function netWorthInfoRows(series, dateFmt, comparedRange){
   }
   // Última fila, solo cuando hay frase de comparación: con qué día se compara hoy, en corto.
   const months=comparedRange&&NW_MONTHS[comparedRange];
-  if(comparedRange) rows.push({k:t("v42_net_i_cmp"),v:!months?t("v42_net_i_cmp_all"):months===1?t("v42_net_i_cmp_1m"):months===12?t("v42_net_i_cmp_12"):tf("v42_net_i_cmp_n",{n:months})});
+  const last=series[series.length-1].day, alineado=months&&netWorthRangeStart(series,months);
+  if(comparedRange) rows.push({k:t("v42_net_i_cmp"),v:!months?t("v42_net_i_cmp_all"):
+    alineado!==netWorthMonthsBack(last,months)?tf("v42_net_i_cmp_payroll",{day:dateFmt.format(Date.parse(alineado+"T12:00:00Z"))}):
+    months===1?t("v42_net_i_cmp_1m"):months===12?t("v42_net_i_cmp_12"):tf("v42_net_i_cmp_n",{n:months})});
   return rows;
 }
 // Hoja inferior de la «i», con el mismo patrón que la del presupuesto: nada se inserta en la
@@ -18911,7 +19051,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
   // FALTA UN SALDO (22/12/2026): el total no lo lleva, así que se dice de qué banco es y ese día no se
   // compara con el mes pasado, tampoco si la serie trae puntos.
   const falta=saldosFaltaTexto(tt);
-  // El veredicto compara los dos extremos de la gráfica elegida (hoy y el mismo día de hace N
+  // El veredicto compara los dos extremos de la gráfica elegida (mismos ciclos de nómina\n  // si se conocen, o el mismo día de hace N
   // meses); el rojo se queda solo para ir peor de verdad (feedback 13/10: «yo no voy mal»).
   const compare=useMemo(function(){ return range&&!falta?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested,falta]);
   const verdict=compare?compare.verdict:"none";
@@ -19058,7 +19198,7 @@ function DespensaPuerta(p){
     React.createElement("button",{type:"button",className:"btn btn-ghost",disabled:va,onClick:otra},mediasTxt(2)));
   return e==="ok"?React.createElement(Despensa,p):null;
 }
-function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
+function Dashboard({state, despensaOriginal, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -19376,7 +19516,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,state:state,despensaOriginal:despensaOriginal,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
@@ -23592,12 +23732,13 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
    Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
    del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, state, onClose, onSave}){
+function BudgetSheet({open, budget, state, despensaOriginal, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
      histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
      Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
   const hoy=open?madridYmdParts(Date.now()):null;
   const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
+  const motivo=useMemo(function(){return open&&state&&typeof despensaMotivo==="function"?despensaMotivo(state,despensaOriginal,Date.now()):null;},[hoy&&hoy.ym+"-"+hoy.d,despensaOriginal].concat(RPT_DEPS_REPARTO(state||{})));
   // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
   const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
@@ -23638,6 +23779,7 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
             React.createElement("div",{className:"serif num"}, eur0(b)),
             React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
+          motivo&&despensaNota(motivo),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
           sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
@@ -39529,6 +39671,7 @@ function planReparto(state, o){
       if(!repEsRecibo(x)) return;
       if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       const c=repCosteRecibo(x);
+      if(o.recibo) o.recibo(x,c); // detalle opcional para explicar, sin cambiar la cuenta
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });
@@ -39641,7 +39784,8 @@ function planReparto(state, o){
   const tenias=entraC==null?null:repYaTenias(state,P,now,flows,nominaLlego,delSet);
   const libreCon=tenias?libre+tenias.c-tenias.pendiente:libre;
   return {yaTenias:tenias?tenias.c:null,yaTeniasEnt:tenias?tenias.ent:null,pendienteAnterior:tenias?tenias.pendiente:0,
-    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
+    totalCon:tenias?entraC+tenias.c-tenias.pendiente:entraC,
+    libreCon:libreCon,faltaCon:libreCon!=null&&libreCon<0?-libreCon:0,
     libreSiGastasCon:libreCon==null?null:libreCon-gasQ,
     periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,
@@ -39959,7 +40103,7 @@ function RptBarra({state,set,showToast,totals,onJump,openRef}){
 /* La cifra y la cuenta de Recibos como botón: mismo dibujo de siempre. Abre la hoja de «A dónde va tu sueldo» (lo dice la
    «i» del título); si los ingresos no llegan al plan, la etiqueta del botón lo dice también para quien la lee en voz alta. */
 function rptResultadoCon(r){
-  return r.faltaCon>0?t("rpt_faltan")+" "+rptC(r.faltaCon):r.libreCon>0?t(r.sinPresupuesto?"rpt_libre_hasta":"rpt_sobran")+" "+rptC(r.libreCon):t("rpt_todo");
+  return r.libreCon==null?t("rpt_wait"):(r.faltaCon>0?t("rpt_faltan"):t("rpt_te_quedan"))+" "+rptC(r.libreCon);
 }
 function PlanMesTap({state,totals,onOpen,children}){
   const r=useReparto(state,totals);
@@ -40020,17 +40164,9 @@ function rptRecibosTxt(nRec,nDeudas){
   if(deu&&!(nRec>0)) return deu;
   return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
-const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
+const rptKv=function(k,v,key,testid){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k,"data-testid":testid},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
-  const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,0);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
-    if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
-    if(k==="aho") return t("rpt_plan_mensual");
-    return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
-      :r.gastado>r.presupuesto?tf("gv5_han_entrado",{x:rptC(r.otros)}):tf("rpt_de_x",{a:rptC(r.gastado),b:rptC(r.presupuesto)});
-  };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
     const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto+r.despensa:0, conPartes=apartado>0||r.despensa>0;
@@ -40069,36 +40205,47 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
           return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
-  /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
-     resultado. Los destinos son exactamente los de `planReparto` (`r.total` = su suma), así que la cuenta cuadra al
-     céntimo y el resultado es el mismo número que la línea de la cabecera. Nada de «Otros»: lo que no existe no sale. */
-  // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
-  const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
-  const res=r.entra==null?null:r.faltaCon>0?{l:t("rpt_faltan"),a:rptC(r.faltaCon),c:"rojo"}:r.libreCon>0?{l:r.sinPresupuesto?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libreCon),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
-  // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
-  const paso=function(x){
-    return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
-      onClick:function(){ if(x.k==="aho"||x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
-      React.createElement("span",{className:"cas-nm"},React.createElement("i",{className:"rpt-sw",style:{background:"var("+RPT_COLS[x.k]+")"}}),nombre[x.k]),
-      React.createElement("span",{className:"cas-sub"},subDe(x.k)),
-      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
+  // i547: cuatro filas, una sola cifra grande. Cada grupo abre el detalle
+  // original sin ocultar ninguno de los destinos ni sumar dos veces un ingreso.
+  const grupoNombre={entradas:t("rpt_tenias_entrado"),recdeu:t("rpt_rec_deu"),ahomet:t("rpt_aho_met"),gas:t("rpt_ya_gastado")};
+  const grupoItems={recdeu:[{k:"rec",c:r.rec},{k:"deu",c:r.deu}],ahomet:[{k:"aho",c:r.aho},{k:"met",c:r.met}]};
+  const firmado=function(c){return (c<0?"- ":"")+rptC(c);};
+  const fila=function(k,label,c,act,entrada,sub){
+    return React.createElement("button",{key:k,type:"button",className:"cas-row cas-compact","data-k":k,"data-c":c,onClick:act},
+      React.createElement("span",{className:"cas-nm"},sub!=null?React.createElement(React.Fragment,null,React.createElement("span",{className:"rpt-sw",style:{background:"var("+RPT_COLS[k]+")"},"aria-hidden":true}),label,React.createElement("span",{className:"cas-sub",style:{display:"block"}},sub)):label),
+      React.createElement("span",{className:"cas-am","data-testid":entrada?"plan-reparto-entra":undefined},c==null?"—":(entrada?firmado(c):"- "+rptC(c)),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
   };
+  if(vista==="entradas"){
+    return React.createElement(RptHoja,{title:grupoNombre.entradas,onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"rpt-sg"},
+        rptKv(t("rpt_entran"),r.entra==null?null:firmado(r.entra),"entra"),
+        r.yaTenias!=null?rptKv(tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label}),firmado(r.yaTenias),"tenias","plan-reparto-ya-tenias"):null,
+        r.pendienteAnterior>0?rptKv(t("rpt_pendiente_anterior"),"- "+rptC(r.pendienteAnterior),"pendiente"):null,
+        r.traspaso>0?rptKv(t("rpt_traspaso"),rptC(r.traspaso),"interno"):null,
+        r.traspaso>0?React.createElement("div",{className:"hint"},t("rpt_traspaso_no_suma")):null,
+        r.totalCon!=null?rptKv(t("rpt_para_mes"),firmado(r.totalCon),"total","plan-reparto-total-con"):null));
+  }
+  if(grupoItems[vista]){
+    return React.createElement(RptHoja,{title:grupoNombre[vista],onClose:onClose,back:true,onBack:function(){setVista("reparto");},testid:"plan-reparto-detalle"},
+      React.createElement("div",{className:"cas-list"},grupoItems[vista].map(function(x){
+        return fila(x.k,nombre[x.k],x.c,function(){if(x.k==="aho")setVista("aho");else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas");},false,x.k==="rec"?rptRecibosTxt(r.nRec,0):x.k==="deu"?rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu})):x.k==="aho"?t("rpt_plan_mensual"):tf("rpt_n_ritmo",{n:r.nMet}));
+      })));
+  }
+  const importe=r.libreCon, falta=importe!=null&&importe<0;
+  const fecha=r.periodo&&r.periodo.cycle&&r.periodo.endMs>r.now?new Date(r.periodo.endMs).toLocaleDateString(undefined,{day:"numeric",month:"long"}):null;
+  const presupuestoFalta=importe==null?0:Math.max(0,r.previsto-Math.max(0,importe));
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
-    React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
-      React.createElement("b",{className:"serif num","data-testid":"plan-reparto-entra"},r.entra==null?"—":rptC(r.entra))),
-    r.yaTenias!=null&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-ya-tenias"},React.createElement("span",null,tf("rpt_ya_tenias",{bank:entOf(r.yaTeniasEnt).label})),React.createElement("b",{className:"num"},rptC(r.yaTenias))),
-    r.yaTenias!=null&&r.pendienteAnterior>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-pendiente-anterior"},React.createElement("span",null,t("rpt_pendiente_anterior")),React.createElement("b",{className:"num"},"− "+rptC(r.pendienteAnterior))),
-    r.yaTenias!=null&&React.createElement("div",{className:"cas-entra","data-testid":"plan-reparto-total-con"},React.createElement("span",null,t("rpt_para_mes")),React.createElement("b",{className:"serif num"},rptC(r.totalCon))),
-    React.createElement("div",{className:"cas-list","data-testid":"plan-cascada"},pasos.map(paso)),
-    React.createElement("div",{className:"cas-res"+(res?" "+res.c:""),"data-testid":"plan-reparto-res"},
-      React.createElement("span",{className:"cas-res-l"},res?res.l:t("rpt_wait")),
-      res&&res.a&&React.createElement("b",{className:"serif num","data-testid":"plan-reparto-cifra"},res.a)),
-    /* La previsión, aparte y en una línea: lo que queda de presupuesto aún no se ha gastado, así que no entra en «Te sobran»
-       (26/11), pero se dice qué pasaría si se gasta entero. */
-    r.libre!=null&&r.previsto>0&&React.createElement("div",{className:"rpt-own","data-testid":"plan-reparto-prevision"},
-      React.createElement("span",null,tf(r.libreSiGastasCon<0?"rpt_si_gastas_falta":"rpt_si_gastas_sobra",{x:rptC(r.previsto)})),
-      React.createElement("b",{className:"num"},rptC(Math.abs(r.libreSiGastasCon)))),
-    r.traspaso>0&&React.createElement("div",{className:"rpt-own"},React.createElement("span",null,t("rpt_traspaso")),React.createElement("s",null,rptC(r.traspaso))));
+    React.createElement("div",{className:"cas-list cas-i547","data-testid":"plan-cascada"},
+      fila("entradas",grupoNombre.entradas,r.totalCon,function(){setVista("entradas");},true),
+      fila("recdeu",grupoNombre.recdeu,r.rec+r.deu,function(){setVista("recdeu");}),
+      fila("ahomet",grupoNombre.ahomet,r.aho+r.met,function(){setVista("ahomet");}),
+      fila("gas",grupoNombre.gas,r.gastado,function(){setVista("gas");})),
+    React.createElement("div",{className:"cas-res cas-i547-res"+(falta?" rojo":" verde"),"data-testid":"plan-reparto-res"},
+      React.createElement("span",{className:"cas-res-l"},importe==null?t("rpt_wait"):falta?t("rpt_faltan"):t("rpt_te_quedan")),
+      importe!=null&&React.createElement("b",{className:"num","data-testid":"plan-reparto-cifra"},rptC(Math.abs(importe)))),
+    React.createElement("div",{className:"cas-i547-hint"},fecha?tf("rpt_hasta_nomina",{d:fecha}):r.periodo&&r.periodo.cycle?t("rpt_hasta_proxima"):t("rpt_hasta_mes")),
+    presupuestoFalta>0&&React.createElement("div",{className:"cas-i547-hint","data-testid":"plan-reparto-prevision"},tf("rpt_pres_falta_i547",{x:rptC(presupuestoFalta)})));
+
 }
 
 /* ---------------- Interruptor «Restar del presupuesto» (ficha de una deuda y hoja de alta/edición) ---------------- */
@@ -43141,7 +43288,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c5d0b3da2b708147265e45b38f19680d16e4f6984ac8b71298538dd1898a998f";
+var _rnSha="9dbea4b43d8bbd0119e587c67f8a702765938b629651e2117131eb211a015de9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45332,39 +45479,30 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
   return ReactDOM.createPortal(
     React.createElement(React.Fragment,null,
       React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
-        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
+        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll i547-deben","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
           ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
           React.createElement("div",{className:"v4-sheet-handle"}),
-          React.createElement("div",{className:"pr6-deben-h"},
+          React.createElement("div",{className:"pr6-deben-h i547-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
-            queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
-            React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
-              React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
+            React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total","aria-live":"polite"}, eur(queda))),
           filas.map(function(p){
-            // Con el ingreso que lo pagó, por dónde y qué día («Bizum el 6», SPEC §5); marcado a mano no
-            // hay fecha que dar y se dice solo por dónde (no se inventa).
             const via=p.auto&&!p.aMano?tf("pr6_deben_via_dia",{via:t(p.viaRec==="bizum"?"pe_bizum":"pe_transfer"),d:p.dia})
               :p.via==="bizum"||p.via==="transfer"?peViaTxt(state,p):t("pr6_te_lo_ha_pagado");
             const parcial=!p.pagado&&p.recibido>0;
-            return React.createElement("div",{className:"pr6-ll-b pe-deben"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
-              React.createElement("div",{className:"pr6-ll-h"},
-                React.createElement("span",{className:"pe-ava","aria-hidden":"true"}, pr6Inicial(p.n)),
-                React.createElement("button",{type:"button",className:"pr6-ficha-t pe-link","data-act":"persona",onClick:function(){ setPersona(p.id); }},
-                  React.createElement("span",{className:"pr6-ll-n"}, p.n),
-                  React.createElement("span",{className:"pr6-ficha-s"}, p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + "))),
-                React.createElement("span",{className:"pr6-ll-r"},
-                  React.createElement("span",{className:"serif num pr6-ll-a","data-testid":"deben-cifra"}, eur(p.amt)),
-                  p.pagado
-                    ?React.createElement("button",{type:"button",className:"pe-deben-ok","data-act":"deben-pagado","aria-pressed":"true",onClick:function(){ marcar(p); }},
-                      "✓ "+via+" · "+t("f_undo"))
-                    :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
-                      parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
-              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
-                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
-          }))),
+            const motivo=p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + ");
+            const estado=p.pagado?via:parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend");
+            const accion=t(p.pagado?"f_undo":p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado");
+            return React.createElement("div",{className:"i547-deben-row"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
+              React.createElement("span",{className:"pe-ava","aria-hidden":"true"},pr6Inicial(p.n)),
+              React.createElement("button",{type:"button",className:"i547-deben-persona","data-act":"persona",onClick:function(){setPersona(p.id);}},
+                React.createElement("span",{className:"i547-deben-n",title:p.n},p.n),
+                React.createElement("span",{className:"i547-deben-motivo",title:motivo},motivo),
+                React.createElement("span",{className:"i547-deben-estado","data-testid":"deben-estado",title:estado},estado)),
+              !p.pagado&&React.createElement("span",{className:"num i547-deben-cifra","data-testid":"deben-cifra",title:eur(p.amt)},eur(p.falta)),
+              React.createElement("button",{type:"button",className:p.pagado?"i547-deben-undo":"i547-deben-check","data-act":"deben-pagado","aria-pressed":p.pagado,"aria-label":accion+" · "+p.n,title:accion,onClick:function(){marcar(p);}},p.pagado?t("f_undo"):"✓"));
+          }),
+          todos&&React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"},t("pr6_te_han_pagado_todos")),
+          React.createElement("div",{className:"i547-deben-pie"},t("pr6_deben_toque_i547")))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
 }
@@ -54308,7 +54446,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:vista,despensaOriginal:state.reservaLog,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.
@@ -55447,7 +55585,7 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
          YA: en el iPad pasaba más de medio segundo encima del texto de la bienvenida. Sin el motor, basta con su botón. */
       l.style.pointerEvents="none";
       var ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
-      if(falta>0&&(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) setTimeout(sale,falta); else sale();
+      if(falta>0&&!l.classList.contains("mcl-plana")&&(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) setTimeout(sale,falta); else sale();
       function sale(){
         arma(); // otra vez desde aquí: 2 s como mucho esperando a que Inicio acabe de entrar, más la voltereta
         var dentro=l.querySelectorAll(".mcl-trazo,.mcl-luz,.mcl-name,.mcl-retry");
@@ -55456,7 +55594,7 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
         // el vaivén. Con la plana, o si aún no ha salido (sin imágenes o, en el iPhone, sin verse todavía la página), no hay
         // figura que soltar: se va con la palabra.
         var tapa=l.querySelector(".mcl-tapa"), vuela=false; figura=tapa.firstElementChild;
-        if(/mcl-(espera|plana)/.test(l.className)) tapa.remove();
+        if(/mcl-(espera|plana)/.test(l.className)){ ard.anims.forEach(function(a){ a.cancel(); }); tapa.remove(); }
         else{
           document.body.appendChild(tapa);
           vuela=!!(window.mcArdilla&&mcArdilla.vuela(figura));

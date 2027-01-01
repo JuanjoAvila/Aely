@@ -55,7 +55,7 @@ test("2 · el Plan gasta lo mismo que Gastos (881,08) y los Bizums (140,35) entr
   // La fila es lo gastado (881,08), no el presupuesto (1.000): 26/11.
   await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText(/881,08/);
   await expect(hoja.locator('.cas-row[data-k="gas"]')).not.toContainText(/740,73/);
-  await expect(hoja.locator('.cas-row[data-k="gas"] .cas-sub')).not.toContainText("sobre presupuesto");
+  await expect(hoja.locator('.cas-row[data-k="gas"] .cas-sub')).toHaveCount(0);
 });
 
 test("3 · «Restar del presupuesto» encendido en la ficha: Gastos baja el límite igual que el Plan", async ({ page }) => {

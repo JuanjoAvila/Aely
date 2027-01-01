@@ -167,7 +167,7 @@ for(const reduced of [false,true]) test("dedo consulta y suelta "+reduced,async(
   await page.route("http://127.0.0.1:*/",async route=>{
     const response=await route.fetch(),html=await response.text();
     // Con espacios o sin ellos: la página que se publica va minificada y ahí el texto literal no aparecía.
-    const marker=/function Dashboard\(\{\s*state,\s*totals,\s*set,\s*onOpenSettings,\s*onOpenProfile,\s*onGoGastos,\s*onGoPlan,\s*showToast\s*\}\)\s*\{/;
+    const marker=/function Dashboard\(\{\s*state,\s*despensaOriginal,\s*totals,\s*set,\s*onOpenSettings,\s*onOpenProfile,\s*onGoGastos,\s*onGoPlan,\s*showToast\s*\}\)\s*\{/;
     expect(html.split(marker)).toHaveLength(2);
     await route.fulfill({response,body:resellar(html,html.replace(marker,firma=>firma+"window.__v42DashboardRenders=(window.__v42DashboardRenders||0)+1;window.__v42DashboardChanges=(window.__v42DashboardChanges||[]).concat([window.__v42PreviousState?Object.keys(state).filter(function(k){return state[k]!==window.__v42PreviousState[k];}):['mount']]);window.__v42PreviousState=state;"))});
 

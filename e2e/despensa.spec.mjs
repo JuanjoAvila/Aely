@@ -104,7 +104,7 @@ test("La franja, «Te sobran» de Plan y «Te quedan» dicen la misma cifra", as
     await page.locator('.botnav-tab[data-tour="plan"]').click();
     await page.locator('.v4-seg-btn[data-seg="recibos"]').click();
     await page.getByTestId("plan-reparto-chip").click();
-    await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+    await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
     const x = cts(await page.getByTestId("plan-reparto-res").innerText());
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("plan-reparto-hoja")).toHaveCount(0);

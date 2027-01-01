@@ -50,6 +50,12 @@ export function boundaries(api){
   // Las demás fronteras de preferencia BOOK conservan sus oráculos anteriores.
   if(name==='FIN03 parked other bank'||name==='account'){
    const out=outcome(api,kind,[],rows);assert.equal(cent(out),640);assert.deepEqual(plain(out),plain(kind==='server'?rows:rows.map(api.client.expenseFromRow)),kind+' FIN19 '+name);
+  }else if(name==='day'&&kind==='mergeExpensesFromCloud'){
+   // 405: misma referencia, cuenta, importe y marca firme en el pull real, aunque el dia cambie.
+   // Solo se retira pendiente; fecha, UUID, resto de datos y demas motores conservan el oraculo previo.
+   const expected=plain(outcome(prior,kind,[],rows));expected.forEach(e=>delete e.obPending);
+   const out=outcome(api,kind,[],rows);assert.equal(out.length,1);assert.equal(cent(out),320);assert.equal(!!out[0].obPending,false);
+   assert.deepEqual(plain(out),expected,kind+' exact cross-date BOOK');
   }else assert.deepEqual(plain(outcome(api,kind,[],rows)),plain(outcome(prior,kind,[],rows)),kind+' unchanged '+name);
  }
  for(const source of ['ob:caixabank','ob:caixabank#ref','ob:#refsame','manual:caixabank#refsame','ob:caixabank#ref%bad']){
@@ -114,7 +120,7 @@ if(!process.env.FIN15_MUTATION_IMPORT){
  test('Night D: semantic mutations reject unproven identity and partial rollout',()=>{
   const html=read('public/index.html'),ts=read('supabase/functions/_shared/presupuesto.ts').replaceAll('\r\n','\n');
   function replaceFunction(source,start,end,body){const a=source.indexOf(start),b=source.indexOf(end,a);assert.ok(a>=0&&b>a,'mutation anchor');return source.slice(0,a)+body+'\n'+source.slice(b);}
-  const clientMutant=expression=>loadPureLogic(replaceFunction(html,'function obBookedPreferenceKey(e){','function preferBookedExpenses(', 'function obBookedPreferenceKey(e){return '+expression+';}'));
+  const clientMutant=expression=>loadPureLogic(replaceFunction(html,'function obBookedPreferenceKey(e,sinDia){','function preferBookedExpenses(', 'function obBookedPreferenceKey(e,sinDia){return '+expression+';}'));
   const serverMutant=expression=>server(replaceFunction(ts,'function clavePreferenciaBook(f: FilaGasto): string {','/**\n * Lo que la app ve', 'function clavePreferenciaBook(f: FilaGasto): string {return '+expression+';}'));
   const mutants=[
    ['client without identity',{...current,client:clientMutant('JSON.stringify([e.amount,e.merchant])')},boundaries],

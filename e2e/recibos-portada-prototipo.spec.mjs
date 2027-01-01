@@ -158,8 +158,9 @@ for (const [lang, texto, rec, solo] of [["es", "2 recibos · 1 deuda", "2 recibo
       await expect(paid.locator('[data-recibo="balloon_d1"]')).toBeVisible();
       await page.getByTestId("plan-reparto-chip").click();
       // Cada fila de la hoja cuenta lo que suma su importe: Recibos sin deudas y Deudas en deudas, no en cuotas.
+      await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="recdeu"]').click();
       for (const [k, dice] of [["rec", rec], ["deu", solo]]) {
-        const sub = page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="' + k + '"] .cas-sub');
+        const sub = page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="' + k + '"] .cas-sub');
         await expect(sub).toHaveText(dice);
         expect(await renglones(sub)).toBeLessThan(1.5);
       }

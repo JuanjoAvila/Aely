@@ -82,7 +82,7 @@ test("«A dónde va tu nómina» acaba por encima de la barra de gestos, con air
   await page.getByTestId("plan-cifras").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   // La última línea de la hoja: encima de ella puede ir la previsión, con la misma clase.
-  const ultima = hoja.locator(".rpt-own").last();
+  const ultima = hoja.locator(".cas-i547-hint").last();
   await expect(ultima).toBeVisible();
   await page.waitForTimeout(700);
   await captura(page, "hoja-sueldo");
