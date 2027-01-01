@@ -91,7 +91,7 @@ test("Te deben: por persona, «Ya me lo ha pagado» y la familia (lo descuento) 
   expect(fondo, "el botón no va relleno").toBe("rgba(0, 0, 0, 0)");
   await pareja.locator('[data-act="deben-pagado"]').click();
   await expect(pareja.locator('[data-act="deben-pagado"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(pareja.locator('[data-act="deben-pagado"]')).toHaveText("✓ Bizum · Deshacer");
+  await expect(pareja.locator('[data-act="deben-pagado"]')).toHaveText("Deshacer");
   await expect(sheet.getByTestId("deben-total")).toHaveText("20,00 €");
   // Marcar no la mueve bajo el dedo: sigue la primera hasta volver a abrir.
   await expect(sheet.getByTestId("deben-persona").first()).toHaveAttribute("data-persona", "pe_pareja");
@@ -137,9 +137,10 @@ test("Te deben: un ingreso con su nombre la paga sola, y un pago a medias enseñ
   const sheet = page.getByTestId("deben-sheet");
   await expect(sheet.getByTestId("deben-total")).toHaveText("11,30 €");
   const bruno = sheet.locator('[data-persona="pe_bruno"]'), nora = sheet.locator('[data-persona="pe_nora"]');
-  await expect(bruno.locator('[data-act="deben-pagado"]')).toHaveText("✓ Transferencia el 11 · Deshacer");
+  await expect(bruno.locator('[data-act="deben-pagado"]')).toHaveText("Deshacer");
+  await expect(bruno.getByTestId("deben-estado")).toHaveText("Transferencia el 11");
   await expect(sheet.getByTestId("deben-persona").last()).toHaveAttribute("data-persona", "pe_bruno");
-  await expect(nora.getByTestId("deben-cifra")).toHaveText("5,00 €");
+  await expect(nora.getByTestId("deben-cifra")).toHaveText("1,30 €");
   await expect(nora.getByTestId("deben-estado")).toHaveText("pagó 3,70 € · falta 1,30 €");
   for (const id of ["pe_iris", "pe_otto"]) await expect(sheet.locator('[data-persona="' + id + '"]').getByTestId("deben-estado")).toHaveText("pendiente");
   // Darlo por pagado salda lo que falta; deshacerlo vuelve al pago a medias y no veta nada.
@@ -147,7 +148,7 @@ test("Te deben: un ingreso con su nombre la paga sola, y un pago a medias enseñ
   await expect(sheet.getByTestId("deben-total")).toHaveText("10,00 €");
   await nora.locator('[data-act="deben-pagado"]').click();
   await expect(nora.getByTestId("deben-estado")).toHaveText("pagó 3,70 € · falta 1,30 €");
-  await expect(nora.locator('[data-act="deben-pagado"]')).toHaveText("Dar por pagado");
+  await expect(nora.locator('[data-act="deben-pagado"]')).toHaveAttribute("aria-label", "Dar por pagado · Nora");
   // Deshacer lo que casó solo: ESE ingreso no era suyo y deja de contar para Bruno.
   await bruno.locator('[data-act="deben-pagado"]').click();
   await expect(bruno.getByTestId("deben-estado")).toHaveText("pendiente");

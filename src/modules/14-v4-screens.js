@@ -1666,39 +1666,30 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
   return ReactDOM.createPortal(
     React.createElement(React.Fragment,null,
       React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
-        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
+        React.createElement("div",Object.assign({className:"v4-sheet pr6-ll i547-deben","data-testid":"deben-sheet",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
           ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
           React.createElement("div",{className:"v4-sheet-handle"}),
-          React.createElement("div",{className:"pr6-deben-h"},
+          React.createElement("div",{className:"pr6-deben-h i547-deben-h"},
             React.createElement("h2",{className:"serif pr6-ll-t",id:titleId,ref:titleRef,tabIndex:-1}, t("pr6_te_deben_t")),
-            queda>0&&React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total"}, eur(queda))),
-          // Al mismo ritmo que se pliega el botón del último: si no, la hoja bajaba y luego volvía a subir.
-          React.createElement("div",{className:"pr6-fold"+(todos?" open":""),style:{"--pr6-fd":".26s"}},
-            React.createElement("div",Object.assign({className:"pr6-fold-in"},todos?null:{"aria-hidden":"true",inert:""}),
-              React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"}, t("pr6_te_han_pagado_todos")))),
+            React.createElement("span",{className:"serif num pr6-deben-tot","data-testid":"deben-total","aria-live":"polite"}, eur(queda))),
           filas.map(function(p){
-            // Con el ingreso que lo pagó, por dónde y qué día («Bizum el 6», SPEC §5); marcado a mano no
-            // hay fecha que dar y se dice solo por dónde (no se inventa).
             const via=p.auto&&!p.aMano?tf("pr6_deben_via_dia",{via:t(p.viaRec==="bizum"?"pe_bizum":"pe_transfer"),d:p.dia})
               :p.via==="bizum"||p.via==="transfer"?peViaTxt(state,p):t("pr6_te_lo_ha_pagado");
             const parcial=!p.pagado&&p.recibido>0;
-            return React.createElement("div",{className:"pr6-ll-b pe-deben"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
-              React.createElement("div",{className:"pr6-ll-h"},
-                React.createElement("span",{className:"pe-ava","aria-hidden":"true"}, pr6Inicial(p.n)),
-                React.createElement("button",{type:"button",className:"pr6-ficha-t pe-link","data-act":"persona",onClick:function(){ setPersona(p.id); }},
-                  React.createElement("span",{className:"pr6-ll-n"}, p.n),
-                  React.createElement("span",{className:"pr6-ficha-s"}, p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + "))),
-                React.createElement("span",{className:"pr6-ll-r"},
-                  React.createElement("span",{className:"serif num pr6-ll-a","data-testid":"deben-cifra"}, eur(p.amt)),
-                  p.pagado
-                    ?React.createElement("button",{type:"button",className:"pe-deben-ok","data-act":"deben-pagado","aria-pressed":"true",onClick:function(){ marcar(p); }},
-                      "✓ "+via+" · "+t("f_undo"))
-                    :React.createElement("span",{className:"pr6-ll-l","data-testid":"deben-estado"},
-                      parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend")))),
-              // Se pliega sin su `data-act`: ese ya lo lleva el «✓» que aparece arriba.
-              React.createElement(Pliega,{open:!p.pagado,hueco:10},React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-wide pe-deben-cta","data-act":p.pagado?null:"deben-pagado","aria-pressed":"false",
-                style:{display:"block"},onClick:function(){ marcar(p); }}, t(p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado"))));
-          }))),
+            const motivo=p.items.map(function(i){ return i.name+" "+eur(i.amt); }).join(" + ");
+            const estado=p.pagado?via:parcial?tf("pr6_deben_parcial",{a:eur(p.recibido),b:eur(p.falta)}):t("pr6_deben_pend");
+            const accion=t(p.pagado?"f_undo":p.recibido>0?"pr6_deben_saldar":"pr6_ya_me_lo_ha_pagado");
+            return React.createElement("div",{className:"i547-deben-row"+(p.pagado?" ok":""),key:p.id,"data-testid":"deben-persona","data-persona":p.id},
+              React.createElement("span",{className:"pe-ava","aria-hidden":"true"},pr6Inicial(p.n)),
+              React.createElement("button",{type:"button",className:"i547-deben-persona","data-act":"persona",onClick:function(){setPersona(p.id);}},
+                React.createElement("span",{className:"i547-deben-n",title:p.n},p.n),
+                React.createElement("span",{className:"i547-deben-motivo",title:motivo},motivo),
+                React.createElement("span",{className:"i547-deben-estado","data-testid":"deben-estado",title:estado},estado)),
+              !p.pagado&&React.createElement("span",{className:"num i547-deben-cifra","data-testid":"deben-cifra",title:eur(p.amt)},eur(p.falta)),
+              React.createElement("button",{type:"button",className:p.pagado?"i547-deben-undo":"i547-deben-check","data-act":"deben-pagado","aria-pressed":p.pagado,"aria-label":accion+" · "+p.n,title:accion,onClick:function(){marcar(p);}},p.pagado?t("f_undo"):"✓"));
+          }),
+          todos&&React.createElement("div",{className:"pr6-empty","data-testid":"deben-todos"},t("pr6_te_han_pagado_todos")),
+          React.createElement("div",{className:"i547-deben-pie"},t("pr6_deben_toque_i547")))),
       persona!=null&&React.createElement(PersonaSheet,{key:persona,pid:persona,state:state,set:set,totals:totals,onClose:function(){ setPersona(null); }})),
     document.body);
 }

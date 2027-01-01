@@ -173,11 +173,12 @@ async function abreAhorroDelPlan(page) {
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await page.getByTestId("plan-reparto-chip").click();
   const cascada = page.getByTestId("plan-reparto-hoja");
-  const fila = cascada.locator('.cas-row[data-k="aho"]');
+  const fila = cascada.locator('.cas-row[data-k="ahomet"]');
   await expect(fila).toBeVisible();
   const cifras = async () => [await fila.getAttribute("data-c"), await page.getByTestId("plan-reparto-cifra").innerText()];
   const antes = await cifras();
   await fila.click();
+  await page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   return { cascada, fila, cifras, antes, det, boton: det.getByTestId("rpt-aho-anadir"), filas: det.locator("[data-savings-row]") };
 }
@@ -207,6 +208,7 @@ test("«Añadir 100 €»: un toque pasa a plan lo invertido, una sola vez y sin
   await expect(cascada).toHaveCount(0);
   await page.getByTestId("plan-reparto-chip").click();
   await fila.click();
+  await page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="aho"]').click();
   await expect(filas).toHaveCount(1);
   await expect(boton).toHaveCount(0);
 });

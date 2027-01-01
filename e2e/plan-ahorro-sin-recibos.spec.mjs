@@ -41,7 +41,8 @@ test("sin recibos: «Tu sueldo» abre la cascada y Ahorro lleva a su hoja", asyn
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
-  await hoja.locator('.cas-row[data-k="aho"]').click();
+  await hoja.locator('.cas-row[data-k="ahomet"]').click();
+  await page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="aho"]').click();
   await expect(page.getByTestId("plan-reparto-detalle")).toBeVisible();
   await expect(page.getByTestId("plan-reparto-detalle")).toContainText("Fondo demo");
 });

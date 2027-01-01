@@ -57,7 +57,8 @@ test("guardar el presupuesto no toca el ahorro guardado ni las aportaciones, y e
   await page.locator(".page-live").evaluateAll((l) => l.forEach((e) => { e.scrollTop = 0; }));
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await page.getByTestId("plan-reparto-chip").click();
-  await expect(page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="aho"]')).toHaveAttribute("data-c", "25050");
+  await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="ahomet"]').click();
+  await expect(page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="aho"]')).toHaveAttribute("data-c", "25050");
 });
 
 /* Con letra grande a 360 px la hoja, que antes cabía por los pelos con el campo, sigue con Guardar a la vista. */

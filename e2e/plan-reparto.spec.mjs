@@ -51,17 +51,20 @@ test("la cabecera ya no lleva la fila Libre/Entran y la hoja resta cada destino 
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
   const ks = await hoja.locator(".cas-row[data-k]").evaluateAll((els) => els.map((e) => e.dataset.k));
-  expect(ks).toEqual(["rec", "deu", "met", "aho", "gas"]);
-  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/95,00/);
-  await expect(hoja.locator('.cas-row[data-k="deu"] .cas-am')).toContainText(/260,00/);
-  await expect(hoja.locator('.cas-row[data-k="met"] .cas-am')).toContainText(/300,00/);
-  await expect(hoja.locator('.cas-row[data-k="gas"] .cas-sub')).toContainText(/120,50/);
-  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+  expect(ks).toEqual(["entradas", "recdeu", "ahomet", "gas"]);
+  await expect(hoja.locator('.cas-row[data-k="recdeu"] .cas-am')).toContainText(/355,00/);
+  await expect(hoja.locator('.cas-row[data-k="ahomet"] .cas-am')).toContainText(/500,00/);
+  await expect(hoja.locator('.cas-row[data-k="gas"] .cas-am')).toContainText(/120,50/);
+  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/2\.024,50/);
   await expect(hoja.locator('.cas-row[data-k="gas"] .cas-am')).toContainText(/120,50/);
-  await expect(page.getByTestId("plan-reparto-prevision")).toContainText(/779,50.*sobrarían\s*1\.245,00/s);
+  await expect(page.getByTestId("plan-reparto-prevision")).toHaveCount(0);
+  await hoja.locator('.cas-row[data-k="gas"]').click();
+  await expect(page.getByTestId("plan-reparto-detalle")).toContainText("779,50");
+  await page.getByTestId("plan-reparto-detalle").locator(".rpt-sback").click();
   // Tocar Deudas lleva a su pestaña y cierra la hoja.
-  await hoja.locator('.cas-row[data-k="deu"]').click();
+  await hoja.locator('.cas-row[data-k="recdeu"]').click();
+  await page.getByTestId("plan-reparto-detalle").locator('.cas-row[data-k="deu"]').click();
   await expect(hoja).toHaveCount(0);
   await expect(page.locator('.v4-seg-btn[data-seg="deudas"]')).toHaveAttribute("aria-selected", "true");
 });
@@ -84,7 +87,7 @@ test("te faltan: sin signo, y el saldo lo cubre o no llega", async ({ page }) =>
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(page.getByTestId("plan-reparto-res")).toContainText("Te faltan");
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/175,50/);
-  await expect(page.getByTestId("plan-reparto-prevision")).toContainText(/faltarían\s*955,00/);
+  await expect(page.getByTestId("plan-reparto-prevision")).toContainText(/779,50/);
   // Lo que queda por pagar y el saldo ya no van en la hoja: están en «¿Te llega?».
   await expect(page.getByTestId("plan-reparto-pend")).toHaveCount(0);
 });
@@ -110,7 +113,7 @@ test("Deudas: cabecera, filas, ficha con escalera e interruptor que baja el pres
   // Interruptor: apagado por defecto. «Te sobran» sale de lo gastado (26/11) y no se mueve con él; lo que cambia es la previsión.
   await ficha.locator(".rpt-sx").click();
   let l = await libre(page);
-  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toMatch(/1\.195,00/);
+  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toBe("");
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   await deudas.locator('[data-debt-id="d1"]').click();
   const sw = ficha.locator('[data-act="restar-presupuesto"]');
@@ -122,14 +125,14 @@ test("Deudas: cabecera, filas, ficha con escalera e interruptor que baja el pres
   // Lo que sobra hoy no cambia (la cuota va una vez, en Deudas); gastando todo el presupuesto, que ya la incluye, sobran 260 más.
   await ficha.locator(".rpt-sx").click();
   l = await libre(page);
-  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toMatch(/1\.455,00/);
+  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toBe("");
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   await deudas.locator('[data-debt-id="d1"]').click();
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await ficha.locator(".rpt-sx").click();
   l = await libre(page);
-  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toMatch(/1\.195,00/);
+  expect(l.txt).toMatch(/1\.974,50/);expect(l.prev).toBe("");
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   await deudas.locator('[data-debt-id="d1"]').click();
   // Cerrar la ficha.
@@ -189,7 +192,7 @@ test("Mi ciclo: la línea y la hoja siguen cuadrando", async ({ page }) => {
   const hoja = page.getByTestId("plan-reparto-hoja");
   const cts = await hoja.locator(".cas-row[data-c]").evaluateAll((els) => els.map((e) => Number(e.dataset.c)));
   expect(cts.length).toBeGreaterThan(0);
-  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+  await expect(page.getByTestId("plan-reparto-res")).toContainText("Te quedan para gastar");
 });
 
 // Bugs 1 y 2 del 21/12/2026: la cuota cobrada se cuenta en la fila Deudas, que es donde va su importe, y el
@@ -202,9 +205,13 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
-  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-sub')).toHaveText("1 recibo");
-  await expect(hoja.locator('.cas-row[data-k="deu"] .cas-sub')).toHaveText("1 deuda");
-  await hoja.locator('.cas-row[data-k="aho"]').click();
+  await hoja.locator('.cas-row[data-k="recdeu"]').click();
+  const grupos=page.getByTestId("plan-reparto-detalle");
+  await expect(grupos.locator('.cas-row[data-k="rec"] .cas-sub')).toHaveText("1 recibo");
+  await expect(grupos.locator('.cas-row[data-k="deu"] .cas-sub')).toHaveText("1 deuda");
+  await grupos.locator(".rpt-sback").click();
+  await hoja.locator('.cas-row[data-k="ahomet"]').click();
+  await grupos.locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   await expect(det).toContainText("Sin aportación");
   await expect(det.getByTestId("rpt-aho-sugerencia")).toContainText(/52,00/);
@@ -224,8 +231,9 @@ test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", 
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(page.getByTestId("plan-reparto-entra")).toContainText(/1\.500,00/);
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/1\.401,80/);
-  await expect(hoja).toContainText(/Traspaso propio · no suma\s*120,00/);
-  await hoja.locator(".rpt-sx").click();
+  await hoja.locator('.cas-row[data-k="entradas"]').click();
+  await expect(page.getByTestId("plan-reparto-detalle")).toContainText(/Traspaso propio · no suma\s*120,00/);
+  await page.getByTestId("plan-reparto-detalle").locator(".rpt-sx").click();
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entran 1\.500,00.*salen 3,20/);
