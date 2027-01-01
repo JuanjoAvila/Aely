@@ -82,6 +82,8 @@ const steps = [
   ["inicio-grafica-reservas", ["node", "tests/inicio-grafica-reservas.test.mjs"]],
   ["grafica-1m-ultimo-dia", ["node", "tests/grafica-1m-ultimo-dia.test.mjs"]],
   ["patrimonio-serie-oraculo", ["node", "tests/patrimonio-serie-oraculo.test.mjs"]],
+  ["patrimonio-nominas-comparacion", ["node", "tests/patrimonio-nominas-comparacion.test.mjs"]],
+  ["patrimonio-fase-405", ["node", "tests/patrimonio-fase-405.test.mjs"]],
   ["compras-identicas-ids", ["node", "--test", "tests/compras-identicas-ids.test.mjs"]],
   ["deudas-metas-edicion", ["node", "tests/deudas-metas-edicion.test.mjs"]],
   ["deudas-metas-revision", ["node", "tests/deudas-metas-revision.test.mjs", "--mutations"]],

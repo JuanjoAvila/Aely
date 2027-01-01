@@ -83,7 +83,10 @@ function netWorthInfoRows(series, dateFmt, comparedRange){
   }
   // Última fila, solo cuando hay frase de comparación: con qué día se compara hoy, en corto.
   const months=comparedRange&&NW_MONTHS[comparedRange];
-  if(comparedRange) rows.push({k:t("v42_net_i_cmp"),v:!months?t("v42_net_i_cmp_all"):months===1?t("v42_net_i_cmp_1m"):months===12?t("v42_net_i_cmp_12"):tf("v42_net_i_cmp_n",{n:months})});
+  const last=series[series.length-1].day, alineado=months&&netWorthRangeStart(series,months);
+  if(comparedRange) rows.push({k:t("v42_net_i_cmp"),v:!months?t("v42_net_i_cmp_all"):
+    alineado!==netWorthMonthsBack(last,months)?tf("v42_net_i_cmp_payroll",{day:dateFmt.format(Date.parse(alineado+"T12:00:00Z"))}):
+    months===1?t("v42_net_i_cmp_1m"):months===12?t("v42_net_i_cmp_12"):tf("v42_net_i_cmp_n",{n:months})});
   return rows;
 }
 // Hoja inferior de la «i», con el mismo patrón que la del presupuesto: nada se inserta en la
@@ -152,7 +155,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
   // FALTA UN SALDO (22/12/2026): el total no lo lleva, así que se dice de qué banco es y ese día no se
   // compara con el mes pasado, tampoco si la serie trae puntos.
   const falta=saldosFaltaTexto(tt);
-  // El veredicto compara los dos extremos de la gráfica elegida (hoy y el mismo día de hace N
+  // El veredicto compara los dos extremos de la gráfica elegida (mismos ciclos de nómina\n  // si se conocen, o el mismo día de hace N
   // meses); el rojo se queda solo para ir peor de verdad (feedback 13/10: «yo no voy mal»).
   const compare=useMemo(function(){ return range&&!falta?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested,falta]);
   const verdict=compare?compare.verdict:"none";

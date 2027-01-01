@@ -1772,7 +1772,11 @@ function netWorthSeries(state, options){
     });
     out.push({day:day,value:value/100});cash-=daily[day]||0;
   }
-  out.reverse();return done();
+  out.reverse();
+  // Solo fechas: no variar el patrimonio de ningún día por la comparación.
+  out.payrollReceipts=[];
+  out.payrollDays=netWorthPayrollDays(state,entries,flowBanks,out.payrollReceipts);
+  return done();
 }
 
 // Mismo día de hace `months` meses en el calendario de la serie (días de Madrid). Si ese día
@@ -1785,6 +1789,73 @@ function netWorthMonthsBack(day, months){
   return d.toISOString().slice(0,10);
 }
 const NW_MONTHS={"1m":1,"3m":3,"6m":6,"1y":12};
+// Solo cobros asentados del histórico que alimenta la gráfica, usando la
+// misma identidad de sueldo que Mi ciclo. No inferir nóminas por una subida
+// del patrimonio ni sumar una previsión de Plan. La paga extra es un ingreso
+// real en la gráfica, no el inicio de otro ciclo ordinario.
+function netWorthPayrollDays(state,entries,flowBanks,abonos){
+  const candidatos=entries.filter(function(r){
+    const e=r.expense;
+    return flowBanks[r.bank]&&r.f>0&&!r.ownTransfer&&e.amount<=-200&&
+      nominaAsentada(e)&&!CAT_HOGAR_IN[e.category];
+  });
+  if(!candidatos.length) return [];
+  const flows=nominaFlowsOf(state);
+  const ordinarias=candidatos.filter(function(r){
+    const e=r.expense;
+    return esNomina(e,flows)&&!nominaEsta(flows.fuera,e)&&!esPagaExtra(e,state)&&!esDevolucionDeCompra(e,state);
+  });
+  if(abonos) ordinarias.forEach(function(r){ abonos.push({day:r.day,payer:sueldoPagador(r.expense)}); });
+  return [...new Set(ordinarias.map(function(r){ return r.day; }))].sort();
+}
+// Las nóminas próximas pertenecen a un mismo ciclo, como en Gastos.
+// Elegir el día más cercano al de calendario que deja exactamente N ciclos
+// entre los dos extremos. No inventar ciclos ausentes ni acortar un mes
+// a unos días si el histórico no acredita una cadencia mensual.
+function netWorthRangeStart(series,months){
+  const last=series[series.length-1], base=netWorthMonthsBack(last.day,months);
+  if(![1,3,6].includes(months)||!series.payrollDays?.length) return base;
+  const dias=series.payrollDays.filter(function(d){ return d<=last.day; }).slice().sort();
+  const civil=d=>Date.parse(d+"T12:00:00Z")/864e5;
+  const ciclos=[];
+  for(let i=dias.length-1;i>=0;i--){
+    const d=dias[i], c=ciclos[ciclos.length-1];
+    if(c&&civil(c.last)-civil(d)<=NOMINAS_VENTANA_DIAS)c.first=d;
+    else ciclos.push({first:d,last:d});
+  }
+  if(ciclos.length<=months||civil(last.day)-civil(ciclos[0].last)>45)return base;
+  for(let i=0;i<months;i++){
+    const salto=civil(ciclos[i].first)-civil(ciclos[i+1].first);
+    if(salto<18||salto>50)return base;
+  }
+  let min=ciclos[months].last, max=new Date((civil(ciclos[months-1].first)-1)*864e5).toISOString().slice(0,10);
+  // Varios pagadores: comparar la misma fase, no el cierre de un ciclo
+  // completo contra otro que acaba de empezar. Identidad literal acreditada
+  // de los cobros ordinarios; ante identidad/cadencia incierta, calendario.
+  if(Array.isArray(series.payrollReceipts)){
+    const grupos=ciclos.slice(0,months+1).map(function(c){return series.payrollReceipts.filter(function(r){return r.day>=c.first&&r.day<=c.last;});});
+    if(grupos.some(g=>!g.length||g.some(r=>!r.payer)))return base;
+    const claves=g=>[...new Set(g.map(r=>r.payer))].sort();
+    const todas=claves(grupos.flat());
+    if(todas.length>1){
+      const hoy=claves(grupos[0]), anterior=grupos[months], esperado=claves(anterior);
+      if(!hoy.every(p=>esperado.includes(p))||esperado.length<2||todas.length!==esperado.length ||
+        grupos.some(g=>g.length!==claves(g).length)||grupos.slice(1).some(g=>JSON.stringify(claves(g))!==JSON.stringify(esperado)))return base;
+      const pagos=anterior.filter(r=>hoy.includes(r.payer)).map(r=>r.day).sort();
+      const faltan=anterior.filter(r=>!hoy.includes(r.payer)).map(r=>r.day).sort();
+      if(pagos.length!==hoy.length)return base;
+      min=pagos[pagos.length-1];
+      if(faltan.length){
+        if(faltan[0]<=min)return base; // ese ciclo no vivio la misma fase
+        const limite=new Date((civil(faltan[0])-1)*864e5).toISOString().slice(0,10);
+        if(limite<max)max=limite;
+      }
+    }
+  }
+  if(min>max)return base;
+  const desde=base<min?min:base>max?max:base;
+  return Math.abs(civil(desde)-civil(base))<=NOMINAS_VENTANA_DIAS+4?desde:base;
+}
 function netWorthRanges(series, today){
   if(!series||series.length<2) return [];
   const first=series[0].day, last=series[series.length-1].day;
@@ -1792,12 +1863,13 @@ function netWorthRanges(series, today){
   ["1m","3m","6m","1y"].forEach(function(id){
     // Los meses del selector se comparan con hoy, no con una foto bancaria atrasada.
     if(today&&last!==today) return;
-    const start=netWorthMonthsBack(last,NW_MONTHS[id]);
+    const start=netWorthRangeStart(series,NW_MONTHS[id]);
     if(first<=start) out.push({id:id,points:series.filter(function(p){ return p.day>=start; })});
   });
   out.push({id:"all",points:series}); return out;
 }
-// «X más que el mes pasado» compara los dos extremos que se ven en la gráfica: hoy frente al
+// «X más que el mes pasado» compara los dos extremos que se ven en la gráfica: con nóminas
+// ordinarias acreditadas se alinea el número de ciclos en 1M/3M/6M; si no, hoy frente al
 // mismo día de hace 1, 3, 6 o 12 meses, y «Todo» frente al primer punto. Se mueve cada día,
 // como la gráfica (decisión del dueño, 14/10). Antes comparaba el mínimo de dos ventanas de
 // 45 días suponiendo que era la víspera del cobro; con un patrimonio que sube dentro del mes
@@ -1812,7 +1884,7 @@ function netWorthCompare(series, rangeId, today, invested){
   const last=series[series.length-1], months=NW_MONTHS[rangeId];
   let from=series[0];
   if(months){
-    const start=netWorthMonthsBack(last.day,months);
+    const start=netWorthRangeStart(series,months);
     if(start<from.day) return null;
     from=series.find(function(p){ return p.day>=start; });
   }
