@@ -233,6 +233,8 @@ const steps = [
   ["move-account", ["node", "tests/move-account.test.mjs"]],
   ["broker-order", ["node", "tests/broker-order.test.mjs"]],
   ["merge-expenses-cloud", ["node", "tests/merge-expenses-cloud.test.mjs"]],
+  ["merge-pendiente-1300", ["node", "tests/merge-pendiente-1300.test.mjs"]],
+  ["merge-nube-405", ["node", "tests/merge-nube-405.test.mjs"]],
   ["fin19-r2-identity", ["node", "--test", "--test-concurrency=1", "tests/fin19-r2-identity.test.mjs"]],
   ["fin19-r3-chain", ["node", "--test", "--test-concurrency=1", "tests/fin19-r3-chain.test.mjs"]],
   ["fin19-r4-renamed-widget", ["node", "--test", "--test-concurrency=1", "tests/fin19-r4-renamed-widget.test.mjs"]],
