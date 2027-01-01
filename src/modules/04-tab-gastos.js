@@ -3015,14 +3015,25 @@ const GxRueda=React.memo(function({dg,pos,base,visible,entra}){
   return React.createElement("span",{className:"gx-dig"+(entra?" gx-entra":"")+(visible?"":" gx-sale"),style:{width:"calc("+GX_ANCHO[dg]+"em - 1px)"}},
     React.createElement("span",{className:"gx-dig-tira",ref:tira,style:{transform:centro,"--gx-rest":centro}},glifos));
 });
-function GxCeldas({txt,base}){
+// Al retirar las casillas fundidas de Suscripciones, repetir el FLIP; la flecha ya
+// midió antes del fundido y no puede medir este cambio de anchura diferido.
+function gxCifraRetira(num,quita){
+  if(!num||!num.closest('[data-secc="subs"]')||mcReduced()||!num.animate){quita();return;}
+  const select=".gx-dig,.gx-sep", x0=new Map();
+  num.querySelectorAll(select).forEach(function(e){x0.set(e,e.getBoundingClientRect().left);if(e.csVa){e.csVa.cancel();e.csVa=null;}});
+  ReactDOM.flushSync(quita);
+  const z=gxZoom(), va=[];
+  num.querySelectorAll(select).forEach(function(e){if(x0.has(e)){const d=(x0.get(e)-e.getBoundingClientRect().left)/z;if(Math.abs(d)>.5)va.push([e,d]);}});
+  va.forEach(function(v){const e=v[0], a=e.animate([{transform:"translateX("+v[1]+"px)"},{transform:"none"}],{duration:200,easing:"cubic-bezier(.22,.61,.36,1)"});e.csVa=a;a.onfinish=function(){if(e.csVa===a)e.csVa=null;};});
+}
+function GxCeldas({txt,base,numRef}){
   const previo=useRef(txt), [,repinta]=useState(0);
   const antes=previo.current, reducido=mcReduced();
   const completo=!reducido&&antes.length>txt.length?antes.slice(0,antes.length-txt.length)+txt:txt;
   useLayoutEffect(function(){
     previo.current=completo;
     if(completo.length===txt.length) return;
-    const timer=setTimeout(function(){ previo.current=txt; repinta(function(n){return n+1;}); },200);
+    const timer=setTimeout(function(){ gxCifraRetira(numRef.current,function(){previo.current=txt;repinta(function(n){return n+1;});}); },200);
     return function(){clearTimeout(timer);};
   },[txt,completo]);
   return Array.from(completo,function(ch,i){
@@ -3033,15 +3044,16 @@ function GxCeldas({txt,base}){
   });
 }
 function GxCifra({n, favor}){
+  const numRef=useRef(null);
   const ok=gxCifraOk(n);
-  if(!ok) return React.createElement("div",{className:"gx-num num"},React.createElement("span",{"data-testid":"gastos-cifra"},"-"));
+  if(!ok) return React.createElement("div",{className:"gx-num num"},React.createElement("span",{"data-testid":"gastos-cifra"},"—"));
   const p=eurParts(n), ent=p.ent, dec=p.sep+p.dec;
   // El texto entero sigue siendo el que leen los lectores de pantalla y los e2e.
   const signo=favor?"+":"", txt=signo+ent+dec+" "+p.sym;
-  return React.createElement("div",{className:"gx-num num"},
+  return React.createElement("div",{className:"gx-num num",ref:numRef},
     React.createElement("span",{className:"gx-num-txt","data-testid":"gastos-cifra"},txt),
-    React.createElement("span",{className:"gx-num-ent","aria-hidden":true},signo?React.createElement("span",{key:"signo",className:"gx-sep"},signo):null,React.createElement(GxCeldas,{txt:ent,base:"e"})),
-    React.createElement("span",{className:"gx-num-dec","aria-hidden":true},React.createElement(GxCeldas,{txt:dec,base:"d"})," "+p.sym));
+    React.createElement("span",{className:"gx-num-ent","aria-hidden":true},signo?React.createElement("span",{key:"signo",className:"gx-sep"},signo):null,React.createElement(GxCeldas,{txt:ent,base:"e",numRef:numRef})),
+    React.createElement("span",{className:"gx-num-dec","aria-hidden":true},React.createElement(GxCeldas,{txt:dec,base:"d",numRef:numRef})," "+p.sym));
 }
 /* FILA GRIS: los cargos de un día que pagan cuotas, van a una meta o a un bróker, o son traspasos (SPEC §4.4). Se
    ven, no suman al día ni a la cifra (ya cuentan en el Plan, o son dinero tuyo que cambia de sitio), y se despliegan con un solo toque

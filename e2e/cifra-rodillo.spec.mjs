@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
 import fs from "node:fs";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosSeccion, gastosCifra } from "./fixtures.mjs";
 
 async function monta(page, subs=false){
   await seedLoggedInDashboard(page,{settings:{lang:"es",autoPrices:false}});
@@ -65,4 +65,24 @@ test('óptica real: un 0→9 y 9→0 no enseñan otros dígitos',async({page,con
       const rgb=[p.data[idx],p.data[idx+1],p.data[idx+2]],dist=colors.map(c=>c.reduce((d,v,k)=>d+(rgb[k]-v)**2,0));const best=Math.min(...dist);if(best<600)seen.push(dist.indexOf(best));}
     console.log('OPTICA',a,b,'frames',frames.length,'colores',limpio(seen));expect(seen.length).toBeGreaterThanOrEqual(3);expect(seen.at(-1)).toBe(b);expect(seen.every(x=>x===a||x===b)).toBe(true);
   }}finally{active=false;await cdp.send('Page.stopScreencast');await cdp.detach();}
+});
+// La flecha real: al quitar las casillas ya fundidas también se deslizan las restantes.
+test('Suscripciones: al perder varias cifras el FLIP no pega un salto tardío',async({page})=>{
+  await installFixtureClock(page);
+  const day=(id,date,amount,merchant)=>({id,date:date+'T12:00:00Z',amount,merchant,category:'suscripciones',source:'ob',ent:'trade_republic'});
+  await seedLoggedInDashboard(page,{settings:{lang:'es',autoPrices:false,expenseBanks:['trade_republic']},accounts:[{id:'tr',ent:'trade_republic',value:4000,role:'ambos',spendFrom:true}],fixed:[{id:'big',name:'Cuota anual sintética',amount:1234.56,freq:'mes',day:28,account:'trade_republic',category:'suscripciones'},{id:'small',name:'Spotify',amount:13.57,freq:'mes',day:12,account:'trade_republic',category:'suscripciones'}],expenses:[day('a1','2026-08-12',13.57,'Spotify'),day('a2','2026-09-12',13.57,'Spotify')]});
+  if(process.env.MC_CIFRA_BASE) await page.route(/http:\/\/127\.0\.0\.1:\d+\/$/, r=>r.fulfill({contentType:'text/html',body:fs.readFileSync(process.env.MC_CIFRA_BASE)}));
+  await page.goto('/');await expect(page.locator('.botnav')).toBeVisible();await page.waitForFunction(()=>!document.getElementById('mc-load'));await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();await gastosSeccion(page,'subs');
+  const cal=gastosRoot(page).getByTestId('sub-cal');await expect(cal.locator('[data-cal][data-listo="1"]').or(cal)).toBeVisible();
+  await page.waitForTimeout(800);
+  const button=cal.getByRole('button',{name:'Mes anterior'});
+  const r=await button.evaluate(async btn=>{
+    const num=btn.closest('.gx-root').querySelector('.gx-num');const x=()=>{const ds=num.querySelectorAll('.gx-num-ent .gx-dig');return {x:ds[ds.length-1]?.getBoundingClientRect().left, n:ds.length,txt:num.querySelector('[data-testid="gastos-cifra"]').textContent};};
+    const before=x(), frames=[];btn.click();const start=performance.now();while(performance.now()-start<850){await new Promise(requestAnimationFrame);frames.push(x());}return {before,frames,after:x()};
+  });
+  console.log('FLIP',r.before,r.after,r.frames.map(x=>Math.round(x.x)).filter((x,i,a)=>i===0||x!==a[i-1]));
+  expect(r.before.n).toBeGreaterThan(r.after.n);const delta=r.before.x-r.after.x;expect(delta).toBeGreaterThan(20);
+  const pos=[r.before.x,...r.frames.map(f=>f.x)];expect(pos.filter(x=>x<r.before.x-3&&x>r.after.x+3).length).toBeGreaterThan(2);
+  expect(Math.max(...pos.slice(1).map((x,i)=>Math.abs(x-pos[i])))).toBeLessThan(delta*.8);
 });
